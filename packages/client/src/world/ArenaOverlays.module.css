@@ -5,7 +5,7 @@
 /* top-centre: the canvas HUD keeps the party cards top-left and the clock top-right; the zone banner's place is free */
 .layer {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + var(--s-4));
+  inset-block-start: calc(var(--hud-top) + var(--s-4));
   inset-inline: 0;
   z-index: var(--z-panel);
   display: flex;

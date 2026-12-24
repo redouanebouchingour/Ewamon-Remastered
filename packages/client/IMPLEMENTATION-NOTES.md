@@ -3642,6 +3642,17 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - **To photograph the menus without the GPU:** a headless Chrome with `--disable-gpu --disable-3d-apis` shows every panel and the DOM
   over the world while the world itself never starts; the tests' machine has one GPU, and this needs none of it.
 
+## The quiet HUD (2026-12-24, SPEC §20.9.2i)
+
+- Something new over the world: give it to `useFresh(name, key, ms)` (it shows when `key` changed and leaves; `name` remembers what was seen
+  while a battle or a panel unmounted it), and let `useQuietHud().all` bring it back. A card that comes by itself takes a turn with
+  `useCardTurn` (`state/cards.ts`), and its timer runs only while it has the turn.
+- Hang a page element under the top edge with `--hud-top`, a card at the left with `--hud-left`; never with `--topbar-h`, or it floats 48 px
+  low in a battle.
+- The canvas is the whole window. What was cut at the bar before (photo mode's frame, the battle camera) reaches the top edge now.
+- The end of a plain wild fight is `BattleResult.plain`; the store still goes through `phase: 'ended'` with a result, so whoever watches for a win
+  (tutorial, losses, moments) sees it as before.
+
 ## The words of the interface (2026-12-24, voice: `.design/voice.md`)
 
 - Every string a player can read was gone through. No text names a server, a session, a queue or an error code any more; what an engineer

@@ -15,6 +15,7 @@ import type { Unlock } from '../data/unlocks';
 import { apiFetch, endSession } from '../net/api';
 import { getRefreshToken } from '../net/tokens';
 import { useRoomState } from '../net/useRoomState';
+import { useQuietHud } from '../state/quietHud';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { leaveArenaQueue } from './arena';
 import { levelLabel, useArenaStore } from '../state/arena';
@@ -181,10 +182,18 @@ function onListKeys(e: ReactKeyboardEvent<HTMLElement>, selector: string): void 
   items[next]?.focus();
 }
 
+/** "Night 20:21": the world's own clock, to the minute. */
+export function worldTime(t: number): string {
+  const minutes = Math.floor((((t % 1) + 1) % 1) * 1440);
+  const hh = Math.floor(minutes / 60);
+  return `${hh >= 6 && hh < 19 ? 'Day' : 'Night'} ${String(hh).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 function ZoneChip() {
   const zoneId = useSessionStore((st) => st.zoneId);
   const connection = useUiStore((st) => st.connection);
   const here = useRoomState((state) => state.players.size, 0);
+  const time = useRoomState((state) => (typeof state.timeOfDay === 'number' ? worldTime(state.timeOfDay) : ''), '');
   // arena PvP: the arena replaces the zone (the zone id is where the player returns)
   const arena = useArenaStore((st) => (st.inArena ? (st.match === null ? 'Arena' : `Arena · ${levelLabel(st.match.level)}`) : null));
   // the Dreamrift: the dream replaces the zone (the zone id is where the player wakes)
@@ -197,7 +206,7 @@ function ZoneChip() {
   const crew = dreamLabel !== null ? dreamCrew : denCrew;
   const label =
     connection === 'connected'
-      ? arena !== null ? 'Connected' : dream !== null ? (crew > 1 ? `Crew of ${crew}` : 'Alone') : here > 1 ? `${here} here` : 'Connected'
+      ? arena !== null ? 'Connected' : dream !== null ? (crew > 1 ? `Crew of ${crew}` : 'Alone') : [time, here > 1 ? `${here} here` : ''].filter((x) => x !== '').join(' · ') || 'Connected'
       : connection === 'reconnecting' ? 'Reconnecting' : 'Offline';
   return (
     <div className={s.zone} title={`World connection: ${connection}`}>
@@ -253,7 +262,7 @@ function SpeedrunChip() {
   if (!on || base === null) return null;
   const ms = base.running && connected ? base.ms + (Date.now() - base.at) : base.ms;
   return (
-    <span className={s.speedrun} data-testid="speedrun-chip" title="Your play time in the world">
+    <span className={s.speedrun} data-keep data-testid="speedrun-chip" title="Your play time in the world">
       {formatPlayMs(ms)}
     </span>
   );
@@ -265,7 +274,7 @@ function FpsChip() {
   const fps = useUiStore((st) => st.fps);
   if (!on) return null;
   return (
-    <span className={s.fps} data-testid="fps-chip" title="Frames per second">
+    <span className={s.fps} data-keep data-testid="fps-chip" title="Frames per second">
       {fps} fps
     </span>
   );
@@ -284,7 +293,7 @@ function QueueChip() {
   }, [kind]);
   if (kind === null) return null;
   return (
-    <div className={s.queue} data-testid="queuechip">
+    <div className={s.queue} data-keep data-testid="queuechip">
       <NavLink to="/play/pvp" className={s.queueLink} title={`Searching for a ${ARENA_KIND_LABELS[kind]} match. Open PvP`}>
         <span className={s.queueLabel}>{ARENA_KIND_LABELS[kind]}</span>
         <span className={s.queueTime}>{formatElapsed(now - queuedAt)}</span>
@@ -445,9 +454,12 @@ function Account() {
   );
 }
 
+/** Out of sight in the quiet world (state/quietHud.ts), never out of reach: the keyboard's focus or the pointer at the top edge brings it back. */
 export function TopBar() {
+  const shown = useQuietHud((st) => st.bar);
+  const inBattle = useUiStore((st) => st.battle !== null);
   return (
-    <header className={s.bar} data-testid="topbar">
+    <header className={s.bar} data-testid="topbar" data-away={!shown || undefined} data-battle={inBattle || undefined}>
       <NavLink to="/play" end className={s.brand} aria-label="Back to the world">
         <span className={s.brandEdge} aria-hidden />
         <span className={s.brandSlab}>Ewamon</span>

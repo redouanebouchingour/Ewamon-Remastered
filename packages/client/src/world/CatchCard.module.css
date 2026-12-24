@@ -5,7 +5,7 @@
 
 .card {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + var(--s-7));
+  inset-block-start: calc(var(--hud-top) + var(--s-7));
   inset-inline-start: 50%;
   display: flex;
   align-items: stretch;

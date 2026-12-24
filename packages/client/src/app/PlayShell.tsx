@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLoaderData, useLocation, useNavigate, useNavigation } from 'react-router';
 import type { ZoneId } from '@ewa/protocol';
 import { BattleOverlay } from '../battle/BattleOverlay';
+import { WinLine } from '../battle/WinLine';
 import { ChallengePrompt } from '../world/ChallengePrompt';
 import { ChatInput } from '../world/ChatInput';
 import { DialogueBox } from '../world/DialogueBox';
@@ -70,6 +71,10 @@ import s from './PlayShell.module.css';
 import { PadWorldKeys } from '../pad/PadLegend';
 import { usePadLook } from '../pad/store';
 import { NAV, TopBar, keyLabel } from './TopBar';
+import { HudKeeper } from './HudKeeper';
+import { useWorldBoot } from './bootProgress';
+import { useQuietHud } from '../state/quietHud';
+import { useFresh } from '../ui/useFresh';
 import { lockedPanels } from '../data/unlocks';
 import { toast } from '../state/notifications';
 import { MomentCard } from '../world/MomentCard';
@@ -136,7 +141,7 @@ function useShellHotkeys(): void {
       const binds = useSettingsStore.getState().keybinds;
       if (binds.toggleHud.includes(e.code)) {
         e.preventDefault();
-        ui.toggleHud();
+        ui.toggleHud(useSettingsStore.getState().accessibility.hud === 'all');
         return;
       }
       // LLM feature 6: talk to the lead walking behind you (Y)
@@ -263,11 +268,19 @@ function useMenuSounds(): void {
   }, []);
 }
 
+/** How long the keys of the bare world are shown: when the world opens, and when a controller is picked up. */
+const HINT_MS = 20_000;
+
 /** The keys of the bare world the top bar does not show: chat and the emotes. Up to the first badge; after that the menu keeps them. */
 function WorldHint() {
   const chat = useSettingsStore((st) => st.keybinds.chat[0]);
   const learning = useSessionStore((st) => (st.progression?.badges.length ?? 0) === 0);
-  if (usePadLook() !== null) {
+  const all = useQuietHud((st) => st.all);
+  const pad = usePadLook();
+  const up = useWorldBoot().ready;
+  const fresh = useFresh('keys', pad ?? 'keys', HINT_MS, up);
+  if (!fresh && !all) return null;
+  if (pad !== null) {
     return (
       <aside className={s.hint} aria-label="Controller shortcuts">
         <PadWorldKeys />
@@ -305,6 +318,8 @@ export function PlayShell() {
   const dreaming = useDreamStore((st) => st.inDream);
   const denning = useDenStore((st) => st.inDen);
   const inDream = dreaming || denning;
+  const bar = useQuietHud((st) => st.bar);
+  const strip = useQuietHud((st) => st.party);
   const onRound = useWindRoundStore((st) => st.phase !== null || st.result !== null);
   const opening = useSessionStore(needsOpening);
   useWorldConnection(zoneId as ZoneId, opening);
@@ -319,7 +334,8 @@ export function PlayShell() {
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
   useMenuSounds();
   return (
-    <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined} data-filming={filming || photo || opening || undefined}>
+    <div className={s.shell} data-testid="playshell" data-world-shell data-hud={hudVisible ? 'on' : 'off'} data-bar={bar || undefined} data-strip={strip || undefined} data-evolving={evolving || undefined} data-filming={filming || photo || opening || undefined}>
+      <HudKeeper hasPanel={hasPanel || pendingPanel !== null} />
       <TopBar />
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>
         {pendingPanel !== null ? <PanelSkeleton path={pendingPanel} /> : <Outlet />}
@@ -328,7 +344,7 @@ export function PlayShell() {
       {!hasPanel && !inArena && !inBattle && <WorldHint />}
       {/* the right edge: the minimap (the live world only: no world, no canvas) and under it who walks with the player */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && (
-        <div className={s.rail}>
+        <div className={s.rail} data-rail>
           {!inDream && <GuideCard />}
           <Minimap />
           {!inDream && <FieldPowerChip />}
@@ -369,6 +385,7 @@ export function PlayShell() {
       <FishingPrompt />
       <ChatInput />
       <BattleOverlay />
+      <WinLine />
       <ChallengePrompt />
       <ArenaInvitePrompt />
       <MatchFoundCard />

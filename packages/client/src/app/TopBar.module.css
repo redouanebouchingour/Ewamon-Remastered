@@ -16,6 +16,39 @@
   background: var(--bg-1);
   box-shadow: inset 0 -1px 0 var(--line-1);
   pointer-events: auto;
+  transition:
+    transform var(--motion-slow) var(--ease-out),
+    opacity var(--motion-slow) var(--ease-out);
+}
+
+/* away: over the top edge, still there for the keyboard and a screen reader */
+.bar[data-away] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+
+/* a battle has the whole screen, and nothing in the bar works in one */
+.bar[data-battle] {
+  visibility: hidden;
+}
+
+/* what the player asked to see (the play clock, the frame rate, a queue) stays, on its own */
+.bar[data-away]:not([data-battle]):has([data-keep]) {
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+}
+
+.bar[data-away]:has([data-keep]) > :not([data-keep]) {
+  opacity: 0;
+}
+
+.bar[data-away] > [data-keep] {
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-1);
+  pointer-events: auto;
 }
 
 /* ---- brand: [orange edge][black slab, slanted right edge] ------------------------------------------------- */

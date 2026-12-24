@@ -7,29 +7,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { KeyArt } from '../ui/KeyArt';
-import { useUiStore } from '../state/ui';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useWorldBoot } from './bootProgress';
 import { loadingLine, nextLoadingLine } from './loadingLine';
 import s from './WorldBoot.module.css';
-
-/**
- * The zone's background shader compile after it became playable (render T4 phase 2, e.g. after a handover): a short
- * bar in the canvas corner, without words: nobody has to do anything; gone when the phase ends. Never covers input: a battle has its move
- * cards in that corner, so it stays away from one.
- */
-export function BackgroundCompile() {
-  const boot = useWorldBoot();
-  const bg = boot.background;
-  const battle = useUiStore((u) => u.battle !== null);
-  if (battle || !boot.ready || bg == null || bg.total <= 0 || bg.loaded >= bg.total) return null;
-  const text = `Preparing distant scenery ${bg.loaded} / ${bg.total}`;
-  return (
-    <div className={s.pill} data-testid="background-compile" role="status" aria-live="off">
-      <ProgressBar value={bg.loaded / bg.total} label="Preparing distant scenery" valueText={text} size="sm" className={s.pillBar} />
-    </div>
-  );
-}
 
 export function WorldBoot() {
   const boot = useWorldBoot();

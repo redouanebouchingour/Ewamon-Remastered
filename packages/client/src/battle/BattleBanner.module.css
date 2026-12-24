@@ -4,7 +4,7 @@
   position: absolute;
   inset-inline: 0;
   /* between the top bar and the HUD turn label band (render HUD: margin 16 + turnBandTop 120) */
-  inset-block-start: calc(var(--topbar-h) + var(--s-3));
+  inset-block-start: calc(var(--hud-top) + var(--s-3));
   z-index: var(--z-panel);
   display: flex;
   justify-content: center;
@@ -13,7 +13,7 @@
 
 /* a leader's hall: the rule's strip (HallGauge) has the first row */
 .under {
-  inset-block-start: calc(var(--topbar-h) + var(--s-3) + 48px);
+  inset-block-start: calc(var(--hud-top) + var(--s-3) + 48px);
 }
 
 .banner {

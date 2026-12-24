@@ -87,8 +87,17 @@
   padding-block: var(--s-3);
 }
 
-.card:not([data-fresh], :hover, :focus-within) :is(.head, .day, .more, .far) {
+.card:not([data-fresh], :hover, :focus-within) :is(.head, .more, .far, .near:not([data-news])) {
   display: none;
+}
+
+/* the two things to press step out of sight, not out of the Tab order: the focus unfolds the card */
+.card:not([data-fresh], :hover, :focus-within) :is(.day, .jump) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .card:not([data-fresh], :hover, :focus-within) .title {

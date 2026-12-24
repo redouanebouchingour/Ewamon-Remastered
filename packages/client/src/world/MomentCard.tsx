@@ -14,6 +14,7 @@ import { useCutsceneStore } from '../cutscene/state';
 import { PHOTO } from '../data/unlocks';
 import { openPhotoMode } from '../photo/state';
 import { useMomentsStore } from '../state/moments';
+import { useCardTurn, useCardTurns } from '../state/cards';
 import { hatchEgg, watchEgg } from '../state/nightEgg';
 import { toast } from '../state/notifications';
 import { describeError } from '../net/errors';
@@ -98,18 +99,20 @@ export function MomentCard() {
   const up = useWorldBoot().ready;
   const quiet = up && inWorld && !busy && !filming;
   const [held, setHeld] = useState(false);
-  useMoments(quiet);
+  const banner = useCardTurns((st) => st.banner);
+  useMoments(quiet && !banner);
+  const turn = useCardTurn('moment', moment !== null && quiet);
   useEffect(() => (up ? watchEgg() : undefined), [up]);
   const paid = useSessionStore((st) => moment?.questId != null && st.progression?.questsClaimed.includes(moment.questId) === true);
 
   useEffect(() => {
-    if (moment === null || held || !quiet) return;
+    if (moment === null || held || !turn) return;
     const t = setTimeout(dismiss, MOMENT_MS);
     return () => clearTimeout(t);
-  }, [moment, held, quiet, dismiss]);
+  }, [moment, held, turn, dismiss]);
   useEffect(() => setHeld(false), [moment]);
 
-  if (moment === null || !quiet) return null;
+  if (moment === null || !turn) return null;
   const quest = moment.questId === null ? undefined : questById(moment.questId);
   const to = moment.to;
   return (

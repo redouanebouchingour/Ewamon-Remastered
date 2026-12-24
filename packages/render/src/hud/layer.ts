@@ -43,7 +43,7 @@ export interface Ref { readonly side: 0 | 1; readonly slot: number }
 export interface HudModel {
   readonly party: readonly { readonly speciesId: string; readonly hpFrac: number; readonly status: string | null; readonly fainted: boolean }[]; // ≤ 6; top-left strip, 48 px thumbs
   readonly zoneName: string | null;            // display face 48 px, centre-top, banner timing §20.2.6; null after the banner
-  readonly timeOfDay: number;                  // 0..1 -> sun/moon glyph + hh:mm in the top-right
+  readonly timeOfDay: number | null;           // 0..1 -> sun/moon glyph + hh:mm in the top-right; null = no clock (the client's top bar has it)
   readonly questHint: string | null;           // one line ≤ 60 chars, below the time; from the active quest's first undone objective label
   readonly chat: readonly { readonly name: string; readonly text: string; readonly at: number }[]; // last 6 lines, bottom-left, each fades 8 s after `at`
   readonly prompt: { readonly key: string; readonly verb: string; readonly target: string; readonly icon?: { readonly d: string; readonly w: number } } | null; // `icon`: a controller's button instead of the key, one line path on a box `w` by 24; "E, Talk to Fenkeeper", bottom-centre
@@ -118,6 +118,8 @@ const ON_ACCENT = BLACK;
 const HP_HI = PAPER; const HP_MID = '#ffb020'; const HP_LO = '#ff4b3e';
 /** the ghost of lost HP: paper over the track, so the chunk a hit took reads before it drains away */
 const HP_GHOST = 'rgba(245, 243, 238, 0.42)';
+/** a raised and a lowered stat on a battle plate (`--info`, `--danger`) */
+const STAT_UP = '#7cb7ff'; const STAT_DOWN = HP_LO;
 /** The glyph outline (Pillar 8). */
 const INK = 'rgba(8, 10, 14, 0.92)';
 /** The 12° slant of every cut edge and skewed bar. */
@@ -250,6 +252,8 @@ export class CanvasHudLayer implements HudLayer {
   private readonly thumbs = new Map<string, ImageBitmap | null>();
   /** CSS px at the bottom of the canvas covered by the DOM battle panel: battle bars stay above it (T2). */
   private bottomInset = 0;
+  /** CSS px at the top covered by the page's bar while it is shown: everything anchored to the top edge starts under it. */
+  private topInset = 0;
   private bodyFamily = 'system-ui, sans-serif';
   private displayFamily = 'Georgia, serif';
   private digitAdvance = 0;
@@ -413,6 +417,14 @@ export class CanvasHudLayer implements HudLayer {
     if (v === this.bottomInset) return;
     this.bottomInset = v;
     this.markDirty('battle');
+  }
+
+  /** CSS px at the top of the canvas that the page's bar covers now; 0 while it is away. */
+  setTopInset(cssPx: number): void {
+    const v = Number.isFinite(cssPx) ? Math.max(0, cssPx) : 0;
+    if (v === this.topInset) return;
+    this.topInset = v;
+    this.markAll();
   }
 
   /** The clamped UI scale (bars, text). */
@@ -587,6 +599,10 @@ export class CanvasHudLayer implements HudLayer {
   }
 
   private s(): number { return this.pr * this.ui; }
+  /** The first row under the page's bar (canvas px, margin included). */
+  private top(): number { return HUD.margin * this.s() + this.topInset * this.pr; }
+  /** The clock's and the quest hint's height together (canvas px); 0 = neither is shown. */
+  private clockH(): number { return this.model.questHint !== null ? 60 * this.s() : this.model.timeOfDay !== null ? 34 * this.s() : 0; }
 
   private font(px: number, weight: number, display = false, italic = false): string {
     return `${italic ? 'italic ' : ''}${weight} ${Math.round(px * this.s())}px ${display ? this.displayFamily : this.bodyFamily}`;
@@ -606,22 +622,23 @@ export class CanvasHudLayer implements HudLayer {
   private layoutRaw(r: HudRegion, out: Box): void {
     const s = this.s();
     const W = this.surface.canvas.width; const H = this.surface.canvas.height;
-    const M = HUD.margin * s;
+    const M = HUD.margin * s; const T = this.top();
     const m = this.model;
     switch (r) {
       case 'party': {
         const n = Math.min(HUD.partyMax, m.party.length);
-        out.x = M; out.y = M; out.w = n > 0 ? n * (HUD.thumbPx + HUD.thumbGap) * s : 0; out.h = n > 0 ? (HUD.thumbPx + 20) * s : 0;
+        out.x = M; out.y = T; out.w = n > 0 ? n * (HUD.thumbPx + HUD.thumbGap) * s : 0; out.h = n > 0 ? (HUD.thumbPx + 20) * s : 0;
         return;
       }
       case 'zoneName': {
         const w = W * 0.6;
-        out.x = (W - w) / 2; out.y = M; out.w = m.zoneName !== null ? w : 0; out.h = m.zoneName !== null ? (HUD.zoneTagH + HUD.displayPx + 8) * s : 0;
+        out.x = (W - w) / 2; out.y = T; out.w = m.zoneName !== null ? w : 0; out.h = m.zoneName !== null ? (HUD.zoneTagH + HUD.displayPx + 8) * s : 0;
         return;
       }
       case 'timeOfDay': {
         const w = HUD.topRightW * s;
-        out.x = W - M - w; out.y = M; out.w = w; out.h = (m.questHint !== null ? 60 : 34) * s;
+        const h = this.clockH();
+        out.x = W - M - w; out.y = T; out.w = h > 0 ? w : 0; out.h = h;
         return;
       }
       case 'chat': {
@@ -637,7 +654,7 @@ export class CanvasHudLayer implements HudLayer {
       }
       case 'connection': {
         const w = 260 * s; const h = 34 * s;
-        out.x = (W - w) / 2; out.y = M + (HUD.displayPx + 32) * s; out.w = m.connection === 'connected' ? 0 : w; out.h = m.connection === 'connected' ? 0 : h;
+        out.x = (W - w) / 2; out.y = T + (HUD.displayPx + 32) * s; out.w = m.connection === 'connected' ? 0 : w; out.h = m.connection === 'connected' ? 0 : h;
         return;
       }
       case 'dev': {
@@ -679,7 +696,7 @@ export class CanvasHudLayer implements HudLayer {
       unionInto(out, tmp);
     }
     const W = this.surface.canvas.width;
-    tmp.x = W / 2 - (HUD.turnBandW / 2) * s; tmp.y = (HUD.margin + HUD.turnBandTop) * s; tmp.w = HUD.turnBandW * s; tmp.h = HUD.turnBandH * s;
+    tmp.x = W / 2 - (HUD.turnBandW / 2) * s; tmp.y = this.top() + HUD.turnBandTop * s; tmp.w = HUD.turnBandW * s; tmp.h = HUD.turnBandH * s;
     unionInto(out, tmp);
   }
 
@@ -697,29 +714,30 @@ export class CanvasHudLayer implements HudLayer {
     const W = this.surface.canvas.width; const H = this.surface.canvas.height;
     const M = HUD.margin * s;
     const w = HUD.barW * s; const h = HUD.barH * s; const gap = HUD.barGap * s;
-    const xMax = Math.max(M, W - M - w); const yMax = Math.max(M, H - M - h - this.bottomInset * pr);
-    // reserved boxes (+ gap): the turn label, the party strip, the clock / quest hint
+    const T = this.top(); const clock = this.clockH();
+    const xMax = Math.max(M, W - M - w); const yMax = Math.max(T, H - M - h - this.bottomInset * pr);
+    // reserved boxes (+ gap): the turn label, the party strip, the top right: the clock / quest hint, or the opposing trainer's line (the page's)
     const rb = this.reservedBoxes;
-    rb[0] = W / 2 - (HUD.turnBandW / 2) * s - gap; rb[1] = (HUD.margin + HUD.turnBandTop) * s - gap;
-    rb[2] = W / 2 + (HUD.turnBandW / 2) * s + gap; rb[3] = (HUD.margin + HUD.turnBandTop + HUD.turnBandH) * s + gap;
+    rb[0] = W / 2 - (HUD.turnBandW / 2) * s - gap; rb[1] = T + HUD.turnBandTop * s - gap;
+    rb[2] = W / 2 + (HUD.turnBandW / 2) * s + gap; rb[3] = T + (HUD.turnBandTop + HUD.turnBandH) * s + gap;
     const np = Math.min(HUD.partyMax, this.model.party.length);
-    rb[4] = M - gap; rb[5] = M - gap; rb[6] = np > 0 ? M + np * (HUD.thumbPx + HUD.thumbGap) * s + gap : M - gap; rb[7] = np > 0 ? M + (HUD.thumbPx + 20) * s + gap : M - gap;
-    rb[8] = W - M - HUD.topRightW * s - gap; rb[9] = M - gap; rb[10] = W - M + gap; rb[11] = M + (this.model.questHint !== null ? 60 : 34) * s + gap;
+    rb[4] = M - gap; rb[5] = T - gap; rb[6] = np > 0 ? M + np * (HUD.thumbPx + HUD.thumbGap) * s + gap : M - gap; rb[7] = np > 0 ? T + (HUD.thumbPx + 20) * s + gap : T - gap;
+    rb[8] = W - M - HUD.topRightW * s - gap; rb[9] = T - M; rb[10] = W; rb[11] = clock > 0 ? T + clock + gap : T - M + HUD.topStripH * s + gap;
     // the arena's strip and a leader's gauge are the page's, drawn over this canvas: a bar goes below them
-    rb[12] = W / 2 - (HUD.topStripW / 2) * s - gap; rb[13] = 0; rb[14] = W / 2 + (HUD.topStripW / 2) * s + gap; rb[15] = HUD.topStripH * s + gap;
+    rb[12] = W / 2 - (HUD.topStripW / 2) * s - gap; rb[13] = T - M; rb[14] = W / 2 + (HUD.topStripW / 2) * s + gap; rb[15] = T - M + HUD.topStripH * s + gap;
     const n = Math.min(b.bars.length, 16);
     for (let i = 0; i < n; i++) {
       if (this.barOk[i] !== 1) continue;
       let x = this.barXY[i * 2]! * pr - w / 2;
       let y = this.barXY[i * 2 + 1]! * pr - HUD.barLift * s - h;
       x = Math.min(Math.max(x, M), xMax);
-      y = Math.min(Math.max(y, M), yMax);
+      y = Math.min(Math.max(y, T), yMax);
       for (let pass = 0; pass < 3; pass++) {                  // each box by the smallest move that stays on screen
         let moved = false;
         for (let k = 0; k < rb.length; k += 4) {
           const x0 = rb[k]!; const y0 = rb[k + 1]!; const x1 = rb[k + 2]!; const y1 = rb[k + 3]!;
           if (!(x < x1 && x + w > x0 && y < y1 && y + h > y0)) continue;
-          const du = y0 - h >= M ? y - (y0 - h) : Number.POSITIVE_INFINITY;
+          const du = y0 - h >= T ? y - (y0 - h) : Number.POSITIVE_INFINITY;
           const dd = y1 <= yMax ? y1 - y : Number.POSITIVE_INFINITY;
           const dl = x0 - w >= M ? x - (x0 - w) : Number.POSITIVE_INFINITY;
           const dr = x1 <= xMax ? x1 - x : Number.POSITIVE_INFINITY;
@@ -737,7 +755,7 @@ export class CanvasHudLayer implements HudLayer {
           if (!(x < px + w + gap && x + w + gap > px && y < py + h + gap && y + h + gap > py)) continue;
           // below the other bar if that fits on screen, else above it, else beside it (right, then left)
           if (py + h + gap <= yMax) y = py + h + gap;
-          else if (py - h - gap >= M) y = py - h - gap;
+          else if (py - h - gap >= T) y = py - h - gap;
           else if (px + 2 * w + gap <= W - M) x = px + w + gap;
           else x = Math.max(M, px - w - gap);
           moved = true;
@@ -1013,9 +1031,14 @@ export class CanvasHudLayer implements HudLayer {
    * orange OBJECTIVE label strip + the hint on a black slab (uppercase display face, truncated to the region width).
    */
   private drawTime(): void {
+    if (this.model.timeOfDay !== null) this.drawClock(this.model.timeOfDay);
+    this.drawHint();
+  }
+
+  private drawClock(time: number): void {
     const { ctx } = this.surface;
     const s = this.s(); const b = this.raw.timeOfDay;
-    const t = ((this.model.timeOfDay % 1) + 1) % 1;
+    const t = ((time % 1) + 1) % 1;
     const minutes = Math.floor(t * 1440);
     const hh = Math.floor(minutes / 60); const mm = minutes % 60;
     const day = hh >= 6 && hh < 19;
@@ -1045,8 +1068,14 @@ export class CanvasHudLayer implements HudLayer {
     this.text(':', cx, cy, FOG);
     cx += colonW;
     this.num(mm, cx, cy, 'left', PAPER, 2);
+  }
+
+  private drawHint(): void {
     const q = this.model.questHint;
     if (q === null) return;
+    const { ctx } = this.surface;
+    const s = this.s(); const b = this.raw.timeOfDay;
+    const right = b.x + b.w; const pad = 12 * s;
     const qy = b.y + 32 * s; const qh = 28 * s; const qc = qy + qh / 2; const qcut = qh * TAN12;
     ctx.font = this.font(HUD.smallPx, 800, true);
     const tagW = ctx.measureText(OBJECTIVE).width + 2 * 10 * s;
@@ -1207,12 +1236,13 @@ export class CanvasHudLayer implements HudLayer {
    */
   private overTopHud(x: number, y: number, w: number, h: number): boolean {
     const s = this.s(); const W = this.surface.canvas.width;
-    const M = HUD.margin * s; const g = HUD.barGap * s;
-    if (y > M + 60 * s + g && y > M + (HUD.thumbPx + 20) * s + g) return false;
+    const M = HUD.margin * s; const g = HUD.barGap * s; const T = this.top();
+    if (y > T + 60 * s + g && y > T + (HUD.thumbPx + 20) * s + g) return false;
     const np = Math.min(HUD.partyMax, this.model.party.length);
-    if (np > 0 && x < M + np * (HUD.thumbPx + HUD.thumbGap) * s + g && y < M + (HUD.thumbPx + 20) * s + g && y + h > 0) return true;
-    const top = M + (this.model.questHint !== null ? 60 : 34) * s + g;
-    return x + w > W - M - HUD.topRightW * s - g && y < top && y + h > 0;
+    if (np > 0 && x < M + np * (HUD.thumbPx + HUD.thumbGap) * s + g && y < T + (HUD.thumbPx + 20) * s + g && y + h > 0) return true;
+    const clock = this.clockH();
+    const top = T + clock + g;
+    return clock > 0 && x + w > W - M - HUD.topRightW * s - g && y < top && y + h > 0;
   }
 
   private readonly emoteDrawVisitor = (id: string, emote: number, left: number): void => {
@@ -1291,12 +1321,12 @@ export class CanvasHudLayer implements HudLayer {
       if (bar.status !== null) sx += this.statusChip(bar.status, sx, r3) + HUD.badgeGap * s;
       if (bar.stages.length > 0 && sx < numL - 8 * s) {
         ctx.font = this.font(HUD.smallPx, 700, true); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        this.text(this.up(bar.stages), sx + 2 * s, r3 + 1 * s, PAPER);
+        this.stages(this.up(bar.stages), sx + 2 * s, r3 + 1 * s);
       }
     }
     // turn label + orb shakes (top-centre, in the reserved band under the top HUD row / connection pill)
     const W = this.surface.canvas.width;
-    const ty = (HUD.margin + HUD.turnBandTop + HUD.turnBandH / 2) * s;
+    const ty = this.top() + (HUD.turnBandTop + HUD.turnBandH / 2) * s;
     const ch = (HUD.turnBandH - 4) * s;
     let half = 0;
     if (b.turnLabel.length > 0) {
@@ -1315,6 +1345,21 @@ export class CanvasHudLayer implements HudLayer {
         ctx.fillStyle = BLACK; ctx.fillRect(x0 + k * 16 * s - 2 * s, ty - q / 2 - 2 * s, q + 4 * s, q + 4 * s);
         ctx.fillStyle = k < b.shakes ? PAPER : TRACK; ctx.fillRect(x0 + k * 16 * s, ty - q / 2, q, q);
       }
+    }
+  }
+
+  /** "ATK▲1 DEF▼2": a raised stat blue, a lowered one red; the arrow says the same without the colour. */
+  private stages(line: string, x: number, y: number): void {
+    const { ctx } = this.surface;
+    const gap = ctx.measureText(' ').width;
+    let at = x; let from = 0;
+    while (from < line.length) {
+      const space = line.indexOf(' ', from);
+      const to = space < 0 ? line.length : space;
+      const one = line.slice(from, to);
+      this.text(one, at, y, one.includes('▲') ? STAT_UP : one.includes('▼') ? STAT_DOWN : PAPER);
+      at += ctx.measureText(one).width + gap;
+      from = to + 1;
     }
   }
 

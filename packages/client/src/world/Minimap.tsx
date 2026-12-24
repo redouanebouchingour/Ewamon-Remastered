@@ -8,7 +8,8 @@
  * Hidden while a panel is open, in battle, and with the rest of the chrome under F1 (`PlayShell` renders it as an
  * `<aside>` of the shell). In environments without a 2D context (jsdom) it renders the frame and draws nothing.
  *
- * Under the map one quiet strip: "Map" and the camera view, each with its key. The zone's name stands in the top bar; a
+ * Under the map one quiet strip: "Map" and the camera view, each with its key; while the top bar is away, "Menu" with its
+ * key and what waits there under it. The zone's name stands in the top bar; a
  * hall's name, which stands nowhere else, takes the place of "Map".
  *
  * First-person view (2026-10-22): a toggle under the strip (and F) switches the world camera between the diorama and
@@ -34,7 +35,11 @@ import type { Side } from '../guide/sides';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
 import type { DreamStateView } from '@ewa/protocol';
 import { isDreamZone } from '../data/dreamrift';
+import { navigateTo } from '../app/navigation';
+import { useLockedPanels, useNavCounts } from '../app/TopBar';
 import { KeyCap } from '../pad/KeyCap';
+import { useQuietHud } from '../state/quietHud';
+import { cx } from '../ui/cx';
 import s from './Minimap.module.css';
 
 const MAX_OTHERS = 32;
@@ -184,7 +189,28 @@ export function Minimap() {
         </span>
         <ViewToggle />
       </div>
+      <MenuRow />
     </aside>
+  );
+}
+
+/** The way in while the top bar is away: the menu's key, and how much waits there. */
+function MenuRow() {
+  const bar = useQuietHud((st) => st.bar);
+  const counts = useNavCounts();
+  const locked = useLockedPanels();
+  if (bar) return null;
+  const waiting = Object.entries(counts).reduce((sum, [to, n]) => sum + (locked.has(to) ? 0 : n), 0);
+  return (
+    <button type="button" className={cx(s.view, s.menu)} onClick={() => navigateTo('/play/menu')} data-testid="minimap-menu">
+      <span className={s.label}>Menu</span>
+      {waiting > 0 && (
+        <span className={s.waiting} aria-label={`${waiting} waiting`}>
+          {waiting > 99 ? '99+' : waiting}
+        </span>
+      )}
+      <kbd className={s.key}><KeyCap action="pause" /></kbd>
+    </button>
   );
 }
 

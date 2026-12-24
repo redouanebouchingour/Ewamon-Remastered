@@ -6,7 +6,7 @@
  * The arrow and the marker move with the camera, so they are written straight to their elements in one animation frame
  * loop that only runs while there is something to point at.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
 import { FIRST_DAY } from '@ewa/content';
@@ -26,6 +26,8 @@ import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { cx } from '../ui/cx';
 import { Icon } from '../ui/Icon';
+import { useFresh } from '../ui/useFresh';
+import { useQuietHud } from '../state/quietHud';
 import s from './GuideCard.module.css';
 
 /** How long a new objective keeps its reason open. */
@@ -127,7 +129,7 @@ function Jump() {
   const jump = useGuideStore((st) => st.jump);
   if (jump === null) return null;
   return (
-    <Button size="sm" variant="secondary" onClick={() => getWorldSession().send('fastTravel', { zoneId: jump })}>
+    <Button size="sm" variant="secondary" className={s.jump} onClick={() => getWorldSession().send('fastTravel', { zoneId: jump })}>
       Travel to {zoneName(jump)}
     </Button>
   );
@@ -147,17 +149,22 @@ function Rest() {
 /** Past this a "few steps" is a walk: such a place is named while the card is new, not all the way. */
 const NEAR_M = 30;
 
+/** How long what is near is named after it came near. */
+export const NEAR_MS = 8000;
+
 /** What else is worth a few steps here (guide/sides.ts), and a species a quest wants that lives in this grass. One line each. */
 function NearHere() {
   const side = useGuideStore((st) => st.side);
   const wanted = useGuideStore((st) => st.wanted);
   const arrow = useRef<HTMLSpanElement>(null);
   useArrow(arrow, side !== null, 'sideAim');
+  const close = side !== null && side.metres <= NEAR_M;
+  const news = useFresh('near', side === null && wanted === null ? null : `${side?.at.title ?? ''}:${close}:${wanted?.text ?? ''}`, NEAR_MS);
   if (side === null && wanted === null) return null;
   return (
-    <div className={s.near} data-testid="guide-near">
+    <div className={s.near} data-news={news || undefined} data-testid="guide-near">
       {side !== null && (
-        <p className={cx(s.nearRow, side.metres > NEAR_M && s.far)}>
+        <p className={cx(s.nearRow, !close && s.far)}>
           <span ref={arrow} className={s.nearArrow} aria-hidden>
             <svg viewBox="0 0 24 24">
               <path d="M12 2.5 20 20l-8-4-8 4z" />
@@ -212,13 +219,8 @@ export function GuideCard() {
   const teaching = useTutorialStore((st) => progression !== null && tutorialStepOf(st, accountId, progression) !== null);
   const quiet = useQuiet();
   const id = objective?.id ?? null;
-  const [fresh, setFresh] = useState(true);
-  useEffect(() => {
-    if (id === null) return;
-    setFresh(true);
-    const t = setTimeout(() => setFresh(false), WHY_MS);
-    return () => clearTimeout(t);
-  }, [id]);
+  const all = useQuietHud((st) => st.all);
+  const fresh = useFresh('objective', id, WHY_MS, !quiet) || all;
   // the healer's word goes over the tutorial's: the step can wait, a team that is out cannot
   if (objective === null || quiet || (teaching && !objective.id.startsWith('heal:'))) return null;
   return (
@@ -241,6 +243,9 @@ export function GuideCard() {
   );
 }
 
+/** The pin's height, kept free under the right edge's cards. */
+const PIN_PX = 40;
+
 /** Over the goal, once it is on the screen. */
 export function GuideMarker() {
   const leg = useGuideStore((st) => st.leg);
@@ -248,6 +253,9 @@ export function GuideMarker() {
   const riddle = useGuideStore((st) => st.riddle);
   const quiet = useQuiet();
   const ref = useRef<HTMLDivElement>(null);
+  const looks = useRef(0);
+  const rail = useRef<{ readonly left: number; readonly bottom: number } | null>(null);
+  const half = useRef(0);
   const on = leg !== null && !arrived && !riddle && !quiet;
   useFrames(on, () => {
     const el = ref.current;
@@ -255,6 +263,17 @@ export function GuideMarker() {
     const page = eye()?.guideEye(leg.x, leg.z)?.page ?? null;
     if (page === null) {
       if (el.dataset['on'] !== 'off') el.dataset['on'] = 'off';
+      return;
+    }
+    // the card and the minimap at the right edge point there already: the pin never stands on them, nor half off the screen
+    if (looks.current++ % 30 === 0) {
+      const r = document.querySelector('[data-rail]')?.getBoundingClientRect();
+      rail.current = r === undefined ? null : { left: r.left, bottom: r.bottom };
+      half.current = el.offsetWidth / 2;
+    }
+    const w = half.current;
+    if (page.x + w > window.innerWidth || page.x < w || (rail.current !== null && page.x + w > rail.current.left && page.y < rail.current.bottom + PIN_PX)) {
+      el.dataset['on'] = 'off';
       return;
     }
     el.dataset['on'] = 'on';

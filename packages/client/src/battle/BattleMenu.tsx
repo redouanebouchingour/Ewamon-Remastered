@@ -1,6 +1,6 @@
 /**
  * SPEC §20.5.6 — the battle menu (DOM, inside BattleOverlay): root `Fight · Party · Bag · Orbs · Run/Forfeit`
- * (hotkeys 1–5), a 4-button moves grid (1–4, Escape back), the party list (switch), the bag (usableInBattle items the
+ * (F P B O R in every menu), a 4-button moves grid (1–4, Escape back), the party list (switch), the bag (usableInBattle items the
  * player holds) and the orbs. Disabled reasons come from `validateAction` through the controller (`ACTION_ERROR_LABEL`).
  * The last 3 log lines render in the left third at --t-body-lg. HP shown here is `authoritative` — the state the
  * server's events produced (hpAfter), never a client computation.
@@ -17,7 +17,7 @@
  * open one is the orange slab; a click on another slab goes straight there), the log lines are a "Last turn" ticker
  * with the live key hints, and the stage beside the rail holds the prompt, the 4 move cards or the lists.
  * Every choice opens on the moves (`OPEN_MENU`, 2026-10-12): Back / Escape from Party, Bag or Orbs returns to them,
- * Escape on the moves shows the root (1–5 command hotkeys); in a raid's catch window the root shows instead.
+ * Escape on the moves shows the root; in a raid's catch window the root shows instead.
  * Majin / Tenjin (`.design/majin-tenjin.md` §3, §6.4): in the moves menu a transform toggle (key T) sits at the end of
  * the head row when `transformOffer` shows it (the side holds the band of the battler's form kind and has not
  * transformed). Disabled, it carries its reason as a caption; armed (`aria-pressed`, the orange 'selected' slab) the
@@ -59,6 +59,7 @@ import type { TransformOffer } from './transform';
 import { GIGANTIFY_KEY, GIGANTIFY_NAME, gigantifyOffer } from './giant';
 import type { GiantOffer } from './giant';
 import { KeyCap } from '../pad/KeyCap';
+import { usePadLook } from '../pad/store';
 import s from './BattleMenu.module.css';
 import { challengeActive } from '@ewa/content';
 
@@ -415,17 +416,19 @@ function GiantToggle({ offer, armed, onToggle }: { readonly offer: GiantOffer; r
   );
 }
 
-const ROOT: readonly { readonly key: Menu | 'run'; readonly label: string }[] = [
-  { key: 'moves', label: 'Fight' },
-  { key: 'party', label: 'Party' },
-  { key: 'bag', label: 'Bag' },
-  { key: 'orbs', label: 'Orbs' },
-  { key: 'run', label: 'Run' },
+/** The commands have letters, the open list beside them has the numbers: no key means two things. */
+const ROOT: readonly { readonly key: Menu | 'run'; readonly label: string; readonly letter: string }[] = [
+  { key: 'moves', label: 'Fight', letter: 'F' },
+  { key: 'party', label: 'Party', letter: 'P' },
+  { key: 'bag', label: 'Bag', letter: 'B' },
+  { key: 'orbs', label: 'Orbs', letter: 'O' },
+  { key: 'run', label: 'Run', letter: 'R' },
 ];
 
 export function BattleMenu() {
   const b = useUiStore((x) => x.battle);
   const inArena = useArenaStore((x) => x.inArena);
+  const pad = usePadLook();
   const [confirmForfeit, setConfirmForfeit] = useState(false);
   const st = b?.authoritative ?? null;
   const seat = b?.seat ?? 0;
@@ -564,6 +567,23 @@ export function BattleMenu() {
     else setTargeting(id);
   };
 
+  const runWhy = st === null ? null : reason(runAction);
+  /** the command a rail slab runs (its letter does the same) */
+  const command = (k: Menu | 'run'): void => {
+    if (k === 'run') {
+      if (runNow || confirmForfeit) submit(runAction);
+      else setConfirmForfeit(true);
+    } else if (k !== menu) open(k);
+    else if (itemFor !== null) leaveItem();
+  };
+  const railDisabled = (k: Menu | 'run'): boolean => {
+    if (!selectable) return true;
+    if (forced) return k !== 'party';
+    // challenge modes: Hardcore takes no bag items into battle (orbs still catch)
+    if (k === 'bag' && (hardcore || dreaming)) return true;
+    return k === 'run' ? runWhy !== null : k === 'orbs' ? st?.sides[seat].canCatch !== true : catchWindow;
+  };
+
   useEffect(() => {
     if (!selectable || st === null) return;
     const onKey = (e: KeyboardEvent): void => {
@@ -603,16 +623,15 @@ export function BattleMenu() {
         }
         return;
       }
+      const letter = ROOT.find((r) => r.letter === e.key.toUpperCase());
+      if (letter !== undefined) {
+        e.preventDefault();
+        if (!railDisabled(letter.key)) command(letter.key);
+        return;
+      }
       const n = Number(e.key);
       if (!Number.isInteger(n) || n < 1) return;
-      if (menu === 'root' && n <= 5) {
-        e.preventDefault();
-        const k = ROOT[n - 1]!.key;
-        if (k === 'run') {
-          if (runNow || confirmForfeit) submit(runAction);
-          else setConfirmForfeit(true);
-        } else if ((!catchWindow || k === 'orbs') && !(k === 'bag' && (hardcore || dreaming))) open(k);
-      } else if (menu === 'moves' && targeting !== null) {
+      if (menu === 'moves' && targeting !== null) {
         const o = options[n - 1];
         if (o !== undefined) {
           e.preventDefault();
@@ -660,22 +679,6 @@ export function BattleMenu() {
               : null;
   const runLabel =
     raid !== null ? (catchWindow ? 'Done' : confirmForfeit ? 'Confirm leave' : 'Leave raid') : canFlee ? 'Run' : confirmForfeit ? 'Confirm forfeit' : 'Forfeit';
-  const runWhy = reason(runAction);
-  /** the command a rail slab runs (the same as its root hotkey) */
-  const command = (k: Menu | 'run'): void => {
-    if (k === 'run') {
-      if (runNow || confirmForfeit) submit(runAction);
-      else setConfirmForfeit(true);
-    } else if (k !== menu) open(k);
-    else if (itemFor !== null) leaveItem();
-  };
-  const railDisabled = (k: Menu | 'run'): boolean => {
-    if (!selectable) return true;
-    if (forced) return k !== 'party';
-    // challenge modes: Hardcore takes no bag items into battle (orbs still catch)
-    if (k === 'bag' && (hardcore || dreaming)) return true;
-    return k === 'run' ? runWhy !== null : k === 'orbs' ? !st.sides[seat].canCatch : catchWindow;
-  };
   const party = st.sides[seat].party.length;
   const listCount = menu === 'party' || itemFor !== null ? party : Math.min(9, rows.length);
   const listVerb = menu === 'party' ? 'Switch' : itemFor !== null ? 'Use on' : menu === 'orbs' ? 'Throw' : 'Item';
@@ -683,18 +686,20 @@ export function BattleMenu() {
     ...(listCount > 0 ? [[listCount > 1 ? `1–${listCount}` : '1', listVerb] as const, ['Arrows', 'Choose'] as const] : []),
     ...(forced ? [] : [['Esc', 'Back'] as const]),
   ];
+  // a controller walks from the moves to the commands with B
+  const commands: readonly Hint[] = pad === null ? [] : [['Esc', 'Commands']];
   const commandHints: Hint[] = !selectable
     ? []
     : menu === 'root'
-      ? [['1–5', 'Command']]
+      ? []
       : menu === 'moves'
         ? targeting !== null
           ? [[`1–${Math.max(1, options.length)}`, 'Target'], ['Esc', 'Back']]
           : offer !== null && offer.enabled
-            ? [['1–4', 'Move'], [TRANSFORM_KEY, FORM_KIND_NAME[offer.kind]], ['Esc', 'Commands']]
+            ? [['1–4', 'Move'], [TRANSFORM_KEY, FORM_KIND_NAME[offer.kind]], ...commands]
             : giant !== null && giant.enabled
-              ? [['1–4', 'Move'], [GIGANTIFY_KEY, GIGANTIFY_NAME], ['Esc', 'Commands']]
-              : [['1–4', 'Move'], ['Esc', 'Commands']]
+              ? [['1–4', 'Move'], [GIGANTIFY_KEY, GIGANTIFY_NAME], ...commands]
+              : [['1–4', 'Move'], ...commands]
         : listHints;
   // the emote wheel stays up in a battle (G), except in the arena, which has no world round the ring
   const hints: Hint[] = inArena ? commandHints : [...commandHints, ['G', 'Emote']];
@@ -707,7 +712,7 @@ export function BattleMenu() {
       <Ticker log={b.log} hints={hints} />
       {/* Broadcast UI: the command rail stays up in every menu; the active one is the orange slab */}
       <nav className={s.rail} aria-label="Battle commands">
-        {ROOT.map((r, i) => {
+        {ROOT.map((r) => {
           const on = selectable && r.key === menu;
           const label = r.key === 'run' ? runLabel : r.label;
           return (
@@ -716,12 +721,12 @@ export function BattleMenu() {
               type="button"
               className={cx(s.cmd, on && s.on, r.key === 'run' && confirmForfeit && !runNow && s.confirm)}
               aria-current={on ? 'true' : undefined}
-              aria-keyshortcuts={menu === 'root' ? String(i + 1) : undefined}
+              aria-keyshortcuts={r.letter}
               disabled={railDisabled(r.key)}
               title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? (inDenRun ? 'Your bag stays outside the den.' : 'You cannot take your bag into a dream.') : r.key === 'bag' && hardcore ? 'Hardcore run: no bag in battle.' : undefined}
               onClick={() => command(r.key)}
             >
-              <kbd className={cx(s.key, menu !== 'root' && s.keyIdle)}>{i + 1}</kbd>
+              <kbd className={s.key}><KeyCap k={r.letter} battle /></kbd>
               <span className={s.cmdLabel}>{label}</span>
             </button>
           );

@@ -20,6 +20,7 @@ import { useNemesisStore } from '../state/nemesis';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { rankedStatusText, useRankedStore } from '../state/ranked';
 import { useRealWeatherStore } from '../state/realWeather';
+import { noteResearch } from '../state/researchNews';
 import { applyInventoryDelta, applyProgressionDelta } from '../state/session';
 import { useUiStore } from '../state/ui';
 import type { WorldSession } from './WorldSession';
@@ -113,8 +114,8 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       return;
     case 'progressionDelta':
       applyProgressionDelta(m);
-      // Dex research: a level-up is worth a line (the Dex shows the rest)
-      for (const up of m.research ?? []) toast('success', `${speciesName(up.speciesId)}: research level ${up.level}${up.level >= 5 ? ', fully researched' : ''}.`);
+      // Dex research: a level-up is worth a line, at the end of the fight it came from (the Dex shows the rest)
+      noteResearch(m.research ?? []);
       return;
     case 'toast':
       toast(m.level, m.text);

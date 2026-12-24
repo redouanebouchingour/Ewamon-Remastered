@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.5.6, §20.6, §20.8.1, §20.9.2i, §20.10.4 · The quiet HUD, and a wild win without a card
+Why: a stranger who played the game counted nine boxes round the trainer, pressed "4" for an orb and growled seven times, chose between two moves that said only "POW -", and clicked a card away after every wild fight.
+Evidence: client `quiet-hud.test`, `battle-controller.test` ("a plain wild win ends in one line"), `battle-menu-keys.test`; render `hud.test`; pictures of the real client at 1440 × 900 and 1920 × 1080.
+Affects: `packages/client/src/{app/{HudKeeper,TopBar,PlayShell,CanvasHost,WorldBoot},battle/{BattleMenu,BattleController,BattleResultCard,WinLine},data/moveSay,scene/{HudWriter,World3D,SceneDirector},state/{quietHud,cards,winLine,researchNews,settings,ui},ui/{MoveButton,useFresh,gen-tokens},world/**}`; `packages/render/src/{contracts,hud/layer}.ts`.
+
 ## 2026-12-24 · `00-spine.md` §3.30, §4.3, §4.6; `20-client.md` §20.9.2 · After a defeat
 Why: a reviewer lost to the Champion and stood before him with six fainted Ewamon; "Challenge" stayed on offer and was refused without end, the healer 55 m and a door away.
 Evidence: server `rest-after-defeat.test` (town, route, camp; leaving in the middle; a second player; pressed twice; a challenge run; the league row, a tower run, a raid and a match untouched); client `rest-after-defeat.test`; protocol `payloads.test`.

@@ -62,8 +62,7 @@ const focused = (): string => document.activeElement?.closest('[data-key]')?.tex
 describe('who gets an item', () => {
   it('the bag asks, blocks what would be wasted, and sends the chosen one', () => {
     const { sent } = battle({ potion: 2 });
-    press('Escape');
-    press('3');
+    press('b');
     expect(focused()).toContain('Potion');
     press('1');
     const list = screen.getByRole('list', { name: 'Use Potion on' });
@@ -108,6 +107,30 @@ describe('who gets an item', () => {
     press('Enter', { repeat: true });
     expect(sent).toEqual([]);
     expect(screen.getByTestId('battle-item-targets')).toBeTruthy();
+  });
+});
+
+describe('letters and numbers', () => {
+  it('no key means two things: the commands have letters, the open list the numbers', () => {
+    const { sent } = battle({ spark_orb: 3 });
+    const keys = within(screen.getByRole('navigation', { name: 'Battle commands' })).getAllByRole('button').map((b) => b.querySelector('kbd')!.textContent);
+    expect(keys).toEqual(['F', 'P', 'B', 'O', 'R']);
+    press('o');
+    expect(screen.getByRole('list', { name: 'Orbs' })).toBeTruthy();
+    press('p');
+    expect(screen.getByRole('list', { name: 'Switch' })).toBeTruthy();
+    press('f');
+    expect(screen.getByTestId('battlemenu').dataset['menu']).toBe('moves');
+    press('2');
+    expect(sent.map((a) => a.kind)).toEqual(['move']);
+  });
+
+  it('a held letter is not a second press, and Run runs', () => {
+    const { sent } = battle({});
+    press('r', { repeat: true });
+    expect(sent).toEqual([]);
+    press('r');
+    expect(sent).toEqual([{ kind: 'flee' }]);
   });
 });
 

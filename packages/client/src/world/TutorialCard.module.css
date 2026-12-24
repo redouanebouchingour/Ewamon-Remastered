@@ -8,7 +8,8 @@
  */
 .card {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + 104px);
+  inset-block-start: var(--hud-left);
+  transition: inset-block-start var(--motion-slow) var(--ease-out);
   inset-inline-start: var(--s-5);
   z-index: var(--z-chrome);
   display: flex;

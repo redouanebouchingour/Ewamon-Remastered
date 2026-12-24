@@ -6,7 +6,7 @@
  * it clears `ui.battle` and queues the evolve / learn-move prompts; nothing here writes the session. The seat-1 player
  * of a pvp battle sees their own creature at the near stage position with the numbered bar.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createContentIndex } from '@ewa/content';
 import { digestBattleState, resolveTurn } from '@ewa/core';
 import type { Action, BattleState } from '@ewa/core';
@@ -19,11 +19,12 @@ import { stageRef } from '../src/battle/TimelinePlayer';
 import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
+import { WIN_HOLD_MS, useWinLine } from '../src/state/winLine';
 import { makeCreature, startBattle } from './battleFuzz';
 
 const content = createContentIndex();
 
-function setup() {
+function setup(more: { readonly plainEnds?: () => boolean } = {}) {
   const sent: { type: string; payload: unknown }[] = [];
   let hud: BattleHudModel | null = null;
   const calls: string[] = [];
@@ -35,7 +36,7 @@ function setup() {
   };
   const c: BattleController = createBattleController({
     content, send: (type, payload) => sent.push({ type, payload }), reduced: () => false, instantText: () => true,
-    selfPosition: () => ({ x: 1, z: 2 }), summaryAt: () => null, selfId: () => 'p0', raidId: () => null, view, defer: (fn) => fn(),
+    selfPosition: () => ({ x: 1, z: 2 }), summaryAt: () => null, selfId: () => 'p0', raidId: () => null, view, defer: (fn) => fn(), ...more,
   });
   const playOut = (): void => {
     for (let i = 0; i < 2000 && c.player.isPlaying; i++) c.player.step(STEP_MS);
@@ -266,6 +267,39 @@ describe('BattleController', () => {
     expect(calls).toContain('exit');
     expect(useSessionStore.getState().inventory).toBe(sessionBefore.inventory);
     expect(useSessionStore.getState().progression).toBe(sessionBefore.progression);
+  });
+
+  it('a plain wild win ends in one line: what was earned, no card, and back in the grass by itself', () => {
+    vi.useFakeTimers();
+    try {
+      const { c, calls, playOut } = setup({ plainEnds: () => true });
+      const { state, events } = wild();
+      const id = '00000000-0000-4000-8000-000000000001';
+      const end = (rewards: Partial<ServerMessageOf<'battleEnd'>['rewards']>): void =>
+        c.onBattleEnd({ type: 'battleEnd', battleId: id, outcome: { winner: 0 }, rewards: { money: 0, items: {}, trainerExp: 10, ratingDelta: null, badge: null, ...rewards } });
+      const lastTurn = [{ t: 'expGain' as const, who: { side: 0 as const, slot: 0 }, amount: 15, expAfter: state.sides[0].party[0]!.creature.exp + 15 }, { t: 'turnEnd' as const, turn: 1 }];
+      c.onBattleStart(startMsg(state, events));
+      playOut();
+      c.onBattleEvents({ type: 'battleEvents', battleId: id, turn: 1, events: lastTurn, stateDigest: '00000000', rng: state.rng });
+      end({});
+      playOut();
+      expect(useUiStore.getState().battle?.result?.plain).toBe(true);
+      expect(useWinLine.getState().line).toMatchObject({ kind: 'won', trainerExp: 10, earned: { speciesId: 'bramblecub', name: 'Bramblecub', exp: 15, grew: false } });
+      expect(useWinLine.getState().line!.earned!.to).toBeGreaterThan(useWinLine.getState().line!.earned!.from);
+      vi.advanceTimersByTime(WIN_HOLD_MS + 10);
+      expect(useUiStore.getState().battle).toBeNull();
+      expect(calls).toContain('exit');
+      // something was found: the card stays and waits
+      c.onBattleStart(startMsg(state, events));
+      playOut();
+      end({ items: { potion: 1 } });
+      playOut();
+      expect(useUiStore.getState().battle?.result?.plain).toBeUndefined();
+      vi.advanceTimersByTime(60_000);
+      expect(useUiStore.getState().battle).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stat arrows stand on the plate while you choose, as many as the battle holds, and survive a resync', () => {

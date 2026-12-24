@@ -68,9 +68,9 @@ test('a static overworld HUD mutates no DOM in 10 s; walking + chat mutate only 
   if ((await skip.count()) > 0) await skip.click();
   // arrival toasts / the boot overlay finish first (toasts expire on their own timers)
   await until(page, 'no toasts on screen', (d) => d.toasts.length === 0 && (d.modal === null || d.modal === 'none'), 60_000);
-  // the zone's background shader compile shows a progress pill (WorldBoot, role=status) until it finishes — a loading
-  // surface, not the HUD; the static-HUD window starts once it is gone
-  await expect(page.locator('[data-testid="background-compile"]')).toHaveCount(0, { timeout: 420_000 });
+  // the quiet HUD: the top bar and the key strip leave a while after the arrival; the static window starts once they are gone
+  await expect(page.locator('[data-testid="topbar"][data-away]')).toHaveCount(1, { timeout: 60_000 });
+  await expect(page.locator('[aria-label="Shortcuts"]')).toHaveCount(0, { timeout: 60_000 });
   await page.waitForTimeout(3_000);
 
   await observe(page);

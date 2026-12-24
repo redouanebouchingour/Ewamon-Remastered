@@ -86,18 +86,3 @@
     transform: translateX(340%);
   }
 }
-
-/* render T4 phase 2: the background compile after a zone became playable (small, corner, never blocks input) */
-.pill {
-  position: absolute;
-  inset-inline-end: var(--s-5);
-  inset-block-end: var(--s-5);
-  z-index: var(--z-canvas);
-  inline-size: 72px;
-  opacity: 0.8;
-  pointer-events: none;
-}
-
-.pillBar {
-  inline-size: 100%;
-}

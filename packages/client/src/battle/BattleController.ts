@@ -45,13 +45,14 @@
  * Store writes happen at message time or are deferred off the tick (setTimeout 0) — never from inside World3D.tick.
  */
 import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
-import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, HallCue, HallRuleKind, HallState, Ref, StatusId, TypeName } from '@ewa/core';
+import type { Action, BandKind, BattleEvent, BattleOutcome, BattleState, ContentIndex, CreatureInstance, HallCue, HallRuleKind, HallState, Ref, StatusId, TypeName } from '@ewa/core';
 import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
 import { OPEN_MENU, evolutionPutOff, useUiStore } from '../state/ui';
 import { primaryType } from '../data/content';
 import { useSessionStore } from '../state/session';
 import type { BattleIntro, BattleResult, BattleUi, DoublesPick, QueuedPrompt, RaidBattleUi, RaidSummary } from '../state/ui';
 import { toast } from '../state/notifications';
+import { WIN_HOLD_MS, earnedBy, nextLineId, useWinLine } from '../state/winLine';
 import { BattleHud, STAGE_REFS, STAGE_REFS_DOUBLES } from './BattleHud';
 import type { BattleHudModel } from './BattleHud';
 import { LOG_DWELL_MIN } from './constants';
@@ -186,6 +187,8 @@ export interface BattleControllerDeps {
   readonly view: BattleView | null;
   /** timers (tests inject a manual scheduler) */
   readonly defer?: (fn: () => void) => void;
+  /** a plain wild battle ends in one line (state/winLine.ts) instead of a card: in the world, not in the arena, a dream or the den */
+  readonly plainEnds?: () => boolean;
   /** LLM feature 3: the commentator and the trainer's banter (battle/commentator.ts); words only, never the battle */
   readonly commentary?: Commentator;
 }
@@ -495,6 +498,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   let resultShown = false;
   /** every evolve / learn-move of the battle for the player's own side, in order (a trainer battle levels up mid-way) */
   let prompts: QueuedPrompt[] = [];
+  /** every exp event of the battle, for the line after a plain wild win */
+  let gains: BattleEvent[] = [];
   let logId = 0;
   const pendingLog: { text: string; tone: LogTone }[] = [];
   let logTimer: ReturnType<typeof setInterval> | null = null;
@@ -1242,6 +1247,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       preview = null;
       state = next;
       for (const p of promptsFrom(m.events, next, seat)) if (!prompts.some((q) => samePrompt(q, p))) prompts.push(p);
+      for (const e of m.events) if (e.t === 'expGain') gains.push(e);
       writeUi({ phase: 'playing', authoritative: next, expectedMs: 0, deadlineAt: deadlineFrom(m.deadlineMs) });
       const tl = buildTimeline(m.events, ctxFor(before));
       // a turn that arrives while another plays (the NPC's replacement switch-in ~30 ms after the KO turn) waits for
@@ -1314,6 +1320,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       preState = before;
       resetHpTable(before);
       for (const p of promptsFrom(m.events, next, seat)) if (!prompts.some((q) => samePrompt(q, p))) prompts.push(p);
+      for (const e of m.events) if (e.t === 'expGain') gains.push(e);
       writeUi({ phase: 'playing', authoritative: next, expectedMs: 0 });
       play(buildTimeline(m.events, ctxFor(before)), before, m.events);
     },
@@ -1488,9 +1495,29 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     resultShown = true;
     flushLog();
     const result: BattleResult = { outcome: pendingEnd.outcome, rewards: pendingEnd.rewards, prompts: prompts.length };
-    writeUi({ phase: 'ended', result });
     const w = pendingEnd.outcome.winner;
+    const plain = plainEnd(pendingEnd);
+    writeUi({ phase: 'ended', result: plain ? { ...result, plain } : result });
     view?.ended?.(typeof w === 'number' ? w !== seat : null);
+    if (!plain || state === null || battleId === null) return;
+    const st = state;
+    const id = battleId;
+    useWinLine.setState({
+      line: {
+        id: nextLineId(), kind: w === 'fled' ? 'fled' : 'won', trainerExp: pendingEnd.rewards.trainerExp, money: pendingEnd.rewards.money,
+        earned: w === 'fled' ? null : earnedBy(st, seat, gains, (slot) => cap(sideName(st, { side: seat, slot }, seat, deps.content))),
+      },
+    });
+    setTimeout(() => {
+      if (battleId === id && resultShown) controller.dismissResult();
+    }, WIN_HOLD_MS);
+  }
+
+  /** A wild battle won or left with nothing to choose, nothing found and nothing to look back on. */
+  function plainEnd(end: { readonly outcome: BattleOutcome; readonly rewards: RewardsSummary }): boolean {
+    if (format !== 'wild' || deps.plainEnds?.() !== true || battleId === null || isReplayBattle(battleId) || spectatorNames(battleId) !== null) return false;
+    const w = end.outcome.winner;
+    return (w === seat || w === 'fled') && prompts.every((p) => p.kind === 'learnMove' && p.bench === true) && end.rewards.badge === null && Object.values(end.rewards.items).every((n) => n <= 0);
   }
 
   function finish(): void {
@@ -1517,6 +1544,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     pendingEnd = null;
     resultShown = false;
     prompts = [];
+    gains = [];
     displayed[0][0] = -1; displayed[0][1] = -1; displayed[1][0] = -1; displayed[1][1] = -1;
     pendingLog.length = 0;
     foe = null;

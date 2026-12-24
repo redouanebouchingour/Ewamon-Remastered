@@ -3,7 +3,7 @@
 .layer {
   position: absolute;
   inset-inline: 0;
-  inset-block-start: calc(var(--topbar-h) + var(--s-3));
+  inset-block-start: calc(var(--hud-top) + var(--s-3));
   z-index: var(--z-panel);
   display: flex;
   flex-direction: column;

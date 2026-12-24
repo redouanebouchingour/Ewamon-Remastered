@@ -6,7 +6,7 @@
  * Setters compare with the current value and set the field's bit only on a change. `flush` fills one preallocated
  * partial (clean fields `undefined`, which HudLayer.set skips) and calls `hud.set` once. HudLayer detects changes by
  * reference, so every changed value is a new (or alternate-buffer) reference. Cadences (§20.6): party on
- * applyInventoryDelta, zoneName on loadZone, timeOfDay ≤ 1 Hz rounded to a game minute, questHint on
+ * applyInventoryDelta, zoneName on loadZone, timeOfDay ≤ 1 Hz rounded to a game minute (only with `clock`: on the page the top bar tells the time), questHint on
  * applyProgressionDelta, chat per message, prompt when the nearest target changes, nameplates every 500 ms, battle
  * from the TimelinePlayer, dev at 1 Hz. React-free; `flush` is allocation-free.
  */
@@ -47,6 +47,7 @@ export class HudWriter {
   };
   private mask = 0;
   private visible = true;
+  private partyShown = true;
   private chatSeq = 0;
   /** the prompt as it was set, and the controller button drawn on it now (null: the key) */
   private prompt: HudPrompt | null = null;
@@ -54,7 +55,7 @@ export class HudWriter {
   /** hud.set calls so far (hud-dirty.test.ts) */
   setCalls = 0;
 
-  constructor(private sink: HudSink | null) {}
+  constructor(private sink: HudSink | null, private readonly clock = true) {}
 
   bind(sink: HudSink | null): void {
     this.sink = sink;
@@ -87,7 +88,7 @@ export class HudWriter {
     const q = Math.round((((t % 1) + 1) % 1) / TIME_QUANTUM) * TIME_QUANTUM;
     if (q === this.model.timeOfDay) return;
     this.model.timeOfDay = q;
-    this.mark('timeOfDay');
+    if (this.clock) this.mark('timeOfDay');
   }
   setQuestHint(h: string | null): void {
     const v = h !== null && h.length > 60 ? `${h.slice(0, 59)}…` : h;
@@ -134,6 +135,13 @@ export class HudWriter {
     this.mark('dev');
   }
 
+  /** The party strip comes when something in it changed and leaves again (state/quietHud.ts). */
+  setPartyShown(on: boolean): void {
+    if (on === this.partyShown) return;
+    this.partyShown = on;
+    this.mark('party');
+  }
+
   /** F1: hides / restores every canvas HUD field (screenshots). */
   setVisible(on: boolean): void {
     if (on === this.visible) return;
@@ -162,7 +170,8 @@ export class HudWriter {
         (s as Record<string, unknown>)[f] = undefined;
         continue;
       }
-      (s as Record<string, unknown>)[f] = show || f === 'battle' || f === 'connection' || f === 'timeOfDay' ? m[f] : HIDDEN[f];
+      const on = (show || f === 'battle' || f === 'connection' || f === 'timeOfDay') && (f !== 'party' || this.partyShown) && (f !== 'timeOfDay' || this.clock);
+      (s as Record<string, unknown>)[f] = on ? m[f] : HIDDEN[f];
     }
     this.mask = 0;
     this.setCalls++;
@@ -172,7 +181,7 @@ export class HudWriter {
 
 /** What the HUD shows for each field while F1 has hidden it. */
 const HIDDEN: Readonly<Record<HudField, unknown>> = {
-  party: Object.freeze([]), zoneName: null, timeOfDay: 0.5, questHint: null, chat: Object.freeze([]), prompt: null, nameplates: Object.freeze([]),
+  party: Object.freeze([]), zoneName: null, timeOfDay: null, questHint: null, chat: Object.freeze([]), prompt: null, nameplates: Object.freeze([]),
   battle: null, connection: 'connected', dev: null,
 };
 

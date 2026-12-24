@@ -468,5 +468,7 @@ export interface HudLayer {
   setFonts(body: string, display: string): void;      // CSS font strings; the client waits on document.fonts.load before the first draw
   setScale(uiScale: number): void;                     // 0.9..1.4; every metric below multiplies by it
   resize(cssWidth: number, cssHeight: number, pr: number): void;
+  /** CSS px at the top that the page's bar covers now (0 = none): the party strip, the zone banner and the battle plates start under it. */
+  setTopInset?(cssPx: number): void;
   dispose(): void;
 }

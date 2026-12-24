@@ -10,6 +10,7 @@ import { useGuideStore } from '../guide/state';
 import { useCutsceneStore } from '../cutscene/state';
 import { noteVisit } from '../cutscene/welcomeBack';
 import { unlockFacts } from '../data/unlocks';
+import { useCardTurn } from '../state/cards';
 import { useDaycareStore } from '../state/daycare';
 import { useNotificationsStore } from '../state/notifications';
 import { eggReady, restingEgg } from '../state/nightEgg';
@@ -55,11 +56,12 @@ export function ReturnCard() {
   useEffect(() => {
     if (open && fighting) close();
   }, [open, fighting, close]);
+  const turn = useCardTurn('welcome', open && progression !== null && !teaching && !fighting && quiet);
   useEffect(() => {
-    if (!open || !quiet) return;
+    if (!open || !turn) return;
     const t = setTimeout(close, RETURN_MS);
     return () => clearTimeout(t);
-  }, [open, quiet, close]);
+  }, [open, turn, close]);
 
   // "away" counts from when a visit ended, not from when it began
   const me = profile?.id ?? null;
@@ -85,7 +87,7 @@ export function ReturnCard() {
     return () => clearTimeout(t);
   }, [passing, heard]);
 
-  if (away === null || progression === null || teaching || fighting || !quiet) return null;
+  if (away === null || progression === null || !turn) return null;
   const rows = readyRows(progression, { passClaims, unread, requests, eggs, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
   return (
     <aside className={s.card} aria-label="Welcome back" data-testid="return-card">

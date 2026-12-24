@@ -12,6 +12,8 @@ export type { InterfaceSize };
 export type BattleSpeed = '1' | '1.5' | '2';
 /** Running and sneaking: while the key is down, or from one press to the next. */
 export type HeldKeys = 'hold' | 'toggle';
+/** The interface over the world: what changed, for a few seconds, or everything all the time (quietHud.ts). */
+export type HudAmount = 'quiet' | 'all';
 
 export type Colorblind = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia';
 export type InputAction =
@@ -86,6 +88,7 @@ export interface AccessibilitySettings {
   /** every bright flash (battle/flashGuard.ts); with it on there are never more than three in a second */
   readonly screenFlash: boolean;
   readonly heldKeys: HeldKeys;
+  readonly hud: HudAmount;
   /** verified speedruns: the server's play clock in the top bar */
   readonly speedrunTimer: boolean;
   /** the battle commentator's caption (LLM feature 3; templates when the model is down) */
@@ -197,7 +200,7 @@ export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
   graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
-  accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
+  accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', hud: 'quiet', speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
   social: { showChat: true, allowChallenges: true, allowTrades: true, allowDmsFrom: 'everyone' },

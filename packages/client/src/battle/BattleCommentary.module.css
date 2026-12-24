@@ -98,8 +98,8 @@
 .trainerLayer {
   position: absolute;
   inset-inline-end: var(--s-7);
-  /* under the top bar, clear of the HUD clock in the top-right corner */
-  inset-block-start: calc(var(--topbar-h) + var(--s-9));
+  /* the top right corner, which the battle plates keep free (render HUD `placeBars`) */
+  inset-block-start: calc(var(--hud-top) + var(--s-3));
   z-index: var(--z-panel);
   display: flex;
   justify-content: flex-end;

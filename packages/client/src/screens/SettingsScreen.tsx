@@ -18,7 +18,7 @@ import { REDUCED_LOCKED } from '../state/effective';
 import { useEffectiveSettings } from '../state/applySettings';
 import { useUiStore } from '../state/ui';
 import { TEXT_SIZE, bindingConflict, isBindable, useSettingsStore } from '../state/settings';
-import type { AccessibilitySettings, BattleSpeed, Colorblind, CreatureLook, DetailDistance, FrameCap, GraphicsQualitySetting, GraphicsSettings, HeldKeys, InputAction, InterfaceSize } from '../state/settings';
+import type { AccessibilitySettings, BattleSpeed, Colorblind, CreatureLook, DetailDistance, FrameCap, GraphicsQualitySetting, GraphicsSettings, HeldKeys, HudAmount, InputAction, InterfaceSize } from '../state/settings';
 import { Button } from '../ui/Button';
 import { Segmented, Select } from '../ui/Field';
 import { EFFECTIVENESS_MARK } from '../ui/MoveButton';
@@ -128,7 +128,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   pushToTalk: 'Push to talk (hold, with "Speak to NPCs" on)',
   photoMode: 'Photo mode',
   pause: 'Open the menu',
-  toggleHud: 'Toggle HUD',
+  toggleHud: 'Show all, hide all',
 };
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
@@ -421,6 +421,19 @@ function ComfortTab() {
           />
         </Row>
         <ComfortPreview />
+      </Group>
+      <Group title="Over the world">
+        <Row label="What stays on screen" line="The goal and the small map always do. The rest shows itself when it changes, or stays too.">
+          <Segmented<HudAmount>
+            label="What stays on screen"
+            value={a.hud}
+            options={[
+              { value: 'quiet', label: 'Only what changes' },
+              { value: 'all', label: 'Everything' },
+            ]}
+            onChange={(v) => put({ hud: v })}
+          />
+        </Row>
       </Group>
       <Group title="Motion and light">
         <Row label="Reduced motion" line={`Calmer menus, no camera shake or slow motion. Now ${eff.reduced ? 'on' : 'off'}; your system ${eff.systemPrefersReduced ? 'asks' : 'does not ask'} for it.`}>

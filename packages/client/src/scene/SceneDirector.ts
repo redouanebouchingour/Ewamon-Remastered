@@ -29,6 +29,7 @@ import type { BattleFormat } from '@ewa/core';
 import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, doorOf, fitCentre, headingYaw, trainerSlot } from '@ewa/render';
 import type { CameraRig, NpcModelSpec, Renderer, Terrain, TerrainCollider, WeatherKind, ZoneHandle } from '@ewa/render';
 import { itemInfo } from '../data/content';
+import { setZoneBanner } from '../state/cards';
 import { cacheInfo, isDreamZone } from '../data/dreamrift';
 import { isRunFloor } from '../data/giantDen';
 import type { AudioDirector } from '../audio/AudioDirector';
@@ -600,9 +601,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   function playBanner(name: string): void {
     if (bannerTimer !== null) clearTimeout(bannerTimer);
     d.hud.setZoneName(name);
+    setZoneBanner(true);
     bannerTimer = setTimeout(() => {
       bannerTimer = null;
       d.hud.setZoneName(null);
+      setZoneBanner(false);
     }, BANNER_MS);
   }
 

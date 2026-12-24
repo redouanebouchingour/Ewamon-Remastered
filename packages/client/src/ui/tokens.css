@@ -277,6 +277,11 @@
   --type-cosmic-ink: #0d0d0f;
 }
 
+/* the world shell (app/PlayShell): where its own parts begin. Under the top bar and the party strip while they are there, else at the edge */
+[data-world-shell] { --hud-top: 0px; --hud-left: calc(var(--hud-top) + var(--s-5)); }
+[data-world-shell][data-bar] { --hud-top: var(--topbar-h); }
+[data-world-shell][data-strip] { --hud-left: calc(var(--hud-top) + 104px); }
+
 /* data-type="<TypeName>" exposes --tc / --tc-ink to any component (TypeBadge, cards, beacons) */
 [data-type="Normal"] { --tc: var(--type-normal); --tc-ink: var(--type-normal-ink); }
 [data-type="Fire"] { --tc: var(--type-fire); --tc-ink: var(--type-fire-ink); }

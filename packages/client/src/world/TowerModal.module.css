@@ -96,7 +96,7 @@
 
 .layer {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + var(--s-3));
+  inset-block-start: calc(var(--hud-top) + var(--s-3));
   inset-inline-start: var(--s-4);
   z-index: var(--z-panel);
   pointer-events: none;

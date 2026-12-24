@@ -16,6 +16,7 @@ import { useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import type { BandKind } from '@ewa/core';
 import { BAND_NAME, BAND_STEPS, bandAccountOf, bandsHeld, currentBandStep, fieldKinds, transformedKind, useBandTutorialStore } from '../state/bandTutorial';
+import { useCardTurn } from '../state/cards';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
@@ -62,7 +63,7 @@ export function BandTutorialCard() {
   const kind = held.find((k) => !account[k].done) ?? null;
   const step = kind === null ? null : currentBandStep(kind, account[kind].seen);
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
-  const shown = step !== null && !covered && !hasPanel;
+  const shown = useCardTurn('band', accountId !== null && step !== null && !covered && !hasPanel);
   const [open, setOpen] = useState(true);
   useEffect(() => setOpen(true), [step?.id]);
   useEffect(() => {
@@ -70,7 +71,7 @@ export function BandTutorialCard() {
     const t = setTimeout(() => setOpen(false), BAND_OPEN_MS);
     return () => clearTimeout(t);
   }, [shown, open, step?.id]);
-  if (accountId === null || kind === null || step === null || covered || hasPanel) return null;
+  if (accountId === null || kind === null || step === null || !shown) return null;
   const steps = BAND_STEPS[kind];
   const index = steps.indexOf(step);
   return (

@@ -249,6 +249,13 @@ export function buildCss(t: TokenSource): string {
     }
     lines.push('}', '');
   }
+  lines.push(
+    '/* the world shell (app/PlayShell): where its own parts begin. Under the top bar and the party strip while they are there, else at the edge */',
+    '[data-world-shell] { --hud-top: 0px; --hud-left: calc(var(--hud-top) + var(--s-5)); }',
+    '[data-world-shell][data-bar] { --hud-top: var(--topbar-h); }',
+    '[data-world-shell][data-strip] { --hud-left: calc(var(--hud-top) + 104px); }',
+    '',
+  );
   lines.push('/* data-type="<TypeName>" exposes --tc / --tc-ink to any component (TypeBadge, cards, beacons) */');
   for (const k of Object.keys(t.typeColors.default)) {
     lines.push(`[data-type="${k}"] { --tc: var(--type-${slug(k)}); --tc-ink: var(--type-${slug(k)}-ink); }`);

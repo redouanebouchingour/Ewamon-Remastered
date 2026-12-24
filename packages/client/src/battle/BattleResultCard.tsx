@@ -14,6 +14,7 @@ import { HEAL_IN_PARTY, healerPlace, healsFromParty } from '../guide/objective';
 import { dexHref } from '../data/dexInfo';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { researchLine, researchShown, useResearchNews } from '../state/researchNews';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
 import type { ZoneId } from '@ewa/content';
@@ -52,8 +53,9 @@ export function BattleResultCard() {
   const arena = useArenaStore((st) => (st.inArena ? st.match : null));
   // the Dreamrift: after a dream battle the run goes on (the world is still the dream)
   const inDream = useDreamStore((st) => st.inDream);
-  // Phase C1: a raid closes with its own summary card (RaidSummaryCard)
-  if (result === null || result.raid !== undefined) return null;
+  const research = useResearchNews((st) => st.held);
+  // Phase C1: a raid closes with its own summary card (RaidSummaryCard); a plain wild battle with one line (WinLine)
+  if (result === null || result.raid !== undefined || result.plain === true) return null;
   const o = result.outcome;
   const title =
     o.winner === 'caught'
@@ -75,7 +77,10 @@ export function BattleResultCard() {
   if (r.trainerExp > 0) lines.push({ value: `+${r.trainerExp}`, label: 'trainer EXP' });
   if (r.ratingDelta !== null && r.ratingDelta !== 0) lines.push({ value: `${r.ratingDelta > 0 ? '+' : ''}${r.ratingDelta}`, label: 'rating' });
   for (const [id, n] of items) lines.push({ value: `×${n}`, label: itemInfo(id).name });
-  const done = (): void => battleActions()?.dismissResult();
+  const done = (): void => {
+    researchShown();
+    battleActions()?.dismissResult();
+  };
   // the leader hands it over in the hall once the card is gone (scene `won_<id>`): the card leaves the badge and their words to that
   const badge = r.badge === null || handover ? null : badgeDisplay(r.badge);
   const won = o.winner === seat;
@@ -158,6 +163,13 @@ export function BattleResultCard() {
           </ul>
         ) : (
           <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : 'No rewards this time.'}</p>
+        )}
+        {research.length > 0 && (
+          <ul className={s.research} data-testid="battleresult-research">
+            {research.map((u) => (
+              <li key={u.speciesId}>{researchLine(u)}</li>
+            ))}
+          </ul>
         )}
         {healer !== null && (
           <p className={s.none} data-testid="battleresult-healer">

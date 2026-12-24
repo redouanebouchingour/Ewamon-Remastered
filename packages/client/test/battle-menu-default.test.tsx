@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * SPEC §20.5.6 (amended 2026-10-12): a battle opens on the Fight menu — the moves — at every choice. Back / Escape from
- * Party, Bag or Orbs return to the moves; Escape on the moves shows the root (1–5 command hotkeys); the next turn opens
+ * Party, Bag or Orbs return to the moves; Escape on the moves shows the root (the commands alone); the next turn opens
  * on the moves again.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -79,7 +79,7 @@ describe('battle menu default', () => {
 
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(menuOf()).toBe('root');
-    act(() => void fireEvent.keyDown(window, { key: '2' }));
+    act(() => void fireEvent.keyDown(window, { key: 'p' }));
     expect(menuOf()).toBe('party');
   });
 });

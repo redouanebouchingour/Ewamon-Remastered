@@ -6,6 +6,7 @@
  */
 import { useEffect } from 'react';
 import { useThrowUiStore } from '../state/throwUi';
+import { useCardTurn } from '../state/cards';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import s from './CatchCard.module.css';
 
@@ -15,6 +16,7 @@ export const CARD_MS = 4200;
 export function CatchCard() {
   const card = useThrowUiStore((st) => st.card);
   const setCard = useThrowUiStore((st) => st.setCard);
+  useCardTurn('catch', card !== null);
   useEffect(() => {
     if (card === null) return;
     const left = Math.max(0, CARD_MS - (performance.now() - card.at));

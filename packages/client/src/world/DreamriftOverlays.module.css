@@ -7,7 +7,7 @@
 
 .layer {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + var(--s-4));
+  inset-block-start: calc(var(--hud-top) + var(--s-4));
   inset-inline: 0;
   z-index: var(--z-panel);
   display: flex;
@@ -94,7 +94,7 @@
 
 .side {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + 112px + 248px);
+  inset-block-start: calc(var(--hud-top) + 112px + 248px);
   inset-inline-end: var(--s-5);
   z-index: var(--z-chrome);
   display: flex;
@@ -324,8 +324,8 @@
 .note {
   margin: 0;
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   font-style: italic;
 }
 
@@ -364,7 +364,7 @@
 
 .gather {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + var(--s-9) + var(--s-6));
+  inset-block-start: calc(var(--hud-top) + var(--s-9) + var(--s-6));
   inset-inline-start: var(--s-5);
   z-index: var(--z-panel);
   display: flex;

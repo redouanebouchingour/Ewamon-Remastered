@@ -1,17 +1,18 @@
 /**
- * Followers with field powers (SPEC §3.18, §20.4.8): the hint chip over the world. For a while after the lead changed (or
- * the world opened) it says who walks behind the player and what that lead can do here: one line per power, its type icon,
- * the label and the zone's own hint (dimmed when there is nothing for it to do in this zone), the power key on a paper chip
- * when it has one (a Psychic lead's sense). After that it is one short line per power that has something to do here, and
- * nothing at all when none has: the world is the star. Broadcast look: a black slab with a hairline under the minimap, condensed uppercase labels,
- * type colour as the hero, no green.
+ * Followers with field powers (SPEC §3.18, §20.4.8): the hint chip over the world. When the lead changed (or the world
+ * opened) it says who walks behind the player and what that lead can do here: one line per power, its type icon, the label
+ * and the zone's own hint (dimmed when there is nothing for it to do in this zone), the power key on a paper chip when it
+ * has one (a Psychic lead's sense). When only what it can do here changed, one short line per power with something to do.
+ * After that it is gone: the world is the star. The HUD key brings all of it back. Broadcast look: a black slab with a hairline
+ * under the minimap, condensed uppercase labels, type colour as the hero, no green.
  *
  * Fed by the world's `FieldPowerSystem` through `useFieldPowerStore` (written only when what it shows changes).
  */
-import { useEffect, useState } from 'react';
 import type { TypeName } from '@ewa/core';
 import { FIELD_POWER_TEXT, FIELD_POWER_TYPE } from '@ewa/content';
 import { useFieldPowerStore } from '../state/fieldPowers';
+import { useQuietHud } from '../state/quietHud';
+import { useFresh } from '../ui/useFresh';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { TypeBadge } from '../ui/TypeBadge';
 import { cx } from '../ui/cx';
@@ -21,25 +22,20 @@ import s from './FieldPowerChip.module.css';
 /** How long the whole chip stays after the lead changed. */
 export const CHIP_FRESH_MS = 10_000;
 
-function useFresh(key: string | null): boolean {
-  const [seen, setSeen] = useState<string | null>(null);
-  useEffect(() => {
-    if (key === null) return;
-    const t = setTimeout(() => setSeen(key), CHIP_FRESH_MS);
-    return () => clearTimeout(t);
-  }, [key]);
-  return key !== seen;
-}
+/** How long the short lines stay after what the lead can do here changed. */
+export const CHIP_HERE_MS = 6000;
 
 export function FieldPowerChip() {
   const lead = useFieldPowerStore((st) => st.lead);
   const enabled = useFieldPowerStore((st) => st.enabled);
   const hints = useFieldPowerStore((st) => st.hints);
-  const fresh = useFresh(lead === null ? null : `${lead.speciesId}:${lead.name}`);
+  const all = useQuietHud((st) => st.all);
+  const here = enabled ? hints.filter((h) => h.here) : [];
+  const fresh = useFresh('lead', lead === null ? null : `${lead.speciesId}:${lead.name}`, CHIP_FRESH_MS) || all;
+  const news = useFresh('lead.here', lead === null || here.length === 0 ? null : `${lead.name}:${here.map((h) => h.power).join('+')}`, CHIP_HERE_MS, !fresh);
   if (lead === null) return null;
   if (!fresh) {
-    const here = enabled ? hints.filter((h) => h.here) : [];
-    if (here.length === 0) return null;
+    if (!news) return null;
     return (
       <aside className={cx(s.chip, s.small)} aria-label="Field powers" data-testid="field-power-chip">
         <ul className={s.powers}>

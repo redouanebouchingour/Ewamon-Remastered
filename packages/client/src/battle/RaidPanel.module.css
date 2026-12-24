@@ -4,7 +4,7 @@
 .panel {
   position: absolute;
   inset-inline-start: var(--s-5);
-  inset-block-start: calc(var(--topbar-h) + var(--s-9) + var(--s-6));
+  inset-block-start: calc(var(--hud-top) + var(--s-9) + var(--s-6));
   z-index: var(--z-panel);
   inline-size: min(300px, calc(100% - 48px));
   display: flex;

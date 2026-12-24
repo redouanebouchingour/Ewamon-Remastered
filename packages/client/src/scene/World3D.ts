@@ -92,12 +92,13 @@ import { setFishingActions, useFishingStore } from '../state/fishing';
 import { setStrikeHook } from '../state/npcFx';
 import { useReturnStore } from '../state/returnVisit';
 import { useViewStore } from '../state/view';
+import { useQuietHud } from '../state/quietHud';
 import { setEmoteAction, type WheelEmote } from '../state/emotes';
 import { noteTutorialEvent } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import type { PlayerCardPayload } from '../state/ui';
 import { menuOpen } from '../ui/overlays';
-import { FONT, TYPE_COLORS } from '../ui/tokens';
+import { FONT, SIZE, TYPE_COLORS } from '../ui/tokens';
 import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
@@ -147,6 +148,7 @@ import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
 import { noteZone } from '../state/rumours';
 import { useDreamStore } from '../state/dreamrift';
+import { useDenStore } from '../state/giantDen';
 import { isDreamZone } from '../data/dreamrift';
 import { isDenZone, isRunFloor } from '../data/giantDen';
 import { publicDir } from '../data/publicUrl';
@@ -284,7 +286,7 @@ class World implements World3D {
   readonly remotes: RemoteInterpolator;
   readonly battle: BattleController;
   readonly audio: AudioDirector;
-  readonly hudWriter = new HudWriter(null);
+  readonly hudWriter = new HudWriter(null, false);
   private readonly trainerAt: TrainerPose = { x: 0, z: 0, angle: 0 };
   /** trainer sight: the spotting trainer's "!" and walk-up (created with the renderer), and the no-battle fallback */
   private approach: TrainerApproach | null = null;
@@ -607,6 +609,7 @@ class World implements World3D {
       reduced: () => getEffectiveSettings().reduced,
       instantText: () => useSettingsStore.getState().accessibility.battleTextSpeed === 'instant',
       fastText: () => useSettingsStore.getState().accessibility.battleTextSpeed === 'fast',
+      plainEnds: () => !this.inArena && !useDreamStore.getState().inDream && !useDenStore.getState().inDen,
       selfPosition: () => ({ x: this.input.pose.x, z: this.input.pose.z }),
       summaryAt: (id) => {
         const b = this.room?.state.battles?.get(id);
@@ -715,11 +718,19 @@ class World implements World3D {
     void this.loadFonts();
     this.observeSize();
     setFlashGate(mayFlash);
+    // the canvas runs under the top bar: what is anchored to its top edge moves up when the bar leaves
+    const placeHud = (): void => {
+      const q = useQuietHud.getState();
+      r.hud.setTopInset?.(q.bar ? SIZE['topbar-h'] * getEffectiveSettings().interfaceScale : 0);
+      this.hudWriter.setPartyShown(q.party);
+    };
     this.rendererOffs.push(
+      useQuietHud.subscribe(placeHud),
       onEffectiveSettings((s) => {
         // first person: the diorama's tilt-shift DOF would blur everything past a few metres
         r.setEffects(this.fpOn ? { ...s.effects, dof: false } : s.effects);
         r.hud.setScale(s.uiScale * s.interfaceScale);
+        placeHud();
         // the battle camera's slow idle sweep around the arena (render §10.7.4); reduced motion keeps it still
         r.camera.setBattleSweep?.(!s.reduced);
         r.stage.setTypeColors(TYPE_COLORS[s.colorblind === 'none' ? 'default' : s.colorblind]);

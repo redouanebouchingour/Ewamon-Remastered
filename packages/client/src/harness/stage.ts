@@ -260,7 +260,7 @@ export async function stageShot(w: HarnessWorld, anchor: ResolvedAnchor, variant
     hud: {
       partySlots: hudModel.party.length, nameplates: hudModel.nameplates.map((n) => n.name),
       prompt: hudModel.prompt === null ? null : `${hudModel.prompt.key} ${hudModel.prompt.verb} ${hudModel.prompt.target}`,
-      timeOfDay: hudModel.timeOfDay, battleBars: barsOf(w),
+      timeOfDay: hudModel.timeOfDay ?? 0, battleBars: barsOf(w),
     },
     battle: battleInfo,
     notes,

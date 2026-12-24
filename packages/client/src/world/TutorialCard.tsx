@@ -16,6 +16,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { getWorldSession } from '../net/WorldSession';
 import { toast } from '../state/notifications';
+import { useCardTurn } from '../state/cards';
 import { useSessionStore } from '../state/session';
 import { MoveMeter, TUTORIAL_MOVE_M, TUTORIAL_STEPS, accountOf, currentStep, derivedEvents, pastOpening, useTutorialStore } from '../state/tutorial';
 import { useCutsceneStore } from '../cutscene/state';
@@ -103,7 +104,8 @@ export function TutorialCard() {
 
   const step = currentStep(account.seen);
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
-  if (!running || step === null || covered || hasPanel) return null;
+  const turn = useCardTurn('tutorial', running && step !== null && !covered && !hasPanel);
+  if (step === null || !turn) return null;
   const index = TUTORIAL_STEPS.indexOf(step);
   return (
     <aside className={s.card} aria-label="Tutorial" data-step={step.id}>

@@ -4,6 +4,7 @@
   pointer-events: none;
 }
 
+
 .shell[data-hud='off'] > header,
 .shell[data-hud='off'] > aside,
 .shell[data-hud='off'] > .rail,
@@ -86,16 +87,22 @@
   }
 }
 
-/* under the canvas HUD's clock (its margin + 34 px at the largest UI scale): the guide's card, then the minimap */
+/* the right edge: the guide's card, then the minimap */
 .rail {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + 72px);
+  inset-block-start: calc(var(--hud-top) + var(--s-5));
   inset-inline-end: var(--s-5);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--s-3);
   pointer-events: none;
+  transition: inset-block-start var(--motion-slow) var(--ease-out);
+}
+
+/* a clock or a queue the player asked for stays in the bar's place */
+.shell:not([data-bar]):has(header [data-keep]) .rail {
+  inset-block-start: calc(var(--topbar-h) + var(--s-5));
 }
 
 .skeletonSlot {

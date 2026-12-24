@@ -1,5 +1,6 @@
 import type { MoveDef } from '@ewa/core';
 import s from './MoveButton.module.css';
+import { moveSay } from '../data/moveSay';
 import { cx } from './cx';
 import { TypeBadge } from './TypeBadge';
 
@@ -34,8 +35,8 @@ const MULT: Readonly<Record<Effectiveness, string>> = { 4: '×4', 2: '×2', 1: '
 /**
  * One move (Broadcast UI, 2026-10-11). Interactive (a <button>, the battle menu and the learn/teach prompts): a solid
  * slab of the move's TYPE colour (`[data-type]` → --tc / --tc-ink, so the colourblind palettes swap it) with a slanted
- * right edge: key chip, type name, the effectiveness chevrons in a black box, the name in the display face, POW and
- * PP. Hover / focus lift it and put the orange bar under it. Static (a <div>, the party detail): a carbon row with a
+ * right edge: key chip, type name, the effectiveness chevrons in a black box, the name in the display face, POW (a move
+ * without power says in a few words what it does instead) and PP. Hover / focus lift it and put the orange bar under it. Static (a <div>, the party detail): a carbon row with a
  * type icon. The type is always spelled out, so colour is never the only signal.
  */
 export function MoveButton({ move, pp, ppMax, effectiveness = null, disabled = false, onClick, hotkey, size = 'md', className }: MoveButtonProps) {
@@ -60,6 +61,7 @@ export function MoveButton({ move, pp, ppMax, effectiveness = null, disabled = f
       {effectiveness !== null && <span className={s.mult} aria-hidden>{MULT[effectiveness]}</span>}
     </span>
   );
+  const say = moveSay(move);
   if (onClick === undefined) {
     return (
       <div data-testid="movebutton" data-type={move.type} className={cx(s.row, className)} title={move.description}>
@@ -95,8 +97,9 @@ export function MoveButton({ move, pp, ppMax, effectiveness = null, disabled = f
           {effBox}
         </span>
         <span className={s.name}>{move.id}</span>
+        {say !== null && <span className={s.say}>{say}</span>}
         <span className={s.stats}>
-          {pow}
+          {move.power > 0 && pow}
           {ppText}
           {size === 'md' && acc}
         </span>

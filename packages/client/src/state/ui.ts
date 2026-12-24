@@ -23,6 +23,8 @@ export interface BattleResult {
   readonly prompts: number;
   /** Phase C1: a raid's summary card (RaidSummaryCard) instead of the BattleResultCard */
   readonly raid?: RaidSummary;
+  /** a plain wild battle: no card, one line that leaves by itself (state/winLine.ts) */
+  readonly plain?: boolean;
 }
 
 /** Phase C1 — what the raid summary card shows (written by BattleController; display only). */
@@ -231,6 +233,8 @@ export interface UiState {
   readonly challenge: { readonly fromId: string; readonly fromName: string; readonly expiresAt: number } | null;
   /** F1 toggles; screenshots */
   readonly hudVisible: boolean;
+  /** the HUD key asked for everything at once (state/quietHud.ts) */
+  readonly hudAll: boolean;
   readonly connection: Connection;
   /** reconnect attempt shown by ConnectionOverlay (0 when connected) */
   readonly reconnectAttempt: number;
@@ -265,7 +269,8 @@ export interface UiState {
   closeModal(): void;
   setTrade(t: TradeUi | null): void;
   setChallenge(c: UiState['challenge']): void;
-  toggleHud(): void;
+  /** the HUD key goes round: only what changes, everything, nothing; `always` (everything is the setting): everything, nothing */
+  toggleHud(always?: boolean): void;
   setConnection(c: Connection, attempt?: number, reason?: LeaveReason): void;
   /** a place in the line: 'offline' for the reason `line` */
   setLine(line: Omit<WorldFull, 'code'>): void;
@@ -297,6 +302,7 @@ const INITIAL = {
   trade: null,
   challenge: null,
   hudVisible: true,
+  hudAll: false,
   connection: 'connected',
   reconnectAttempt: 0,
   disconnectedAt: 0,
@@ -326,7 +332,10 @@ export const useUiStore = create<UiState>()(
     closeModal: () => set({ modal: 'none', modalPayload: null }),
     setTrade: (trade) => set({ trade }),
     setChallenge: (challenge) => set({ challenge }),
-    toggleHud: () => set({ hudVisible: !get().hudVisible }),
+    toggleHud: (always = false) => {
+      const { hudVisible, hudAll } = get();
+      set(!hudVisible ? { hudVisible: true, hudAll: false } : always || hudAll ? { hudVisible: false, hudAll: false } : { hudAll: true });
+    },
     setConnection: (connection, attempt = 0, reason = null) => {
       const prev = get();
       if (prev.connection === connection && prev.reconnectAttempt === attempt && prev.leaveReason === reason) return;
