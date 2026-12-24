@@ -10,11 +10,15 @@
  * 2026-10-25 (performance, render IMPLEMENTATION-NOTES "Cheaper shadows and reflections"): the noise fields are only
  * evaluated while their uniform is up (`If` on a uniform: every fragment takes the same branch), so a dry, frost-free
  * frame runs none of the three Perlin noises it used to run on every lit fragment. The result is identical: below the
- * gate the old graph multiplied the noise by 0. The puddle and coarse frost fields are 2D noise (they were 3D at a
- * constant z; the pattern changes, not its scale or cover).
+ * gate the old graph multiplied the noise by 0.
+ *
+ * 2026-12-24 (load time): the fields are read from the cloud shadows' noise tile (`clouds.ts`), not computed. Unused or not,
+ * the MaterialX noise functions were half of what the driver compiled in every lit shader (a road's 260 ms against 140 ms).
+ * The same kind of field at the same scale and cover; the puddles lie elsewhere.
  */
 import type { Node } from 'three/webgpu';
-import { Fn, If, float, mix, mx_noise_float, normalWorld, oneMinus, positionWorld, smoothstep, step, vec2, vec3 } from 'three/tsl';
+import { Fn, If, float, mix, normalWorld, oneMinus, positionWorld, smoothstep, step, texture, vec2, vec3 } from 'three/tsl';
+import { CLOUD_TILE, cloudField } from './clouds.js';
 import type { SharedUniforms } from './harvest.js';
 
 export const WEATHER_SURFACE = Object.freeze({
@@ -50,6 +54,9 @@ export interface WeatherSurface {
   readonly puddle: Node<'float'>;
 }
 
+/** The noise tile at `p` (one period a unit), 0..1 round 0.5. */
+const tile = (p: Node<'vec2'>): Node<'float'> => texture(cloudField(), p.div(CLOUD_TILE)).level(float(0)).x as unknown as Node<'float'>;
+
 /** The weather's hold on one fragment. `response` = the surface's wetness response (0 / 1); `h` the harvest blend. */
 export function weatherSurface(u: SharedUniforms, response: Node<'float'>, h: Node<'float'>): WeatherSurface {
   const W = WEATHER_SURFACE;
@@ -60,7 +67,7 @@ export function weatherSurface(u: SharedUniforms, response: Node<'float'>, h: No
   const n = Fn(() => {
     const v = float(0).toVar();
     If(u.wetness.greaterThan(W.puddleGate), () => {
-      v.assign(mx_noise_float(positionWorld.xz.mul(W.puddleScale).add(vec2(0.37, 0))).mul(0.5).add(0.5));
+      v.assign(tile(positionWorld.xz.mul(W.puddleScale).add(vec2(0.37, 0)) as Node<'vec2'>));
     });
     return v;
   })();
@@ -72,8 +79,11 @@ export function weatherSurface(u: SharedUniforms, response: Node<'float'>, h: No
   const grain = Fn(() => {
     const v = float(0).toVar();
     If(fu.greaterThan(0), () => {
-      const fine = mx_noise_float(vec3(positionWorld.xz.mul(W.frostScale), positionWorld.y.mul(2))).mul(0.5).add(0.5);
-      const coarse = mx_noise_float(positionWorld.xz.mul(W.frostCoarse).add(vec2(2.3, 0))).mul(0.5).add(0.5);
+      // two reads turned against each other: the tile comes back every 3.5 m at this scale, their sum does not
+      const at = positionWorld.xz.mul(W.frostScale).add(positionWorld.y.mul(2)).toVar();
+      const turned = vec2(at.x.mul(0.8).sub(at.y.mul(0.6)), at.x.mul(0.6).add(at.y.mul(0.8))).mul(0.73);
+      const fine = tile(at as unknown as Node<'vec2'>).add(tile(turned as Node<'vec2'>)).sub(1).mul(0.7).add(0.5);
+      const coarse = tile(positionWorld.xz.mul(W.frostCoarse).add(vec2(2.3, 0)) as Node<'vec2'>);
       v.assign(smoothstep(0.3, 0.85, fine.mul(0.55).add(coarse.mul(0.45)).add(fu.mul(0.1))));
     });
     return v;

@@ -227,7 +227,8 @@ export class AuraSystem {
     f.userData = auraUserData(0);
     f.userData.auraLevel = 1;
     const m = new Mesh(this.sigilGeo, this.sigilMaterial);
-    m.userData = { auraKind: 0, auraLevel: 1, auraSeed: 0 };
+    m.userData = { auraKind: 0, auraLevel: 1, auraSeed: 0, ewaCompileDeferred: true };   // a battle's, not a zone's first view
+    f.userData.ewaCompileDeferred = true;
     return [f, m];
   }
 

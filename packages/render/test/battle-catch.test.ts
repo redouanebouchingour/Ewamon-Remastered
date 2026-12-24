@@ -5,7 +5,6 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera, Scene, Texture, Vector3 } from 'three/webgpu';
-import type { InstancedMesh } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig } from '../src/camera/rig.js';
@@ -55,10 +54,10 @@ async function makeStage() {
 const FOE = { side: 1 as const, slot: 0 };
 const OWN = { side: 0 as const, slot: 0 };
 const run = (stage: Stage, ms: number, step = 16): void => { for (let t = 0; t < ms; t += step) stage.update(step, step); };
-/** orbs drawn on the arena: every kind's ring mesh's count */
+/** orbs drawn on the arena: the rings shown */
 const orbCount = (scene: Scene): number => {
   let n = 0;
-  scene.traverse((o) => { if (o.parent?.name === 'ewa:battle-catch-orbs' && o.name.startsWith('ewa:orb:') && (o as InstancedMesh).isInstancedMesh === true) n += (o as InstancedMesh).count; });
+  scene.traverse((o) => { if (o.parent?.name === 'ewa:battle-catch-orbs' && o.name.startsWith('ewa:orb:') && o.visible) n += 1; });
   return n;
 };
 const feetOf = (stage: Stage): Vector3 => stage.battler(FOE)!.feet(new Vector3());

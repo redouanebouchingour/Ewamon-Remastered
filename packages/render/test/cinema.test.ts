@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { Mesh, PerspectiveCamera, PointLight, Scene, SpotLight, Texture, Vector3 } from 'three/webgpu';
-import type { InstancedMesh, Material, Object3D } from 'three/webgpu';
+import type { Material, Object3D } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
@@ -269,7 +269,7 @@ describe('the face-off (stage/faceoff.ts)', () => {
         expect(f.rig.cine.k, `k at ${t}`).toBe(1);
         expect(f.cam.position.distanceTo(f.stage.arenaCenter as Vector3), `ring at ${t}`).toBeLessThan(RING_CLEAR_M);
       }
-      thrown = Math.max(thrown, ...orbs(f.scene).map((m) => (m as InstancedMesh).count));
+      thrown = Math.max(thrown, orbs(f.scene).length);
       const now = counts(f.scene);
       expect(now.lights).toBe(before.lights);
       for (const m of now.materials) expect(before.materials.has(m), `${m.name} at ${t}`).toBe(true);
@@ -308,9 +308,8 @@ describe('sending a creature out (stage/sendOut.ts)', () => {
       f.stage.update(step, step);
       const o = orbs(f.scene);
       expect(o, `at ${t}`).toHaveLength(1);
-      const im = o[0]! as InstancedMesh;
-      expect(im.count).toBe(1);
-      at.setFromMatrixPosition(im.matrixWorld.clone().multiply(matrixAt(im)));
+      o[0]!.updateWorldMatrix(true, false);
+      at.setFromMatrixPosition(o[0]!.matrixWorld);
       if (t > SEND_OUT.releaseMs + step) {
         const d = Math.hypot(at.x - feet.x, at.z - feet.z);
         expect(d, `closer at ${t}`).toBeLessThan(last);
@@ -326,12 +325,6 @@ describe('sending a creature out (stage/sendOut.ts)', () => {
     expect(f.stage.sender.active).toBe(false);
   });
 });
-
-function matrixAt(im: InstancedMesh) {
-  const m = im.matrix.clone();
-  im.getMatrixAt(0, m);
-  return m;
-}
 
 describe('the rig’s staged shot (DioramaRig.cine)', () => {
   const makeRig = () => {

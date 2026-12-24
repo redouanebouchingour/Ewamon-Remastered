@@ -524,7 +524,7 @@ function createWarmupGeometry(): BufferGeometry {
 const _focusFallback = new Vector3();
 
 /** Concurrent `compileAsync` calls of a blocking pre-compile (boot, a zone's phase 1; H4): several pipelines in flight. */
-export const COMPILE_CONCURRENCY = 4;
+export const COMPILE_CONCURRENCY = 8;
 /**
  * Concurrent calls of a zone's background phase (T4): one — the driver compiles on the GPU process's threads, so the
  * frames keep theirs; the main thread only builds one unit's nodes at a time, in `yieldToMain` slices.
@@ -913,7 +913,9 @@ class RendererHost implements Renderer, HostContext {
    * prologue: scene-pass units need the scene pass's (4 attachments, velocity), shadow-pass units a shadow map's with no
    * MRT (three's shadow render resets it), so the two never have builds in flight together. A unit enters its mode
    * before its prologue and leaves it once its compile resolved; a unit of the other mode waits until the running ones
-   * left (and, once one waits, no new unit of the running mode starts), then the renderer state switches.
+   * left, then the renderer state switches. A unit of the running mode joins at once, whoever waits: the mode changes when
+   * its work is through, not after every few units (load time, the third round). Nobody waits for ever: a worker compiles a
+   * unit's scene pass and then its shadows, so the running mode empties.
    */
   private compileMode: CompileMode = 'scene';
   private modeUsers = 0;
@@ -921,7 +923,7 @@ class RendererHost implements Renderer, HostContext {
 
   private async enterMode(mode: CompileMode): Promise<void> {
     if (this.modeUsers === 0 && this.modeWaiters.length === 0) { this.applyMode(mode); this.modeUsers = 1; return; }
-    if (this.compileMode === mode && this.modeWaiters.length === 0) { this.modeUsers++; return; }
+    if (this.compileMode === mode && this.modeUsers > 0) { this.modeUsers++; return; }
     await new Promise<void>((go) => { this.modeWaiters.push({ mode, go }); });
   }
 
@@ -974,12 +976,13 @@ class RendererHost implements Renderer, HostContext {
     const gpu = this.renderer as WebGPURenderer & { compileAsync?: unknown };
     if (typeof gpu.compileAsync !== 'function') return;
     const t0 = this.clock !== null ? this.clock() : null;
-    let next = 0; let done = 0; let objects = 0;
+    let next = 0; let done = 0; let objects = 0; let cast = 0;
     const workers = Math.max(1, Math.min(concurrency, items.length));
     const report = (fin: boolean): void => {
       const ms = t0 !== null && this.clock !== null ? this.clock() - t0 : null;
       if (fin) this.compileStats[phase] = { objects, ms, groups: workers, units: done };
-      this.onCompileProgress?.({ phase, zone, loaded: done, total: items.length, done: fin, ms });
+      // two waves: a unit counts half once its scene pass is compiled
+      this.onCompileProgress?.({ phase, zone, loaded: background ? done : Math.floor((done + cast) / 2), total: items.length, done: fin, ms });
     };
     report(false);
     this.beginCompileHold();
@@ -1001,9 +1004,33 @@ class RendererHost implements Renderer, HostContext {
           report(false);
         }
       };
-      const jobs: Promise<void>[] = [];
-      for (let k = 0; k < workers; k++) jobs.push(worker());
-      await Promise.all(jobs);
+      // Blocking queues compile in two waves: every scene pass, then every shadow pass. Unit by unit the two modes took turns,
+      // and each turn waited for its slowest pipeline: about ten rounds, most workers idle (load time, the third round).
+      const scenes = async (): Promise<void> => {
+        while (!run.cancelled && next < items.length) {
+          const item = items[next++]!;
+          if (!item.owned || this.isGated(item.object)) objects += await this.compileUnit(item, run);
+          done++;
+          report(false);
+        }
+      };
+      const shadows = async (): Promise<void> => {
+        while (!run.cancelled && next < items.length) {
+          const item = items[next++]!;
+          if (!item.owned || this.isGated(item.object)) {
+            if (this.wantsShadow(item)) {
+              if (!item.owned) this.shadowCompiled.add(item.object);
+              await this.compileShadowUnit(item, run, this.standInOwner(item, run));
+            }
+            if (!run.cancelled) this.ungate(item.object);
+          }
+          cast++;
+          report(false);
+        }
+      };
+      const wave = async (job: () => Promise<void>): Promise<void> => { next = 0; await Promise.all(Array.from({ length: workers }, job)); };
+      if (background) await wave(worker);
+      else { await wave(scenes); if (!run.cancelled) await wave(shadows); }
     } finally {
       this.endCompileHold();
     }

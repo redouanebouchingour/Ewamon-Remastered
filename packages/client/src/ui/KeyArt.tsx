@@ -4,7 +4,7 @@
  * only through tokens and costs no request, so it shows at once and stays if the JPEG fails; the JPEG fades in
  * over it once loaded. Star and firefly positions come from a fixed LCG: identical on every load, no Math.random.
  */
-import { useId, useState } from 'react';
+import { memo, useId, useState } from 'react';
 import s from './KeyArt.module.css';
 import { cx } from './cx';
 
@@ -38,7 +38,8 @@ function filmWelcome(): boolean {
   return !saver && document.documentElement.dataset['reduced'] !== '1' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
 }
 
-export function KeyArt({ className, dim = false, scene = 'mirevale', film = false }: KeyArtProps) {
+/** Memoised: the boot overlay renders with every tick of its progress bar, and this is a few hundred elements each time. */
+export const KeyArt = memo(function KeyArt({ className, dim = false, scene = 'mirevale', film = false }: KeyArtProps) {
   // unique per instance: Boot + backdrop can both be mounted, and url(#id) must not cross-reference
   const uid = `ka${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const ref = (name: string): string => `url(#${uid}-${name})`;
@@ -122,4 +123,4 @@ export function KeyArt({ className, dim = false, scene = 'mirevale', film = fals
       <div className={s.vignette} />
     </div>
   );
-}
+});

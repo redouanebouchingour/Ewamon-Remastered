@@ -2,15 +2,17 @@
  * Ewamon's thrown orbs (SPEC §10.7.8, §20.4.15; render IMPLEMENTATION-NOTES "Thrown orbs", "Orb designs"): the orbs a
  * trainer throws at roamers and in battle, and the aim's dotted arc. Every orb is the item icon in 3D: a faceted pentagon
  * gem set in a thick ring, the ring and its trim in the orb's own look (the spark orb's copper and rivets, the ember
- * orb's basalt and lava cracks, the verdant orb's vine wraps and leaves ...). One instanced mesh per orb kind for the
- * ring and its trim and one for its gem (vertex colours plus a per-vertex glow), so any mix of orbs costs two draws a
- * kind in use. The client poses every orb each frame (`pose`, then `commit`); `open` 0..1 lifts the gem out of its ring
+ * orb's basalt and lava cracks, the verdant orb's vine wraps and leaves ...). Plain meshes on two
+ * shared materials (vertex colours plus a per-vertex glow), two draws an orb, made the first time a kind is thrown: three
+ * gives every `InstancedMesh` a program of its own, and a pair of them per kind was 64 programs and as many shadow variants
+ * compiled before anyone could walk (IMPLEMENTATION-NOTES "Load time, the third round"). The client poses every orb each frame (`pose`, then `commit`); `open` 0..1 lifts the gem out of its ring
  * toward where the orb faces (the pull-in, the break-out). Lives under the world effects root (outside the zone's
- * material budget) and the battle arena's root, pre-compiled with them (`warmupObjects`). Zero allocation per frame.
+ * material budget) and the battle arena's root, pre-compiled with them (`warmupObjects`). Zero allocation per frame
+ * once a kind's orbs exist.
  */
 import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, DynamicDrawUsage, Float32BufferAttribute, Group,
-  InstancedMesh, Matrix4, MeshStandardNodeMaterial, OctahedronGeometry, Quaternion, SphereGeometry, TorusGeometry, Vector3,
+  InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, OctahedronGeometry, Quaternion, SphereGeometry, TorusGeometry, Vector3,
 } from 'three/webgpu';
 import type { BufferGeometry, Object3D } from 'three/webgpu';
 import { attribute, float } from 'three/tsl';
@@ -298,7 +300,7 @@ const _p = new Vector3();
 const _s = new Vector3();
 const _axis = new Vector3();
 
-interface KindMeshes { readonly body: InstancedMesh; readonly gem: InstancedMesh; used: number }
+interface KindMeshes { readonly kind: OrbKind; readonly bodyGeometry: BufferGeometry; readonly gemGeometry: BufferGeometry; readonly body: Mesh[]; readonly gem: Mesh[]; used: number }
 
 function makeMaterial(name: string, rough: number, metal: number): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial();
@@ -313,6 +315,8 @@ function makeMaterial(name: string, rough: number, metal: number): MeshStandardN
   m.userData = { ewaClass: 'emissive' };
   return m;
 }
+
+const place = (o: Mesh, m: Matrix4): void => { o.matrix.copy(m); o.matrixWorldNeedsUpdate = true; };
 
 export class ThrownOrbs {
   readonly object = new Group();
@@ -337,21 +341,10 @@ export class ThrownOrbs {
       const body = mergeGeometries(parts);
       if (body === null) throw new Error(`@ewa/render: the ${k} ring did not merge`);
       for (const p of parts) p.dispose();
-      const bm = new InstancedMesh(body, this.material, ORB_SLOTS);
-      const gm = new InstancedMesh(gemGeometry(d.gem, d.gemGlow, d.opal), this.gemMaterial, ORB_SLOTS);
-      bm.name = `ewa:orb:${k}`; gm.name = `ewa:orb-gem:${k}`;
-      for (const im of [bm, gm]) {
-        im.instanceMatrix.setUsage(DynamicDrawUsage);
-        im.count = 0;
-        im.visible = false;
-        im.frustumCulled = false;
-        im.castShadow = true;
-        im.receiveShadow = false;
-        this.object.add(im);
-      }
-      this.kinds.set(k, { body: bm, gem: gm, used: 0 });
+      this.kinds.set(k, { kind: k, bodyGeometry: body, gemGeometry: gemGeometry(d.gem, d.gemGlow, d.opal), body: [], gem: [], used: 0 });
     }
     this.fallback = this.kinds.get('spark_orb')!;
+    this.grow(this.fallback);   // both materials are in the scene from the start
     const dot = part(new SphereGeometry(0.06, 8, 6), '#ffffff', 0);
     this.dots = new InstancedMesh(dot, this.material, ARC_DOTS);
     this.dots.name = 'ewa:orb-arc';
@@ -361,6 +354,25 @@ export class ThrownOrbs {
     this.dots.castShadow = false;
     for (let i = 0; i < ARC_DOTS; i++) this.dots.setColorAt(i, this.dotColor.set('#ffffff'));
     this.object.add(this.dots);
+  }
+
+  /** One more orb of a kind. */
+  private grow(k: KindMeshes): void {
+    k.body.push(this.piece(`ewa:orb:${k.kind}`, k.bodyGeometry, this.material));
+    k.gem.push(this.piece(`ewa:orb-gem:${k.kind}`, k.gemGeometry, this.gemMaterial));
+  }
+
+  /** One orb's ring or gem, placed by its matrix alone. */
+  private piece(name: string, g: BufferGeometry, m: MeshStandardNodeMaterial): Mesh {
+    const x = new Mesh(g, m);
+    x.name = name;
+    x.matrixAutoUpdate = false;
+    x.visible = false;
+    x.frustumCulled = false;
+    x.castShadow = true;
+    x.receiveShadow = false;
+    this.object.add(x);
+    return x;
   }
 
   /** Starts a frame's poses (orbs and dots alike). */
@@ -374,6 +386,7 @@ export class ThrownOrbs {
     const k = this.kinds.get(orb) ?? this.fallback;
     if (k.used >= ORB_SLOTS) return;
     const i = k.used++;
+    if (k.body[i] === undefined) this.grow(k);
     const sc = Math.max(0.001, p.scale);
     // body: yaw (the gem faces along it), then the wobble's roll, then the flight's tumble about the throw's right axis
     _q.setFromAxisAngle(_axis.set(0, 1, 0), p.yaw);
@@ -382,7 +395,7 @@ export class ThrownOrbs {
     _q2.setFromAxisAngle(_axis.set(1, 0, 0), p.spin);
     _q.multiply(_q2);
     _m.compose(_p.set(p.x, p.y, p.z), _q, _s.set(sc, sc, sc));
-    k.body.setMatrixAt(i, _m);
+    place(k.body[i]!, _m);
     // the gem lifts out of its ring toward where the orb faces, and grows a little
     const open = Math.min(1, Math.max(0, p.open));
     if (open > 0) {
@@ -390,7 +403,7 @@ export class ThrownOrbs {
       _g.makeScale(g, g, g).setPosition(0, 0, GEM_LIFT * open);
       _m.multiply(_g);
     }
-    k.gem.setMatrixAt(i, _m);
+    place(k.gem[i]!, _m);
   }
 
   /** Adds one dot of the aim's arc at (x, y, z), `k` 0..1 its size (the far dots shrink). */
@@ -403,14 +416,10 @@ export class ThrownOrbs {
     this.dots.setColorAt(i, this.dotColor.set(color));
   }
 
-  /** Ends the frame: uploads what was posed. */
+  /** Ends the frame: shows what was posed. */
   commit(): void {
     for (const k of this.kinds.values()) {
-      for (const im of [k.body, k.gem]) {
-        im.count = k.used;
-        im.visible = k.used > 0;
-        if (k.used > 0) im.instanceMatrix.needsUpdate = true;
-      }
+      for (let i = 0; i < k.body.length; i++) { k.body[i]!.visible = i < k.used; k.gem[i]!.visible = i < k.used; }
     }
     this.dots.count = this.dotsUsed;
     this.dots.visible = this.dotsUsed > 0;
@@ -423,7 +432,7 @@ export class ThrownOrbs {
   /** How many orbs of each kind were posed in the last committed frame (tests, inspection). */
   counts(): Record<string, number> {
     const out: Record<string, number> = {};
-    for (const [id, k] of this.kinds) if (k.body.count > 0) out[id] = k.body.count;
+    for (const [id, k] of this.kinds) { let n = 0; for (const b of k.body) if (b.visible) n++; if (n > 0) out[id] = n; }
     return out;
   }
 
@@ -433,25 +442,21 @@ export class ThrownOrbs {
     this.commit();
   }
 
-  /** The warm-up frame's objects (each kind's ring and gem with one instance, and a dot). */
+  /** The warm-up objects: one ring, one gem (every kind has the same attributes, so the same programs), and a dot. */
   warmupObjects(): Object3D[] {
-    const out: Object3D[] = [];
-    const one = (im: InstancedMesh): void => {
-      const w = new InstancedMesh(im.geometry, im.material, 1);
-      w.setMatrixAt(0, _m.identity());
-      w.castShadow = im.castShadow;
-      out.push(w);
-    };
-    for (const k of this.kinds.values()) { one(k.body); one(k.gem); }
+    const ring = new Mesh(this.fallback.bodyGeometry, this.material); const gem = new Mesh(this.fallback.gemGeometry, this.gemMaterial);
+    ring.castShadow = true; gem.castShadow = true;
+    const out: Object3D[] = [ring, gem];
     const d = new InstancedMesh(this.dots.geometry, this.material, 1);
     d.setMatrixAt(0, _m.identity());
     d.setColorAt(0, this.dotColor.set('#ffffff'));
     out.push(d);
+    for (const o of out) o.userData.ewaCompileDeferred = true;   // nobody throws in the first seconds: they compile behind the first view
     return out;
   }
 
   dispose(): void {
-    for (const k of this.kinds.values()) { k.body.geometry.dispose(); k.gem.geometry.dispose(); }
+    for (const k of this.kinds.values()) { k.bodyGeometry.dispose(); k.gemGeometry.dispose(); }
     this.dots.geometry.dispose();
     this.material.dispose();
     this.gemMaterial.dispose();
