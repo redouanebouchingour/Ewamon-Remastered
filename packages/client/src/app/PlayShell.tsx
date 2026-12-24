@@ -31,6 +31,7 @@ import { GuideCard, GuideDriver, GuideMarker } from '../world/GuideCard';
 import { Minimap } from '../world/Minimap';
 import { AimReticle } from '../world/AimReticle';
 import { CatchCard } from '../world/CatchCard';
+import { useWindRoundStore } from '../state/windRound';
 import { WindRoundHud } from '../world/WindRoundHud';
 import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
@@ -304,6 +305,7 @@ export function PlayShell() {
   const dreaming = useDreamStore((st) => st.inDream);
   const denning = useDenStore((st) => st.inDen);
   const inDream = dreaming || denning;
+  const onRound = useWindRoundStore((st) => st.phase !== null || st.result !== null);
   const opening = useSessionStore(needsOpening);
   useWorldConnection(zoneId as ZoneId, opening);
   useShellHotkeys();
@@ -346,7 +348,8 @@ export function PlayShell() {
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}
       {worldCapability() && !inArena && !inDream && <TutorialCard />}
       {/* a system that opened, a first, the First Day done: one at a time */}
-      {worldCapability() && !inArena && !inDream && <MomentCard />}
+      {/* (after the flight round the bells: its own card is up) */}
+      {worldCapability() && !inArena && !inDream && !onRound && <MomentCard />}
       {worldCapability() && !inArena && !inDream && <ReturnCard />}
       {/* Majin / Tenjin: the band cards (once a band is in the inventory), state apart from the opening tutorial */}
       {worldCapability() && !inArena && !inDream && <BandTutorialCard />}

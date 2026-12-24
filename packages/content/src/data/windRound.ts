@@ -39,8 +39,8 @@ export const ALL_BELLS: readonly RoundBell[] = Object.freeze([...ROUND_BELLS, GR
 
 export const ROUND = Object.freeze({
   zoneId: 'skyrend' as const,
-  /** the perch by the roost-keeper: where a flight begins, facing the town */
-  perch: Object.freeze({ x: 34, z: 24, angle: -Math.PI / 2 }),
+  /** the perch by the roost-keeper: where a flight begins, facing the town, on open snow, nothing before the lens */
+  perch: Object.freeze({ x: 30, z: 27, angle: -Math.PI / 2 }),
   /** a trainer this close (m) to the perch may start */
   useM: 3.5,
   /** held on the perch before the wind takes them (ms) */

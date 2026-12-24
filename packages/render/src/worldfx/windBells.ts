@@ -37,8 +37,8 @@ export const WIND_BELLS = Object.freeze({
 const BRONZE = '#a9783c'; const BRONZE_DARK = '#6d4a26'; const WOOD = '#6a4a35'; const WOOD_PALE = '#8b6a4c'; const ROPE = '#cdbb96'; const IRON = '#3c3f46';
 /** Eight socks, two wools each: what was left over that winter. */
 const WOOL = [['#b23a35', '#f0e6d4'], ['#2f5f94', '#e8dcc4'], ['#d59a35', '#7a3b2e'], ['#8a4a78', '#ecd9d2'], ['#d9d0bd', '#b23a35'], ['#40566b', '#d59a35'], ['#a85a34', '#e8dcc4'], ['#b23a35', '#d59a35']] as const;
-/** Prayer flags' own order: sky, air, fire, earth. */
-const STREAMER = ['#3565a8', '#ece4d2', '#b0362f', '#dfae3e'] as const;
+/** Sky, earth, fire, plum: no cream, which is snow from forty metres. */
+const STREAMER = ['#2f5fa6', '#e09a2c', '#b0302c', '#6d3560'] as const;
 
 const _c = new Color(); const _v = new Vector3(); const _s = new Vector3(); const _d = new Vector3();
 
@@ -320,7 +320,7 @@ export class WindBells {
       if (v === undefined || v.look !== 'lamp') { q = blank(p, c, q); continue; }
       const y = v.s.y - 1.37 * v.s.size; const d = Math.hypot(cx - v.s.x, cy - y, cz - v.s.z);
       // a card that never shrinks to nothing: a lamp is a star from across the town
-      const r = (0.55 + 0.35 * this.dark) * v.s.size + d * 0.011 * this.dark; const flick = 1 + 0.05 * Math.sin(this.t * 9 + i * 3) + 0.04 * Math.sin(this.t * 14.3 + i);
+      const r = (0.55 + 0.35 * this.dark) * v.s.size + d * 0.017 * this.dark; const flick = 1 + 0.05 * Math.sin(this.t * 9 + i * 3) + 0.04 * Math.sin(this.t * 14.3 + i);
       put(v.s.x, y - r, v.s.z, v.s.x, y + r, v.s.z, r * 2, 2.2 * flick, 1.35 * flick, 0.62 * flick, 0.14 + 0.62 * this.dark);
     }
     this.fxPos.needsUpdate = true; this.fxCol.needsUpdate = true;
