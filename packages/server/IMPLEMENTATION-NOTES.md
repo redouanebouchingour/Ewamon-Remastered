@@ -1994,3 +1994,13 @@ no catch formula (core `repairs.test`).
 - `catchUpQuests` writes only finished objectives: a half-full team is not worth a row, and `POST /start` keeps leaving the same rows
   as an account that met Wynn in the square (`scenes.test.ts`).
 - "Witness N species" still counts catches from the moment its quest opens. Only things that can happen once are read back from the save.
+
+## Exp for the whole team, and the simulated climb (2026-12-24, SPEC §2.16)
+
+- `game/experience.ts` holds the numbers (`TEAM_EXP` 75 / 40 / 400) and who gets them (`teamExpFor`: wild, trainer, league; never PvP, copies or
+  raids). They go into the start snapshot, so a stored battle replays with the rule it was fought under. A test that rebuilds a battle
+  from its row uses `replayOpts`; opts written out by hand miss the rule and end on another digest.
+- `scripts/climb-sim.ts` (`pnpm --filter @ewa/server sim:climb`) continues `first-hour-sim.ts` to the Champion. `--levers <file.json>` tries other
+  teams without touching content; `--save` / `--load` / `--from` start at a later leg, so a team can be tried in seconds.
+- One leg's change moves every arrival after it. Read the whole table, on seeds that were not tuned on (`--seed-from`); 240 runs still
+  move a cell by up to 10 points.

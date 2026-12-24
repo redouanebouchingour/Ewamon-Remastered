@@ -326,3 +326,9 @@ probability of four passed shakes, `(CATCH_B[a] / 65536)^4` (1 at `a >= 255`), w
 `orbMultiplier` shared as `orbMul`). No rng, no status (a roamer in the open has none), never called by a battle: the
 fuzz digests are unchanged. `repairs.test` now expects exactly `['CATCH_B', 'catchOdds']` and still forbids `calcCatch`,
 `catchChance` and `resolveCatch`.
+
+## The team learns together (2026-12-24, SPEC §2.16)
+
+`TeamExp` is an optional battle input like the others: absent means participants only, byte for byte, so the fuzz digests stand. It rides
+`BattleState`, because the client's preview must pay the same exp as the server. Whole percentages and one floor per step: no fractions
+to disagree about. The level gap is read once, when the foe falls.

@@ -132,6 +132,7 @@ export function createBattle(o: CreateBattleOpts, content: ContentIndex): TurnRe
     zoneId: o.zoneId,
     ...(o.noExp === true ? { noExp: true as const } : {}),
     ...(o.catchBonus !== undefined && Object.keys(o.catchBonus).length > 0 ? { catchBonus: { ...o.catchBonus } } : {}),
+    ...(o.teamExp !== undefined ? { teamExp: { ...o.teamExp } } : {}),
   };
   const ctx = makeCtx(state, content);
   // Phase D7: ambient zone weather (turns 0 = no countdown); announced before the leads' switch-in hooks

@@ -41,6 +41,7 @@ import { recordCupWin } from '../liveops/cup';
 import type { QuestEvent } from '../game/quests';
 import type { SpawnRecord } from './spawnDirector';
 import { RESEARCH_SHINY_ODDS, SHINY_ODDS, shinyFor } from './spawnDirector';
+import { teamExpFor } from '../game/experience';
 import { SHINY_RESEARCH_LEVEL, battleResearchBumps, catchBonusOpt, researchLevelFor, researchLevelUps, sightingExtras } from '../game/research';
 import { completeBeatInTx } from './storyBeats';
 import { FACTION_POINTS, deedsOf, ecoWeek, seasonAt } from '@ewa/content';
@@ -674,8 +675,11 @@ export class BattleCoordinator {
     const noExp = base.tower === true || base.arena !== undefined || base.camp !== undefined || base.dream !== undefined ? { noExp: true as const } : {};
     const arena = base.arena !== undefined ? { arena: base.arena.kind } : {};
     const bonus = catchBonus !== undefined ? { catchBonus } : {};
-    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus })) as BattleStartSnapshot;
-    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus }, this.deps.content);
+    // the team learns together (game/experience.ts); the numbers ride the snapshot, so a replay keeps its own rule
+    const teach = teamExpFor(base.format, 'noExp' in noExp);
+    const team = teach !== undefined ? { teamExp: teach } : {};
+    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team })) as BattleStartSnapshot;
+    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team }, this.deps.content);
     const session: BattleSession = {
       ...base,
       start,

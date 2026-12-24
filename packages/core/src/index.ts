@@ -47,6 +47,7 @@ export type {
   BattleOutcome,
   BattleState,
   CreateBattleOpts,
+  TeamExp,
 } from './types';
 export { atLevel, capLevel, projectBattler } from './battler';
 export { createBattle } from './turn';
@@ -68,7 +69,7 @@ export { CATCH_B, catchOdds } from './catch';
 
 // §2.16 EXP, levels, evolution
 export type { LevelUpResult } from './types';
-export { MAX_LEVEL, expToLevel, levelForExp, expGain, applyExp, evolve, evolutionChildren, evolutionTarget, itemEvolutionTarget, tradeEvolutionTarget } from './exp';
+export { MAX_LEVEL, expToLevel, levelForExp, expGain, teamExpGain, applyExp, evolve, evolutionChildren, evolutionTarget, itemEvolutionTarget, tradeEvolutionTarget } from './exp';
 
 // §2.17 Elo
 export type { EloResult } from './types';

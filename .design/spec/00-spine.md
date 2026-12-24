@@ -616,7 +616,9 @@ export interface BattleState {
   readonly slots?: 2;             // Phase D6: present only in a doubles battle; absent = singles (state byte-identical to pre-D6)
   readonly noExp?: true;          // Phase D14: present only in a battle tower fight — no battler gains exp (CreateBattleOpts.noExp); absent = byte-identical to pre-D14
   readonly catchBonus?: Readonly<Record<string, number>>; // Dex research (§30.9.4): catch multiplier per wild species id, present only when one applies; absent = 1 (byte-identical)
+  readonly teamExp?: TeamExp;     // the team learns together (§2.16); absent = participants only (byte-identical) <!-- added 2026-12-24 -->
 }
+export interface TeamExp { readonly bench: number; readonly catchUp: number; readonly catchUpMax: number }   // whole percentages <!-- added 2026-12-24 -->
 
 export interface CreateBattleOpts {
   readonly id: string;
@@ -627,6 +629,7 @@ export interface CreateBattleOpts {
   readonly sides: readonly [Omit<Side, 'mustSwitch' | 'consumedItems'>, Omit<Side, 'mustSwitch' | 'consumedItems'>];
   readonly weather?: WeatherKind;      // Phase D7: ambient zone weather — field.weather = { kind, turns: 0 } (turns 0 = no countdown, no weatherTick) and one weatherSet { turns: 0, source: null } before the switch-in hooks; a move's weather replaces it for 5 turns; absent / 'none' = byte-identical state and events (fuzz digests unchanged)
   readonly slots?: 1 | 2;              // Phase D6: 2 = doubles (trainer / league / pvp only; each side needs two standing creatures — its `actives`, else `active` + the lowest other standing one; RangeError otherwise); absent / 1 = singles, byte-identical
+  readonly teamExp?: TeamExp;          // BattleState.teamExp <!-- added 2026-12-24 -->
 }
 /** Applies onSwitchIn hooks for both leads (side 0 first) and returns those events. */
 export function createBattle(o: CreateBattleOpts, content: ContentIndex): TurnResult;
@@ -843,6 +846,8 @@ export function evolve(c: CreatureInstance, into: string, content: ContentIndex)
 ```
 
 Who gains: every battler on the player side *opposite the fainted battler* with `participated && hp > 0` receives the full `expGain` per defeated foe, awarded at the moment of the foe's faint (`expGain` event per recipient). In `pvp` both sides are player sides, so each side's standing participants gain exp when a foe faints. <!-- reconciled 2026-09-18: "winning player side" read as "the player side opposite the fainted battler" (core IMPLEMENTATION-NOTES item 12) --> Level-ups emit `levelUp`; new moves emit `learnMove` (the client offers replace/skip through the server; core never auto-forgets). Evolution is never automatic: `evolveReady` is emitted and the server performs `evolve` on a confirmed `evolveAccept` REST call (§4.7). Exp is capped at `expToLevel(100)`.
+
+**The team learns together <!-- added 2026-12-24 -->.** With `teamExp`, `teamExpGain(gain, own, defeated, participated, rule)`: `floor(gain × (100 + min(catchUpMax, max(0, defeated − own) × catchUp)) / 100)` for a participant, `floor(that × bench / 100)` for a standing creature that did not take part; the fainted learn nothing. A participant never learns less than without it. The server passes it (`game/experience.ts` `TEAM_EXP`) for wild, trainer and league battles; never between players, for copies (`noExp`) or in raids. The numbers ride the state and the start snapshot, so a stored battle replays with its own rule.
 
 ### 2.17 Elo
 
@@ -1253,7 +1258,7 @@ export const FIRST_DAY: QuestDef;                    // the new trainer's checkl
 export const FIRSTS: readonly string[];              // the achievements the client celebrates and claims as they happen
 ```
 
-**The first hour <!-- added 2026-12-24 -->** (`data/firstDay.ts`, brief `.design/first-hour.md`). `FIRST_DAY` (`fd_first_day`, kind `checklist`, giver null, no requires) has seven steps along the road to the Bloom Badge; its claim names one of `rewards.choice` (the three starters, Lv 10) beside money and orbs. It gates nothing. Three achievements join: `ach_evolve_1`, `ach_badge_1`, `ach_team_6` (39 in all).
+**The first hour <!-- added 2026-12-24 -->** (`data/firstDay.ts`, brief `.design/first-hour.md`). `FIRST_DAY` (`fd_first_day`, kind `checklist`, giver null, no requires) has seven steps along the road to the Bloom Badge; its claim names one of `rewards.choice` (the three starters, each one level under its evolution) beside money, orbs and the Rare Candy that is that level. It gates nothing. Three achievements join: `ach_evolve_1`, `ach_badge_1`, `ach_team_6` (39 in all).
 
 Every `zoneId` is a `ZoneId`; the legacy quests keyed to `bloom-route`/`ember-town` (which never fired) are not carried.
 

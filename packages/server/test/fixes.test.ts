@@ -8,12 +8,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
 import { createBattle, digestBattleState, resolveTurn } from '@ewa/core';
-import type { Action, BattleState, CreateBattleOpts, RngState } from '@ewa/core';
+import type { Action, BattleState, RngState } from '@ewa/core';
 import { CLOSE_CODES, ServerMessageSchema } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
 import { socketCapApplies } from '../src/server';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import type { SpawnRecord } from '../src/rooms/spawnDirector';
+import { replayOpts } from '../src/game/replay';
 import { api, content, enter, joinSeat, ofType, register, sleep, startServer, waitFor } from './helpers';
 import type { Joined, TestServer } from './helpers';
 
@@ -137,14 +138,7 @@ describe('P6 database-only replay', () => {
     expect(row!.start).not.toBeNull();
     expect(row!.finalDigest).toBe(last.stateDigest);
     // the replay: nothing but the row and content
-    const opts: CreateBattleOpts = {
-      id: row!.battleId,
-      format: row!.format,
-      zoneId: row!.start!.zoneId,
-      terrain: row!.start!.terrain as CreateBattleOpts['terrain'],
-      seed: row!.seed as RngState,
-      sides: row!.start!.sides as CreateBattleOpts['sides'],
-    };
+    const opts = replayOpts(row!.battleId, row!.format, row!.seed as RngState, row!.start!);
     let replay = createBattle(opts, content).state;
     for (const acts of row!.actions) replay = resolveTurn(replay, acts as [Action | null, Action | null], content).state;
     expect(replay.ended).not.toBeNull();

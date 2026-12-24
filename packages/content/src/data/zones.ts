@@ -433,9 +433,9 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 15], ['glimp', 14], ['mudbub', 13]], ["Wynn's device or the Office's lens. Let's see which one you've been paying attention to."], 700, null),
-      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 12], ['slushpup', 13]], ["The current's mine to ride. Race it."], 720),
-      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 13], ['tidespine', 14]], ['Reeled in a biter the other day. You will do.'], 760),
+      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Wynn's device or the Office's lens. Let's see which one you've been paying attention to."], 700, null),
+      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["The current's mine to ride. Race it."], 720),
+      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['Reeled in a biter the other day. You will do.'], 760),
     ],
     items: [it('tr1', 30, 70, 'hyper_potion'), it('tr2', -40, -60, 'crest_orb', 2)],
     lore: [
@@ -547,8 +547,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      doubles(tr('galvan_route.rocker', 'Rocker Jinx', -50, -40, 'casual2_female', [['ampmite', 17], ['stormchick', 18]], ['Crank it up. Loud is a register too.'], 980)),
-      tr('galvan_route.guard', 'Guard Volt', 40, 60, 'soldier_male', [['gustuff', 18], ['shardling', 19]], ["Span's closed to grey coats. You? Prove it."], 1020),
+      doubles(tr('galvan_route.rocker', 'Rocker Jinx', -50, -40, 'casual2_female', [['ampmite', 22], ['thundrum', 24]], ['Crank it up. Loud is a register too.'], 980)),
+      tr('galvan_route.guard', 'Guard Volt', 40, 60, 'soldier_male', [['cirrileap', 23], ['shardling', 23], ['wooltug', 24]], ["Span's closed to grey coats. You? Prove it."], 1020),
     ],
     items: [it('gr1', 20, 80, 'superpotion', 2), it('gr2', -70, -70, 'dusk_orb')],
     lore: [
@@ -661,9 +661,9 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      tr('sable_deepcut', 'Sable', -70, 10, 'casual2_male', [['caldermole', 25], ['glimmereen', 23], ['bogmaw', 24]], ["I've got a quota and a brother."], 1200, null),
-      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 22], ['embrock', 23]], ['I break walls. And teams.'], 1200),
-      doubles(tr('deepcut_route.digger', 'Digger Sten', 60, -30, 'cowboy_male', [['berkest', 23], ['coalette', 24]], ['The deeper we cut, the colder it gets. Wrong, that.'], 1240)),
+      tr('sable_deepcut', 'Sable', -70, 10, 'casual2_male', [['caldermole', 27], ['glimmereen', 26], ['bogmaw', 27]], ["I've got a quota and a brother."], 1200, null),
+      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 27], ['embrock', 27], ['scorpit', 28]], ['I break walls. And teams.'], 1200),
+      doubles(tr('deepcut_route.digger', 'Digger Sten', 60, -30, 'cowboy_male', [['berkest', 27], ['coalette', 28]], ['The deeper we cut, the colder it gets. Wrong, that.'], 1240)),
     ],
     items: [it('dr1', 30, 70, 'revive'), it('dr2', -50, -60, 'prism_orb')],
     lore: [
@@ -785,8 +785,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      doubles(tr('hollow_route.medium', 'Medium Sael', -40, 50, 'old_classy_female', [['nettlewisp', 27], ['murkrat', 28]], ['The absent whisper your name. They are not unkind. They are not anything.'], 1500)),
-      tr('hollow_route.clerk', 'Provision Clerk Osk', 60, -50, 'suit_male', [['umbrit', 28], ['darkone', 29]], ['The Office welcomes readers. Most leave before the second column.'], 1500),
+      doubles(tr('hollow_route.medium', 'Medium Sael', -40, 50, 'old_classy_female', [['briarvaunt', 36], ['toxshade', 36]], ['The absent whisper your name. They are not unkind. They are not anything.'], 1500)),
+      tr('hollow_route.clerk', 'Provision Clerk Osk', 60, -50, 'suit_male', [['voidraith', 36], ['murmink', 36], ['darkyon', 37]], ['The Office welcomes readers. Most leave before the second column.'], 1500),
     ],
     items: [it('hr1', 30, 70, 'full_heal', 2), it('hr2', -80, -70, 'phantom_orb')],
     lore: [
@@ -848,7 +848,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 40], ['ironcarab', 39], ['gemknight', 39], ['rivetalon', 41], ['toxshade', 40]], ["The Marshal's declined. So, the old way. Whoever's standing at the end holds the gate."], 3000, null)),
+      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 39], ['ironcarab', 38], ['gemknight', 38], ['rivetalon', 40], ['toxshade', 39]], ["The Marshal's declined. So, the old way. Whoever's standing at the end holds the gate."], 3000, null)),
     ],
     items: [it('fw1', 18, -18, 'hyper_potion', 2), it('fw2', 38, 34, 'revive', 2)],
     lore: [
@@ -902,8 +902,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['grubolt', 32], ['coldplate', 33]], ['None pass the wall unproven.'], 2000),
-      doubles(tr('siege_route.engineer', 'Salvage Engineer Rue', 50, -60, 'cowboy_female', [['scraphog', 33], ['alloylark', 34]], ['Every hulk here fought for something. Show me what yours fight for.'], 2000)),
+      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['ironcarab', 45], ['glaciarm', 45], ['prismolith', 45]], ['None pass the wall unproven.'], 2000),
+      doubles(tr('siege_route.engineer', 'Salvage Engineer Rue', 50, -60, 'cowboy_female', [['vysion', 45], ['flowbot', 46], ['trenchtusk', 46]], ['Every hulk here fought for something. Show me what yours fight for.'], 2000)),
     ],
     items: [it('sr1', 30, 70, 'revive'), it('sr2', -80, -60, 'max_ether')],
     lore: [
@@ -1009,8 +1009,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       }),
     ],
     trainers: [
-      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['scalewisp', 38], ['budwing', 39]], ['Few climb this high. Fewer descend.'], 2600)),
-      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Ilse', 50, 30, 'kimono_male', [['tidalfang', 39], ['glacifang', 40]], ['The shrine above is older than counting. Prove you can count.'], 2600),
+      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['rexaloft', 48], ['florasage', 49], ['abyssrake', 49]], ['Few climb this high. Fewer descend.'], 2600)),
+      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Ilse', 50, 30, 'kimono_male', [['dunescale', 49], ['blizzraak', 49], ['galeforth', 49]], ['The shrine above is older than counting. Prove you can count.'], 2600),
     ],
     items: [it('ac1', 30, 70, 'full_heal', 3), it('ac2', -60, 80, 'revive', 2)],
     lore: [
@@ -1184,8 +1184,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 45], ['glimmereen', 44], ['bogmaw', 44], ['murmink', 43], ['ignispectre', 45]], ["I'm going to fight you because it's the only thing in this room I know how to do."], 2500, null),
-      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 45], ['fedoraith', 45], ['toxshade', 46], ['glaciarm', 44], ['aonred', 47]], ["You've read it. Now you leave, because that's the procedure, and I'm the procedure."], 2500, null)),
+      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["I'm going to fight you because it's the only thing in this room I know how to do."], 2500, null),
+      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 35], ['fedoraith', 36], ['toxshade', 36], ['glaciarm', 35], ['aonred', 39]], ["You've read it. Now you leave, because that's the procedure, and I'm the procedure."], 2500, null)),
     ],
     items: [it('uo1', -40, 40, 'dusk_orb', 2), it('uo2', 50, 50, 'phantom_orb', 2)],
     lore: [
@@ -1243,7 +1243,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      majinBand(tr('varn_spire', 'Comptroller Odile Varn', 0, -56, 'old_classy_female', [['archonosis', 53], ['velvetomb', 53], ['necrogeist', 54], ['glaciarm', 52], ['rivetalon', 54], ['aonred', 55]], ["Stand there anyway, if you must; I've never once asked anyone to leave a room they'd read their way into."], 6000, null)),
+      majinBand(tr('varn_spire', 'Comptroller Odile Varn', 0, -56, 'old_classy_female', [['velvetomb', 47], ['necrogeist', 50], ['glaciarm', 46], ['rivetalon', 48], ['aonred', 50]], ["Stand there anyway, if you must; I've never once asked anyone to leave a room they'd read their way into."], 6000, null)),
     ],
     items: [it('cs1', 40, 30, 'max_revive'), it('cs2', -50, 40, 'full_restore')],
     lore: [

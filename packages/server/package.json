@@ -19,7 +19,8 @@
     "bounty": "tsx --tsconfig tsconfig.dev.json scripts/bounty.ts",
     "camp": "tsx --tsconfig tsconfig.dev.json scripts/camp.ts",
     "dream:sim": "tsx --tsconfig tsconfig.dev.json scripts/dreamrift-sim.ts",
-    "sim:first-hour": "tsx --tsconfig tsconfig.dev.json scripts/first-hour-sim.ts"
+    "sim:first-hour": "tsx --tsconfig tsconfig.dev.json scripts/first-hour-sim.ts",
+    "sim:climb": "tsx --tsconfig tsconfig.dev.json scripts/climb-sim.ts"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.14",

@@ -22,6 +22,7 @@ export function replayOpts(id: string, format: CreateBattleOpts['format'], seed:
     ...(start.slots !== undefined ? { slots: start.slots } : {}),
     ...(start.noExp !== undefined ? { noExp: start.noExp } : {}),
     ...(start.catchBonus !== undefined ? { catchBonus: start.catchBonus } : {}),
+    ...(start.teamExp !== undefined ? { teamExp: start.teamExp } : {}),
   };
 }
 

@@ -9,9 +9,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LEAGUE, LEGENDARY_STATICS, beatDoneFlag, zone } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { TRAINER_EXP, chooseNpcAction, chooseNpcDoubles, createBattle, createRng, digestBattleState, resolveTurn } from '@ewa/core';
-import type { Action, BattleState, CreateBattleOpts, Rng, RngState, SideChoice } from '@ewa/core';
+import type { Action, BattleState, Rng, RngState, SideChoice } from '@ewa/core';
 import type { AnyDb, Db, Repos } from '@ewa/persist';
 import type { ServerMessage } from '@ewa/protocol';
+import { replayOpts } from '../src/game/replay';
 import { newCreature } from '../src/game/creatures';
 import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
@@ -453,15 +454,7 @@ describe('M3: one seeded league battle per LEAGUE entry (12), desync counter 0',
       const row = await repos.db.transaction((tx) => repos.history.battleById(tx, pid, res.session.id));
       expect(row!.finalDigest).toBe(last.stateDigest);
       expect(row!.actions.every((a) => (a as [unknown, unknown])[1] === null)).toBe(true);
-      const opts: CreateBattleOpts = {
-        id: row!.battleId,
-        format: row!.format,
-        zoneId: row!.start!.zoneId,
-        terrain: row!.start!.terrain as CreateBattleOpts['terrain'],
-        seed: row!.seed as RngState,
-        sides: row!.start!.sides as CreateBattleOpts['sides'],
-        ...(row!.start!.slots === 2 ? { slots: 2 as const } : {}),
-      };
+      const opts = replayOpts(row!.battleId, row!.format, row!.seed as RngState, row!.start!);
       expect(start.state.slots === 2).toBe(lt.doubles === true); // Phase D6: draco_gym and aurelia fight 2-on-2
       let replay = createBattle(opts, content).state;
       for (const acts of row!.actions) replay = resolveTurn(replay, acts as [SideChoice, SideChoice], content).state;

@@ -1,6 +1,6 @@
 /** §2.16 — EXP, levels, evolution. */
 import { calcMaxHp } from './stats';
-import type { ContentIndex, CreatureInstance, Evolution, LevelUpResult, SpeciesDef } from './types';
+import type { ContentIndex, CreatureInstance, Evolution, LevelUpResult, SpeciesDef, TeamExp } from './types';
 
 export const MAX_LEVEL = 100;
 
@@ -24,6 +24,13 @@ export function expGain(defeated: SpeciesDef, defeatedLevel: number, trainerBatt
   let x = Math.floor((defeated.expYield * defeatedLevel) / 7);
   if (trainerBattle) x = Math.floor((x * 3) / 2);
   return x;
+}
+
+/** One creature's part of a won fight's exp under `TeamExp`: never less than the plain gain for a participant. */
+export function teamExpGain(gain: number, ownLevel: number, defeatedLevel: number, participated: boolean, rule: TeamExp): number {
+  const more = Math.min(rule.catchUpMax, Math.max(0, defeatedLevel - ownLevel) * rule.catchUp);
+  const full = Math.floor((gain * (100 + more)) / 100);
+  return participated ? full : Math.floor((full * rule.bench) / 100);
 }
 
 /**

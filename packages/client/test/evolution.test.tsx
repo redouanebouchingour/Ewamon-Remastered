@@ -27,7 +27,7 @@ import { EvolutionDirector } from '../src/scene/EvolutionDirector';
 import { NO_LEASE } from '../src/scene/creatureTextures';
 import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
-import { useUiStore } from '../src/state/ui';
+import { evolutionPutOff, useUiStore } from '../src/state/ui';
 import { EvolutionBanner } from '../src/world/EvolutionBanner';
 import { PostBattlePrompts } from '../src/world/PostBattlePrompts';
 import { creature, meFixture } from './fixtures';
@@ -128,6 +128,39 @@ describe('evolution: the server confirms first', () => {
     expect(useUiStore.getState().evolution).toBeNull();
     expect(screen.queryByTestId('evolutionbanner')).toBeNull();
     expect(screen.getByTestId('learnmoveprompt')).toBeTruthy();
+  });
+
+  it('a move learned from the bench opens no dialog: a free slot takes it, a full set gets a line', async () => {
+    const free = creature('bramblecub', { level: 6 });
+    seat(free);
+    render(<PostBattlePrompts />);
+    api.mockImplementationOnce(async (key: string, init: { body: { moves: string[] } }) => {
+      expect(key).toBe('creatureMoves');
+      expect(init.body.moves).toEqual([...free.moves.map((m) => m.id), 'Leaf Blade']);
+      return { ...free, moves: init.body.moves.map((id) => ({ id, pp: 10, ppMax: 10 })) };
+    });
+    act(() => useUiStore.getState().enqueuePrompt({ kind: 'learnMove', creatureId: free.id, move: 'Leaf Blade', bench: true }));
+    await flush();
+    expect(screen.queryByTestId('learnmoveprompt')).toBeNull();
+    expect(useUiStore.getState().prompts).toEqual([]);
+    expect(useNotificationsStore.getState().toasts.at(-1)!.text).toBe('Bramblecub learned Leaf Blade!');
+    const full = creature('bramblecub', { level: 6, moves: ['Tackle', 'Growl', 'Vine Whip', 'Leer'].map((id) => ({ id, pp: 10, ppMax: 10 })) });
+    act(() => seat(full));
+    act(() => useUiStore.getState().enqueuePrompt({ kind: 'learnMove', creatureId: full.id, move: 'Leaf Blade', bench: true }));
+    await flush();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().prompts).toEqual([]);
+    expect(useNotificationsStore.getState().toasts.at(-1)!.text).toContain('could learn Leaf Blade. Teach it in Party');
+  });
+
+  it('"Not now" keeps battles from asking again until the next level', () => {
+    const c = creature('bramblecub', { level: 16 });
+    seat(c);
+    render(<PostBattlePrompts />);
+    act(() => useUiStore.getState().enqueuePrompt({ kind: 'evolve', creatureId: c.id, into: 'briarbear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(evolutionPutOff(c, 'briarbear')).toBe(true);
+    expect(evolutionPutOff({ ...c, level: 17 }, 'briarbear')).toBe(false);
   });
 
   it('Rare Candy on the Party screen: the server\'s evolveReady queues the prompt → Evolve → the same sequence', async () => {

@@ -40,7 +40,7 @@ describe('First Day', () => {
     }
     const ok = await claim(acc, { questId: FIRST_DAY.id, choice: 'glimfin' });
     expect(ok.status).toBe(200);
-    expect(ok.body.creaturesAdded).toMatchObject([{ speciesId: 'glimfin', level: 10 }]);
+    expect(ok.body.creaturesAdded).toMatchObject([{ speciesId: 'glimfin', level: 17 }]);
     expect((await claim(acc, { questId: FIRST_DAY.id, choice: 'cindercap' })).status).toBe(409);
   });
 

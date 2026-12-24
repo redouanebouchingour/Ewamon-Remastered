@@ -6,10 +6,15 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §2.9, §2.16, §3.4; `20-client.md` §20.5.7 · The team learns together, and the climb from gym three to the Champion
+Why: simulated from the first minute to the Champion (`pnpm --filter @ewa/server sim:climb`), a newcomer beat gym three within two tries in 13 % of the runs, gym four in 4 %, the Champion in 9 %. The cause was one strong creature and a bench 10 to 35 levels behind. The user asked for a climb that is felt, never a wall and never a walkover. The bench now learns 75 % and whoever is under the foe catches up (40 % more per level, at most 400 %); the teams of the leaders, the story bosses and twelve route trainers follow, and the First Day's partner comes one candy from its first evolution.
+Evidence: core `team-exp.test` and the fuzz digests (unchanged: the rule is optional and absent by default); server `experience.test`, `climb-sim.test`, `first-hour-sim.test`; content's own tests; client `timeline.test`, `evolution.test`. The progression walk was not run with the final teams.
+Affects: `packages/core/src/{types,exp,engine,turn,doubles,index}.ts`; `packages/content/src/data/{firstDay,league,zones}.ts`; `packages/protocol/src/{rest,messages/common}.ts`; `packages/persist/src/types.ts`; `packages/server/src/{game/{experience,replay},rooms/battleSession}.ts`; `packages/client/src/{battle/{BattleController,replay,timeline},state/ui}.ts`, `world/PostBattlePrompts.tsx`, `screens/FirstDayCard.tsx`.
+
 ## 2026-12-24 · `10-render.md` §10.7.4; `20-client.md` §20.5.3 · The battle seen over the shoulder, cuts on the big moves, hits with weight
 Why: the battle camera looked along the line between the creatures (a tall one hid its foe) and down on the arena, while the world is now seen from low behind the trainer; every hit froze the same 50 ms and a contact move never reached its target. The user asked for spectacle in the 3D arena with real camera work.
 Evidence: render `battle-framing.test` (no pair of the catalogue, as bodies or cards, at three aspects, lets the near one cover the foe), `battle-trainer.test`, `arena-backdrop.test`; client `timeline.test` (strike on the damage frame, a plain turn under 10 % longer). Pictures judged in the sandbox.
-Then, from the pictures (same day): giant raids backed off into the trees, so the giant is 9 to 12 m, the near row 2 m at most, the lens 56° and the field cleared; trees inside a ring go; the wide in doubles stand staggered; the shot opened from 36° to 42°.
+Then, from the pictures (same day): giant raids backed off into the trees, so the giant is 9 to 12 m, the near row 2 m at most, the lens 56° and the field cleared; trees inside a ring go; the wide in doubles stand staggered; the shot opened from 36° to 42°. Everything that grows between the lens and the battlers is gone for the battle's length (`ground-cover.test`).
 Affects: `packages/render/src/{camera/{battle,rig}.ts,stage/{battleStage,arenaBackdrop,wiring}.ts,sprites/{billboard,creatureModels,creatureRig,tables}.ts,worldfx/index.ts,hud/layer.ts,renderer.ts,contracts.ts}`; `packages/client/src/battle/{constants,timeline,TimelinePlayer}.ts`.
 
 ## 2026-12-24 · `30-server-netcode.md` §30.9.4 · The first three catches hold better

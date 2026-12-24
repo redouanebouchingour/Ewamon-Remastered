@@ -55,6 +55,9 @@ describe('Phase D5 achievements', () => {
     expect(QuestDefSchema.safeParse(FIRST_DAY).success).toBe(true);
     expect(FIRST_DAY).toMatchObject({ kind: 'checklist', giver: null, requires: [], rewards: { creature: null, flag: null } });
     expect(FIRST_DAY.rewards.choice!.map((c) => c.species)).toEqual(['bramblecub', 'glimfin', 'cindercap']);
+    // each stands one level under its evolution, and the reward's Rare Candy is that level
+    for (const c of FIRST_DAY.rewards.choice!) expect(SPECIES.find((s) => s.id === c.species)!.evolution, c.species).toMatchObject({ kind: 'level', atLevel: c.level + 1 });
+    expect(FIRST_DAY.rewards.items['rarecandy']).toBe(1);
     expect(QUESTS.some((q) => q.requires.includes(FIRST_DAY.id))).toBe(false);
   });
 

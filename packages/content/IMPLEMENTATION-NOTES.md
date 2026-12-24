@@ -1237,3 +1237,12 @@ Mira's and Karn's teams are no longer the legacy ones, and Sable (Mire Route), K
 lower: a simulated newcomer won either gym within two tries in a quarter of the runs, now in nine of ten (`.design/first-hour.md`,
 `pnpm --filter @ewa/server sim:first-hour --legs 2`). Hall trainers derive their teams from the leader's. A league team may hold no
 stone or trade family (`progression-items.test.ts`), which is why Mira has no mossling.
+
+## The climb from gym three to the Champion, tuned (2026-12-24)
+
+All twelve league teams, the story bosses from Tide Route on and twelve route trainers changed with the exp rule (SPEC §2.16); numbers in
+`.design/first-hour.md`, "The climb". Every leader keeps their type and ace, apart from Mira's, who stands one stage lower. The story's
+fights at the Observatory came down by about eight levels: they open after Nyx and stood above Rell and Sylvane. Two things to know before
+changing a team: a hall's trainers take theirs from the leader's (`gymTrainers`), so a species in the middle of a leader's team also meets
+the player in the hall; and Luxtrik anywhere in Zia's team was a wall at every level tried. The partners of the First Day join one level
+under their evolution (Glimfin's is 18, not 16), and the reward's Rare Candy is that level.

@@ -283,6 +283,13 @@ function realExtra(frames: readonly Keyframe[]): number {
   return x;
 }
 
+/** "Mufflo Lv 8, Smellduck Lv 7": who grew on the bench in these events, each at the level it reached. */
+function benchLevels(events: readonly BattleEvent[], standsOn: (r: Ref) => boolean, name: (r: Ref) => string): string {
+  const to = new Map<number, string>();
+  for (const e of events) if (e.t === 'levelUp' && !standsOn(e.who)) to.set(e.who.slot, `${name(e.who)} Lv ${e.level}`);
+  return [...to.values()].join(', ');
+}
+
 function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, fOther: number): Timeline {
   const frames: Keyframe[] = [];
   const seat = ctx.seat ?? 0;
@@ -307,6 +314,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   const sigSeen = new Set<string>();
 
   const key = (r: Ref): string => `${r.side}:${r.slot}`;
+  /** on the field now (either position in doubles), not on the bench */
+  const standsOn = (r: Ref): boolean => (field === null ? active[r.side] === r.slot : field[r.side].includes(r.slot));
+  let benchLearned = false;
+  let benchGrew = false;
   const scaleOf = (c: Cat): number => (c === 'fixed' ? 1 : c === 'other' ? fOther : fSpec);
   const advance = (ms: number, c: Cat): void => {
     t += ms * scaleOf(c);
@@ -796,9 +807,21 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         log(e.side === seat ? 'You forfeited the battle.' : 'The opponent forfeited.', e.side === seat ? 'bad' : 'good');
         break;
       case 'expGain':
-        log(`${cap(name(e.who))} gained ${e.amount} EXP.`, 'good');
+        // the bench learns too (core `TeamExp`): one line for all of them, not one each
+        if (standsOn(e.who)) log(`${cap(name(e.who))} gained ${e.amount} EXP.`, 'good');
+        else if (!benchLearned) {
+          benchLearned = true;
+          log('The rest of the team learned from it too.', 'good');
+        }
         break;
       case 'levelUp':
+        if (!standsOn(e.who)) {
+          if (!benchGrew) {
+            benchGrew = true;
+            log(`On the bench: ${benchLevels(events, standsOn, (r) => cap(name(r)))}.`, 'good');
+          }
+          break;
+        }
         push({ at: t, k: 'vfx', id: 'stat_up', from: e.who, to: e.who, ms: STAGE_MS, type: typeOf(e.who) });
         push({ at: t, k: 'pose', who: e.who, pose: 'celebrate' });
         push({ at: t, k: 'sfx', id: 'ui_levelup', at3d: null });

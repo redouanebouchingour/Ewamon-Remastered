@@ -11,8 +11,12 @@ import type { QuestDef } from '../types';
 
 export const FIRST_DAY_ID = 'fd_first_day';
 
-/** The level a chosen partner joins at: about where the party stands after the first gym. */
-export const FIRST_DAY_PARTNER_LEVEL = 10;
+/** Each partner joins one level under its evolution, and the reward's Rare Candy is that one: a first evolution with the first badge. */
+const PARTNERS = [
+  { species: 'bramblecub', level: 15 },
+  { species: 'glimfin', level: 17 },
+  { species: 'cindercap', level: 15 },
+] as const;
 
 export const FIRST_DAY: QuestDef = {
   id: FIRST_DAY_ID,
@@ -34,10 +38,10 @@ export const FIRST_DAY: QuestDef = {
   ],
   rewards: {
     money: 1000,
-    items: { crest_orb: 5, superpotion: 3 },
+    items: { crest_orb: 5, superpotion: 3, rarecandy: 1 },
     creature: null,
     flag: null,
-    choice: ['bramblecub', 'glimfin', 'cindercap'].map((species) => ({ species, level: FIRST_DAY_PARTNER_LEVEL })),
+    choice: PARTNERS,
   },
 };
 

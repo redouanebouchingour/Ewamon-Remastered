@@ -3,7 +3,9 @@
  * `learnMove` events, e.g. Rare Candy on the Party screen), one at a time, in order; each an explicit REST call
  * (`POST /creature/:id/evolve { into }`, `POST /creature/:id/moves { moves }`), never automatic. The returned
  * CreatureInstance goes through the one inventory writer. Evolve: only after the server confirmed it, the evolution
- * sequence plays (`app/evolution.ts`); the next prompt waits until it ended.
+ * sequence plays (`app/evolution.ts`); the next prompt waits until it ended. "Not now" holds for battles until the creature's
+ * next level (`evolutionPutOff`): core says `evolveReady` with every fight past it. A creature that learned from the bench opens no dialog for a move: a free
+ * slot is filled, a full set gets a line that says where to teach it.
  */
 import { useEffect, useState } from 'react';
 import { evolutionChildren, evolutionTarget, tracksHonor } from '@ewa/core';
@@ -16,7 +18,7 @@ import { skipHint } from '../screens/detail/rules';
 import { toast } from '../state/notifications';
 import { applyInventoryDelta, toInventoryDelta, useSessionStore } from '../state/session';
 import { useCutsceneStore } from '../cutscene/state';
-import { useUiStore } from '../state/ui';
+import { putOffEvolution, useUiStore } from '../state/ui';
 import type { QueuedPrompt } from '../state/ui';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -29,6 +31,18 @@ function findCreature(id: string): CreatureInstance | null {
 }
 
 const next = (): void => useUiStore.getState().shiftPrompt();
+
+/** A move learned from the bench: taken into a free slot, or a word on where to teach it. */
+async function benchMove(c: CreatureInstance, move: string): Promise<void> {
+  if (c.moves.some((m) => m.id === move)) return;
+  if (c.moves.length >= 4) {
+    toast('info', `${displayName(c)} could learn ${move}. Teach it in Party when you like.`);
+    return;
+  }
+  const res = await apiFetch('creatureMoves', { params: { id: c.id }, body: { moves: [...c.moves.map((m) => m.id), move] } });
+  applyInventoryDelta(toInventoryDelta({ creaturesUpdated: [res] }));
+  toast('success', `${displayName(c)} learned ${move}!`);
+}
 
 function failure(e: unknown): string {
   return e instanceof ApiFailure ? e.error.code : 'network';
@@ -54,6 +68,10 @@ function Evolve({ p: queued, c }: { readonly p: Extract<QueuedPrompt, { kind: 'e
   const honor = own !== undefined && tracksHonor(own) ? (c.honor ?? 0) : null;
   // the new form's sprite atlas binds while the player reads the prompt (the sequence must not wait for it)
   useEffect(() => preloadEvolution(p.into), [p.into]);
+  const later = (): void => {
+    putOffEvolution(c, p.into);
+    next();
+  };
   const go = async (): Promise<void> => {
     setBusy(true);
     try {
@@ -70,10 +88,10 @@ function Evolve({ p: queued, c }: { readonly p: Extract<QueuedPrompt, { kind: 'e
       open
       size="sm"
       title="Evolution"
-      onClose={next}
+      onClose={later}
       footer={
         <>
-          <Button variant="ghost" onClick={next} disabled={busy}>
+          <Button variant="ghost" onClick={later} disabled={busy}>
             Not now
           </Button>
           <Button variant="primary" busy={busy} onClick={() => void go()}>
@@ -170,7 +188,14 @@ export function PostBattlePrompts() {
   const evolving = useUiStore((st) => st.evolution !== null);
   // re-render when the creature changes (an evolve answered, a party move)
   useSessionStore((st) => st.inventory);
-  if (head === null || inBattle || talking || evolving || filming) return null;
+  const ready = head !== null && !inBattle && !talking && !evolving && !filming;
+  useEffect(() => {
+    if (!ready || head?.kind !== 'learnMove' || head.bench !== true) return;
+    const c = findCreature(head.creatureId);
+    // one after the other: the next prompt may be this creature's next move
+    (c === null ? Promise.resolve() : benchMove(c, head.move).catch(() => undefined)).finally(next);
+  }, [ready, head]);
+  if (!ready || head === null || (head.kind === 'learnMove' && head.bench === true)) return null;
   const c = findCreature(head.creatureId);
   if (c === null || (head.kind === 'evolve' && promptTarget(head, c) === null)) {
     queueMicrotask(next);

@@ -328,6 +328,22 @@ describe('move animation registry', () => {
     expect(abilityText('Bramblecub', 'Intimidate', '')).toBe('Bramblecub’s Intimidate activated!');
   });
 
+  it('the bench learns in one line, without a pause or a pose for each of them', () => {
+    const bench = (slot: number): Ref => ({ side: 0, slot });
+    const grew = (who: Ref, level: number): BattleEvent => ({ t: 'levelUp', who, level, maxHp: 40, atk: 9, def: 9, spd: 9 });
+    const events: BattleEvent[] = [
+      { t: 'expGain', who: A, amount: 80, expAfter: 300 }, grew(A, 6),
+      { t: 'expGain', who: bench(1), amount: 40, expAfter: 200 }, grew(bench(1), 5), grew(bench(1), 6),
+      { t: 'expGain', who: bench(2), amount: 40, expAfter: 200 }, grew(bench(2), 4),
+    ];
+    const tl = buildTimeline(events, ctxFor(null));
+    const logs = tl.frames.flatMap((f) => (f.k === 'log' ? [f.text] : []));
+    expect(logs).toHaveLength(4);
+    expect(logs[2]).toBe('The rest of the team learned from it too.');
+    expect(logs[3]).toMatch(/^On the bench: .* Lv 6, .* Lv 4\.$/);
+    expect(tl.frames.filter((f) => f.k === 'pose' && f.pose === 'celebrate')).toHaveLength(1);
+  });
+
   it('MOVE_ANIMS has ≥ 40 real move ids and DEFAULT_BY_TYPE covers all 19 types', () => {
     const ids = new Set(MOVES.map((m) => m.id));
     const keys = Object.keys(MOVE_ANIMS);

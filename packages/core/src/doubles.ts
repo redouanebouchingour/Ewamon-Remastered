@@ -184,6 +184,7 @@ export function createDoubles(o: CreateBattleOpts, content: ContentIndex): TurnR
     zoneId: o.zoneId,
     slots: 2,
     ...(o.noExp === true ? { noExp: true as const } : {}),
+    ...(o.teamExp !== undefined ? { teamExp: { ...o.teamExp } } : {}),
   };
   const ctx = makeCtx(state, content);
   if (ambient !== 'none') emit(ctx, { t: 'weatherSet', kind: ambient, turns: 0, source: null });

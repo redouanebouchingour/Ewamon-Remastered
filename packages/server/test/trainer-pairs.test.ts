@@ -8,9 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TRAINER_PAIRS, foosballTrainers, getHeightfield, nearestWalkable, trainerPairOf, trainerPartnerId, zone } from '@ewa/content';
 import type { TrainerDef } from '@ewa/content';
 import { chooseNpcDoubles, createBattle, createRng, digestBattleState, resolveTurn } from '@ewa/core';
-import type { CreateBattleOpts, RngState, SideChoice } from '@ewa/core';
+import type { RngState, SideChoice } from '@ewa/core';
 import type { AnyDb, Db, Repos } from '@ewa/persist';
 import type { ServerMessage } from '@ewa/protocol';
+import { replayOpts } from '../src/game/replay';
 import { newCreature } from '../src/game/creatures';
 import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
@@ -103,15 +104,7 @@ describe('trainer pairs: coordinator', () => {
     const flags = await repos.db.transaction((tx) => repos.progress.flags(tx, pid));
     expect(flags).toEqual(expect.arrayContaining([`trainer:${a.id}:beaten`, `trainer:${b.id}:beaten`]));
     const row = (await repos.db.transaction((tx) => repos.history.battleById(tx, pid, s.id)))!;
-    const opts: CreateBattleOpts = {
-      id: row.battleId,
-      format: row.format,
-      zoneId: row.start!.zoneId,
-      terrain: row.start!.terrain as CreateBattleOpts['terrain'],
-      seed: row.seed as RngState,
-      sides: row.start!.sides as CreateBattleOpts['sides'],
-      slots: 2,
-    };
+    const opts = replayOpts(row.battleId, row.format, row.seed as RngState, row.start!);
     let replay = createBattle(opts, content).state;
     for (const acts of row.actions) replay = resolveTurn(replay, acts as [SideChoice, SideChoice], content).state;
     expect(digestBattleState(replay)).toBe(row.finalDigest);

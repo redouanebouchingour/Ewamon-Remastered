@@ -9,9 +9,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getHeightfield, league, nearestWalkable, zone } from '@ewa/content';
 import type { TrainerDef, ZoneId } from '@ewa/content';
 import { chooseNpcDoubles, createBattle, createRng, digestBattleState, resolveTurn } from '@ewa/core';
-import type { Action, BattleState, CreateBattleOpts, RngState, SideChoice } from '@ewa/core';
+import type { Action, BattleState, RngState, SideChoice } from '@ewa/core';
 import type { AnyDb, Db, Repos } from '@ewa/persist';
 import type { ServerMessage } from '@ewa/protocol';
+import { replayOpts } from '../src/game/replay';
 import { newCreature } from '../src/game/creatures';
 import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
@@ -106,15 +107,7 @@ describe('D6 doubles sessions (coordinator)', () => {
     expect(flags).toContain(`trainer:${t.id}:beaten`);
     const row = (await repos.db.transaction((tx) => repos.history.battleById(tx, pid, res.session.id)))!;
     expect(row.start!.slots).toBe(2);
-    const opts: CreateBattleOpts = {
-      id: row.battleId,
-      format: row.format,
-      zoneId: row.start!.zoneId,
-      terrain: row.start!.terrain as CreateBattleOpts['terrain'],
-      seed: row.seed as RngState,
-      sides: row.start!.sides as CreateBattleOpts['sides'],
-      slots: 2,
-    };
+    const opts = replayOpts(row.battleId, row.format, row.seed as RngState, row.start!);
     let replay = createBattle(opts, content).state;
     for (const acts of row.actions) replay = resolveTurn(replay, acts as [SideChoice, SideChoice], content).state;
     expect(digestBattleState(replay)).toBe(row.finalDigest);

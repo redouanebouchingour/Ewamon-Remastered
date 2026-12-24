@@ -56,10 +56,21 @@ export interface RaidBattleUi {
 export type QueuedPrompt =
   /** Phase D3: `item` = the stone the confirmed evolve spends; `trade` = a trade evolution (the trade marked it) */
   | { readonly kind: 'evolve'; readonly creatureId: string; readonly into: string; readonly item?: string; readonly trade?: boolean }
-  | { readonly kind: 'learnMove'; readonly creatureId: string; readonly move: string };
+  /** `bench`: it learned from the bench (core `TeamExp`): never a dialog, see PostBattlePrompts */
+  | { readonly kind: 'learnMove'; readonly creatureId: string; readonly move: string; readonly bench?: true };
 
 /** The menu a battle opens on at every choice: the moves (the command rail beside it still holds Party / Bag / Orbs / Run). */
 export const OPEN_MENU: BattleUi['menu'] = 'moves';
+
+/** "Not now" to an evolution: battles stop asking until the creature's next level (this session). Party still offers it. */
+const putOff = new Set<string>();
+const putOffKey = (c: { readonly id: string; readonly level: number }, into: string): string => `${c.id}:${into}:${c.level}`;
+export function putOffEvolution(c: { readonly id: string; readonly level: number }, into: string): void {
+  putOff.add(putOffKey(c, into));
+}
+export function evolutionPutOff(c: { readonly id: string; readonly level: number }, into: string): boolean {
+  return putOff.has(putOffKey(c, into));
+}
 
 export interface BattleUi {
   readonly battleId: string;

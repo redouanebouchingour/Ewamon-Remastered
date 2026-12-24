@@ -5,7 +5,7 @@
  */
 import { abilityHooks, hooksOfKind, stageLowerImmune, statusImmune } from './abilities';
 import { DEFAULT_VOLATILE, ZERO_STAGES } from './battler';
-import { applyExp, expGain } from './exp';
+import { applyExp, expGain, teamExpGain } from './exp';
 import { bandForms, formBase, formsOf, formTypes, transformForm } from './forms';
 import { GIANT_TURNS, carryHp, giantMaxHp } from './giant';
 import { HONOR_DELTAS, clampHonor, tracksHonor } from './honor';
@@ -25,6 +25,7 @@ import type {
   Field,
   HonorReason,
   MajorStatus,
+  TeamExp,
   MoveDef,
   MoveSlot,
   Ref,
@@ -92,6 +93,8 @@ export interface MState {
   noExp?: true;
   /** Dex research: the catch multiplier per wild species id; absent = none (never mutated, shared by clones) */
   catchBonus?: Readonly<Record<string, number>>;
+  /** the team learns together (types.ts `TeamExp`); absent = participants only (never mutated, shared by clones) */
+  teamExp?: TeamExp;
 }
 
 export interface Ctx {
@@ -157,6 +160,7 @@ export function cloneState(s: BattleState): MState {
   if (s.slots === 2) out.slots = 2;
   if (s.noExp === true) out.noExp = true;
   if (s.catchBonus !== undefined) out.catchBonus = s.catchBonus;
+  if (s.teamExp !== undefined) out.teamExp = s.teamExp;
   return out;
 }
 
@@ -588,7 +592,8 @@ export function refreshDerived(ctx: Ctx, b: MBattler): void {
 
 /**
  * Every participating, standing battler on the player side opposite the defeated battler gains exp for it (no split:
- * each gets the full gain — in doubles too, where both positions' battlers are participants).
+ * each gets the full gain, in doubles too, where both positions' battlers are participants). With `teamExp` the standing
+ * bench learns its share too, and whoever stands below the beaten creature learns faster (`teamExpGain`).
  */
 export function awardExp(ctx: Ctx, defeatedRef: Ref): void {
   const defeatedSide = defeatedRef.side;
@@ -601,10 +606,12 @@ export function awardExp(ctx: Ctx, defeatedRef: Ref): void {
   if (gain <= 0) return;
   for (let slot = 0; slot < winner.party.length; slot++) {
     const b = winner.party[slot]!;
-    if (!b.participated || !isAlive(b)) continue;
+    if (!isAlive(b) || (!b.participated && ctx.st.teamExp === undefined)) continue;
+    const share = ctx.st.teamExp === undefined ? gain : teamExpGain(gain, b.creature.level, defeated.creature.level, b.participated, ctx.st.teamExp);
+    if (share <= 0) continue;
     const who = ref(winnerSide, slot);
     const oldExp = b.creature.exp;
-    const res = applyExp(b.creature, gain, ctx.content);
+    const res = applyExp(b.creature, share, ctx.content);
     b.creature = { ...b.creature, level: res.creature.level, exp: res.creature.exp, hp: res.creature.hp };
     refreshDerived(ctx, b);
     emit(ctx, { t: 'expGain', who, amount: res.creature.exp - oldExp, expAfter: res.creature.exp });

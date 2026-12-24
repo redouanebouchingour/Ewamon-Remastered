@@ -229,6 +229,8 @@ export interface BattleStartSnapshot {
   readonly arena?: string;
   /** Dex research: the thrower's catch multiplier per wild species (createBattle `catchBonus`); absent = none */
   readonly catchBonus?: Readonly<Record<string, number>>;
+  /** the team learns together (createBattle `teamExp`); absent = participants only */
+  readonly teamExp?: { readonly bench: number; readonly catchUp: number; readonly catchUpMax: number };
 }
 
 /**

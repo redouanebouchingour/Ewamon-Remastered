@@ -440,6 +440,24 @@ export interface BattleState {
    * only when some species has one; absent = 1 for every species (state shape byte-identical to before).
    */
   readonly catchBonus?: Readonly<Record<string, number>>;
+  /**
+   * The team learns together (`TeamExp`): present only in the world's own wild, trainer and league battles. Absent =
+   * participants only, at the plain rate (state shape byte-identical to before).
+   */
+  readonly teamExp?: TeamExp;
+}
+
+/**
+ * How a won fight teaches the whole team. The numbers ride the state, so a stored battle replays with the rule it was
+ * fought under. Whole percentages only: exp stays integer arithmetic.
+ */
+export interface TeamExp {
+  /** what a standing creature that did not take part learns, in percent of a participant's share */
+  readonly bench: number;
+  /** percent more for every level the beaten creature stood above the one that learns */
+  readonly catchUp: number;
+  /** the most `catchUp` adds, in percent */
+  readonly catchUpMax: number;
 }
 
 export interface CreateBattleOpts {
@@ -465,6 +483,8 @@ export interface CreateBattleOpts {
   readonly noExp?: boolean;
   /** Dex research: `BattleState.catchBonus`. Absent or empty = byte-identical to before. */
   readonly catchBonus?: Readonly<Record<string, number>>;
+  /** `BattleState.teamExp`. Absent = byte-identical to before. */
+  readonly teamExp?: TeamExp;
 }
 
 // ─── §2.10 Actions ───────────────────────────────────────────────────────────

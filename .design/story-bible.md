@@ -273,13 +273,13 @@ Ids: `mire_route.sable`, `tide_route.sable`, `deepcut_route.sable`, `umbral_obse
 | Trainer id | Zone | Team |
 |---|---|---|
 | `sable_mire` | mire_route | coalette:2, glimp:4 |
-| `sable_tide` | tide_route | coalette:15, glimp:14, mudbub:13 |
-| `sable_deepcut` | deepcut_route | caldermole:25, glimmereen:23, bogmaw:24 |
-| `sable_observatory` | umbral_observatory | caldermole:45, glimmereen:44, bogmaw:44, murmink:43, ignispectre:45 |
+| `sable_tide` | tide_route | coalette:18, glimmereen:18, mudbub:18 |
+| `sable_deepcut` | deepcut_route | caldermole:27, glimmereen:26, bogmaw:27 |
+| `sable_observatory` | umbral_observatory | caldermole:37, glimmereen:36, bogmaw:37, murmink:37, ignispectre:38 |
 
 ### 4.4 The eight gym leaders — each a person with a stake
 
-Ids and names are legacy, verbatim (`LeagueTrainer.id` / `name`). Titles are rewritten. Teams are the legacy teams (levels monotone across order, spine §3.3 validate) and are not restated here; league `pre`/`post` lines are authored in content from the voice notes below. The "concession" is the one line in which each leader says *recollection* (§2.3.3); it belongs in `post`.
+Ids and names are legacy, verbatim (`LeagueTrainer.id` / `name`). Titles are rewritten. Teams were the legacy teams and were tuned on 2026-12-24 (`.design/first-hour.md`, "The climb"; the ace's level still rises from gym to gym); they are not restated here; league `pre`/`post` lines are authored in content from the voice notes below. The "concession" is the one line in which each leader says *recollection* (§2.3.3); it belongs in `post`.
 
 | id | Name, title | Stake | Concession line (`post[1]`) |
 |---|---|---|---|
@@ -318,13 +318,13 @@ Ids and names are legacy, verbatim (`LeagueTrainer.id` / `name`). Titles are rew
 
 Trainer ids for battle beats and NPC ids per zone. Teams run Steel and Dark by doctrine (§2.9.2) with Poison and Ghost where the band demands.
 
-4.7.1 **Comptroller Odile Varn** — `umbral_observatory.comptroller_varn`, `solenne.comptroller_varn`, `celestial_spire.comptroller_varn`; trainer `varn_spire`. Fifty-eight. Marle's student's student; twenty years in the great lens's room. Keeps a name-card and reads it in front of the player (§3.4.4). Her case (§3.6) is the best-argued position in the game and she never raises her voice. Her final act, the **Permanence Provision**, is her own: the thinning is natural and accelerating, the Grey Year will come again and the Provision will have to spend more each time, and the only purchase that ends the cycle is to spend the world's *name* — the Held's largest single recollection — and direct it to "Let it have been that this world does not need to be remembered to be." A world that is real without a holder. She believes this is mercy. Wynn's answer, at the Rift, is that a world real without a holder already exists and they are standing at its edge. Team (`varn_spire`, celestial_spire band 50–55): archonosis:53, velvetomb:53, necrogeist:54, glaciarm:52, rivetalon:54, aonred:55.
+4.7.1 **Comptroller Odile Varn** — `umbral_observatory.comptroller_varn`, `solenne.comptroller_varn`, `celestial_spire.comptroller_varn`; trainer `varn_spire`. Fifty-eight. Marle's student's student; twenty years in the great lens's room. Keeps a name-card and reads it in front of the player (§3.4.4). Her case (§3.6) is the best-argued position in the game and she never raises her voice. Her final act, the **Permanence Provision**, is her own: the thinning is natural and accelerating, the Grey Year will come again and the Provision will have to spend more each time, and the only purchase that ends the cycle is to spend the world's *name* — the Held's largest single recollection — and direct it to "Let it have been that this world does not need to be remembered to be." A world that is real without a holder. She believes this is mercy. Wynn's answer, at the Rift, is that a world real without a holder already exists and they are standing at its edge. Team (`varn_spire`): velvetomb:47, necrogeist:50, glaciarm:46, rivetalon:48, aonred:50.
 
 4.7.2 **Bursar Elias Quill** — `umbral_observatory.bursar_quill`. Directs at the lens; wrote the Yr 38 line. Believes the ledger is a confession and keeps it perfectly for that reason. No battle. In Act III (`react` on `spire_confronted`) he is the one who agrees to the ATTESTED column.
 
-4.7.3 **Assessor Tamsin Reeve** — `ash_route.assessor_reeve`, `umbral_observatory.assessor_reeve`; trainer `reeve_observatory`. The Provision's public face in Act I: polite, competent, hands the player a leaflet at the first harvest. Escorts the player out of the Observatory in Act II, by battle, without malice ("You've read it. That's more than most. Now you leave, because that's the procedure."). Team (`reeve_observatory`, band 42–48): chrysotox:45, fedoraith:45, toxshade:46, glaciarm:44, aonred:47.
+4.7.3 **Assessor Tamsin Reeve** — `ash_route.assessor_reeve`, `umbral_observatory.assessor_reeve`; trainer `reeve_observatory`. The Provision's public face in Act I: polite, competent, hands the player a leaflet at the first harvest. Escorts the player out of the Observatory in Act II, by battle, without malice ("You've read it. That's more than most. Now you leave, because that's the procedure."). Team (`reeve_observatory`): chrysotox:35, fedoraith:36, toxshade:36, glaciarm:35, aonred:39.
 
-4.7.4 **Assessor Bram Hollis** — `forgewall.assessor_hollis`; trainer `hollis_siege`. Serves the Forgewall requisition and enforces it in the courtyard when Rell refuses. Believes every word of §3.6 and says point 4 to Rell's face. Team (`hollis_siege`, forgewall Act II, band ~38–41): trenchtusk:40, ironcarab:39, gemknight:39, rivetalon:41, toxshade:40.
+4.7.4 **Assessor Bram Hollis** — `forgewall.assessor_hollis`; trainer `hollis_siege`. Serves the Forgewall requisition and enforces it in the courtyard when Rell refuses. Believes every word of §3.6 and says point 4 to Rell's face. Team (`hollis_siege`, forgewall Act II): trenchtusk:39, ironcarab:38, gemknight:38, rivetalon:40, toxshade:39.
 
 4.7.5 Unnamed Provisioners: `<zoneId>.provisioner_a/_b` in solenne, cinderhold, saltmourn, stormrook, marrowdig — clerks and Assessors with two lines each (§6), all courteous, all grateful to be useful.
 
@@ -351,28 +351,28 @@ Trainer ids for battle beats and NPC ids per zone. Teams run Steel and Dark by d
 | 4 | `bloom_after` | 1 | mirevale | `badge:bloom` | `bloom_spoken` | `verdant_gym` | - | - | false |
 | 5 | `first_harvest` | 1 | ash_route | `badge:bloom` | `saw_assessment` | `ash_route.assessor_reeve` | - | `ash_route→harvested` | false |
 | 6 | `forge_gratitude` | 1 | cinderhold | `saw_assessment` | `heard_grey_year` | `blaze_gym` | - | - | false |
-| 7 | `sable_livery` | 1 | tide_route | `badge:ember` | `sable_livery` | `tide_route.sable` | `sable_tide` — coalette:15, glimp:14, mudbub:13 | - | false |
+| 7 | `sable_livery` | 1 | tide_route | `badge:ember` | `sable_livery` | `tide_route.sable` | `sable_tide` — coalette:18, glimmereen:18, mudbub:18 | - | false |
 | 8 | `drowned_harbour` | 1 | saltmourn | `badge:ember` | `saw_old_harbour` | `saltmourn.harbourmaster` | - | - | false |
 | 9 | `current_after` | 1 | saltmourn | `badge:current saw_old_harbour` | `act1_done` | `tidal_gym` | - | - | false |
 | 10 | `grid_numbers` | 2 | stormrook | `act1_done` | `saw_grid_draw` | `volt_gym` | - | - | false |
 | 11 | `the_lineman` | 2 | galvan_route | `saw_grid_draw` | `saw_forgetting` | `galvan_route.lineman` | - | - | false |
-| 12 | `sable_refuses` | 2 | deepcut_route | `badge:circuit` | `sable_refused` | `deepcut_route.sable` | `sable_deepcut` — caldermole:25, glimmereen:23, bogmaw:24 | - | false |
+| 12 | `sable_refuses` | 2 | deepcut_route | `badge:circuit` | `sable_refused` | `deepcut_route.sable` | `sable_deepcut` — caldermole:27, glimmereen:26, bogmaw:27 | - | false |
 | 13 | `the_seam` | 2 | marrowdig | `badge:circuit` | `saw_seam` | `stone_gym` | - | - | false |
 | 14 | `fault_after` | 2 | marrowdig | `badge:fault saw_seam` | `read_lease` | `stone_gym` | - | - | false |
 | 15 | `grove_gone` | 2 | vesperveil | `badge:fault` | `grove_harvested` | `vesperveil.medium` | - | `mire_route→harvested` | false |
 | 16 | `wraith_after` | 2 | vesperveil | `badge:wraith grove_harvested` | `observatory_open` | `phantom_gym` | - | - | false |
 | 17 | `the_holding` | 2 | umbral_observatory | `observatory_open` | `saw_holding` | `umbral_observatory.bursar_quill` | - | - | false |
 | 18 | `the_ledger` | 2 | umbral_observatory | `saw_holding` | `ledger_read` | `umbral_observatory.comptroller_varn` | - | - | false |
-| 19 | `sables_turn` | 2 | umbral_observatory | `ledger_read` | `sable_turned` | `umbral_observatory.sable` | `sable_observatory` — caldermole:45, glimmereen:44, bogmaw:44, murmink:43, ignispectre:45 | - | false |
-| 20 | `escorted_out` | 2 | umbral_observatory | `sable_turned` | `escorted_out` | `umbral_observatory.assessor_reeve` | `reeve_observatory` — chrysotox:45, fedoraith:45, toxshade:46, glaciarm:44, aonred:47 | - | false |
+| 19 | `sables_turn` | 2 | umbral_observatory | `ledger_read` | `sable_turned` | `umbral_observatory.sable` | `sable_observatory` — caldermole:37, glimmereen:36, bogmaw:37, murmink:37, ignispectre:38 | - | false |
+| 20 | `escorted_out` | 2 | umbral_observatory | `sable_turned` | `escorted_out` | `umbral_observatory.assessor_reeve` | `reeve_observatory` — chrysotox:35, fedoraith:36, toxshade:36, glaciarm:35, aonred:39 | - | false |
 | 21 | `the_requisition` | 2 | forgewall | `escorted_out` | `saw_requisition` | `iron_gym` | - | - | false |
-| 22 | `siege_of_forgewall` | 2 | forgewall | `saw_requisition` | `siege_held` | `forgewall.assessor_hollis` | `hollis_siege` — trenchtusk:40, ironcarab:39, gemknight:39, rivetalon:41, toxshade:40 | - | false |
+| 22 | `siege_of_forgewall` | 2 | forgewall | `saw_requisition` | `siege_held` | `forgewall.assessor_hollis` | `hollis_siege` — trenchtusk:39, ironcarab:38, gemknight:38, rivetalon:40, toxshade:39 | - | false |
 | 23 | `sable_beside` | 2 | siege_route | `siege_held badge:anvil` | `act2_done` | `siege_route.sable` | - | - | false |
 | 24 | `star_counts` | 3 | skyrend | `act2_done` | `saw_star_counts` | `draco_gym` | - | - | false |
 | 25 | `shrine_of_first_night` | 3 | eclipse_shrine | `badge:ascend` | `shrine_seen` | `eclipse_shrine.shrinekeeper` | - | - | false |
 | 26 | `permanence_notice` | 3 | solenne | `badge:ascend` | `act3_started` | `solenne.comptroller_varn` | - | - | false |
 | 27 | `restore_the_grove` | 3 | mire_route | `act3_started ledger_read` | `grove_reremembered` | `mire_route.wynn` | - | `mire_route→intact` | false |
-| 28 | `spire_withdrawal` | 3 | celestial_spire | `act3_started` | `spire_confronted` | `celestial_spire.comptroller_varn` | `varn_spire` — archonosis:53, velvetomb:53, necrogeist:54, glaciarm:52, rivetalon:54, aonred:55 | `solenne→thinning` | false |
+| 28 | `spire_withdrawal` | 3 | celestial_spire | `act3_started` | `spire_confronted` | `celestial_spire.comptroller_varn` | `varn_spire` — velvetomb:47, necrogeist:50, glaciarm:46, rivetalon:48, aonred:50 | `solenne→thinning` | false |
 | 29 | `three_holds` | 3 | celestial_spire | `spire_confronted` | `holds_loosed` | `celestial_spire.wynn` | - | - | false |
 | 30 | `capital_thinning` | 3 | solenne | `spire_confronted` | `saw_capital_thinning` | `solenne.clerk_of_hall` | - | - | false |
 | 31 | `wardens_charge` | 3 | solenne | `saw_capital_thinning` | `wardens_met` | `kirei` | - | - | false |

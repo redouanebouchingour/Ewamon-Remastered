@@ -47,7 +47,7 @@
 import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
 import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, Ref, StatusId, TypeName } from '@ewa/core';
 import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
-import { OPEN_MENU, useUiStore } from '../state/ui';
+import { OPEN_MENU, evolutionPutOff, useUiStore } from '../state/ui';
 import { primaryType } from '../data/content';
 import { useSessionStore } from '../state/session';
 import type { BattleIntro, BattleResult, BattleUi, DoublesPick, QueuedPrompt, RaidBattleUi, RaidSummary } from '../state/ui';
@@ -1501,10 +1501,12 @@ export function promptsFrom(events: readonly BattleEvent[], st: BattleState | nu
   for (const e of events) {
     if (e.t !== 'evolveReady' && e.t !== 'learnMove') continue;
     if (e.who.side !== seat) continue;
-    const c = st.sides[e.who.side]?.party[e.who.slot]?.creature;
-    if (c === undefined || c.ownerId === null) continue;
-    if (e.t === 'evolveReady') out.push({ kind: 'evolve', creatureId: c.id, into: e.into });
-    else out.push({ kind: 'learnMove', creatureId: c.id, move: e.move });
+    const b = st.sides[e.who.side]?.party[e.who.slot];
+    const c = b?.creature;
+    if (b === undefined || c === undefined || c.ownerId === null) continue;
+    if (e.t === 'evolveReady') {
+      if (!evolutionPutOff(c, e.into)) out.push({ kind: 'evolve', creatureId: c.id, into: e.into });
+    } else out.push({ kind: 'learnMove', creatureId: c.id, move: e.move, ...(b.participated ? {} : { bench: true as const }) });
   }
   return out;
 }

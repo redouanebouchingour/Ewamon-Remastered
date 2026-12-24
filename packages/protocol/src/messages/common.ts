@@ -99,6 +99,9 @@ export const SideSchema = z.looseObject({
   actives: z.tuple([z.number().int().min(0).max(5), z.number().int().min(0).max(5)]).optional(),
 });
 
+/** core `TeamExp`: whole percentages */
+export const TeamExpSchema = z.object({ bench: z.number().int().min(0).max(100), catchUp: z.number().int().min(0).max(100), catchUpMax: z.number().int().min(0).max(1000) });
+
 /** §2.9 BattleState — the full state (battleStart / battleResync). */
 export const BattleStateSchema = z.looseObject({
   id: z.string().min(1),
@@ -118,6 +121,8 @@ export const BattleStateSchema = z.looseObject({
   noExp: z.literal(true).optional(),
   /** Dex research: the thrower's catch multiplier per wild species id; absent = none */
   catchBonus: z.record(z.string(), z.number().positive()).optional(),
+  /** the team learns together (core `TeamExp`); absent = participants only */
+  teamExp: TeamExpSchema.optional(),
 });
 
 /** §4.4 RewardsSummary */

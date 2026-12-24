@@ -36,7 +36,7 @@ export function FirstDayCard({ p, fetcher }: { readonly p: Pick<Progression, 'qu
           {done} / {steps.length}
         </span>
       </header>
-      <p className={s.summary}>{ready ? 'You made it through your first day. Who is coming with you?' : FIRST_DAY.summary}</p>
+      <p className={s.summary}>{ready ? 'You made it through your first day. Who is coming with you? They are one level from evolving, and the Rare Candy is that level.' : FIRST_DAY.summary}</p>
       {!ready && (
         <ol className={s.steps}>
           {steps.map((o) => (

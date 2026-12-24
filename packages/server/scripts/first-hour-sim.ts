@@ -3,7 +3,7 @@
  *
  * And the second leg: from the Bloom Badge to the Ember Badge (blaze_gym, Karn), with `--legs 2`.
  *
- *   pnpm --filter @ewa/server sim:first-hour [--seeds 500] [--legs 1|2] [--part base|sweep|geometry] [--only <lever;lever>] [--levers <file.json>] [--tuned] [--json <file>]
+ *   pnpm --filter @ewa/server sim:first-hour [--seeds 500] [--legs 1|2] [--part base|sweep|geometry] [--only <lever;lever>] [--levers <file.json>] [--json <file>]
  *
  * Headless, no database and no room: the game's own pure code on the game's own content.
  * - Battles: core `createBattle` / `resolveTurn` (exp, levels, catches and the foe's moves all come out of it), sides
@@ -24,11 +24,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACHIEVEMENTS, FIRSTS, FIRST_DAY, createContentIndex, encounterTableFor, interiorTrainers, league, quest, zone } from '@ewa/content';
 import type { EncounterTable, LeagueTrainer, TrainerDef, ZoneDef } from '@ewa/content';
-import { TRAINER_EXP, applyExp, calcMaxHp, chooseNpcAction, createBattle, createRng, evolve, projectBattler, resolveTurn, trainerLevelFor, typeMultiplier } from '@ewa/core';
-import type { Action, BattleEvent, BattleState, Battler, ConsumableDef, CreatureInstance, Rng, SpeciesDef, Terrain, WeatherKind } from '@ewa/core';
+import { TRAINER_EXP, applyExp, calcMaxHp, chooseNpcAction, chooseNpcDoubles, createBattle, createRng, evolve, projectBattler, requiredPositions, resolveTurn, trainerLevelFor, typeMultiplier } from '@ewa/core';
+import type { Action, BandKind, BattleEvent, BattleState, Battler, ConsumableDef, CreatureInstance, Rng, SideChoice, SpeciesDef, TeamExp, Terrain, WeatherKind } from '@ewa/core';
 import { MOVEMENT } from '@ewa/protocol';
 import type { StarterId } from '@ewa/protocol';
 import { healed, newCreature, persistableAfterBattle, withSyntheticId } from '../src/game/creatures';
+import { teamExpFor } from '../src/game/experience';
 import { battleResearchBumps, catchBonusOpt, researchLevelFor } from '../src/game/research';
 import { STARTER_ITEMS, STARTER_LEVEL } from '../src/game/starter';
 import { WEATHER_BUCKET_MS, weatherAt } from '../src/game/weather';
@@ -36,7 +37,7 @@ import { LOGIN_STREAK } from '../src/liveops/missions';
 import { ENCOUNTER_GRACE_M, GRASS_RATE_PER_M, encounterChance } from '../src/rooms/encounters';
 import { rollWild } from '../src/rooms/spawnDirector';
 
-const content = createContentIndex();
+export const content = createContentIndex();
 
 // ─── the game's numbers that live in impure modules ──────────────────────────
 
@@ -87,7 +88,7 @@ export const WALK2 = Object.freeze({
 });
 
 /** A town with its healer and gym and the route its player trains on. */
-interface Place {
+export interface Place {
   readonly route: ZoneDef;
   readonly table: EncounterTable;
   readonly terrain: Terrain;
@@ -98,11 +99,11 @@ interface Place {
   /** the gym door to its leader once the hall is open */
   readonly hallAgain: number;
   /** what a player buys here for the gym */
-  readonly potion: 'potion' | 'superpotion';
+  readonly potion: 'potion' | 'superpotion' | 'hyper_potion' | 'max_potion';
 }
 
 /** Seconds. The two battle animation figures are the client's own `buildTimeline` over 60 wild battles at level 4 to 6, averaged (2026-12-24). */
-const PACE = Object.freeze({
+export const PACE = Object.freeze({
   /** the opening film, the starter choice, the body and the name (content scenes/opening.ts) */
   opening: 270,
   turnAnimation: 2.6,
@@ -215,7 +216,7 @@ export interface Levers {
   readonly blazeHall?: readonly (readonly Foe[])[];
   readonly kindler?: readonly Foe[];
   readonly hiker?: readonly Foe[];
-  /** the level of the First Day's partner (content firstDay.ts `FIRST_DAY_PARTNER_LEVEL`) */
+  /** the level of the First Day's partner; absent = content's (firstDay.ts) */
   readonly partnerLevel?: number;
   /** wild (and trainer) exp multiplier until the first badge */
   readonly wildExp: number;
@@ -230,6 +231,8 @@ export interface Levers {
   readonly q01: Readonly<Record<string, number>>;
   /** a partner to choose when q01 is claimed (a species the player has is not on offer), at this level */
   readonly partner?: { readonly choice: readonly string[]; readonly level: number };
+  /** how a won fight teaches the team: absent = the server's own rule (`game/experience.ts`), null = participants only, as before it */
+  readonly teamExp?: TeamExp | null;
   /** added to the levels of the wild creatures */
   readonly wildLevel?: number;
   /** ordinary wild fights on top before the gym: not a tuning, the measure of how much grinding the gym asks for */
@@ -255,6 +258,16 @@ export interface FightTally {
   readonly turns: number[];
 }
 
+/** The team on first facing a leader. */
+export interface AtLeader {
+  readonly lead: number;
+  readonly team: number;
+  readonly minutes: number;
+  readonly average: number;
+  readonly money: number;
+  readonly evolved: number;
+}
+
 /** The second leg of a run that won the Bloom Badge. */
 export interface LegTwo {
   readonly wonAt: number | null;
@@ -262,7 +275,7 @@ export interface LegTwo {
   /** at the badge, walking into Karn's hall, and first facing Karn */
   readonly start: number;
   readonly arrival: { readonly lead: number; readonly team: number; readonly others: number; readonly wild: number; readonly trainers: number; readonly money: number; readonly minutes: number; readonly potions: number };
-  readonly atLeader: { readonly lead: number; readonly minutes: number } | null;
+  readonly atLeader: AtLeader | null;
   /** minutes from the first badge to the second (or to giving up) */
   readonly minutes: number;
   readonly evolved: boolean;
@@ -273,7 +286,7 @@ export interface RunResult {
   /** the try at Mira that won, or null within `MAX_TRIES` */
   readonly wonAt: number | null;
   readonly arrival: { readonly lead: number; readonly team: number; readonly others: number; readonly wild: number; readonly trainers: number; readonly money: number; readonly minutes: number; readonly potions: number } | null;
-  readonly atMira: { readonly lead: number; readonly team: number; readonly minutes: number } | null;
+  readonly atMira: AtLeader | null;
   readonly minutes: number;
   readonly sableLosses: number;
   readonly hallLosses: number;
@@ -321,62 +334,70 @@ const MIREVALE: Place = {
 const CINDERHOLD: Place = {
   route: ASH, table: encounterTableFor('ash_route')!, terrain: 'cinder', healerToGrass: 78.1 + 35.5, healerToShop: 17.7, healerToGym: 51.4, hallAgain: 26.1, potion: 'superpotion',
 };
-const reward = (id: string): { money: number; items: Readonly<Record<string, number>> } => ACHIEVEMENTS.find((a) => a.id === id)!.rewards;
-const priceOf = (item: string): number => {
+export const reward = (id: string): { money: number; items: Readonly<Record<string, number>> } => ACHIEVEMENTS.find((a) => a.id === id)!.rewards;
+export const priceOf = (item: string): number => {
   try {
     return (content.item(item) as ConsumableDef).price;
   } catch {
     return content.orb(item).price;
   }
 };
-const healAmount = (item: string): number => {
+export const healAmount = (item: string): number => {
   const e = (content.item(item) as ConsumableDef).effect;
-  return e.kind === 'healHp' && e.amount !== 'full' ? e.amount : 0;
+  return e.kind !== 'healHp' ? 0 : e.amount === 'full' ? 999 : e.amount;
 };
-const POTIONS = ['potion', 'superpotion'] as const;
+/** Healing by strength; the last heals fully. */
+const POTIONS = ['potion', 'superpotion', 'hyper_potion', 'max_potion'] as const;
 
-class FirstHour {
-  private readonly rng: Rng;
-  private readonly seed: string;
-  private party: CreatureInstance[] = [];
-  private bag: Record<string, number> = {};
-  private money = COPIED.startMoney + LOGIN_STREAK[0]!.money;
-  private spent = 0;
-  private seconds = PACE.opening;
+/** What a trainer's side brings besides its team (content `doubles`, `bands`). */
+export interface FoeSide {
+  readonly doubles?: boolean;
+  readonly bands?: readonly BandKind[];
+}
+
+/** One simulated player. `scripts/climb-sim.ts` carries it on past the second badge. */
+export class FirstHour {
+  protected rng: Rng;
+  protected readonly seed: string;
+  protected party: CreatureInstance[] = [];
+  protected bag: Record<string, number> = {};
+  protected money = COPIED.startMoney + LOGIN_STREAK[0]!.money;
+  protected spent = 0;
+  protected seconds: number = PACE.opening;
   /** the wall clock the day and the weather read: a random moment of a random day */
-  private readonly t0: number;
-  private readonly caughtSpecies = new Set<string>();
-  private readonly counters = new Map<string, Record<string, number>>();
-  private trainerExp = TRAINER_EXP.dailyLogin;
-  private nextId = 0;
-  private wild = 0;
-  private trainersFought = 0;
-  private catches = 0;
-  private thrown = 0;
-  private throwLog: boolean[] = [];
-  private battleWins = 0;
-  private firstLevelWild: number | null = null;
-  private firstLevelMinute: number | null = null;
-  private evolvedMinute: number | null = null;
-  private readonly curve: (number | null)[] = [];
-  private readonly fights: Record<string, FightTally> = {};
-  private wildLosses = 0;
-  private walkBacks = 0;
-  private turns = 0;
-  private battles = 0;
-  private badge = false;
-  private gaveUp = false;
-  private place: Place = MIREVALE;
-  private readonly firstsPaid = new Set<string>();
-  private questClaimed = false;
-  private journalClaimed = false;
-  private readonly miraLog: { lead: number; won: boolean }[] = [];
+  protected readonly t0: number;
+  protected readonly caughtSpecies = new Set<string>();
+  protected readonly counters = new Map<string, Record<string, number>>();
+  protected trainerExp = TRAINER_EXP.dailyLogin;
+  protected nextId = 0;
+  protected wild = 0;
+  protected trainersFought = 0;
+  protected catches = 0;
+  protected thrown = 0;
+  protected throwLog: boolean[] = [];
+  protected battleWins = 0;
+  protected firstLevelWild: number | null = null;
+  protected firstLevelMinute: number | null = null;
+  protected evolvedMinute: number | null = null;
+  protected readonly curve: (number | null)[] = [];
+  protected readonly fights: Record<string, FightTally> = {};
+  protected wildLosses = 0;
+  protected walkBacks = 0;
+  protected turns = 0;
+  protected battles = 0;
+  protected badge = false;
+  protected gaveUp = false;
+  protected place: Place = MIREVALE;
+  protected readonly firstsPaid = new Set<string>();
+  protected questClaimed = false;
+  protected journalClaimed = false;
+  protected readonly miraLog: { lead: number; won: boolean }[] = [];
 
   constructor(
     seed: string,
-    private readonly starter: StarterId,
-    private readonly p: Profile,
-    private readonly lv: Levers,
+    protected readonly starter: StarterId,
+    protected readonly p: Profile,
+    protected readonly lv: Levers,
   ) {
     this.seed = seed;
     this.rng = createRng(`first-hour:${seed}`);
@@ -385,29 +406,29 @@ class FirstHour {
 
   // ── clock, bag, party ──────────────────────────────────────────────────────
 
-  private get leadLevel(): number {
+  protected get leadLevel(): number {
     return Math.max(...this.party.map((c) => c.level));
   }
 
-  private spend(s: number): void {
+  protected spend(s: number): void {
     this.seconds += s;
     while (this.curve.length * CURVE_STEP_MIN * 60 <= this.seconds && this.curve.length <= 60 / CURVE_STEP_MIN) this.curve.push(this.badge ? null : this.leadLevel);
   }
 
-  private walk(m: number, straight = false): void {
+  protected walk(m: number, straight = false): void {
     const speed = MOVEMENT.walkSpeed + (MOVEMENT.runSpeed - MOVEMENT.walkSpeed) * this.p.runs;
     this.spend((m * (straight ? 1 : this.p.wanders)) / speed);
   }
 
-  private add(items: Readonly<Record<string, number>>): void {
+  protected add(items: Readonly<Record<string, number>>): void {
     for (const [k, n] of Object.entries(items)) this.bag[k] = (this.bag[k] ?? 0) + n;
   }
 
-  private has(item: string): number {
+  protected has(item: string): number {
     return this.bag[item] ?? 0;
   }
 
-  private buy(item: string, want: number): void {
+  protected buy(item: string, want: number): void {
     const n = Math.min(want, Math.floor(this.money / priceOf(item)));
     if (n <= 0) return;
     this.money -= n * priceOf(item);
@@ -415,31 +436,31 @@ class FirstHour {
     this.add({ [item]: n });
   }
 
-  private frac(c: CreatureInstance): number {
+  protected frac(c: CreatureInstance): number {
     return c.hp / calcMaxHp(content.species(c.speciesId).baseHp, c.level);
   }
 
-  private get orbs(): number {
+  protected get orbs(): number {
     return this.has('spark_orb') + this.has('crest_orb');
   }
 
-  private get potions(): number {
-    return this.has('potion') + this.has('superpotion');
+  protected get potions(): number {
+    return POTIONS.reduce((n, i) => n + this.has(i), 0);
   }
 
-  private healParty(): void {
+  protected healParty(): void {
     this.party = this.party.map((c) => healed(content, c));
     this.spend(PACE.heal);
   }
 
   /** The creature it fights with in front (server `playerSide`: the first standing one leads). */
-  private front(id: string): void {
+  protected front(id: string): void {
     const i = this.party.findIndex((c) => c.id === id);
     if (i > 0) this.party = [this.party[i]!, ...this.party.filter((_, k) => k !== i)];
   }
 
   /** How well `c` hits and takes a foe of these types: the best multiplier of its damaging moves over the worst it takes by type. */
-  private matchup(c: CreatureInstance, foe: SpeciesDef): number {
+  protected matchup(c: CreatureInstance, foe: SpeciesDef): number {
     const sp = content.species(c.speciesId);
     let hit = 0.25;
     for (const m of c.moves) {
@@ -451,21 +472,21 @@ class FirstHour {
     return hit / take;
   }
 
-  private bestAgainst(foe: SpeciesDef, standing: readonly CreatureInstance[]): CreatureInstance {
+  protected bestAgainst(foe: SpeciesDef, standing: readonly CreatureInstance[]): CreatureInstance {
     const score = (c: CreatureInstance): number => (c.level + 8) * Math.sqrt(this.matchup(c, foe)) * (0.4 + 0.6 * this.frac(c));
     return [...standing].sort((a, b) => score(b) - score(a))[0]!;
   }
 
   // ── a turn ─────────────────────────────────────────────────────────────────
 
-  private potionFor(b: Battler): string | null {
+  protected potionFor(b: Battler): string | null {
     const missing = b.maxHp - b.creature.hp;
     const owned = POTIONS.filter((i) => this.has(i) > 0);
     if (owned.length === 0) return null;
     return owned.find((i) => healAmount(i) >= missing) ?? owned[owned.length - 1]!;
   }
 
-  private replacement(st: BattleState): Action {
+  protected replacement(st: BattleState): Action {
     const s = st.sides[0];
     const standing = s.party.map((b, i) => ({ b, i })).filter((x) => x.i !== s.active && x.b.creature.hp > 0);
     const foe = content.species(st.sides[1].party[st.sides[1].active]!.creature.speciesId);
@@ -477,7 +498,7 @@ class FirstHour {
     return { kind: 'switch', to: this.rng.pick(standing).i };
   }
 
-  private choose(st: BattleState, ctx: { wants: boolean; throws: number; potions: number; wild: boolean }): Action {
+  protected choose(st: BattleState, ctx: { wants: boolean; throws: number; potions: number; wild: boolean }): Action {
     const s = st.sides[0];
     const me = s.party[s.active]!;
     const foe = st.sides[1].party[st.sides[1].active]!;
@@ -498,9 +519,7 @@ class FirstHour {
     }
     if (ctx.wants && this.orbs > 0 && ctx.throws < this.p.throwMax && (theirs <= this.p.throwBelow || this.rng.next() < this.p.throwEarly)) {
       ctx.throws += 1;
-      // a Crest Orb once the plain ones are out, or now and then when it has them (a careful player after two misses)
-      const crest = this.has('crest_orb') > 0 && (this.has('spark_orb') === 0 || (this.p.softens ? ctx.throws > 2 : this.rng.next() < 0.3));
-      return { kind: 'catch', orb: crest ? 'crest_orb' : 'spark_orb' };
+      return { kind: 'catch', orb: this.pickOrb(ctx.throws) };
     }
     const moves = me.creature.moves.filter((m) => m.pp > 0 && (me.volatile.choiceLockedMove === null || me.volatile.choiceLockedMove === m.id));
     if (moves.length === 0) return chooseNpcAction(st, 0, content, this.rng);
@@ -513,18 +532,48 @@ class FirstHour {
     return { kind: 'move', move: this.rng.pick(moves).id };
   }
 
+  /** A Crest Orb once the plain ones are out, or now and then when it has them (a careful player after two misses). */
+  protected pickOrb(throws: number): string {
+    return this.has('crest_orb') > 0 && (this.has('spark_orb') === 0 || (this.p.softens ? throws > 2 : this.rng.next() < 0.3)) ? 'crest_orb' : 'spark_orb';
+  }
+
+  /** Both positions of a doubles turn: a potion for who needs it, else the best pair of moves or whatever button is nearest. */
+  protected choosePair(st: BattleState, ctx: { potions: number }): SideChoice {
+    const req = requiredPositions(st, 0);
+    if (req.length === 0) return null;
+    const best = chooseNpcDoubles(st, 0, content, this.rng);
+    const s = st.sides[0];
+    if (s.mustSwitch) return best;
+    return ([0, 1] as const).map((pos) => {
+      const plan = best[pos];
+      if (!req.includes(pos) || plan === null || plan.kind !== 'move') return plan;
+      const slot = s.actives![pos];
+      const me = s.party[slot]!;
+      if (me.creature.hp / me.maxHp < this.p.potionBelow && ctx.potions < 4 && this.rng.next() < this.p.potionChance) {
+        const item = this.potionFor(me);
+        if (item !== null) {
+          ctx.potions += 1;
+          return { kind: 'item', item, target: slot } as const;
+        }
+      }
+      if (this.rng.next() < this.p.knows) return plan;
+      const moves = me.creature.moves.filter((m) => m.pp > 0);
+      return me.volatile.choiceLockedMove !== null || moves.length === 0 ? plan : ({ kind: 'move', move: this.rng.pick(moves).id } as const);
+    }) as [Action | null, Action | null];
+  }
+
   // ── a battle ───────────────────────────────────────────────────────────────
 
-  private weather(indoors: boolean): WeatherKind {
+  protected weather(indoors: boolean): WeatherKind {
     // ZoneRoom `weather`: the zone's schedule outdoors, none in a hall
     return indoors ? 'none' : weatherAt(this.seed, this.place.route, this.t0 + this.seconds * 1000);
   }
 
-  private get timeOfDay(): number {
+  protected get timeOfDay(): number {
     return ((this.t0 + this.seconds * 1000) % COPIED.dayMs) / COPIED.dayMs;
   }
 
-  private battle(format: 'wild' | 'trainer' | 'league', foes: readonly CreatureInstance[], indoors: boolean, wants: boolean): 'won' | 'lost' | 'fled' | 'caught' {
+  protected battle(format: 'wild' | 'trainer' | 'league', foes: readonly CreatureInstance[], indoors: boolean, wants: boolean, o: FoeSide = {}): 'won' | 'lost' | 'fled' | 'caught' {
     const active = this.party.findIndex((c) => c.hp > 0);
     if (active === -1) throw new Error('no usable party');
     this.battles += 1;
@@ -534,12 +583,17 @@ class FirstHour {
     // as `startWild`: Dex research, and the rookie bonus while fewer than four species are recorded (the starter is one)
     const bonus = wild ? (catchBonusOpt(foeSpecies, research, this.caughtSpecies.size)?.[foeSpecies] ?? 1) * (this.badge ? 1 : this.lv.catchBonus) : 1;
     const weather = this.weather(indoors);
+    const teamExp = this.lv.teamExp === undefined ? teamExpFor(format, false) : (this.lv.teamExp ?? undefined);
+    // as `startNpc`: 2-on-2 when the trainer is authored so and the player has two that can fight
+    const doubles = o.doubles === true && foes.length >= 2 && this.party.filter((c) => c.hp > 0).length >= 2;
     let st = createBattle({
       id: `${this.seed}:${this.battles}`, format, zoneId: this.place.route.id, terrain: this.place.terrain, seed: this.rng.fork().snapshot(),
       sides: [
         { kind: 'player', party: this.party.map((c) => projectBattler(c, content)), active, trainerId: 'me', canFlee: wild, canCatch: wild },
-        { kind: wild ? 'wild' : 'npc', party: foes.map((c) => projectBattler(c, content)), active: 0, trainerId: wild ? null : format, canFlee: false, canCatch: false },
+        { kind: wild ? 'wild' : 'npc', party: foes.map((c) => projectBattler(c, content)), active: 0, trainerId: wild ? null : format, canFlee: false, canCatch: false, ...(o.bands === undefined ? {} : { bands: o.bands }) },
       ],
+      ...(teamExp === undefined ? {} : { teamExp }),
+      ...(doubles ? { slots: 2 as const } : {}),
       ...(weather === 'none' ? {} : { weather }),
       ...(bonus === 1 ? {} : { catchBonus: { [foeSpecies]: bonus } }),
     }, content).state;
@@ -549,13 +603,13 @@ class FirstHour {
     const expMul = this.badge ? 1 : wild ? this.lv.wildExp : (this.lv.trainerExp ?? 1);
     for (let guard = 0; st.ended === null; guard++) {
       const s0 = st.sides[0];
-      const act: Action | null = s0.mustSwitch ? this.replacement(st) : st.sides[1].mustSwitch ? null : guard > 200 ? { kind: wild ? 'flee' : 'forfeit' } : this.choose(st, ctx);
+      const act: SideChoice = doubles ? (guard > 200 && !s0.mustSwitch && !st.sides[1].mustSwitch ? { kind: 'forfeit' } : this.choosePair(st, ctx)) : s0.mustSwitch ? this.replacement(st) : st.sides[1].mustSwitch ? null : guard > 200 ? { kind: wild ? 'flee' : 'forfeit' } : this.choose(st, ctx);
       const r = resolveTurn(st, [act, null], content);
       for (const e of r.events) this.note(e, r.state, learn, extra, expMul);
       for (const [sp, bumps] of battleResearchBumps(r.events, r.state, 0, content)) for (const [k, n] of Object.entries(bumps)) this.bump(sp, k, n);
       if (act !== null && !s0.mustSwitch) {
         this.turns += 1;
-        this.spend((act.kind === 'catch' ? PACE.orbAnimation : PACE.turnAnimation) + this.p.thinks);
+        this.spend(('kind' in act && act.kind === 'catch' ? PACE.orbAnimation : PACE.turnAnimation * (doubles ? 1.6 : 1)) + this.p.thinks * (doubles ? 1.6 : 1));
       }
       st = r.state;
     }
@@ -586,7 +640,7 @@ class FirstHour {
     return 'won';
   }
 
-  private note(e: BattleEvent, st: BattleState, learn: { id: string; move: string }[], extra: Map<string, number>, expMul: number): void {
+  protected note(e: BattleEvent, st: BattleState, learn: { id: string; move: string }[], extra: Map<string, number>, expMul: number): void {
     const mine = (slot: number): string => st.sides[0].party[slot]!.creature.id;
     if (e.t === 'itemUsed' && e.who.side === 0 && !e.consumedHeld) this.bag[e.item] = this.has(e.item) - 1;
     else if (e.t === 'catchThrow') {
@@ -599,19 +653,19 @@ class FirstHour {
     else if (e.t === 'switchIn' && e.who.side === 1) this.bump(st.sides[1].party[e.who.slot]!.creature.speciesId, 'seen', 1);
   }
 
-  private leveled(): void {
+  protected leveled(): void {
     if (this.firstLevelMinute !== null) return;
     this.firstLevelMinute = this.seconds / 60;
     this.firstLevelWild = this.wild;
   }
 
-  private bump(species: string, counter: string, n: number): void {
+  protected bump(species: string, counter: string, n: number): void {
     const c = this.counters.get(species) ?? {};
     c[counter] = (c[counter] ?? 0) + n;
     this.counters.set(species, c);
   }
 
-  private gain(id: string, amount: number, learn: { id: string; move: string }[]): void {
+  protected gain(id: string, amount: number, learn: { id: string; move: string }[]): void {
     const i = this.party.findIndex((c) => c.id === id);
     if (i === -1 || amount <= 0 || this.party[i]!.hp <= 0) return;
     const r = applyExp(this.party[i]!, amount, content);
@@ -621,7 +675,7 @@ class FirstHour {
   }
 
   /** The prompts after a battle: moves to learn, then evolutions (always accepted). */
-  private grow(learn: readonly { id: string; move: string }[]): void {
+  protected grow(learn: readonly { id: string; move: string }[]): void {
     for (const l of learn) {
       const i = this.party.findIndex((c) => c.id === l.id);
       const c = this.party[i];
@@ -650,20 +704,25 @@ class FirstHour {
     });
   }
 
-  private keep(w: CreatureInstance): void {
+  protected keep(w: CreatureInstance): void {
     this.catches += 1;
     const isNew = !this.caughtSpecies.has(w.speciesId);
     this.caughtSpecies.add(w.speciesId);
     this.bump(w.speciesId, 'caught', 1);
     this.trainerExp += TRAINER_EXP.wildWin + TRAINER_EXP.catch + (isNew ? TRAINER_EXP.catchNewSpecies : 0);
     this.nextId += 1;
-    if (this.party.length < COPIED.partyMax) this.party.push({ ...persistableAfterBattle(w), id: `me:${this.nextId}`, ownerId: 'me' });
+    const mine: CreatureInstance = { ...persistableAfterBattle(w), id: `me:${this.nextId}`, ownerId: 'me' };
+    if (this.party.length < COPIED.partyMax) this.party.push(mine);
+    else this.toBox(mine);
     this.first('ach_catch_1');
     if (this.party.length === COPIED.partyMax) this.first('ach_team_6');
   }
 
+  /** A seventh creature: the first two legs leave it there. */
+  protected toBox(_c: CreatureInstance): void {}
+
   /** The client claims these milestones the moment they happen (content firstDay.ts `FIRSTS`, client state/moments.ts). */
-  private first(id: string): void {
+  protected first(id: string): void {
     if (this.firstsPaid.has(id) || !FIRSTS.includes(id)) return;
     this.firstsPaid.add(id);
     this.money += reward(id).money;
@@ -672,12 +731,12 @@ class FirstHour {
 
   // ── the road ───────────────────────────────────────────────────────────────
 
-  private get needsHealer(): boolean {
+  protected get needsHealer(): boolean {
     const lead = this.party[0]!;
     if (this.party.every((c) => c.hp <= 0) || lead.hp <= 0) return true;
     if (this.frac(lead) >= this.p.healBelow) return false;
     if (this.potions > 0 && this.rng.next() < this.p.potionOnRoad) {
-      const item = this.has('potion') > 0 ? 'potion' : 'superpotion';
+      const item = POTIONS.find((i) => this.has(i) > 0)!;
       this.bag[item] = this.has(item) - 1;
       const max = calcMaxHp(content.species(lead.speciesId).baseHp, lead.level);
       this.party[0] = { ...lead, hp: Math.min(max, lead.hp + healAmount(item)) };
@@ -688,7 +747,7 @@ class FirstHour {
   }
 
   /** From the grass of Mire Route to the healer and back (a blackout does not exist: the party stays down until then). */
-  private healTrip(orbsWanted: number): void {
+  protected healTrip(orbsWanted: number): void {
     this.walkBacks += 1;
     this.walk(this.place.healerToGrass);
     this.healParty();
@@ -701,31 +760,34 @@ class FirstHour {
   }
 
   /** Walks the tall grass until something steps out, and fights it. */
-  private wildFight(): 'won' | 'lost' | 'fled' | 'caught' {
+  protected wildFight(): 'won' | 'lost' | 'fled' | 'caught' {
     let m = ENCOUNTER_GRACE_M;
     while (this.rng.next() >= encounterChance(1, GRASS_RATE_PER_M)) m += 1;
     this.walk(m, true);
     this.wild += 1;
-    const rec = rollWild(this.place.table, 'land', this.rng, content, this.timeOfDay, { x: 0, z: 0 }, `w${this.wild}`, 0)!;
+    const rec = rollWild(this.place.table, 'land', this.rng, content, this.timeOfDay, { x: 0, z: 0 }, `w${this.wild}`, 0);
+    if (rec === null) throw new Error(`nothing lives in the grass of ${this.place.route.id}`);
     const foe = withSyntheticId(newCreature(content, rec.speciesId, rec.level + (this.lv.wildLevel ?? 0), { ability: rec.ability, isAlpha: rec.isAlpha }), `wild:${rec.id}`);
     if (this.party.length > 1 && this.rng.next() < this.p.trains) {
       const weak = this.party.filter((c) => this.frac(c) > 0.7).sort((a, b) => a.level - b.level)[0];
       if (weak !== undefined && weak.level >= rec.level) this.front(weak.id);
     }
-    const isNew = !this.caughtSpecies.has(rec.speciesId);
-    const wants = isNew && this.party.length < COPIED.partyMax && (this.catches < Q01_CATCHES || this.rng.next() < this.p.keepsCatching);
-    const r = this.battle('wild', [foe], false, wants);
+    const r = this.battle('wild', [foe], false, this.wantsToCatch(foe));
     if (r === 'lost') this.wildLosses += 1;
     // the strongest leads again
     this.front([...this.party].sort((a, b) => b.level - a.level || b.exp - a.exp)[0]!.id);
     return r;
   }
 
-  private npcFight(key: string, id: string, team: readonly Foe[], money: number, indoors: boolean, format: 'trainer' | 'league' = 'trainer'): boolean {
+  protected wantsToCatch(foe: CreatureInstance): boolean {
+    return !this.caughtSpecies.has(foe.speciesId) && this.party.length < COPIED.partyMax && (this.catches < Q01_CATCHES || this.rng.next() < this.p.keepsCatching);
+  }
+
+  protected npcFight(key: string, id: string, team: readonly Foe[], money: number, indoors: boolean, format: 'trainer' | 'league' = 'trainer', o: FoeSide = {}): boolean {
     this.trainersFought += 1;
     const foes = team.map((m, i) => withSyntheticId(newCreature(content, m.species, m.level, { ability: m.ability ?? null }), `npc:${id}:${i}`));
     const before = this.turns;
-    const won = this.battle(format, foes, indoors, false) === 'won';
+    const won = this.battle(format, foes, indoors, false, o) === 'won';
     const t = (this.fights[key] ??= { tries: 0, wins: 0, first: null, turns: [] });
     t.turns.push(this.turns - before);
     t.tries += 1;
@@ -739,14 +801,14 @@ class FirstHour {
   }
 
   /** `n` ordinary wild fights, healing as the profile does. */
-  private errand(n: number): void {
+  protected errand(n: number): void {
     for (let i = 0; i < n; i++) {
       if (this.needsHealer) this.healTrip(0);
       this.wildFight();
     }
   }
 
-  private route(): void {
+  protected route(): void {
     const p = this.p;
     const team = (id: string): TrainerDef => MIRE.trainers.find((t) => t.id === id)!;
     const sable = team('sable_mire');
@@ -795,7 +857,7 @@ class FirstHour {
     }
   }
 
-  private claimQ01(): void {
+  protected claimQ01(): void {
     if (this.questClaimed || this.catches < Q01_CATCHES) return;
     this.questClaimed = true;
     this.money += Q01.rewards.money;
@@ -805,7 +867,8 @@ class FirstHour {
     this.spend(PACE.questClaim);
     const gift = this.lv.partner;
     if (gift !== undefined && this.party.length < COPIED.partyMax) {
-      const offer = gift.choice.filter((s) => !this.caughtSpecies.has(s));
+      const fresh = gift.choice.filter((s) => !this.caughtSpecies.has(s));
+      const offer = fresh.length > 0 ? fresh : gift.choice;
       // whoever thinks of the gym takes the one its Grass fears most; the others take the one they like
       const made = offer.map((s) => withSyntheticId(newCreature(content, s, gift.level, { ownerId: 'me' }), `me:gift:${s}`));
       const pick = this.rng.next() < Math.max(this.p.picksByType, this.p.knows / 2) ? this.bestAgainst(content.species(this.mira()[0]!.species), made) : this.rng.pick(made);
@@ -822,7 +885,7 @@ class FirstHour {
   }
 
   /** What a player does with their team before a fight they can see coming: a fight lost before teaches the types. */
-  private readyFor(foe: Foe, key: string): void {
+  protected readyFor(foe: Foe, key: string): void {
     const t = this.fights[key];
     const byType = Math.min(0.9, this.p.picksByType + (t === undefined ? 0 : t.tries - t.wins) * (this.p.knows > 0 ? 0.25 : 0.1));
     const standing = this.party.filter((c) => c.hp > 0);
@@ -830,7 +893,7 @@ class FirstHour {
     this.front((this.rng.next() < byType ? this.bestAgainst(content.species(foe.species), standing) : byLevel).id);
   }
 
-  private shopForGym(): void {
+  protected shopForGym(): void {
     if (this.potions >= this.p.gymPotions || this.rng.next() >= this.p.shopsForGym) return;
     this.walk(this.place.healerToShop * 2);
     this.spend(PACE.shop);
@@ -839,7 +902,7 @@ class FirstHour {
   }
 
   /** Lost: up again at the healer, a few wild fights, healed again, back in the hall. */
-  private regroup(): void {
+  protected regroup(): void {
     this.walk(this.place.healerToGym);
     this.healParty();
     this.walk(this.place.healerToGrass);
@@ -852,7 +915,7 @@ class FirstHour {
   }
 
   /** Between two fights of the hall: out to the healer and back when the lead looks too worn (the hall lets you leave). */
-  private catchBreath(): void {
+  protected catchBreath(): void {
     const lead = this.party[0]!;
     const down = this.party.some((c) => c.hp <= 0);
     if (this.frac(lead) < this.p.healBelow + 0.15 || (down && this.p.knows > 0)) {
@@ -861,7 +924,7 @@ class FirstHour {
     }
   }
 
-  private mira(): readonly Foe[] {
+  protected mira(): readonly Foe[] {
     return this.lv.mira ?? MIRA.team.map((m) => ({ species: m.species, level: m.level + this.lv.leader }));
   }
 
@@ -870,35 +933,45 @@ class FirstHour {
    * Without `hallTeams` the hall's teams are what content `gymTrainers` derives (data/interiors.ts): the leader's species, a
    * few levels under the lowest.
    */
-  private gym(leader: LeagueTrainer, team: readonly Foe[], trainers: readonly TrainerDef[], hallTeams: Levers['hall'], keys: readonly [string, string, string], hallM: number): {
-    wonAt: number | null; hallLosses: number; atLeader: { lead: number; team: number; minutes: number } | null; log: { lead: number; won: boolean }[];
+  protected gym(leader: LeagueTrainer, team: readonly Foe[], trainers: readonly TrainerDef[], hallTeams: readonly (readonly Foe[] | undefined)[] | undefined, keys: readonly string[], hallM: number, maxTries = MAX_TRIES, hallTries = Number.POSITIVE_INFINITY): {
+    wonAt: number | null; hallLosses: number; atLeader: AtLeader | null; log: { lead: number; won: boolean }[];
   } {
     const low = Math.min(...team.map((m) => m.level));
     const teamOf = (k: number): readonly Foe[] =>
       hallTeams?.[k] ?? Array.from({ length: Math.min(3, k + 1, team.length) }, (_, j) => ({ species: team[(k + j) % team.length]!.species, level: Math.max(3, low - (trainers.length - k) - 1 + j) }));
     let hallLosses = 0;
     let done = 0;
+    let lostHere = 0;
     for (let guard = 0; guard < 40 && done < trainers.length; guard++) {
       const t = trainers[done]!;
       const foes = teamOf(done);
       this.readyFor(foes[0]!, keys[done]!);
       if (this.npcFight(keys[done]!, t.id, foes, t.reward, true)) {
         done += 1;
-        this.walk(hallM / 3);
+        lostHere = 0;
+        this.walk(hallM / (trainers.length + 1));
         this.catchBreath();
       } else {
         hallLosses += 1;
+        lostHere += 1;
         this.regroup();
+        // `hallTries` lost: carried past them, so that what stands behind is still measured (the climb simulation)
+        if (lostHere >= hallTries) {
+          done += 1;
+          lostHere = 0;
+        }
       }
     }
     const log: { lead: number; won: boolean }[] = [];
     if (done < trainers.length) return { wonAt: null, hallLosses, atLeader: null, log };
-    const atLeader = { lead: this.leadLevel, team: this.party.length, minutes: this.seconds / 60 };
-    for (let k = 1; k <= MAX_TRIES; k++) {
-      this.readyFor(team[0]!, keys[2]);
+    const atLeader = this.standing();
+    const key = keys[trainers.length]!;
+    const side: FoeSide = { doubles: leader.doubles === true, ...(leader.bands === undefined ? {} : { bands: leader.bands }) };
+    for (let k = 1; k <= maxTries; k++) {
+      this.readyFor(team[0]!, key);
       const lead = this.leadLevel;
       this.spend(k === 1 ? PACE.scene : 10);
-      const won = this.npcFight(keys[2], leader.id, team, leader.reward, true, 'league');
+      const won = this.npcFight(key, leader.id, team, leader.reward, true, 'league', side);
       log.push({ lead, won });
       if (won) {
         this.badge = true;
@@ -910,8 +983,16 @@ class FirstHour {
     return { wonAt: null, hallLosses, atLeader, log };
   }
 
+  /** The team as it stands before a leader. */
+  protected standing(): AtLeader {
+    return {
+      lead: this.leadLevel, team: this.party.length, minutes: this.seconds / 60, average: mean(this.party.map((c) => c.level)), money: this.money,
+      evolved: this.party.filter((c) => content.species(c.speciesId).evolvesFrom !== null).length,
+    };
+  }
+
   /** What the player holds on walking into a hall. */
-  private arrive(): LegTwo['arrival'] {
+  protected arrive(): LegTwo['arrival'] {
     const levels = this.party.map((c) => c.level).sort((a, b) => b - a);
     return {
       lead: this.leadLevel, team: this.party.length, minutes: this.seconds / 60, wild: this.wild, trainers: this.trainersFought, money: this.money, potions: this.potions,
@@ -920,7 +1001,7 @@ class FirstHour {
   }
 
   /** The First Day checklist (content firstDay.ts), claimed with the badge: money, items and one of Wynn's other two partners. */
-  private claimFirstDay(): void {
+  protected claimFirstDay(): void {
     if (this.catches < Q01_CATCHES || this.party.length < 4) return;
     this.money += FIRST_DAY.rewards.money;
     this.add(FIRST_DAY.rewards.items);
@@ -935,9 +1016,16 @@ class FirstHour {
     if (this.party.length === COPIED.partyMax) this.party = [...this.party].sort((a, b) => b.level - a.level).slice(0, COPIED.partyMax - 1);
     this.party.push(pick);
     if (this.party.length === COPIED.partyMax) this.first('ach_team_6');
+    // the reward's Rare Candy goes to the partner it was meant for: one level under its evolution (FirstDayCard says so)
+    if (this.has('rarecandy') > 0) {
+      this.bag.rarecandy = this.has('rarecandy') - 1;
+      const learn: { id: string; move: string }[] = [];
+      this.gain(pick.id, (pick.level + 1) ** 3 - pick.exp, learn);
+      this.grow(learn);
+    }
   }
 
-  private karn(): readonly Foe[] {
+  protected karn(): readonly Foe[] {
     return this.lv.karn ?? KARN.team.map((m) => ({ species: m.species, level: m.level }));
   }
 
@@ -946,7 +1034,7 @@ class FirstHour {
    * Cinderhold's healer, Ash Route for a look round (`explores` wild fights, Kindler Ysolde and Hiker Born when it strays
    * their way), Reeve and the grey hedge (`first_harvest`, which `forge_gratitude` and so Karn's hall wait for), and back.
    */
-  private legTwo(): LegTwo {
+  protected legTwo(): LegTwo {
     const p = this.p;
     const start = this.leadLevel;
     const t0 = this.seconds;
@@ -1051,9 +1139,9 @@ export function simulateCell(starter: StarterId, profile: Profile, seeds: number
 // ─── summaries ───────────────────────────────────────────────────────────────
 
 const share = (rs: readonly RunResult[], f: (r: RunResult) => boolean): number => rs.filter(f).length / rs.length;
-const mean = (xs: readonly number[]): number => (xs.length === 0 ? Number.NaN : xs.reduce((a, b) => a + b, 0) / xs.length);
-const num = <T,>(xs: readonly (T | null)[]): T[] => xs.filter((x): x is T => x !== null);
-const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? Number.NaN;
+export const mean = (xs: readonly number[]): number => (xs.length === 0 ? Number.NaN : xs.reduce((a, b) => a + b, 0) / xs.length);
+export const num = <T,>(xs: readonly (T | null)[]): T[] => xs.filter((x): x is T => x !== null);
+export const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? Number.NaN;
 
 export interface Summary {
   readonly n: number;
@@ -1084,10 +1172,10 @@ export function summarizeTwo(rs: readonly RunResult[]): Summary {
   return summarize(rs.flatMap((r) => (r.ember === null ? [] : [{ ...r, wonAt: r.ember.wonAt, hallLosses: r.ember.hallLosses }])));
 }
 
-const pct = (x: number): string => (Number.isNaN(x) ? '-' : `${Math.round(x * 100)} %`);
-const f1 = (x: number): string => (Number.isNaN(x) ? '-' : x.toFixed(1));
+export const pct = (x: number): string => (Number.isNaN(x) ? '-' : `${Math.round(x * 100)} %`);
+export const f1 = (x: number): string => (Number.isNaN(x) ? '-' : x.toFixed(1));
 const row = (cells: readonly (string | number)[]): string => `| ${cells.join(' | ')} |`;
-const table = (head: readonly string[], rows: readonly (readonly (string | number)[])[]): string => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
+export const table = (head: readonly string[], rows: readonly (readonly (string | number)[])[]): string => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
 
 /** How long a fight lasts: `median / 95th percentile` in turns, over every try. */
 function lengths(rs: readonly RunResult[], key: string): string {
@@ -1200,21 +1288,6 @@ function sweepTwo(levers: readonly (readonly [string, Partial<Levers>])[], seeds
 
 // ─── the sweep ───────────────────────────────────────────────────────────────
 
-const f = (...team: readonly (readonly [string, number])[]): Foe[] => team.map(([species, level]) => ({ species, level }));
-
-/**
- * The teams chosen on 2026-12-24 for the first two gyms and the road between (the halls follow from the leaders). Once content
- * carries them this equals `NO_LEVERS` and can go.
- */
-export const TUNED: Levers = {
-  ...NO_LEVERS,
-  mira: f(['bramblecub', 8], ['leafcoon', 10], ['bramblecub', 9]),
-  sable: f(['coalette', 2], ['glimp', 4]),
-  kindler: f(['flampling', 8], ['wickling', 8], ['embrock', 9]),
-  hiker: f(['pebfist', 8], ['coalette', 9]),
-  karn: f(['kindlegrub', 12], ['cindercap', 14]),
-};
-
 export const SWEEP: Readonly<Record<string, Partial<Levers>>> = {
   'today': {},
   'Mira -1': { leader: -1 },
@@ -1242,7 +1315,6 @@ export const SWEEP: Readonly<Record<string, Partial<Levers>>> = {
   'wild levels +2': { wildLevel: 2 },
   'a second partner at q01, level 8': { partner: { choice: ['bramblecub', 'glimfin', 'cindercap'], level: 8 } },
   'a second partner at q01, level 10': { partner: { choice: ['bramblecub', 'glimfin', 'cindercap'], level: 10 } },
-  'tuned': TUNED,
   '+5 wild fights': { moreWild: 5 },
   '+10 wild fights': { moreWild: 10 },
   '+20 wild fights': { moreWild: 20 },
@@ -1357,7 +1429,6 @@ async function main(): Promise<void> {
   const part = arg('part', 'base');
   const json = arg('json', '');
   const legs = arg('legs', '1') === '2' ? 2 : 1;
-  const tuned = process.argv.includes('--tuned');
   if (part === 'geometry') {
     console.log(await geometry());
     return;
@@ -1374,10 +1445,10 @@ async function main(): Promise<void> {
   }
   const cells: { starter: StarterId | 'all'; profile: Profile['id']; runs: RunResult[] }[] = [];
   for (const p of ['careless', 'newcomer', 'careful'] as const) {
-    const per = STARTER_IDS.map((starter) => ({ starter, profile: p, runs: simulateCell(starter, PROFILES[p], seeds, { ...(tuned ? TUNED : NO_LEVERS), ...custom[0]?.[1] }, legs) }));
+    const per = STARTER_IDS.map((starter) => ({ starter, profile: p, runs: simulateCell(starter, PROFILES[p], seeds, { ...NO_LEVERS, ...custom[0]?.[1] }, legs) }));
     cells.push(...per, { starter: 'all', profile: p, runs: per.flatMap((c) => c.runs) });
   }
-  console.log(`${custom[0]?.[0] ?? (tuned ? 'tuned' : 'content as it is')}, ${seeds} seeds per cell\n\n${report(cells)}${legs === 2 ? `\n\n${reportTwo(cells)}` : ''}`);
+  console.log(`${custom[0]?.[0] ?? 'content as it is'}, ${seeds} seeds per cell\n\n${report(cells)}${legs === 2 ? `\n\n${reportTwo(cells)}` : ''}`);
   if (json !== '') writeFileSync(json, JSON.stringify(cells));
 }
 
