@@ -66,6 +66,8 @@ export interface TimelineTargets {
   hall?(rule: HallRuleKind, cue: HallCue, n: number, side: 0 | 1 | null, at: BattlerRef | null, ms: number, type: string | null): void;
   /** A staged moment of a leader's fight (boss.ts) starts, or ends early. Optional: recorders skip it. */
   boss?(beat: BossBeat | 'clear', ms: number): void;
+  /** That moment is over: played to its end, passed over or torn down. */
+  bossOver?(): void;
   /** Whether the battler at `ref` can be drawn (its sprite or body is loaded and compiled). Optional: recorders are always ready. */
   arrived?(ref: BattlerRef): boolean;
   /** a battler (re)enters: the controller swaps the displayed creature when the party slot changed */
@@ -222,6 +224,7 @@ export class TimelinePlayer {
   /** One fixed step of REAL time (World3D passes 16.667). */
   step(dtMs: number): void {
     if (!this.playing) return;
+    if (this.cursor >= this.beatEnd) this.endBeat();
     const frames = this.frames;
     while (this.index < frames.length && frames[this.index]!.at <= this.cursor) {
       const f = frames[this.index]!;
@@ -263,9 +266,15 @@ export class TimelinePlayer {
   skipBeat(): boolean {
     if (!this.inBeat) return false;
     this.cursor = this.beatEnd;
-    this.beatEnd = 0;
     this.t.boss?.('clear', 0);
+    this.endBeat();
     return true;
+  }
+
+  private endBeat(): void {
+    if (this.beatEnd === 0) return;
+    this.beatEnd = 0;
+    this.t.bossOver?.();
   }
 
   /** Whether `f` brings in a battler that cannot be drawn yet (one swapped in at its own frame waits on the stage instead). */
@@ -305,6 +314,7 @@ export class TimelinePlayer {
     this.cinematicUp = false;
     this.t.cinematic?.('clear', '', null, null, 'full');
     this.t.boss?.('clear', 0);
+    this.endBeat();
   }
 
   private stopClock(): void {
@@ -417,6 +427,7 @@ export class TimelinePlayer {
       case 'end':
         this.playing = false;
         this.stopClock();
+        this.endBeat();
         t.ended();
         return;
     }

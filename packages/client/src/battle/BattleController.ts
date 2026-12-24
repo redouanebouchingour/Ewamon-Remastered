@@ -900,7 +900,9 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         updateMood();
       }
       view?.bossBeat?.(beat, player.clock());
+      defer(() => writeUi({ beat }));
     },
+    bossOver: () => defer(() => writeUi({ beat: ui().battle?.beat === 'finish' ? 'won' : null })),
     arrived: (r) => view?.arrived?.(r) ?? true,
     commit: () => hud.commit(),
     ended: () => defer(onTimelineEnd),

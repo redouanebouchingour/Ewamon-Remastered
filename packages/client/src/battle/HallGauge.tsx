@@ -28,7 +28,7 @@ export function HallGauge() {
     if (view !== null) held.current = { id: battle.battleId, view };
   }
   const v = held.current?.view;
-  if (v === undefined || intro) return null;
+  if (v === undefined || intro || (battle.beat ?? null) !== null) return null;
   const first = battle.authoritative.turn === 0;
   const told = open || first;
   return (

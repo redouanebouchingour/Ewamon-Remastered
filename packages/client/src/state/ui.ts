@@ -103,6 +103,8 @@ export interface BattleUi {
   readonly pick?: DoublesPick;
   /** a leader beaten for the first time hands the badge over in the hall, right after the result card: the card says nothing of it */
   readonly handover?: boolean;
+  /** the staged moment of a leader's fight on screen now (battle/boss.ts): the deck and the gauge step aside; 'won' once the finish has played */
+  readonly beat?: 'turn' | 'finish' | 'won' | null;
 }
 
 /**

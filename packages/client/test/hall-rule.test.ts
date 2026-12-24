@@ -138,9 +138,19 @@ describe('the staged moments of a leader\'s fight', () => {
     expect(seen).not.toContain('sendOut');
     expect(p.skipBeat()).toBe(true);
     p.step(1000 / 60);
-    expect(seen.filter((s) => s.startsWith('boss'))).toEqual(['boss:turn', 'boss:clear']);
+    expect(seen.filter((s) => s.startsWith('boss'))).toEqual(['boss:turn', 'boss:clear', 'bossOver']);
     expect(seen).toContain('sendOut');
     expect(p.skipBeat()).toBe(false);
+  });
+
+  it('says when a staged moment has played out, before the end of the fight is told', () => {
+    const st = battle({ rule: { kind: 'count', den: 12 } }, [creature('mossling', 5, 1)]).state;
+    const seen: string[] = [];
+    const t = new Proxy({} as TimelineTargets, { get: (_x, k) => (k === 'arrived' || k === 'hitstopEnabled' || k === 'slowmoEnabled' ? () => true : () => { seen.push(String(k)); }) });
+    const p = new TimelinePlayer(t);
+    p.play(buildTimeline(resolveTurn(st, [{ kind: 'move', move: 'Vine Lash' }, null], content).events, ctx(st)));
+    for (let i = 0; i < 6000 && p.isPlaying; i++) p.step(1000 / 60);
+    expect(seen.filter((s) => s === 'boss' || s === 'bossOver' || s === 'ended')).toEqual(['boss', 'bossOver', 'ended']);
   });
 
   it('the charge runs into the attacker before the blow', () => {
