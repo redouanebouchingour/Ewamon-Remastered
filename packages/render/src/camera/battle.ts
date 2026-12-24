@@ -116,7 +116,7 @@ export const FRAME_SHAKE_MARGIN = 0.02;
 /** Nominal battler height (m) until the stage reports the real ones. */
 export const NOMINAL_BATTLER_HEIGHT_M = 1.6;
 /** Where the battlers rest between the lowest tilt the feet allow (0) and the highest the heads allow (1): low, for the sky. */
-export const BAND_REST = 0.25;
+export const BAND_REST = 0.1;
 export const FRAMING_STEP_M = 0.25;
 /** A framing change during a battle (panel resize, a taller creature switched in) eases over this (ms). */
 export const FRAMING_EASE_MS = 300;
