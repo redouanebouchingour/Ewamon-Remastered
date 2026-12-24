@@ -13,13 +13,16 @@ export interface Limit {
 }
 
 export const LIMITS = {
-  register: { max: 5, windowMs: 3_600_000 }, // per IP
-  login: { max: 10, windowMs: 900_000 }, // per IP and per username_lower (both must pass)
-  refresh: { max: 30, windowMs: 900_000 }, // per IP
+  // the per-IP rows leave room for one address shared by many players (a school, a mobile carrier's NAT): a whole class
+  // signs up in one lesson, and every player refreshes once per 15 min and once per page load
+  register: { max: 60, windowMs: 3_600_000 }, // per IP
+  login: { max: 10, windowMs: 900_000 }, // per username_lower: the guard on one account's password
+  loginIp: { max: 150, windowMs: 900_000 }, // per IP
+  refresh: { max: 600, windowMs: 900_000 }, // per IP
   // Phase C6 email routes
-  forgot: { max: 5, windowMs: 3_600_000 }, // POST /auth/forgot per IP (429 when exceeded)
+  forgot: { max: 20, windowMs: 3_600_000 }, // POST /auth/forgot per IP (429 when exceeded)
   forgotEmail: { max: 3, windowMs: 3_600_000 }, // reset mails per address: over it the 204 is answered but nothing is sent
-  emailToken: { max: 20, windowMs: 900_000 }, // POST /auth/reset + /auth/verify per IP
+  emailToken: { max: 100, windowMs: 900_000 }, // POST /auth/reset + /auth/verify per IP
   resend: { max: 3, windowMs: 3_600_000 }, // POST /auth/resend per player
   listing: { max: 5, windowMs: 3_600_000 }, // per player (MARKET.listMaxPerHour)
   bid: { max: 30, windowMs: 3_600_000 }, // per player (MARKET.bidMaxPerHour)
@@ -32,6 +35,7 @@ export const LIMITS = {
   weather: { max: 20, windowMs: 60_000 }, // GET /weather/cities per player (each one an Open-Meteo request)
   npcMemory: { max: 12, windowMs: 60_000 }, // POST /npc/memory per player (one per ended conversation)
   journal: { max: 12, windowMs: 60_000 }, // POST /journal/day/:day per player (a day's entry, rewritten now and then)
+  llm: { max: 30, windowMs: 60_000 }, // GET /npc/llm/gate per player (each one a call to the NPC model)
   start: { max: 10, windowMs: 3_600_000 }, // POST /start per player (it can succeed once)
   // room messages (per client), from the spine §4.3
   input: { max: 30, windowMs: 1_000 },
@@ -112,6 +116,31 @@ export function retryAfterMs(s: RateLimiterState, key: LimitKey, now: number, li
   const ts = s.windows.get(key);
   if (ts === undefined || ts.length === 0) return 0;
   return Math.max(0, ts[0]! + limit.windowMs - now);
+}
+
+/**
+ * The scope an address counts under: an IPv6 address by its /64 (one subscriber holds all of it, so a limit per address
+ * would be none), an IPv4-mapped one as IPv4, anything else as it is.
+ */
+export function ipScope(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped !== null) return mapped[1]!;
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail] = ip.toLowerCase().split('%')[0]!.split('::');
+  const left = head === '' ? [] : head.split(':');
+  const right = tail === undefined || tail === '' ? [] : tail.split(':');
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+/**
+ * The address a socket comes from: the last hop of `X-Forwarded-For`, the one our own proxy (Caddy) wrote. Colyseus'
+ * `context.ip` believes `X-Real-IP` first, which Caddy passes on as the client sent it, so anyone could count as
+ * somebody else.
+ */
+export function socketIp(context: { readonly headers: Headers; readonly ip?: string | undefined }): string {
+  const hop = context.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  return ipScope(hop !== undefined && hop !== '' ? hop : (context.ip ?? ''));
 }
 
 export interface RateLimiter {

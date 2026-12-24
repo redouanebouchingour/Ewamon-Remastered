@@ -32,7 +32,7 @@ import type { ArenaPhase, ClientPayload, ServerMessage } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { createRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
-import { allow, createLimiterState, shouldNotify } from '../rest/rateLimit';
+import { allow, createLimiterState, shouldNotify, socketIp } from '../rest/rateLimit';
 import type { RateLimiterState } from '../rest/rateLimit';
 import { ArenaLobby, cupView, idleStatus, statusMsg } from './arenaLobby';
 import type { ArenaMeta } from './arenaLobby';
@@ -147,7 +147,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
     if (!this.match.players.some((p) => p.playerId === claims.sub)) throw new ServerError(403, 'notInMatch');
     const row = await deps.repos.db.transaction((tx) => deps.repos.players.byId(tx, claims.sub));
     if (row === null || row.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
-    return { playerId: claims.sub, username: row.username, ip: context.ip ?? null };
+    return { playerId: claims.sub, username: row.username, ip: socketIp(context) || null };
   }
 
   override async onJoin(client: ArenaClient, _options: ArenaJoinOptions, auth: ArenaAuth): Promise<void> {

@@ -13,7 +13,8 @@ import { ZodError } from 'zod';
 import type { z } from 'zod';
 import type { AccessClaims, RoomDeps } from '../deps';
 import type { LimitKey, RateLimiter } from './rateLimit';
-import { LIMITS } from './rateLimit';
+import { LIMITS, ipScope } from './rateLimit';
+import { HashPoolBusy } from './hashPool';
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
@@ -47,6 +48,8 @@ export function installErrorHandler(app: FastifyInstance): void {
       const { retryAfterS: _r, ...extra } = err.extra;
       return reply.status(err.status).send({ code: err.code, ...extra });
     }
+    // more sign-ups and logins at once than the hash workers can take: the client says to try again in a moment
+    if (err instanceof HashPoolBusy) return reply.header('retry-after', '5').status(503).send({ code: 'serverBusy' });
     if (err instanceof ZodError) {
       return reply.status(400).send({ code: 'invalidPayload', issues: err.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message })) });
     }
@@ -107,7 +110,7 @@ export function rateLimit(deps: RestDeps, dedicated?: LimitKey, by: 'player' | '
   return async (req: FastifyRequest): Promise<void> => {
     const hasUser = (req as { user?: AccessClaims }).user !== undefined && by === 'player';
     if (hasUser) await check(deps.limiter, req.user.sub, req.method === 'GET' ? 'restRead' : 'restWrite');
-    if (dedicated !== undefined) await check(deps.limiter, by === 'ip' || !hasUser ? `ip:${req.ip}` : req.user.sub, dedicated);
+    if (dedicated !== undefined) await check(deps.limiter, by === 'ip' || !hasUser ? `ip:${ipScope(req.ip)}` : req.user.sub, dedicated);
   };
 }
 

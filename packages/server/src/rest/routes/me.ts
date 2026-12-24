@@ -12,6 +12,7 @@ import { liveStreak } from '../../liveops/login';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, missionsForQuest, weeklyQuestId } from '../../liveops/missions';
 import type { DailyMission } from '../../liveops/missions';
 import { dayKey, liveOpsSummary, weekKey } from '../../liveops/schedule';
+import { containsBlocked } from '../../chat/filter';
 import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from '../../rooms/matchmaking';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, rateLimit, refuseInBattle, requireAuth, toProfile } from '../http';
@@ -162,6 +163,8 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
 
   app.post('/profile', bearer, async (req) => {
     const body = profileReq.parse(req.body);
+    // every trainer can read a motto: it goes by the rule of a message
+    if (body.motto !== undefined && containsBlocked(body.motto)) throw new HttpError(400, 'blockedWord');
     const id = req.user.sub;
     const row = await repos.db.transaction(async (tx) => {
       if (body.title !== undefined && !TITLES.includes(body.title) && !dexTitlesOf(await repos.progress.claimedRewards(tx, id)).includes(body.title)) {

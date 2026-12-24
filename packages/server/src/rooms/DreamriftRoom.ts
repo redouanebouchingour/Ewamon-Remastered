@@ -39,7 +39,7 @@ import type { ClientMessageType, ClientPayload, DreamRefusal, DreamResult, Rewar
 import type { RoomDeps } from '../deps';
 import { createRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
-import { LIMITS, allow, createLimiterState, shouldNotify } from '../rest/rateLimit';
+import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../rest/rateLimit';
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
@@ -297,7 +297,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     } else if (m.left) throw new ServerError(403, 'left');
     const row = await deps.repos.db.transaction((tx) => deps.repos.players.byId(tx, claims.sub));
     if (row === null || row.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
-    return { playerId: claims.sub, username: row.username, body: row.body, zoneId: row.zoneId, ip: context.ip ?? null };
+    return { playerId: claims.sub, username: row.username, body: row.body, zoneId: row.zoneId, ip: socketIp(context) || null };
   }
 
   override async onJoin(client: DreamClient, _options: DreamJoinOptions, auth: DreamAuth): Promise<void> {

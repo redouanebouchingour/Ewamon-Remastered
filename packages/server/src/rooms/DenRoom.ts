@@ -30,7 +30,7 @@ import type { ClientMessageType, ClientPayload, DenRefusal, DenResult, RewardsSu
 import type { RoomDeps } from '../deps';
 import { createRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
-import { LIMITS, allow, createLimiterState, shouldNotify } from '../rest/rateLimit';
+import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../rest/rateLimit';
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { persistableAfterBattle } from '../game/creatures';
 import { depthsOf, dreamRewardFor } from '../game/dreamrift';
@@ -225,7 +225,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     } else if (m.left) throw new ServerError(403, 'left');
     const row = await deps.repos.db.transaction((tx) => deps.repos.players.byId(tx, claims.sub));
     if (row === null || row.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
-    return { playerId: claims.sub, username: row.username, body: row.body, zoneId: row.zoneId, ip: context.ip ?? null };
+    return { playerId: claims.sub, username: row.username, body: row.body, zoneId: row.zoneId, ip: socketIp(context) || null };
   }
 
   override async onJoin(client: DenClient, _options: DenJoinOptions, auth: DenAuth): Promise<void> {

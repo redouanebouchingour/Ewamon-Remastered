@@ -9,6 +9,7 @@ import { getHeightfield, interiorLeaders, isWalkable, nearestWalkable, zone } fr
 import { CLOSE_CODES } from '@ewa/protocol';
 import type { ZoneId } from '@ewa/content';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
+import { LIMITS } from '../src/rest/rateLimit';
 import { pickZoneRoom, reserveZoneSeat } from '../src/rooms/matchmaking';
 import { newCreature } from '../src/game/creatures';
 import { START_EXP, api, content, enter, joinSeat, ofType, placePlayer, rawQuery, register, sleep, snapshot, startServer, waitFor } from './helpers';
@@ -522,8 +523,10 @@ describe('REST attacks (§30.5.1)', () => {
     expect(r2.body.code).toBe('refreshReuse');
   }, 60_000);
 
-  it('#25: a 6th registration from one IP within an hour → 429 rateLimited', async () => {
+  it('#25: one registration too many from one IP within an hour → 429 rateLimited', async () => {
     const statuses: number[] = [];
+    // all but the last five of the hour are spent already
+    for (let i = 5; i < LIMITS.register.max; i++) expect(await s.booted.runtime.limiter.allow('ip:203.0.113.77', 'register')).toBe(true);
     for (let i = 0; i < 6; i++) {
       const name = `ipflood${Date.now().toString(36).slice(-4)}${i}`;
       const res = await s.booted.rest.inject({

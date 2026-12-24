@@ -92,7 +92,7 @@ describe('rate limits (§30.6.4)', () => {
   it('localRateLimiter keys by scope and sweeps empty scopes; presenceRateLimiter sums 1 s buckets', async () => {
     let t = 0;
     const l = localRateLimiter(() => t);
-    for (let i = 0; i < 5; i++) expect(await l.allow('ip:1', 'register')).toBe(true);
+    for (let i = 0; i < LIMITS.register.max; i++) expect(await l.allow('ip:1', 'register')).toBe(true);
     expect(await l.allow('ip:1', 'register')).toBe(false);
     expect(await l.allow('ip:2', 'register')).toBe(true);
     t = LIMITS.register.windowMs + 1;

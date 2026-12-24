@@ -3,16 +3,16 @@
  * tokens (30 d, stored as sha-256 hex by persist). Refresh reuse after rotation revokes the whole family.
  */
 import { randomBytes } from 'node:crypto';
-import { argon2Verify, argon2id } from 'hash-wasm';
 import type { FastifyInstance } from 'fastify';
 import type { Repos, Tx } from '@ewa/persist';
 import type { AccessClaims } from '../deps';
+import { HashPoolBusy, hashPool } from './hashPool';
 
 /**
  * argon2id via `hash-wasm` (WebAssembly). It replaced `@node-rs/argon2` on 2026-10-05: Windows application
  * control blocks unsigned native `.node` bindings on the dev machine, so the server could not boot. Same
  * algorithm, same parameters, same PHC string format (`$argon2id$v=19$m=19456,t=2,p=1$…`), so stored hashes
- * from either library verify with the other. `algorithm: 2` keeps the old enum value for readers of the constant.
+ * from either library verify with the other. It computes on worker threads (`hashPool.ts`), never on the game's own. `algorithm: 2` keeps the old enum value for readers of the constant.
  */
 export const ARGON2 = { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1, outputLen: 32 } as const;
 
@@ -22,23 +22,27 @@ export const JWT_ISS = 'ewa-server';
 export const JWT_AUD = 'ewa';
 
 /** PHC string; 16-byte random salt. */
-export function hashPassword(pw: string): Promise<string> {
-  return argon2id({
-    password: pw,
-    salt: randomBytes(16),
-    memorySize: ARGON2.memoryCost,
-    iterations: ARGON2.timeCost,
-    parallelism: ARGON2.parallelism,
-    hashLength: ARGON2.outputLen,
-    outputType: 'encoded',
-  });
+export async function hashPassword(pw: string): Promise<string> {
+  return (await hashPool.run({
+    fn: 'argon2id',
+    options: {
+      password: pw,
+      salt: randomBytes(16),
+      memorySize: ARGON2.memoryCost,
+      iterations: ARGON2.timeCost,
+      parallelism: ARGON2.parallelism,
+      hashLength: ARGON2.outputLen,
+      outputType: 'encoded',
+    },
+  })) as string;
 }
 
-/** Never compares strings: argon2 verify. A malformed PHC is a mismatch, not a crash. */
+/** Never compares strings: argon2 verify. A malformed PHC is a mismatch, not a crash; a full queue is `HashPoolBusy`, not a wrong password. */
 export async function verifyPassword(phc: string, pw: string): Promise<boolean> {
   try {
-    return await argon2Verify({ password: pw, hash: phc });
-  } catch (_e) {
+    return (await hashPool.run({ fn: 'argon2Verify', options: { password: pw, hash: phc } })) === true;
+  } catch (e) {
+    if (e instanceof HashPoolBusy) throw e;
     return false;
   }
 }
@@ -46,7 +50,10 @@ export async function verifyPassword(phc: string, pw: string): Promise<boolean> 
 let dummyPhc: Promise<string> | null = null;
 /** A fixed dummy PHC so a login for a missing user costs the same as a real verify (no user enumeration by timing). */
 export function dummyHash(): Promise<string> {
-  dummyPhc ??= hashPassword('ewa-dummy-password-for-timing');
+  dummyPhc ??= hashPassword('ewa-dummy-password-for-timing').catch((e: unknown) => {
+    dummyPhc = null; // the pool was full: the next login makes it
+    throw e;
+  });
   return dummyPhc;
 }
 

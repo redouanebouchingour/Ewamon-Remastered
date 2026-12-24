@@ -35,6 +35,7 @@ import {
 import type { FriendView, GuildDetail, GuildView, MessageView } from '@ewa/protocol';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DM_MAX, containsBlocked, sanitizeChat } from '../../chat/filter';
+import { nameRefusal } from '../../chat/names';
 import { BLOCKS_TOPIC } from '../blocksTopic';
 import type { BlocksPush } from '../blocksTopic';
 import { HttpError, inventoryDeltaBody, iso, out, rateLimit, requireAuth } from '../http';
@@ -331,6 +332,9 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
   /** 5 000 in the same tx (409 InsufficientFunds); name/tag unique (409 GuildNameTaken); one guild per player. */
   app.post('/guilds', limited('guildOp'), async (req) => {
     const body = GuildCreateReq.parse(req.body);
+    // the tag stands beside every member's name: [MOD] or [DEV] would pass for the people who run the game
+    const refused = nameRefusal(body.name) ?? nameRefusal(body.tag);
+    if (refused !== null) throw new HttpError(400, refused);
     const me = req.user.sub;
     const now = new Date(clock());
     const { g, money } = await repos.db.transaction(async (tx) => {

@@ -29,6 +29,7 @@ import { registerBannerRoutes } from './routes/banner';
 import { registerEcosystemRoutes } from './routes/ecosystem';
 import { registerBountyRoutes } from './routes/bounties';
 import { registerNpcRoutes } from './routes/npc';
+import { registerLlmGate } from './routes/llmGate';
 import { registerCampRoutes } from './routes/camps';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCatalogRoutes } from './routes/catalog';
@@ -105,6 +106,7 @@ export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestO
   registerEcosystemRoutes(app, deps);
   registerBountyRoutes(app, deps);
   registerNpcRoutes(app, deps);
+  registerLlmGate(app, deps);
   registerCampRoutes(app, deps);
   registerAdminRoutes(app, deps, opts.publishKick ?? (() => undefined));
 }

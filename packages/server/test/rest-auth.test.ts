@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ProcessMetricsSchema, ROUTES } from '@ewa/protocol';
 import { ARGON2, hashPassword, verifyPassword } from '../src/rest/auth';
+import { LIMITS } from '../src/rest/rateLimit';
 import { RESET_TTL_MS, isMemoryMailer, tokenOf } from '../src/mail/mailer';
 import type { MailMessage, MemoryMailer } from '../src/mail/mailer';
 import { START_MONEY, api, rawQuery, register, startServer, uniqueName } from './helpers';
@@ -208,7 +209,7 @@ describe('Phase C6: password reset + email verification', () => {
     expect(me.body.emailVerified).toBe(false);
   }, 60_000);
 
-  it('forgot is always 204 — unknown email included — and mails only a known address; 5/h per IP → 429; 3 mails/h per address', async () => {
+  it('forgot is always 204 — unknown email included — and mails only a known address; 20/h per IP → 429; 3 mails/h per address', async () => {
     const a = await register(s);
     const unknown = await post('/auth/forgot', { email: 'nobody-at-all@nowhere.test' });
     expect(unknown.status).toBe(204);
@@ -227,9 +228,9 @@ describe('Phase C6: password reset + email verification', () => {
     // per address: the 2nd and 3rd mail go out, the 4th is answered 204 and dropped
     for (let i = 0; i < 3; i++) expect((await post('/auth/forgot', { email: emailOf(a) })).status).toBe(204);
     expect(mailsTo(emailOf(a), 'reset')).toHaveLength(3);
-    // per IP: 5 per hour, the 6th → 429
+    // per IP: 20 per hour, the 21st → 429
     const ip = '203.0.113.251';
-    for (let i = 0; i < 5; i++) expect((await post('/auth/forgot', { email: `ip-probe-${i}@nowhere.test` }, { ip })).status).toBe(204);
+    for (let i = 0; i < LIMITS.forgot.max; i++) expect((await post('/auth/forgot', { email: `ip-probe-${i}@nowhere.test` }, { ip })).status).toBe(204);
     const limited = await post('/auth/forgot', { email: 'ip-probe-x@nowhere.test' }, { ip });
     expect(limited.status).toBe(429);
     expect(limited.body.code).toBe('rateLimited');

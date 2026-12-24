@@ -44,7 +44,7 @@ import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
 import { LOG_EVERY_MS, createRoomMetrics, recordPatch, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
-import { LIMITS, allow, createLimiterState, shouldNotify } from '../rest/rateLimit';
+import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../rest/rateLimit';
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { AoiGrid, cellOf } from './aoi';
 import type { Cell } from './aoi';
@@ -638,7 +638,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     });
     if (row === null || row.player.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
     if (this.zone.gate !== null && !row.badges.includes(this.zone.gate)) throw new ServerError(401, 'gated');
-    return { playerId: claims.sub, username: row.player.username, isAdmin: row.player.isAdmin, ip: context.ip ?? null };
+    return { playerId: claims.sub, username: row.player.username, isAdmin: row.player.isAdmin, ip: socketIp(context) || null };
   }
 
   override async onJoin(client: ZoneClient, options: ZoneJoinOptions, auth: ZoneAuth): Promise<void> {

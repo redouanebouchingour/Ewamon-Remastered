@@ -6,6 +6,7 @@ import type { ZoneId } from '@ewa/content';
 import { AuthRes, ForgotReq, LoginReq, LogoutReq, RefreshReq, RefreshRes, RegisterReq, ResetReq, VerifyReq } from '@ewa/protocol';
 import { isPersistError } from '@ewa/persist';
 import type { FastifyInstance } from 'fastify';
+import { nameRefusal } from '../../chat/names';
 import { grantStarter } from '../../game/starter';
 import { dailyLogin } from '../../liveops/login';
 import { RESET_TTL_MS, VERIFY_TTL_MS, deliver, resetEmail, verifyEmail } from '../../mail/mailer';
@@ -18,6 +19,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
 
   app.post('/auth/register', { preHandler: rateLimit(deps, 'register', 'ip') }, async (req) => {
     const body = RegisterReq.parse(req.body);
+    const refused = nameRefusal(body.username);
+    if (refused !== null) throw new HttpError(400, refused, { field: 'username' });
     const passwordHash = await hashPassword(body.password);
     const now = new Date(clock());
     try {
@@ -47,7 +50,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
     }
   });
 
-  app.post('/auth/login', { preHandler: rateLimit(deps, 'login', 'ip') }, async (req) => {
+  app.post('/auth/login', { preHandler: rateLimit(deps, 'loginIp', 'ip') }, async (req) => {
     const body = LoginReq.parse(req.body);
     const lower = body.username.toLowerCase();
     if (!(await deps.limiter.allow(`user:${lower}`, 'login'))) throw new HttpError(429, 'rateLimited', { retryAfterS: 900 });

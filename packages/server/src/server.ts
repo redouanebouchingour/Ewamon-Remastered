@@ -22,7 +22,7 @@ import { createMailer } from './mail/mailer';
 import { MetricsRegistry, timedDb } from './metrics';
 import { buildRest } from './rest/app';
 import type { RestDeps } from './rest/http';
-import { localRateLimiter, presenceRateLimiter } from './rest/rateLimit';
+import { localRateLimiter, presenceRateLimiter, socketIp } from './rest/rateLimit';
 import { MatchQueue, RANKED_ARENA, RANKED_TICK_MS } from './rooms/matchQueue';
 import { ArenaLobby } from './rooms/arenaLobby';
 import { ARENA_TICK_MS } from './rooms/arenaQueue';
@@ -42,7 +42,11 @@ import { LiveBoard } from './game/liveBoard';
 import { startSeasonRollover } from './jobs/seasonRollover';
 import { startTokenPurge } from './jobs/tokenPurge';
 
-export const MAX_SOCKETS_PER_IP = 8;
+/**
+ * Players from one address. It was 8, which kept the ninth pupil of a class (or the ninth customer behind a mobile
+ * carrier's NAT) out of the world; a script needs an account per seat, and those have their own limit.
+ */
+export const MAX_SOCKETS_PER_IP = 100;
 
 /** 127.0.0.0/8, ::1 and their IPv4-mapped forms. */
 export function isLoopback(ip: string): boolean {
@@ -168,7 +172,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
       pingInterval: 5000,
       pingMaxRetries: 3,
       beforeUpgrade: (_request, context) => {
-        const ip = context.ip ?? '';
+        const ip = socketIp(context);
         if (socketCapApplies(env, ip) && presenceStore.ipCount(ip) >= MAX_SOCKETS_PER_IP) return new Response(null, { status: 429 });
         return undefined;
       },
