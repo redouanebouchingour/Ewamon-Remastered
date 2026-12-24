@@ -73,6 +73,8 @@ import { apiFetch } from '../net/api';
 import { getWorldSession } from '../net/WorldSession';
 import type { WorldSession, ZoneRoom } from '../net/WorldSession';
 import { onEffectiveSettings, getEffectiveSettings } from '../state/applySettings';
+import { mayFlash } from '../battle/flashGuard';
+import { setFlashGate } from '@ewa/render';
 import { useArenaStore } from '../state/arena';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { applyInventoryDelta, partyCanBattle, toInventoryDelta, useSessionStore } from '../state/session';
@@ -675,6 +677,7 @@ class World implements World3D {
     this.hudWriter.setConnection(useUiStore.getState().connection);
     void this.loadFonts();
     this.observeSize();
+    setFlashGate(mayFlash);
     this.rendererOffs.push(
       onEffectiveSettings((s) => {
         // first person: the diorama's tilt-shift DOF would blur everything past a few metres
