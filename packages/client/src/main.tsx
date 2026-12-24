@@ -17,11 +17,14 @@ import { createAppRouter } from './app/router';
 import { ViewportGate } from './app/UnsupportedViewport';
 import { installAudioUnlock } from './audio/unlock';
 import { startSessionKeeper } from './net/sessionKeeper';
+import { startPads } from './pad/driver';
+import { PadLegend } from './pad/PadLegend';
 import { startApplySettings } from './state/applySettings';
 import { TooltipHost } from './ui/TooltipHost';
 
 startApplySettings();
 installAudioUnlock();
+startPads();
 const router = createAppRouter();
 startSessionKeeper({
   onLoggedOut: () => {
@@ -37,5 +40,6 @@ createRoot(document.getElementById('root')!).render(
       </ViewportGate>
     </DisclaimerGate>
     <TooltipHost />
+    <PadLegend />
   </StrictMode>,
 );

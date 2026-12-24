@@ -5,6 +5,7 @@
  * capture (the sequence owns the keyboard and pointer while it plays).
  */
 import { useUiStore } from '../state/ui';
+import { KeyCap } from '../pad/KeyCap';
 import s from './EvolutionBanner.module.css';
 
 export function EvolutionBanner() {
@@ -26,7 +27,7 @@ export function EvolutionBanner() {
       {!shown && (
         <p className={s.hint}>
           <span className={s.sr}>{evo.name} is evolving. </span>
-          <kbd>Space</kbd> or click to skip
+          <kbd><KeyCap k="Space" /></kbd> or click to skip
         </p>
       )}
     </div>

@@ -20,6 +20,7 @@
  */
 import { sameMood } from '../battle/mood';
 import type { BattleMood } from '../battle/mood';
+import { rumbleFor } from '../pad/rumble';
 import { useSettingsStore } from '../state/settings';
 import type { AudioManifest, StemRef } from './manifest';
 import { MIXER, dbToGain, nightGain, perceptual, sceneMusicGain } from './mixer';
@@ -485,6 +486,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     },
 
     play(sfxId, at) {
+      rumbleFor(sfxId); // a controller in hand shakes with it, also before the sound is unlocked
       if (ctx === null || manifest === null) return; // before the first gesture / silent path: a no-op
       const def = manifest.sfx[sfxId];
       if (def === undefined || def.clips.length === 0) return;

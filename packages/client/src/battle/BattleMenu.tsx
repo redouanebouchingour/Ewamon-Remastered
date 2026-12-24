@@ -58,6 +58,7 @@ import { transformOffer } from './transform';
 import type { TransformOffer } from './transform';
 import { GIGANTIFY_KEY, GIGANTIFY_NAME, gigantifyOffer } from './giant';
 import type { GiantOffer } from './giant';
+import { KeyCap } from '../pad/KeyCap';
 import s from './BattleMenu.module.css';
 import { challengeActive } from '@ewa/content';
 
@@ -157,7 +158,7 @@ export function Ticker({ log, hints }: { readonly log: BattleUi['log']; readonly
         <span className={s.hints} aria-hidden>
           {hints.map(([k, verb]) => (
             <span key={k} className={s.hint}>
-              <kbd className={s.hintKey}>{k}</kbd>
+              <kbd className={s.hintKey}><KeyCap k={k} battle /></kbd>
               {verb}
             </span>
           ))}
@@ -371,7 +372,7 @@ function TransformToggle({ offer, armed, pulse, onToggle }: { readonly offer: Tr
         disabled={!offer.enabled}
         onClick={onToggle}
       >
-        <kbd className={s.key}>{TRANSFORM_KEY}</kbd>
+        <kbd className={s.key}><KeyCap k={TRANSFORM_KEY} battle /></kbd>
         <FormSigil kind={offer.kind} size="md" className={s.transformSigil} />
         <span className={s.cmdLabel}>{name}</span>
       </button>
@@ -404,7 +405,7 @@ function GiantToggle({ offer, armed, onToggle }: { readonly offer: GiantOffer; r
         disabled={!offer.enabled}
         onClick={onToggle}
       >
-        <kbd className={s.key}>{GIGANTIFY_KEY}</kbd>
+        <kbd className={s.key}><KeyCap k={GIGANTIFY_KEY} battle /></kbd>
         <svg className={s.transformSigil} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M12 3l6 7h-4v5h-4v-5H6z M5 19h14v2H5z" fill="currentColor" />
         </svg>

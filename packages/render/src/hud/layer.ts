@@ -46,7 +46,7 @@ export interface HudModel {
   readonly timeOfDay: number;                  // 0..1 -> sun/moon glyph + hh:mm in the top-right
   readonly questHint: string | null;           // one line ≤ 60 chars, below the time; from the active quest's first undone objective label
   readonly chat: readonly { readonly name: string; readonly text: string; readonly at: number }[]; // last 6 lines, bottom-left, each fades 8 s after `at`
-  readonly prompt: { readonly key: string; readonly verb: string; readonly target: string } | null; // "E — Talk to Fenkeeper", bottom-centre
+  readonly prompt: { readonly key: string; readonly verb: string; readonly target: string; readonly icon?: { readonly d: string; readonly w: number } } | null; // `icon`: a controller's button instead of the key, one line path on a box `w` by 24; "E, Talk to Fenkeeper", bottom-centre
   readonly nameplates: readonly { readonly id: string; readonly name: string; readonly guildTag: string; readonly inBattle: boolean; readonly flair?: string }[]; // ≤ 16 nearest; render positions them over actors; `flair`: a trainer banner frame's rarity ('' / absent = none)
   readonly battle: { readonly bars: readonly { readonly who: Ref; readonly name: string; readonly level: number; readonly hp: number; readonly maxHp: number; readonly status: string | null; readonly stages: string; readonly showNumbers: boolean; readonly types?: readonly string[] }[]; readonly turnLabel: string; readonly shakes: number } | null;   // `types`: addition (Part 5, M2-battle-7)
   readonly connection: 'connected' | 'reconnecting' | 'offline';
@@ -92,6 +92,8 @@ export const HUD = Object.freeze({
   topRightW: 440,
   scaleMin: 0.9, scaleMax: 1.4,
   moveEpsilonPx: 1,
+  /** the pixel ratio of its own canvas on the page, at most */
+  pagePrMax: 2,
 });
 
 /**
@@ -167,6 +169,16 @@ export function browserSurface(w: number, h: number): HudSurface {
   return { canvas, ctx };
 }
 
+/** The page's own canvas as the surface: one element, resized in place (which clears it). */
+function pageSurface(canvas: HTMLCanvasElement): HudSurfaceFactory {
+  return (w, h) => {
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d') as unknown as Ctx2D | null;
+    if (ctx === null) throw new Error('@ewa/render: HUD 2D context unavailable');
+    return { canvas, ctx };
+  };
+}
+
 /** Where world-anchored HUD elements sit on screen (CSS px). Implemented by the actor pool and the stage. */
 export interface HudAnchors {
   nameplate(id: string, out: Float32Array, offset: number): boolean;
@@ -177,6 +189,11 @@ export interface HudAnchors {
 
 export interface HudLayerOptions {
   readonly surface?: HudSurfaceFactory;
+  /**
+   * A canvas of the page over the game's (render IMPLEMENTATION-NOTES "The HUD on its own canvas"): the HUD draws on it at the
+   * screen's own pixel ratio and nothing is uploaded or drawn on the GPU. Absent: the full-screen quad.
+   */
+  readonly canvas?: HTMLCanvasElement | null;
   readonly anchors?: HudAnchors;
 }
 
@@ -211,6 +228,8 @@ export class CanvasHudLayer implements HudLayer {
   private tex: CanvasTexture;
   private surface: HudSurface;
   private readonly makeSurface: HudSurfaceFactory;
+  /** the page's own HUD canvas, or null = the quad */
+  private readonly page: HTMLCanvasElement | null;
   private anchors: HudAnchors | null;
   private model: HudModel = EMPTY_MODEL;
   private readonly dirty = new Set<HudRegion>();
@@ -222,6 +241,7 @@ export class CanvasHudLayer implements HudLayer {
   private cssW = 1; private cssH = 1; private pr = 1; private ui = 1;
   private typeTable: Readonly<Record<TypeName, string>> = TYPE_COLORS;
   private readonly typeIcons = new Map<string, Path2D>();
+  private promptPath: { readonly d: string; readonly path: Path2D } | null = null;
   /** Party-card thumbnails by species: a decoded bitmap, or `null` while loading / when missing (initials drawn). */
   private readonly thumbs = new Map<string, ImageBitmap | null>();
   /** CSS px at the bottom of the canvas covered by the DOM battle panel: battle bars stay above it (T2). */
@@ -268,7 +288,8 @@ export class CanvasHudLayer implements HudLayer {
   private disposed = false;
 
   constructor(o: HudLayerOptions = {}) {
-    this.makeSurface = o.surface ?? browserSurface;
+    this.page = o.canvas ?? null;
+    this.makeSurface = o.surface ?? (this.page !== null ? pageSurface(this.page) : browserSurface);
     this.anchors = o.anchors ?? null;
     this.surface = this.makeSurface(1, 1);
     this.tex = this.makeTexture();
@@ -367,8 +388,7 @@ export class CanvasHudLayer implements HudLayer {
       ctx.restore();   // never leave a clip behind, even if a draw throws
       this.dirty.clear();
     }
-    this.tex.needsUpdate = true;
-    this.uploadCount++;
+    if (this.page === null) { this.tex.needsUpdate = true; this.uploadCount++; }
     this.drawCount++;
     return true;
   }
@@ -399,8 +419,19 @@ export class CanvasHudLayer implements HudLayer {
     this.markAll();
   }
 
-  resize(cssWidth: number, cssHeight: number, pr: number): void {
+  /** Shows or hides the whole HUD (a staged sequence has the screen to itself). */
+  setShown(on: boolean): void {
+    this.scene.visible = on;
+    if (this.page !== null && this.page.hidden === on) this.page.hidden = !on;
+  }
+
+  /** On the page: its own canvas, so the renderer has nothing to draw. */
+  get onPage(): boolean { return this.page !== null; }
+
+  resize(cssWidth: number, cssHeight: number, gamePr: number): void {
     if (!(cssWidth >= 1 && cssHeight >= 1)) return;
+    // the picture may be drawn in fewer pixels (a preset, the dynamic resolution); its own canvas never is
+    const pr = this.page !== null ? Math.min(HUD.pagePrMax, Math.max(1, globalThis.devicePixelRatio || 1)) : gamePr;
     const w = Math.max(1, Math.round(cssWidth * pr)); const h = Math.max(1, Math.round(cssHeight * pr));
     this.cssW = cssWidth; this.cssH = cssHeight; this.pr = pr > 0 ? pr : 1;
     if (this.surface.canvas.width === w && this.surface.canvas.height === h) return;
@@ -419,6 +450,7 @@ export class CanvasHudLayer implements HudLayer {
     this.disposed = true;
     for (const bmp of this.thumbs.values()) bmp?.close();
     this.thumbs.clear();
+    if (this.page !== null) this.surface.ctx.clearRect(0, 0, this.surface.canvas.width, this.surface.canvas.height);
     this.tex.dispose();
     this.material.dispose();
     this.quad.geometry.dispose();
@@ -1071,6 +1103,13 @@ export class CanvasHudLayer implements HudLayer {
     ctx.globalAlpha = 1;
   }
 
+  /** The prompt's button drawing as a cached `Path2D`; null where there is none or the surface cannot draw one (node tests). */
+  private promptIcon(icon: { readonly d: string } | undefined): Path2D | null {
+    if (icon === undefined || typeof Path2D === 'undefined' || typeof (this.surface.ctx as { translate?: unknown }).translate !== 'function') return null;
+    if (this.promptPath?.d !== icon.d) this.promptPath = { d: icon.d, path: new Path2D(icon.d) };
+    return this.promptPath.path;
+  }
+
   /** Prompt: the orange key chip + a black slab with the uppercase verb and target, centred bottom. */
   private drawPrompt(): void {
     const p = this.model.prompt;
@@ -1082,7 +1121,8 @@ export class CanvasHudLayer implements HudLayer {
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.font = this.font(HUD.bodyPx + 7, 800, true);
     const key = this.up(p.key);
-    const chipW = Math.max(40 * s, ctx.measureText(key).width + 16 * s);
+    const icon = this.promptIcon(p.icon);
+    const chipW = Math.max(40 * s, icon !== null ? p.icon!.w * s + 14 * s : ctx.measureText(key).width + 16 * s);
     ctx.font = this.font(HUD.bodyPx + 5, 700, true);
     const vw = ctx.measureText(verb).width;
     ctx.font = this.font(HUD.bodyPx + 5, 800, true, true);
@@ -1092,7 +1132,15 @@ export class CanvasHudLayer implements HudLayer {
     ctx.fillStyle = ACCENT; ctx.fillRect(x0, y0, chipW, h);
     ctx.font = this.font(HUD.bodyPx + 7, 800, true);
     ctx.textAlign = 'center';
-    this.flat(key, x0 + chipW / 2, cy + 1 * s, ON_ACCENT);
+    if (icon !== null) {
+      const c = ctx as Ctx2D & { translate(x: number, y: number): void; scale(x: number, y: number): void };
+      c.save();
+      c.translate(x0 + (chipW - p.icon!.w * s) / 2, cy - 12 * s);
+      c.scale(s, s);
+      c.strokeStyle = ON_ACCENT; c.lineWidth = 2; c.lineJoin = 'miter';
+      (c.stroke as (path: Path2D) => void)(icon);
+      c.restore();
+    } else this.flat(key, x0 + chipW / 2, cy + 1 * s, ON_ACCENT);
     this.slab(x0 + chipW, y0, slabW, h, SLAB);
     ctx.save();
     ctx.beginPath(); ctx.rect(x0 + chipW, y0, Math.max(0, slabW - h * TAN12), h); ctx.clip();

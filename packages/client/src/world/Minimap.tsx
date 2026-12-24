@@ -31,7 +31,7 @@ import { guideLive, useGuideStore } from '../guide/state';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
 import type { DreamStateView } from '@ewa/protocol';
 import { isDreamZone } from '../data/dreamrift';
-import { keyGlyph } from './TutorialCard';
+import { KeyCap } from '../pad/KeyCap';
 import s from './Minimap.module.css';
 
 const MAX_OTHERS = 32;
@@ -50,7 +50,6 @@ function context2d(canvas: HTMLCanvasElement | null): CanvasRenderingContext2D |
 export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [label, setLabel] = useState<string | null>(null);
-  const mapKey = useSettingsStore((st) => keyGlyph(st.keybinds.map[0]));
   // the Dreamrift: the floor's map is here, the world map is not
   const inDream = useDreamStore((st) => st.inDream);
 
@@ -168,7 +167,7 @@ export function Minimap() {
         <span className={s.label}>{label ?? ''}</span>
         {!inDream && (
           <span className={s.hint} aria-hidden>
-            Map <kbd className={s.key}>{mapKey}</kbd>
+            Map <kbd className={s.key}><KeyCap action="map" /></kbd>
           </span>
         )}
       </div>
@@ -193,7 +192,7 @@ function ViewToggle() {
   return (
     <button type="button" className={s.view} aria-label={`Camera: ${VIEW_LABEL[view]}`} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
       <span>{VIEW_LABEL[view]}</span>
-      {key !== undefined && <kbd className={s.key}>{keyGlyph(key)}</kbd>}
+      {key !== undefined && <kbd className={s.key}><KeyCap action="viewMode" /></kbd>}
     </button>
   );
 }

@@ -15,21 +15,14 @@ import { useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import type { BandKind } from '@ewa/core';
 import { BAND_NAME, BAND_STEPS, bandAccountOf, bandsHeld, currentBandStep, fieldKinds, transformedKind, useBandTutorialStore } from '../state/bandTutorial';
-import type { BandStep } from '../state/bandTutorial';
 import { useSessionStore } from '../state/session';
-import { useSettingsStore } from '../state/settings';
-import type { Keybinds } from '../state/settings';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { FormSigil } from '../ui/FormSigil';
-import { keyGlyph } from './TutorialCard';
+import { KeyCap } from '../pad/KeyCap';
 import s from './TutorialCard.module.css';
 
 const NO_ITEMS: Readonly<Record<string, number>> = {};
-
-function stepKeys(step: BandStep, binds: Keybinds): { readonly glyph: string; readonly label: string }[] {
-  return step.keys.map((k) => ({ glyph: k.glyph ?? (k.action !== undefined ? keyGlyph(binds[k.action][0]) : '?'), label: k.label }));
-}
 
 /** Latches the steps' events (see the file header) for every band the account holds. */
 function useBandTracker(accountId: string | null, held: readonly BandKind[]): void {
@@ -58,7 +51,6 @@ export function BandTutorialCard() {
   const held = useMemo(() => bandsHeld(items), [items]);
   const account = useBandTutorialStore((st) => bandAccountOf(st, accountId));
   const finish = useBandTutorialStore((st) => st.finish);
-  const binds = useSettingsStore((st) => st.keybinds);
   const covered = useUiStore((st) => st.battle !== null || st.dialogue !== null || !st.hudVisible);
   useBandTracker(accountId, held);
 
@@ -85,10 +77,12 @@ export function BandTutorialCard() {
         </div>
         {step.keys.length > 0 && (
           <ul className={s.keys}>
-            {stepKeys(step, binds).map((k) => (
+            {step.keys.map((k) => (
               <li key={k.label} className={s.keyRow}>
                 <span className={s.glyphs}>
-                  <kbd>{k.glyph}</kbd>
+                  <kbd>
+                    <KeyCap action={k.action} {...(k.glyph !== undefined ? { k: k.glyph } : {})} battle />
+                  </kbd>
                 </span>
                 <span>{k.label}</span>
               </li>

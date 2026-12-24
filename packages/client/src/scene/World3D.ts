@@ -109,6 +109,7 @@ import type { PhotoHost } from './photoHost';
 import { closePhotoMode, photoOpen } from '../photo/state';
 import { EvolutionDirector } from './EvolutionDirector';
 import { createInputCapture } from './input';
+import { padWordFor } from '../pad/glyphs';
 import type { InputCapture } from './input';
 import { InteractionTargets, PLAYER_PREFIX, PLAYER_RANGE, makeInteractable } from './interaction';
 import { SpectatorViews, WATCH_PREFIX } from './SpectatorViews';
@@ -2645,6 +2646,9 @@ class World implements World3D {
   }
 
   private keyLabel(action: 'interact' | 'jump' | 'sneak'): string {
+    // a toast names the button in use; the interact key sits on the HUD's prompt, which dresses itself (HudWriter)
+    const button = action === 'interact' ? null : padWordFor(action);
+    if (button !== null) return button;
     const code = useSettingsStore.getState().keybinds[action][0] ?? (action === 'interact' ? 'KeyE' : action === 'jump' ? 'Space' : 'KeyZ');
     return code.replace(/^Key|^Digit/, '');
   }
@@ -3261,6 +3265,8 @@ class World implements World3D {
   private stepHidden(now: number): void {
     const dt = this.last < 0 ? HIDDEN_STEP_MS : Math.min(1000, now - this.last);
     this.last = now;
+    // the keys and the stick were let go when the tab went to the back: the trainer stops with them
+    this.input.sample();
     let left = dt;
     while (left >= STEP_MS) {
       this.fixedStep();

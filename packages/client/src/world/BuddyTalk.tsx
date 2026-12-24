@@ -18,6 +18,7 @@ import { CreatureSprite } from '../ui/CreatureSprite';
 import { Icon } from '../ui/Icon';
 import { TypeBadge } from '../ui/TypeBadge';
 import { MicButton } from './MicButton';
+import { KeyCap } from '../pad/KeyCap';
 import d from './DialogueBox.module.css';
 import s from './BuddyTalk.module.css';
 
@@ -115,7 +116,7 @@ export function BuddyTalk() {
               autoFocus
               maxLength={200}
             />
-            <kbd className={d.key}>Enter</kbd>
+            <kbd className={d.key}><KeyCap k="Enter" /></kbd>
           </form>
           <div className={d.actions}>
             <MicButton
@@ -129,7 +130,7 @@ export function BuddyTalk() {
             />
             <button type="button" className={d.more} onClick={closeBuddyTalk} aria-label="Close, Escape">
               <span>Close</span>
-              <kbd className={d.key}>Esc</kbd>
+              <kbd className={d.key}><KeyCap k="Esc" /></kbd>
             </button>
           </div>
         </div>

@@ -18,6 +18,7 @@ import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { Egg } from '../ui/Egg';
 import { useFocusTrap } from '../ui/useFocusTrap';
+import { KeyCap } from '../pad/KeyCap';
 import s from './HatchReveal.module.css';
 
 export type HatchPhase = 'wobble' | 'crack' | 'reveal';
@@ -133,7 +134,7 @@ export function HatchReveal() {
             <span className={s.eyebrow}>Egg</span>
             <p className={s.line}>{phase === 'wobble' ? 'Your egg is moving' : 'It is hatching'}</p>
             <p className={s.hint}>
-              <kbd>Space</kbd> or click to skip
+              <kbd><KeyCap k="Space" /></kbd> or click to skip
             </p>
           </>
         )}

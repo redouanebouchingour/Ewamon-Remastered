@@ -33,7 +33,9 @@ import { WeatherSection } from './WeatherSection';
 import { browserSpeech } from '../voice/speech';
 import { usableVoices } from '../voice/voices';
 import { speechInputSupported } from '../voice/listen';
-import { keyGlyph } from '../world/TutorialCard';
+import { keyGlyph } from '../ui/keyGlyph';
+import { ControllerSection } from '../pad/ControllerSection';
+import { keyWord } from '../pad/glyphs';
 
 type Tab = 'graphics' | 'audio' | 'accessibility' | 'controls' | 'social' | 'world';
 const TABS: readonly { readonly key: Tab; readonly label: string }[] = [
@@ -626,7 +628,7 @@ function SocialTab() {
         {server.blocked === null ? (
           <p className={l.caption}>Loading...</p>
         ) : server.blocked.length === 0 ? (
-          <p className={l.caption}>Nobody. Block a trainer from their card (walk up and press E).</p>
+          <p className={l.caption}>Nobody. Block a trainer from their card (walk up and press {keyWord('interact')}).</p>
         ) : (
           <ul className={s.blockList}>
             {server.blocked.map((b) => (
@@ -661,6 +663,7 @@ export function SettingsScreen() {
         {tab === 'graphics' && <GraphicsTab />}
         {tab === 'audio' && <AudioTab />}
         {tab === 'accessibility' && <AccessibilityTab />}
+        {tab === 'controls' && <ControllerSection />}
         {tab === 'controls' && <ControlsTab />}
         {tab === 'social' && <SocialTab />}
         {tab === 'world' && (

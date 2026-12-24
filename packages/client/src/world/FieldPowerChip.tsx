@@ -10,17 +10,15 @@
 import type { TypeName } from '@ewa/core';
 import { FIELD_POWER_TEXT, FIELD_POWER_TYPE } from '@ewa/content';
 import { useFieldPowerStore } from '../state/fieldPowers';
-import { useSettingsStore } from '../state/settings';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { TypeBadge } from '../ui/TypeBadge';
+import { KeyCap } from '../pad/KeyCap';
 import s from './FieldPowerChip.module.css';
 
 export function FieldPowerChip() {
   const lead = useFieldPowerStore((st) => st.lead);
   const enabled = useFieldPowerStore((st) => st.enabled);
   const hints = useFieldPowerStore((st) => st.hints);
-  // LLM feature 6: the key that talks with the lead
-  const talkKey = useSettingsStore((st) => (st.keybinds.buddyTalk[0] ?? 'KeyY').replace(/^Key|^Digit/, ''));
   if (lead === null) return null;
   return (
     <aside className={s.chip} aria-label="Field powers" data-testid="field-power-chip">
@@ -47,13 +45,13 @@ export function FieldPowerChip() {
               <TypeBadge type={FIELD_POWER_TYPE[h.power]} size="sm" compact />
               <span className={s.label}>{FIELD_POWER_TEXT[h.power].label}</span>
               <span className={s.text}>{h.text}</span>
-              {h.key !== null && <kbd className={s.key}>{h.key}</kbd>}
+              {h.key !== null && <kbd className={s.key}><KeyCap action="fieldPower" /></kbd>}
             </li>
           ))}
         </ul>
       )}
       <p className={s.talk} data-testid="field-power-talk">
-        <kbd className={s.key}>{talkKey}</kbd>
+        <kbd className={s.key}><KeyCap action="buddyTalk" /></kbd>
         <span>Talk with {lead.name}</span>
       </p>
     </aside>

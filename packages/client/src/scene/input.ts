@@ -11,6 +11,7 @@
  */
 import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
+import { bindWorldPort } from '../pad/port';
 
 /** `climb` (Ewa Utopia's free flight): the jump key held, latched besides its own jump edge. */
 export const HELD = { forward: 0, back: 1, left: 2, right: 3, run: 4, sneak: 5, climb: 6 } as const;
@@ -223,11 +224,14 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
   canvas?.addEventListener('pointerdown', onDown);
   target.addEventListener('pointermove', onMove);
   target.addEventListener('pointerup', onUp);
+  // a controller calls the same callbacks (pad/driver.ts)
+  const unbindPad = bindWorldPort(cb);
 
   return {
     held,
     typing,
     dispose() {
+      unbindPad();
       target.removeEventListener('keydown', onKeyDownCapture, true);
       target.removeEventListener('keydown', onKeyDown);
       target.removeEventListener('keyup', onKeyUp);

@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { DEN_CHAMBERS } from '@ewa/protocol';
 import type { DenInfo, DenMemberView, DenResult, DenStateView } from '@ewa/protocol';
+import { keyWord } from '../pad/glyphs';
 
 export interface GiantDenUi {
   readonly info: DenInfo | null;
@@ -94,7 +95,7 @@ export function objectiveLine(view: Pick<DenStateView, 'phase' | 'chamber'>, out
   if (view.phase === 'ended') return 'The den is behind you.';
   if (view.phase === 'fork') return 'Choose a tunnel';
   if (out) return 'Your team is down. Watch the crew.';
-  return view.chamber >= DEN_CHAMBERS - 1 ? 'Face the legend: walk up and press E' : 'Walk up to the giant and press E';
+  return view.chamber >= DEN_CHAMBERS - 1 ? `Face the legend: walk up and press ${keyWord('interact')}` : `Walk up to the giant and press ${keyWord('interact')}`;
 }
 
 /** Depth (0..4 chambers beaten) in words. */

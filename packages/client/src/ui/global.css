@@ -87,6 +87,21 @@ img {
   outline-offset: var(--s-1);
 }
 
+/* a controller in use (pad/driver.ts): what has the focus always shows it, the mouse and the keys it has no button for do not */
+:root[data-input='pad'] :is(a, button, input, select, textarea, [role='button'], [tabindex='0']):focus {
+  outline: var(--focus-ring) solid var(--accent);
+  outline-offset: var(--s-1);
+}
+
+:root[data-input='pad'],
+:root[data-input='pad'] * {
+  cursor: none !important;
+}
+
+:root[data-input='pad'] kbd:not(:has(svg)) {
+  display: none;
+}
+
 ::selection {
   background: var(--accent-a32);
   color: var(--text-hi);

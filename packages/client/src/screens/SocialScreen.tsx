@@ -17,6 +17,7 @@ import { useRoomState } from '../net/useRoomState';
 import { useNotificationsStore } from '../state/notifications';
 import { toast } from '../state/notifications';
 import { useUiStore } from '../state/ui';
+import { keyWord } from '../pad/glyphs';
 import { Button } from '../ui/Button';
 import { Confirm } from '../ui/Confirm';
 import { EmptyState } from '../ui/EmptyState';
@@ -174,7 +175,7 @@ export function SocialScreen() {
             ) : convs.rows === null ? (
               <EmptyState icon="social" title="Loading messages" hint="One moment." />
             ) : convs.rows.length === 0 ? (
-              <EmptyState icon="social" title="No messages yet" hint="Walk up to a trainer and press E to say hello, or message a friend." />
+              <EmptyState icon="social" title="No messages yet" hint={`Walk up to a trainer and press ${keyWord('interact')} to say hello, or message a friend.`} />
             ) : (
               <ul className={s.list}>
                 {convs.rows.map((c) => (

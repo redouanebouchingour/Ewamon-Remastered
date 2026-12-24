@@ -17,41 +17,15 @@ import { useLocation } from 'react-router';
 import { getWorldSession } from '../net/WorldSession';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
-import { useSettingsStore } from '../state/settings';
-import type { Keybinds } from '../state/settings';
 import { MoveMeter, TUTORIAL_MOVE_M, TUTORIAL_STEPS, accountOf, currentStep, derivedEvents, pastOpening, useTutorialStore } from '../state/tutorial';
-import type { TutorialStep } from '../state/tutorial';
 import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
+import { KeyCap } from '../pad/KeyCap';
 import { GuideWhere } from './GuideCard';
 import s from './TutorialCard.module.css';
 
-const NAMED_KEYS: Readonly<Record<string, string>> = {
-  ShiftLeft: 'Shift',
-  ShiftRight: 'Shift',
-  ControlLeft: 'Ctrl',
-  ControlRight: 'Ctrl',
-  AltLeft: 'Alt',
-  Space: 'Space',
-  Escape: 'Esc',
-  Enter: 'Enter',
-  Backquote: '`',
-  ArrowUp: '↑',
-  ArrowDown: '↓',
-  ArrowLeft: '←',
-  ArrowRight: '→',
-};
-
-/** A KeyboardEvent.code as a short glyph: KeyW → W, Digit1 → 1, ShiftLeft → Shift. */
-export function keyGlyph(code: string | undefined): string {
-  if (code === undefined) return '?';
-  return NAMED_KEYS[code] ?? code.replace(/^Key|^Digit|^Numpad/, '');
-}
-
-function stepKeys(step: TutorialStep, binds: Keybinds): { readonly glyphs: readonly string[]; readonly label: string }[] {
-  return step.keys.map((k) => ({ glyphs: k.actions.map((a) => keyGlyph(binds[a][0])), label: k.label }));
-}
+export { keyGlyph } from '../ui/keyGlyph';
 
 /** Latches the events of the steps (see the file header) for `accountId` while the tutorial runs. */
 function useTutorialTracker(accountId: string | null, active: boolean): void {
@@ -106,7 +80,6 @@ export function TutorialCard() {
   const progression = useSessionStore((st) => st.progression);
   const account = useTutorialStore((st) => accountOf(st, accountId));
   const finish = useTutorialStore((st) => st.finish);
-  const binds = useSettingsStore((st) => st.keybinds);
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
   const covered = useUiStore((st) => st.battle !== null || st.dialogue !== null || !st.hudVisible) || filming;
   const past = progression !== null && pastOpening(progression);
@@ -148,11 +121,13 @@ export function TutorialCard() {
         <GuideWhere />
         {step.keys.length > 0 && (
           <ul className={s.keys}>
-            {stepKeys(step, binds).map((k) => (
+            {step.keys.map((k) => (
               <li key={k.label} className={s.keyRow}>
                 <span className={s.glyphs}>
-                  {k.glyphs.map((g, i) => (
-                    <kbd key={`${g}${i}`}>{g}</kbd>
+                  {k.actions.map((a) => (
+                    <kbd key={a}>
+                      <KeyCap action={a} />
+                    </kbd>
                   ))}
                 </span>
                 <span>{k.label}</span>

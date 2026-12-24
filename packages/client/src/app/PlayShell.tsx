@@ -65,6 +65,8 @@ import { ConnectionOverlay } from './ConnectionOverlay';
 import type { playLoader } from './loaders';
 import { NotificationHost } from './NotificationHost';
 import s from './PlayShell.module.css';
+import { PadWorldKeys } from '../pad/PadLegend';
+import { usePadLook } from '../pad/store';
 import { NAV, TopBar, keyLabel } from './TopBar';
 import { lockedPanels } from '../data/unlocks';
 import { toast } from '../state/notifications';
@@ -262,6 +264,13 @@ function useMenuSounds(): void {
 /** The keys of the bare world the top bar does not show: chat and the emotes. */
 function WorldHint() {
   const chat = useSettingsStore((st) => st.keybinds.chat[0]);
+  if (usePadLook() !== null) {
+    return (
+      <aside className={s.hint} aria-label="Controller shortcuts">
+        <PadWorldKeys />
+      </aside>
+    );
+  }
   return (
     <aside className={s.hint} aria-label="Shortcuts">
       <span>

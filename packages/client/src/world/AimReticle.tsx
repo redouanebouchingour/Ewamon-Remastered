@@ -8,6 +8,8 @@
 import { useSettingsStore } from '../state/settings';
 import { chanceBand, chanceText, useThrowUiStore } from '../state/throwUi';
 import { CreatureSprite } from '../ui/CreatureSprite';
+import { KeyCap, PadCap } from '../pad/KeyCap';
+import { usePadLook } from '../pad/store';
 import { HpBar } from '../ui/HpBar';
 import { ItemGlyph } from '../ui/ItemGlyph';
 import s from './AimReticle.module.css';
@@ -19,6 +21,7 @@ export function AimReticle() {
   const throwKey = useSettingsStore((st) => keyLabel(st.keybinds.throwOrb[0], 'KeyO'));
   const cycleKey = useSettingsStore((st) => keyLabel(st.keybinds.cycleOrb[0], 'KeyU'));
   const strikeKey = useSettingsStore((st) => keyLabel(st.keybinds.leadStrike[0], 'KeyX'));
+  const pad = usePadLook() !== null;
   if (aim === null) return null;
   const t = aim.target;
   const band = t === null ? 'none' : t.tooStrong ? 'strong' : chanceBand(t.chance);
@@ -50,12 +53,21 @@ export function AimReticle() {
         {aim.orbId !== '' && <ItemGlyph id={aim.orbId} kind="orb" />}
         <span className={s.orbName}>{aim.orbName}</span>
         <span className={s.count}>x{aim.orbCount}</span>
-        <span className={s.keys}>
-          <kbd className={s.key}>{throwKey}</kbd> release to throw
-          {aim.kinds > 1 && (<><kbd className={s.key}>{cycleKey}</kbd> or wheel: orb</>)}
-          <kbd className={s.key}>{strikeKey}</kbd> lead attacks
-          <kbd className={s.key}>RMB</kbd> cancel
-        </span>
+        {pad ? (
+          <span className={s.keys}>
+            <kbd className={s.key}><PadCap action="run" /></kbd> throw
+            {aim.kinds > 1 && (<><kbd className={s.key}><KeyCap action="cycleOrb" /></kbd> orb</>)}
+            <kbd className={s.key}><KeyCap action="leadStrike" /></kbd> lead attacks
+            <kbd className={s.key}><PadCap action="sneak" /></kbd> cancel
+          </span>
+        ) : (
+          <span className={s.keys}>
+            <kbd className={s.key}>{throwKey}</kbd> release to throw
+            {aim.kinds > 1 && (<><kbd className={s.key}>{cycleKey}</kbd> or wheel: orb</>)}
+            <kbd className={s.key}>{strikeKey}</kbd> lead attacks
+            <kbd className={s.key}>RMB</kbd> cancel
+          </span>
+        )}
       </footer>
       {aim.blocked !== '' && <p className={s.blocked}>{aim.blocked}</p>}
     </div>

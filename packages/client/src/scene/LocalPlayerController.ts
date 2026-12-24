@@ -44,6 +44,7 @@ import type { FlyPose, MoveInput, MovePose } from '@ewa/protocol';
 import { FLIGHT } from '@ewa/content';
 import type { StepCollider } from './collider';
 import { HELD } from './input';
+import { padMove } from '../pad/sticks';
 
 /** Ewa Utopia: a sneaking trainer moves at this share of their speed. */
 export const SNEAK_SCALE = 0.45;
@@ -308,8 +309,13 @@ export class LocalPlayerController {
       return;
     }
     const h = this.deps.held;
-    const fwd = h[HELD.forward]! - h[HELD.back]!;
-    const strafe = h[HELD.right]! - h[HELD.left]!;
+    // a controller: its held buttons count like the keys, its left stick adds its push (on foot the push is a speed: `foot`)
+    const pad = padMove;
+    const run = h[HELD.run] === 1 || pad.run;
+    const sneak = h[HELD.sneak] === 1 || pad.sneak;
+    const push = this.fly || inp.bike || run || sneak ? 1 : pad.foot;
+    const fwd = h[HELD.forward]! - h[HELD.back]! + pad.y * push;
+    const strafe = h[HELD.right]! - h[HELD.left]! + pad.x * push;
     const yaw = this.deps.cameraYaw();
     const s = Math.sin(yaw);
     const c = Math.cos(yaw);
@@ -323,13 +329,13 @@ export class LocalPlayerController {
     }
     // Ewa Utopia: a flier climbs with the jump key, sinks with the sneak key, boosts with run
     const fi = this.flyInput;
-    fi.ax = ax; fi.az = az; fi.boost = h[HELD.run] === 1; fi.climb = (h[HELD.climb] === 1 ? 1 : 0) - (h[HELD.sneak] === 1 ? 1 : 0);
+    fi.ax = ax; fi.az = az; fi.boost = run; fi.climb = (h[HELD.climb] === 1 || pad.climb ? 1 : 0) - (sneak ? 1 : 0);
     // Ewa Utopia: sneaking creeps at 45 % of the walk (the server reads `sneak` for how far roamers notice)
-    this.sneaking = h[HELD.sneak] === 1 && !this.bike && !this.ride;
+    this.sneaking = sneak && !this.bike && !this.ride;
     const k = this.sneaking ? SNEAK_SCALE : 1;
     inp.ax = ax * k;
     inp.az = az * k;
-    inp.running = !this.sneaking && h[HELD.run] === 1;
+    inp.running = !this.sneaking && (run || pad.auto);
   }
 
   /** Ewa Utopia: the sneak key is held (creeping, half as noticeable to roamers). */
@@ -365,7 +371,8 @@ export class LocalPlayerController {
       const glided = this.fly ? this.flyStep(dtMs) : this.glide !== null ? this.glideStep(dtMs) : this.walkStep(inp, dtMs);
       if (!glided) {
         this.pushStep(this.nextSeq, inp.ax, inp.az, inp.running, dtMs, inp.bike);
-        if (inp.running) this.ranInWindow = true;
+        // still slowing down from a run counts as running: a stick let go would otherwise send a run's step under the walk cap
+        if (inp.running || Math.hypot(this.pose.vx, this.pose.vz) > MOVEMENT.walkSpeed + 0.01) this.ranInWindow = true;
         if (inp.bike && this.ride) this.rodeInWindow = true;
         else if (inp.bike) this.bikedInWindow = true;
         else if (src.bike && !this.ride) this.bikedInWindow = true;

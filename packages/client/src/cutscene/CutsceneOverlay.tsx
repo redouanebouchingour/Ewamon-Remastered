@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useSettingsStore } from '../state/settings';
+import { KeyCap } from '../pad/KeyCap';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import { Credits } from './Credits';
@@ -88,7 +89,9 @@ export function CutsceneOverlay() {
       {(hold === 'look' || hold === 'starter') && <OpeningChoice />}
       <div className={cx(s.skip, (hold === 'look' || hold === 'starter') && s.quiet)} aria-hidden="true">
         <span className={s.ring} />
-        {hold === 'page' ? 'Space to go on' : 'Hold Space to skip'}
+        {hold !== 'page' && 'Hold '}
+        <KeyCap k="Space" />
+        {hold === 'page' ? ' to go on' : ' to skip'}
       </div>
     </div>
   );

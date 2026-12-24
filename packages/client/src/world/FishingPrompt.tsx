@@ -8,6 +8,8 @@
 import { useEffect } from 'react';
 import { fishingActions, useFishingStore } from '../state/fishing';
 import { useSettingsStore } from '../state/settings';
+import { padWordFor } from '../pad/glyphs';
+import { usePadLook } from '../pad/store';
 import s from './FishingPrompt.module.css';
 
 function keyName(code: string | undefined): string {
@@ -16,7 +18,8 @@ function keyName(code: string | undefined): string {
 
 export function FishingPrompt() {
   const phase = useFishingStore((st) => st.phase);
-  const reel = useSettingsStore((st) => keyName(st.keybinds.interact[0]));
+  const key = useSettingsStore((st) => keyName(st.keybinds.interact[0]));
+  const reel = usePadLook() !== null ? (padWordFor('interact') ?? key) : key;
   const open = phase !== 'idle';
 
   useEffect(() => {

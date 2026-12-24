@@ -14,7 +14,8 @@ import { Icon } from '../ui/Icon';
 import { hushVoices } from '../voice/bindVoices';
 import { PTT_NOTE, cancelTalk, pressToTalk, releaseToTalk, setPttTarget, speechInputSupported, usePttStore } from '../voice/listen';
 import type { PttState, PttTarget } from '../voice/listen';
-import { keyGlyph } from './TutorialCard';
+import { KeyCap } from '../pad/KeyCap';
+import { keyGlyph } from '../ui/keyGlyph';
 import d from './DialogueBox.module.css';
 import s from './MicButton.module.css';
 
@@ -109,7 +110,7 @@ export function MicButton({ to, target }: MicButtonProps) {
       >
         <Icon name="mic" size="sm" />
         <span>{LABEL[state]}</span>
-        {key !== undefined ? <kbd className={d.key}>{keyGlyph(key)}</kbd> : null}
+        {key !== undefined ? <kbd className={d.key}><KeyCap action="pushToTalk" /></kbd> : null}
       </button>
       {note !== undefined ? (
         <span className={s.note} role="status" data-testid="mic-note">

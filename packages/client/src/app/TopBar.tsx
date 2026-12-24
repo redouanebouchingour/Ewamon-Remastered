@@ -30,7 +30,8 @@ import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
 import { useUiStore } from '../state/ui';
 import { cssVars } from '../ui/cssVars';
-import { keyGlyph } from '../world/TutorialCard';
+import { KeyCap } from '../pad/KeyCap';
+import { keyGlyph } from '../ui/keyGlyph';
 import { cx } from '../ui/cx';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -135,7 +136,7 @@ export function KeyChip({ action }: { readonly action: InputAction | undefined }
   if (code === undefined) return null;
   return (
     <kbd className={s.key} aria-hidden>
-      {keyLabel(code)}
+      <KeyCap action={action} />
     </kbd>
   );
 }

@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { WHEEL, playEmote, useEmoteWheelStore } from '../state/emotes';
+import { onWheelAim } from '../pad/port';
 import s from './EmoteWheel.module.css';
 
 const R_OUT = 190;
@@ -85,6 +86,9 @@ export function EmoteWheel() {
       window.removeEventListener('keyup', onKeyUp, true);
     };
   }, [open]);
+
+  // a controller's stick points at a slice (it stays lit when the stick is let go)
+  useEffect(() => (open ? onWheelAim((x, y) => setLit(sliceAt(x, y, 0.5))) : undefined), [open]);
 
   // leaving the live world (a panel, a battle) takes the wheel down with it
   useEffect(() => () => useEmoteWheelStore.getState().setOpen(false), []);

@@ -12,6 +12,8 @@
  */
 import type { HudModel } from '@ewa/render';
 import { wornForm } from '../data/content';
+import { keyWord, padPromptIcon } from '../pad/glyphs';
+import type { PadIcon } from '../pad/glyphs';
 
 export type HudField = keyof HudModel;
 export type HudParty = HudModel['party'];
@@ -46,6 +48,9 @@ export class HudWriter {
   private mask = 0;
   private visible = true;
   private chatSeq = 0;
+  /** the prompt as it was set, and the controller button drawn on it now (null: the key) */
+  private prompt: HudPrompt | null = null;
+  private promptIcon: PadIcon | null = null;
   /** hud.set calls so far (hud-dirty.test.ts) */
   setCalls = 0;
 
@@ -99,9 +104,14 @@ export class HudWriter {
     this.mark('chat');
   }
   setPrompt(p: HudPrompt | null): void {
-    if (p === this.model.prompt) return;
-    this.model.prompt = p;
+    if (p === this.prompt) return;
+    this.prompt = p;
+    this.dressPrompt();
     this.mark('prompt');
+  }
+  private dressPrompt(): void {
+    const p = this.prompt;
+    this.model.prompt = p !== null && this.promptIcon !== null ? { ...p, key: keyWord('interact'), icon: this.promptIcon } : p;
   }
   setNameplates(n: HudNameplates): void {
     if (n === this.model.nameplates) return;
@@ -133,6 +143,15 @@ export class HudWriter {
 
   /** Writes only the dirty fields to the HudLayer; no-op when nothing changed. */
   flush(): void {
+    // the prompt follows the device in use at once
+    const icon = padPromptIcon();
+    if (icon !== this.promptIcon) {
+      this.promptIcon = icon;
+      if (this.prompt !== null) {
+        this.dressPrompt();
+        this.mark('prompt');
+      }
+    }
     if (this.mask === 0 || this.sink === null) return;
     const s = this.scratch;
     const m = this.model;

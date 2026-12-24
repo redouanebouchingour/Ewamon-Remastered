@@ -46,3 +46,17 @@ it('party thumb stays painted while battle bars move (narrow canvas)', () => {
   expect(cov!.at(40, 40)).toBe(1);
   for (let i = 0; i < 60; i++) { pos['1:0'] = [400 - i * 3, 110 - i]; pos['0:0'] = [300 + i, 500 - i * 2]; hud.tick(16); hud.drawIfDirty(); expect(cov!.at(40, 40), `frame ${i}`).toBe(1); }
 });
+
+it('on a canvas of the page: the screen\'s own pixels whatever the picture has, no upload, hidden for a staged sequence', () => {
+  const cov = coverageSurface(1, 1);
+  const page = { width: 1, height: 1, hidden: false, getContext: () => cov.surface.ctx } as unknown as HTMLCanvasElement;
+  const hud = new CanvasHudLayer({ canvas: page });
+  hud.resize(800, 600, 0.6);
+  expect([page.width, page.height]).toEqual([800, 600]);
+  hud.set({ timeOfDay: 0.4 });
+  expect(hud.drawIfDirty()).toBe(true);
+  expect(hud.uploads).toBe(0);
+  expect(hud.onPage).toBe(true);
+  hud.setShown(false); expect(page.hidden).toBe(true);
+  hud.setShown(true); expect(page.hidden).toBe(false);
+});

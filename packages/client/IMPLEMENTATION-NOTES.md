@@ -3457,3 +3457,33 @@ controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the wo
 - Left out of the poses: the bird (13). Pictures are made to be shown around.
 
 Tests: `photo-mode.test.tsx`, `photo-host.test.ts`.
+
+## Controllers (2026-12-24, not in the SPEC)
+
+Everything is in `src/pad/`: `driver.ts` reads the pad once a frame (only while one is plugged in) and sends each press to the topmost
+thing that listens, `nav.ts` moves the focus, `keys.ts` presses keys, `sticks.ts` holds the dead zones and the gait, `glyphs.ts` the
+drawings, `KeyCap.tsx` the key chips, `rumble.ts`, `ControllerSection.tsx` the settings.
+
+- **World.** `scene/input.ts` hands its callbacks to `pad/port.ts`, so a button does what its key does behind the same `blocked()`.
+  `LocalPlayerController.sample` adds the stick (`padMove`). On foot a push is a speed: up to the walk at 78 %, on to the run at the
+  rim, without a step. The protocol is untouched: the client still sends positions.
+- **Slowing down from a run still counts as `running`** in the message (`LocalPlayerController.step`). A stick let go at the wrong moment
+  sent a run's step under the walk cap; letting go of Shift could do it too.
+- **Menus.** The pad presses the keyboard's own arrows, Enter and Escape. What a browser does itself for a real key only, `nav.ts` does: a
+  click, a slider's step, and the nearest control where nothing takes the arrow (with `battle/menuFocus.ts` `nearest`). An option row
+  keeps up and down for itself, and there the pad leaves it: it has no Tab.
+- **A new menu needs nothing** as long as it is a `Panel`, a `Modal`, or buttons over the world. A card over the live world is reached
+  with the left stick press; one with `role="dialog"` takes the pad by itself until B.
+- **A new key hint** is `<kbd><KeyCap action="map" /></kbd>` or `<KeyCap k="Enter" />`. Never write a key as plain text in a `kbd`: while a pad
+  is in use `global.css` hides every `kbd` without a drawing. In a sentence: `keyWord('interact')`. `keyGlyph` moved to `ui/keyGlyph.ts`.
+- **The HUD's prompt** gets the same line path as `prompt.icon` (render `hud/layer.ts`, an optional field besides §20.6).
+- **Rumble** hangs on `AudioDirector.play`: a sound with a row in `BUZZ` shakes the pad, also when the sound itself is muted.
+- **Only `mapping === 'standard'`** is read. On any other pad the buttons and sticks sit in unknown places; the settings say so.
+- **After the focus lands somewhere by itself A waits 300 ms**, so a press meant for the last screen chooses nothing (a battle's first move).
+
+Decided here: LT aims and RT throws, and letting LT go puts the orb away (the key throws on release). The settings are their own store
+(`ewa.controller`), apart from `ewa.settings` and its migrations. Menu (Start) cannot be rebound. A stick that stays pushed does not take
+over from a keyboard that was just used; a new push or a press does.
+
+Not checked on a real pad: the feel of the dead zones and speeds, the strength of the rumble, and whether a first press on the pad
+unlocks the sound in every browser. Tests: `pad-sticks`, `pad-driver`, `pad-prompts` (`padFakes.ts` is a fake pad).
