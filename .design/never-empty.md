@@ -47,7 +47,11 @@ What each raid was and is, one player with a sensible team; "company" = the two 
 
 - The player takes off 25 to 60 % of the bar beside two companions: the company helps, it does not carry. When the player's last creature is down the raid is
   over, and whoever took off less than a twentieth of the bar is not paid.
-- With two ghosts and one of the locals it is about the same at the giant's level (Mire Route 89 %), and less a few levels under it: ghosts bring what they left with.
+- With two ghosts and one of the locals it is about the same: 85 to 100 % at the giant's level, 65 to 100 % four under. A ghost is lifted to at least the locals' level.
+  Before that a ghost ten levels under the giant took a stronger helper's seat: Mire Route 42 % instead of 100 %, Siege Route 62 % instead of 85 %.
+- The table is for the best move every turn. Somebody who only ever presses the first button wins, at the giant's level: Mire 88 %, Ash 98 %, Tide 100 %, Galvan 92 %,
+  Deepcut 85 %, Hollow 87 %, Siege 92 %, Ascent 93 % (60 raids each, the two locals beside them). Always the move with the highest number, whatever its type, is a poor plan
+  on the last two: Siege 22 %, Ascent 13 %.
 - **Pay:** 50 x the giant's level, once a day per raid, alone or with company. Two trainers: a quarter more each; three: 40 %; four: half.
   After that you can still help: no money, no exp, no credit, no catch try. So the clock opens twelve times a day and pays once.
 - **Found on the way:** the first giant, Thornback, knows Synthesis. It restores half of the *raid's* bar and it acts once against every fighter, so each trainer
@@ -108,7 +112,7 @@ Items are counted at what a shop pays for them.
 - Every shard has its own raid. The election for one per zone was there because a raid paid whoever was in it; now each trainer is paid once a day.
 - A raid cleared today is not named again by the guide or the return card until tomorrow.
 - The people beside you are the ones who live on that road, never Sable: her scenes come first. In Ewa Utopia two of the four leaders whose badges opened it.
-- A ghost holds back to the giant's level, and never stands beside its owner or somebody who blocked them.
+- A ghost holds back to the giant's level, is lifted to the locals' level when it is weaker, and never stands beside its owner or somebody who blocked them.
 - Fires only outside towns: a square would drown in them. A camp stands on the nearest open ground beside the road, wherever its owner stopped: the first one
   seen in the real client burned under a bridge.
 - Migration `0035_traces`: two new tables, two nullable columns, one with a constant default. Nothing is rewritten.
