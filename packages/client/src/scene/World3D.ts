@@ -156,6 +156,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
+import { TraceViews } from './TraceViews';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
@@ -445,6 +446,8 @@ class World implements World3D {
   private readonly remoteAlt = new Map<string, number>();
   /** camp bases: the route's travellers' camp (its fire's target, the render's banner and trophies, the camp store) */
   private readonly campViews: CampViews;
+  /** traces: other trainers' fires and flowers */
+  private readonly traceViews: TraceViews;
   /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
   private readonly dream: DreamViews;
   /**
@@ -481,6 +484,13 @@ class World implements World3D {
     this.audio = createAudioDirector();
     this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p));
     this.campViews = new CampViews({ targets: this.targets, interactKey: () => this.keyLabel('interact'), camps: () => (this.director as SceneDirector | undefined)?.handle?.camps ?? null });
+    this.traceViews = new TraceViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      traces: () => (this.director as SceneDirector | undefined)?.handle?.traces ?? null,
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      fx: (kind, x, y, z) => part3Of(this.renderer)?.worldFx.field(kind, x, y, z),
+    });
     this.dream = new DreamViews({
       targets: this.targets,
       interactKey: () => this.keyLabel('interact'),
@@ -1799,6 +1809,7 @@ class World implements World3D {
     if (this.input.flying) this.input.setFly(false);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
+    this.traceViews.onZone(h === null || z === null ? null : z.id);
     this.folk?.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
     if (h !== null && z !== null) noteZone(z.id);
@@ -2062,6 +2073,9 @@ class World implements World3D {
       case 'fieldPower':
         // followers with field powers: the flames, the soil, the splash, the ghosts' haunts
         if (this.ready) this.field?.onMessage(m, performance.now());
+        return;
+      case 'traces':
+        this.traceViews.onMessage(m);
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -2625,6 +2639,15 @@ class World implements World3D {
       case 'spawn':
         this.ws.send('engageSpawn', { spawnId: t.id });
         return;
+      case 'fire':
+      case 'flower': {
+        // traces: whose fire it is (resting there heals the team), whose flower
+        const read = this.traceViews.read(t.id, Date.now());
+        if (read === null) return;
+        ui.setDialogue({ speaker: t.prompt.target.replace(/^./, (c) => c.toUpperCase()), lines: read.lines, index: 0, targetId: t.id, noTalk: true });
+        if (read.rest) this.ws.send('interact', { targetId: t.id, kind: 'fire' });
+        return;
+      }
       case 'camp':
         // camp bases: the Camp screen (claim, raid, decorate; the server re-checks the fire's range)
         navigateTo('/play/camp');
@@ -3439,6 +3462,7 @@ class World implements World3D {
     this.remotes.frame(now);
     this.spawns?.frame(frameDt, this.input.renderX, this.input.renderZ, now);
     if (this.zoneLoaded) this.throws?.frame(now);
+    if (this.zoneLoaded && this.director.battleFrame === null) this.traceViews.frame(now, this.input.renderX, this.input.renderZ);
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;
@@ -4022,6 +4046,7 @@ class World implements World3D {
     this.detachRoom();
     this.photo?.dispose();
     this.campViews.dispose();
+    this.traceViews.dispose();
     this.capture.dispose();
     this.battle.reset();
     setBattleActions(null);

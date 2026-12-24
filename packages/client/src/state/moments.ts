@@ -22,7 +22,7 @@ import { BADGE_CASE } from '../data/badgeIcon';
 import { questById, questStatus, storyQuests } from '../data/quests';
 import type { SessionState } from './session';
 
-export type MomentArt = { readonly kind: 'creature'; readonly speciesId: string; readonly shiny: boolean } | { readonly kind: 'team'; readonly species: readonly string[] } | { readonly kind: 'badge'; readonly badge: string } | { readonly kind: 'icon'; readonly icon: Unlock['icon'] };
+export type MomentArt = { readonly kind: 'creature'; readonly speciesId: string; readonly shiny: boolean } | { readonly kind: 'team'; readonly species: readonly string[] } | { readonly kind: 'badge'; readonly badge: string } | { readonly kind: 'icon'; readonly icon: Unlock['icon'] } | { readonly kind: 'egg'; readonly ready: boolean };
 
 export interface Moment {
   readonly id: string;
@@ -35,6 +35,8 @@ export interface Moment {
   readonly questId: string | null;
   /** where its button goes */
   readonly to: string | null;
+  /** the egg its button hatches (state/nightEgg.ts) */
+  readonly hatch?: string;
 }
 
 /** Room between two announcements of opened systems. A first never waits. */
@@ -75,7 +77,11 @@ export interface MomentsState {
   readonly shown: Moment | null;
   /** when the last announcement of a system came up (ms) */
   readonly lastUnlock: number;
+  /** what was announced on this visit */
+  readonly announced: readonly string[];
   watch(s: Pick<SessionState, 'profile' | 'progression' | 'inventory'>): void;
+  /** something that is not in the save says it is time (the egg by the fire): once per visit */
+  announce(m: Moment): void;
   /** the next moment that may come up at `now`, taken off the queue and shown */
   next(now: number): Moment | null;
   dismiss(): void;
@@ -158,12 +164,13 @@ export const useMomentsStore = create<MomentsState>()(
       queue: [],
       shown: null,
       lastUnlock: -Infinity,
+      announced: [],
 
       watch(s) {
         const p = s.progression;
         if (s.profile === null || p === null || s.inventory === null) return;
         // another account on this computer: none of the last one's news
-        if (get().account !== s.profile.id) set({ account: s.profile.id, queue: [], shown: null, lastUnlock: -Infinity });
+        if (get().account !== s.profile.id) set({ account: s.profile.id, queue: [], shown: null, lastUnlock: -Infinity, announced: [] });
         const locked = lockedPanels(s);
         const open = UNLOCKS.filter((u) => !locked.has(u.to));
         const day = questById(FIRST_DAY_ID);
@@ -201,13 +208,20 @@ export const useMomentsStore = create<MomentsState>()(
         set({ told: { ...get().told, [id]: [...told, ...silent] }, queue: [...queue, ...add].sort((a, b) => rank(a) - rank(b)) });
       },
 
+      announce(m) {
+        const { queue, shown, announced } = get();
+        if (announced.includes(m.id) || shown?.id === m.id || queue.some((x) => x.id === m.id)) return;
+        set({ queue: [m, ...queue], announced: [...announced, m.id] });
+      },
+
       next(now) {
         const { queue, shown, lastUnlock } = get();
         const head = queue[0];
         if (shown !== null || head === undefined) return null;
         if (head.kind === 'unlock' && now - lastUnlock < UNLOCK_GAP_MS) return null;
         const id = get().account;
-        const told = id === null ? {} : { told: { ...get().told, [id]: [...(get().told[id] ?? []), head.id] } };
+        // an announcement is not part of the account's past
+        const told = id === null || get().announced.includes(head.id) ? {} : { told: { ...get().told, [id]: [...(get().told[id] ?? []), head.id] } };
         set({ queue: queue.slice(1), shown: head, ...told, ...(head.kind === 'unlock' ? { lastUnlock: now } : {}) });
         return head;
       },

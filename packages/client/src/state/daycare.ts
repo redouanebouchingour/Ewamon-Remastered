@@ -12,7 +12,8 @@ export interface HatchReveal {
   readonly eggId: string;
   readonly creature: CreatureInstance;
   readonly placement: 'party' | 'box';
-  readonly parents: readonly [string, string];
+  /** null = the egg by the fire, which has none (state/nightEgg.ts) */
+  readonly parents: readonly [string, string] | null;
   readonly zoneId: string;
 }
 

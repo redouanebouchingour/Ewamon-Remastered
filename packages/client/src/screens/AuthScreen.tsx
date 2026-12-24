@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Form, Link, useActionData, useNavigation, useSearchParams } from 'react-router';
 import type { AuthActionData } from '../app/actions';
 import { prefetchGame } from '../app/gamePrefetch';
+import { useFarewellStore } from '../state/farewellStore';
 import { Button } from '../ui/Button';
 import { FormError, TextField } from '../ui/Field';
 import { KeyArt } from '../ui/KeyArt';
@@ -30,6 +31,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   const register = mode === 'register';
   const next = params.get('next');
   useEffect(prefetchGame, []);
+  // after "Log out": where the team camps, and what waits (state/farewell.ts)
+  const farewell = useFarewellStore((st) => st.lines);
   const switchTo = register ? `/login${next !== null ? `?next=${encodeURIComponent(next)}` : ''}` : '/register';
 
   return (
@@ -40,12 +43,14 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         Ewamon
       </Link>
       <aside className={s.story}>
-        <p className={s.eyebrow}>{register ? 'New trainer' : 'Welcome back'}</p>
+        <p className={s.eyebrow}>{register ? 'New trainer' : farewell.length > 0 ? 'Rest well' : 'Welcome back'}</p>
         <h1 className={s.headline}>{register ? 'Someone has to remember it.' : 'The grove kept your place.'}</h1>
         <p className={s.lede}>
           {register
             ? 'Make your account. The rest begins inside: who you are, and who walks beside you.'
-            : 'Log in to return to the world exactly where you left it, party, badges and all.'}
+            : farewell.length > 0
+              ? farewell.join(' ')
+              : 'Log in to return to the world exactly where you left it, party, badges and all.'}
         </p>
       </aside>
       <main className={register ? s.cardWide : s.card}>

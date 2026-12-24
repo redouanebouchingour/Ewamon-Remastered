@@ -3,10 +3,10 @@
  * gone once it is done; and every one of them stands where a player can walk to.
  */
 import { describe, expect, it } from 'vitest';
-import { RAID_HOTSPOTS, ZONES, beatDoneFlag, bramblesFor, brambleFlag, obstacleFlag, zone } from '@ewa/content';
+import { RAID_HOTSPOTS, ZONES, beatDoneFlag, bramblesFor, brambleFlag, obstacleFlag, raidDoneFlag, raidWindowAt, zone } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { PathField } from '../src/guide/route';
-import { nextRaid, pickSide, questSpeciesHere, raidWindow, sidesFor } from '../src/guide/sides';
+import { nextRaid, pickSide, questSpeciesHere, sidesFor } from '../src/guide/sides';
 import type { SideInput } from '../src/guide/sides';
 import { creature } from './fixtures';
 
@@ -34,13 +34,19 @@ describe('near here', () => {
 
   it('a raid shortly before and while it is open, for who may join; it comes before everything else', () => {
     const ash = RAID_HOTSPOTS.find((r) => r.zoneId === 'ash_route')!;
-    const { from, to } = raidWindow(ash, NOON);
+    const { from, to } = raidWindowAt(ash.window, NOON);
     const id = `raid:${ash.id}`;
     expect(ids(look('ash_route', { now: from - 3_600_000 }))).not.toContain(id);
     expect(look('ash_route', { now: from - 60_000 })[0]!.note).toContain('opens at');
     expect(look('ash_route', { now: to - 5 * 60_000 })[0]).toMatchObject({ id, note: 'open for 5 more min' });
     expect(ids(look('ash_route', { now: from, badges: [] }))).not.toContain(id);
-    expect(raidWindow(ash, to).from).toBe(from + 86_400_000);
+    expect(raidWindowAt(ash.window, to).from).toBe(from + 2 * 3_600_000);
+    // it paid today: not a word about it until tomorrow
+    const done = raidDoneFlag(ash.id, new Date(from).toISOString().slice(0, 10));
+    expect(ids(look('ash_route', { now: from, flags: [done] }))).not.toContain(id);
+    expect(ids(look('ash_route', { now: from + 86_400_000, flags: [done] }))).toContain(id);
+    expect(nextRaid(2, 30, from, 1, [])!.raid.zoneId).toBe('ash_route');
+    expect(nextRaid(2, 30, from, 1, [done])?.raid.zoneId).not.toBe('ash_route');
     // Lv 15 is sent to the Lv 14 on Mire Route, never to the Lv 26
     expect(nextRaid(2, 15, NOON, 86_400_000)!.raid.zoneId).toBe('mire_route');
     expect(nextRaid(2, 5, NOON, 86_400_000)).toBeNull();

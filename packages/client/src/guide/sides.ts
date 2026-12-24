@@ -6,7 +6,7 @@
  * Best first: a raid that is open, a legendary that has woken, the road to Ewa Utopia; then the nearest of treasure the team can reach,
  * a trainer, something lying about close by.
  */
-import { OBSTACLE_HM, RAID_HOTSPOTS, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
+import { OBSTACLE_HM, RAID_HOTSPOTS, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, raidDoneFlag, raidWindowAt, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, LinkDir, RaidHotspot, ZoneId } from '@ewa/content';
 import { habitatsOf } from '../data/dexInfo';
 import { itemInfo, species, speciesName } from '../data/content';
@@ -42,24 +42,28 @@ export const RAID_SOON_MS = 15 * MINUTE;
 const TRAINER_WITHIN_M = 70;
 const ITEM_WITHIN_M = 45;
 
-/** A raid's window today: when it opens and closes (unix ms); the next one once today's is over. */
-export function raidWindow(h: Pick<RaidHotspot, 'window'>, now: number): { readonly from: number; readonly to: number } {
-  const d = new Date(now);
-  const from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h.window.utcHour);
-  const to = from + h.window.minutes * MINUTE;
-  return now < to ? { from, to } : { from: from + 86_400_000, to: to + 86_400_000 };
+const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+const DAY_MS = 86_400_000;
+
+/** This raid paid the player today: it pays again tomorrow. */
+export function raidDone(hotspotId: string, flags: readonly string[], now: number): boolean {
+  return flags.includes(raidDoneFlag(hotspotId, utcDay(now)));
 }
 
-/** The raids this trainer may join, the next to open first (one that is open now leads). */
-export function raidsFor(badges: number, now: number): readonly { readonly raid: RaidHotspot; readonly from: number; readonly to: number }[] {
+/** The raids that still pay this trainer, the next to open first (one that is open now leads); one that paid today counts from tomorrow. */
+export function raidsFor(badges: number, now: number, flags: readonly string[] = []): readonly { readonly raid: RaidHotspot; readonly from: number; readonly to: number }[] {
   return RAID_HOTSPOTS.filter((h) => badges >= h.minBadges)
-    .map((raid) => ({ raid, ...raidWindow(raid, now) }))
+    .map((raid) => ({ raid, ...raidWindowAt(raid.window, raidDone(raid.id, flags, now) ? (Math.floor(now / DAY_MS) + 1) * DAY_MS : now) }))
     .sort((a, b) => a.from - b.from);
 }
 
-/** The next raid this team is up to, open now or within `ahead` ms; null when there is none. Up to: their best stands at the boss's level. Alone, most raids are won then. */
-export function nextRaid(badges: number, best: number, now: number, ahead: number): ReturnType<typeof raidsFor>[number] | null {
-  return raidsFor(badges, now).find((r) => r.raid.boss.level <= best && r.from - now <= ahead) ?? null;
+/** A team this far under the boss still wins most raids: company steps up beside whoever stands there alone. */
+const RAID_UNDER = 4;
+
+/** The next raid this team is up to, open now or within `ahead` ms; null when there is none. The hardest of those that open together. */
+export function nextRaid(badges: number, best: number, now: number, ahead: number, flags: readonly string[] = []): ReturnType<typeof raidsFor>[number] | null {
+  const up = raidsFor(badges, now, flags).filter((r) => r.raid.boss.level <= best + RAID_UNDER && r.from - now <= ahead);
+  return up.filter((r) => r.from === up[0]!.from).sort((a, b) => b.raid.boss.level - a.raid.boss.level)[0] ?? null;
 }
 
 /** "19:00" on the player's own clock. */
@@ -74,7 +78,7 @@ export function sidesFor(g: SideInput): readonly Side[] {
   const typesOf = (id: string): readonly string[] => species(id)?.types ?? [];
   const out: Side[] = [];
 
-  for (const { raid, from, to } of raidsFor(p.badges.length, now)) {
+  for (const { raid, from, to } of raidsFor(p.badges.length, now, p.flags)) {
     if (raid.zoneId !== zoneId || from - now > RAID_SOON_MS) continue;
     const left = Math.max(1, Math.round((to - now) / MINUTE));
     out.push({ id: `raid:${raid.id}`, icon: 'orb', title: `Raid: ${speciesName(raid.boss.species)}, Lv ${raid.boss.level}`, note: now < from ? `opens at ${clockTime(from)}` : `open for ${left} more min`, x: raid.x, z: raid.z, rank: 0, within: null });

@@ -25,6 +25,9 @@ export interface ReturnState {
   /** the UTC day changed since: a new dream, new missions */
   readonly newDay: boolean;
   readonly news: readonly string[];
+  /** what the server says happened without the player (`whileAway`), until it was shown */
+  readonly heard: readonly string[];
+  hear(lines: readonly string[]): void;
   arrived(last: number | null, now: number, townId: string): void;
   close(): void;
 }
@@ -33,6 +36,10 @@ export const useReturnStore = create<ReturnState>()((set, get) => ({
   away: null,
   newDay: false,
   news: [],
+  heard: [],
+  hear(lines) {
+    set({ heard: [...get().heard, ...lines] });
+  },
   arrived(last, now, townId) {
     if (last === null || now - last < BACK_HOURS * HOUR_MS) return;
     set({ away: now - last, newDay: Math.floor(now / DAY_MS) !== Math.floor(last / DAY_MS), news: [] });
@@ -43,7 +50,7 @@ export const useReturnStore = create<ReturnState>()((set, get) => ({
       .catch(() => undefined); // a server without the board: the card simply has no news
   },
   close() {
-    set({ away: null, news: [] });
+    set({ away: null, news: [], heard: [] });
   },
 }));
 
@@ -74,10 +81,10 @@ export function readyRows(p: Progression, x: { readonly passClaims: number; read
   else if (quests > 0) out.push({ icon: 'quest', text: `${s(quests, 'reward')} to claim`, to: '/play/quests' });
   const missions = p.missions.filter((m) => !m.claimed && (p.quests[m.questId]?.[m.id]?.done ?? false)).length;
   if (x.passClaims + missions > 0) out.push({ icon: 'pass', text: `${s(x.passClaims + missions, 'pass reward')} to collect`, to: '/play/pass' });
-  if (x.eggs > 0) out.push({ icon: 'heart', text: `${s(x.eggs, 'egg is', 'eggs are')} about to hatch`, to: '/play/party' });
+  if (x.eggs > 0) out.push({ icon: 'heart', text: x.eggs === 1 ? 'Your egg is moving' : `${x.eggs} eggs are moving`, to: '/play/party' });
   if (x.unread + x.requests > 0) out.push({ icon: 'social', text: x.requests > 0 ? `${s(x.requests, 'friend request')}` : `${s(x.unread, 'new message')}`, to: '/play/social' });
   if (x.newDay && (x.facts?.badges ?? 0) >= 1) out.push({ icon: 'moon', text: 'A new dream has opened in the Dreamrift', to: '/play/dreamrift' });
-  const raid = x.now === undefined || (x.facts?.badges ?? 0) < 1 ? null : nextRaid(x.facts!.badges, x.best ?? 0, x.now, RAID_AHEAD_MS);
+  const raid = x.now === undefined || (x.facts?.badges ?? 0) < 1 ? null : nextRaid(x.facts!.badges, x.best ?? 0, x.now, RAID_AHEAD_MS, p.flags);
   if (raid !== null) {
     const boss = `Raid on ${zoneName(raid.raid.zoneId)}: ${speciesName(raid.raid.boss.species)}, Lv ${raid.raid.boss.level}`;
     out.push({ icon: 'orb', text: raid.from <= x.now! ? `${boss}, open now` : `${boss}, at ${clockTime(raid.from)}`, to: '/play/map' });

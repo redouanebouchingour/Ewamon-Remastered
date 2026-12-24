@@ -62,7 +62,9 @@ export function boardRows(state: ZoneState, selfId: string, selfName = 'You'): R
   const rows: RaidBoardRow[] = [];
   r.damageBoard.forEach((damage: number, playerId: string) => {
     const self = playerId === selfId;
-    const name = state.players.get(playerId)?.name ?? (self ? selfName : OTHER);
+    // a companion's seat carries its name, and so does a trainer's who is out of view
+    const seat = r.seats?.get(playerId)?.name ?? '';
+    const name = state.players.get(playerId)?.name ?? (self ? selfName : seat !== '' ? seat : OTHER);
     rows.push({ playerId, name, damage, self });
   });
   rows.sort((a, b) => b.damage - a.damage || a.name.localeCompare(b.name) || (a.playerId < b.playerId ? -1 : 1));
@@ -147,6 +149,7 @@ export function formatCountdown(ms: number): string {
 export function countdownLine(phase: number, ms: number): string {
   switch (phase) {
     case 0:
+      if (ms <= 0) return 'Starts as soon as everyone is ready';
       return `Starts in ${formatCountdown(ms)}, or as soon as everyone is ready`;
     case 1:
     case 2:
@@ -156,6 +159,11 @@ export function countdownLine(phase: number, ms: number): string {
     default:
       return 'The raid is over';
   }
+}
+
+/** The hotspot a raid opened at, by its boss and position; null for a raid that is no hotspot's (a dream, a den). */
+export function raidHotspotOf(bossSpecies: string, x: number, z: number): string | null {
+  return ALL_RAID_DENS.find((h) => h.boss.species === bossSpecies && Math.hypot(h.x - x, h.z - z) < 1)?.id ?? null;
 }
 
 /** The badge requirement of the hotspot a raid opened at (content `ALL_RAID_DENS`: the routes' and Ewa Utopia's; matched by boss and position). */

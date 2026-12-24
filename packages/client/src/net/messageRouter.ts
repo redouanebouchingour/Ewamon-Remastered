@@ -12,6 +12,9 @@ import { installDenFlow, routeDenMessage } from '../app/giantDen';
 import { queueTradeEvolutions } from '../app/itemUseFeedback';
 import { speciesName } from '../data/content';
 import { useDaycareStore } from '../state/daycare';
+import { useMomentsStore } from '../state/moments';
+import { foundMoment } from '../state/nightEgg';
+import { useReturnStore } from '../state/returnVisit';
 import { useNemesisStore } from '../state/nemesis';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { rankedStatusText, useRankedStore } from '../state/ranked';
@@ -166,6 +169,13 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
     case 'eggHatched':
       // breeding: the hatch reveal (the inventoryDelta before it already added the hatchling); the eggs change
       useDaycareStore.getState().pushHatch({ eggId: m.eggId, creature: m.creature, placement: m.placement, parents: m.parents, zoneId: m.zoneId });
+      void useDaycareStore.getState().refresh();
+      return;
+    case 'whileAway':
+      useReturnStore.getState().hear(m.lines);
+      return;
+    case 'nightEgg':
+      useMomentsStore.getState().announce(foundMoment(m.eggId, m.readyAt, Date.now()));
       void useDaycareStore.getState().refresh();
       return;
     case 'nemesisAmbush': {

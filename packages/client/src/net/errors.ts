@@ -67,6 +67,9 @@ const MESSAGES: Readonly<Record<string, string>> = {
   alreadyOwned: 'You already have that. TMs are never used up.',
   oneAtATime: 'One at a time.',
   notAtHealer: 'Find a healer first.',
+  // the market's own stall, the egg by the fire
+  stallGone: 'That one is gone. The stall has new ones today.',
+  eggResting: 'It wants to rest a little longer.',
   // breeding
   notAtDaycare: 'Talk to the keeper in the Mirevale Daycare.',
   daycareFull: 'The keeper minds two at a time.',

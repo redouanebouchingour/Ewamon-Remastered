@@ -1,0 +1,103 @@
+/**
+ * Traces of other trainers in the world (SPEC §3.24, §20.4.9): the room's `traces` message becomes small fires where somebody camped and
+ * flowers where a challenge run lost a creature (render `ZoneHandle.traces`), each with its prompt. `E` at a fire rests there (the server heals
+ * the team, once per fire, and the owner hears of it); at a flower it says whose it was. A message for another zone than the one standing (a
+ * crossing in flight) waits until that zone is the one shown.
+ */
+import { TRACE, agoText, fireTarget, flowerTarget } from '@ewa/content';
+import type { ServerMessage, TraceFire, TraceFlower } from '@ewa/protocol';
+import type { TracesHandle } from '@ewa/render';
+import { speciesName } from '../data/content';
+import type { InteractionTargets } from './interaction';
+import { makeInteractable } from './interaction';
+
+/** Flames are drawn round the player only, this often and this near. */
+export const FLAME_MS = 130;
+export const FLAME_NEAR_M = 34;
+
+export interface TraceViewDeps {
+  readonly targets: InteractionTargets;
+  interactKey(): string;
+  /** the shown zone's traces handle (null: a town, or no zone built) */
+  traces(): TracesHandle | null;
+  height(x: number, z: number): number;
+  fx(kind: 'campfire' | 'warmth', x: number, y: number, z: number): void;
+}
+
+type Traces = Extract<ServerMessage, { type: 'traces' }>;
+
+const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** What the fire tells: whose it is, and the team lying by it. */
+export function fireLines(f: TraceFire, now: number): string[] {
+  const team = [...new Set(f.team.map((id) => speciesName(id)))];
+  return [`${f.name} camped here ${agoText(now - f.at)}${team.length > 0 ? `, with ${list(team)}` : ''}. The fire is still warm.`];
+}
+
+export function flowerLines(f: TraceFlower, now: number): string[] {
+  return [`Somebody planted a flower here. ${speciesName(f.speciesId)}, Lv ${f.level}, fell on this spot ${agoText(now - f.at)}, in ${f.name}'s challenge run.`];
+}
+
+export class TraceViews {
+  private zoneId: string | null = null;
+  private last: Traces | null = null;
+  private ids: string[] = [];
+  private flameAt = 0;
+
+  constructor(private readonly d: TraceViewDeps) {}
+
+  private get shown(): Traces | null {
+    return this.last !== null && this.last.zoneId === this.zoneId ? this.last : null;
+  }
+
+  onZone(zoneId: string | null): void {
+    this.zoneId = zoneId;
+    this.apply();
+  }
+
+  onMessage(m: Traces): void {
+    this.last = m;
+    this.apply();
+  }
+
+  private apply(): void {
+    for (const id of this.ids) this.d.targets.removeDynamic(id);
+    this.ids = [];
+    const t = this.shown;
+    this.d.traces()?.set(t?.fires ?? [], t?.flowers ?? []);
+    if (t === null) return;
+    for (const f of t.fires) this.add(fireTarget(f.name), 'fire', f, f.rested ? 'Look' : 'Rest', `${f.name}'s fire`);
+    for (const f of t.flowers) this.add(flowerTarget(f.id), 'flower', f, 'Look', 'a flower');
+  }
+
+  private add(id: string, kind: 'fire' | 'flower', at: { readonly x: number; readonly z: number }, verb: string, what: string): void {
+    this.d.targets.addDynamic(makeInteractable(id, kind, at.x, at.z, verb, what, this.d.interactKey(), TRACE.reachM));
+    this.ids.push(id);
+  }
+
+  /** The words for a target of ours; for a fire that is still to be rested at, `rest` = its interact id. */
+  read(id: string, now: number): { readonly lines: string[]; readonly rest: boolean } | null {
+    const t = this.shown;
+    const fire = t?.fires.find((f) => fireTarget(f.name) === id);
+    if (fire !== undefined) {
+      if (!fire.rested) this.d.fx('warmth', fire.x, this.d.height(fire.x, fire.z) + 0.1, fire.z);
+      return { lines: fireLines(fire, now), rest: !fire.rested };
+    }
+    const flower = t?.flowers.find((f) => flowerTarget(f.id) === id);
+    return flower === undefined ? null : { lines: flowerLines(flower, now), rest: false };
+  }
+
+  /** Every frame: the flames of the fires near (x, z). */
+  frame(now: number, x: number, z: number): void {
+    if (now < this.flameAt) return;
+    this.flameAt = now + FLAME_MS;
+    for (const f of this.shown?.fires ?? []) if (Math.hypot(f.x - x, f.z - z) < FLAME_NEAR_M) this.d.fx('campfire', f.x, this.d.height(f.x, f.z) + 0.08, f.z);
+  }
+
+  dispose(): void {
+    this.last = null;
+    this.zoneId = null;
+    for (const id of this.ids) this.d.targets.removeDynamic(id);
+    this.ids = [];
+  }
+}

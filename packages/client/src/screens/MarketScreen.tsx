@@ -30,6 +30,7 @@ import { useDraft } from '../ui/useDraft';
 import l from './layout.module.css';
 import s from './MarketScreen.module.css';
 import { timeLeft, useClosePanel, useIntent } from './shared';
+import { MarketStall } from './MarketStall';
 import { Unavailable } from './Unavailable';
 
 const SORT_LABEL: Readonly<Record<(typeof MARKET_SORTS)[number], string>> = {
@@ -151,6 +152,7 @@ export function MarketScreen() {
   const [minDraft, setMinDraft] = useDraft(params.get('levelMin') ?? '', (v) => setParam('levelMin', v), 350);
   const [maxDraft, setMaxDraft] = useDraft(params.get('levelMax') ?? '', (v) => setParam('levelMax', v), 350);
 
+  const filtered = [...params.keys()].some((k) => k !== 'sort' && k !== 'page');
   const rows: readonly ListingView[] = tab === 'browse' ? (data.search.available ? data.search.data.listings : []) : data.mine.available ? data.mine.data : [];
   const total = tab === 'browse' && data.search.available ? data.search.data.total : rows.length;
   const page = Number(params.get('page') ?? '1') || 1;
@@ -224,6 +226,7 @@ export function MarketScreen() {
       ) : (
         <div className={cx(s.body, listingId !== undefined && s.withDetail)}>
           <div className={l.stack}>
+            {tab === 'browse' && listingId === undefined && <MarketStall />}
             <Table<ListingView>
               caption="Listings"
               columns={listingColumns()}
@@ -232,7 +235,9 @@ export function MarketScreen() {
               selectedKey={listingId ?? null}
               onRowClick={(r) => void navigate({ pathname: `/play/market/${r.id}`, search: params.toString() })}
               empty={
-                tab === 'browse' ? (
+                tab === 'browse' && !filtered ? (
+                  <EmptyState icon="market" title="No trainer is selling right now" hint="Put one of yours up. Listing costs nothing, and if nobody buys, it comes home to your box." />
+                ) : tab === 'browse' ? (
                   <EmptyState icon="market" title="No listings match. Widen the filters." action={<Button onClick={() => setParams({})}>Clear filters</Button>} />
                 ) : (
                   <EmptyState icon="tag" title={tab === 'mine' ? 'You have no active listings' : 'You have no active bids'} hint={tab === 'mine' ? 'List a creature from your box to start an auction.' : 'Bids you place appear here until the auction ends.'} />

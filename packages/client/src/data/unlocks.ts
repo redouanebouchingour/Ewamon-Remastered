@@ -44,12 +44,12 @@ export const UNLOCKS: readonly Unlock[] = [
   { to: '/play/rumours', label: 'Rumours', icon: 'tag', when: (f) => f.metSable, how: 'after you meet Sable', line: 'What people in town are talking about today, and every word of it is true.' },
   { to: '/play/pass', label: 'Pass', icon: 'pass', when: (f) => f.trainerLevel >= 2 || f.badges >= 1, how: 'at trainer level 2', line: 'Every trainer level pays something, and three small jobs a day pay on top. All of it is free.' },
   { to: '/play/box', label: 'Box', icon: 'box', when: (f) => f.boxed, how: 'when your party is full', line: 'Six walk with you. Everyone else rests here, and you can swap them whenever you like.' },
-  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'A new dream every day, and it pays well. Three of yours sleep in at Lv 50, so your team is ready now.' },
+  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'A new dream every day, and it pays more with every badge. Three of yours sleep in at Lv 50, so your team is ready now.' },
   { to: '/play/pvp', label: 'PvP', icon: 'sword', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'Battle other trainers with healed copies of your team. Nothing you own is at risk.' },
   { to: '/play/rankings', label: 'Rankings', icon: 'trophy', when: (f) => f.badges >= 1, how: 'after your first badge', line: null },
-  { to: '/play/guild', label: 'Guild', icon: 'guild', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'Found a guild with your friends, or join one that is looking for trainers.' },
-  { to: '/play/market', label: 'Market', icon: 'market', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'Buy an Ewamon from another trainer, or sell one of yours.' },
-  { to: '/play/factions', label: 'Factions', icon: 'shield', when: (f) => f.badges >= 3, how: 'after your third badge', line: 'Majin or Tenjin. Pick a side, and what you do counts for it all season.' },
+  { to: '/play/guild', label: 'Guild', icon: 'guild', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'Raise your own banner. Your tag stands beside your name wherever people see it, and anybody can join you later.' },
+  { to: '/play/market', label: 'Market', icon: 'market', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'The market has a stall of its own: three Ewamon a day, one of them hard to find. Put one of yours up beside them.' },
+  { to: '/play/factions', label: 'Factions', icon: 'shield', when: (f) => f.badges >= 3, how: 'after your third badge', line: 'Majin or Tenjin. Pick a side early: every raid you beat and every daily job counts for it, and the winner holds the sky over Solenne.' },
   { to: '/play/den', label: 'Giant Den', icon: 'orb', when: (f) => f.badges >= 4, how: 'after your fourth badge', line: 'Four chambers, four giants. Whatever your crew beats down there, you can catch.' },
 ];
 
@@ -74,7 +74,8 @@ export const POINTERS: readonly Pointer[] = [
   { id: 'travel', label: 'Fast travel', icon: 'map', when: (f) => f.badges >= 1 && f.visited('cinderhold'), until: 4, line: 'Pick any town you have stood in on the map and you are there. No need to walk back.', to: '/play/map' },
   { id: 'bike', label: 'A bicycle', icon: 'shop', when: (f) => f.visited('saltmourn') && f.money >= BIKE_PRICE && (f.items[BIKE_ITEM] ?? 0) === 0, until: 7, line: 'You have enough for the one in the shop at Saltmourn. Half as fast again as running, on every road.', to: '/play/map' },
   { id: 'photo', label: 'Photo mode', icon: 'camera', when: (f) => f.visited('tide_route'), until: 5, line: 'The marsh is worth a picture. Pick the hour, the weather and a pose, and keep it.', to: PHOTO },
-  { id: 'raids', label: 'Raids', icon: 'orb', when: (f) => f.badges >= 3, until: 6, line: 'Once a day, for half an hour, a giant stands on every route. Beat it, alone or together, and you may catch it.', to: null },
+  { id: 'fires', label: 'Other trainers\' fires', icon: 'heart', when: (f) => f.badges >= 1, until: 3, line: 'Whoever stops on the road makes camp there. Rest at their fire and your team is healed, and they will hear you came by.', to: null },
+  { id: 'raids', label: 'Raids', icon: 'orb', when: (f) => f.badges >= 3, until: 6, line: 'A giant stands on every route for half an hour, every two hours. You never face it alone. Beat it and you may catch it.', to: null },
   { id: 'tms', label: 'New moves', icon: 'shop', when: (f) => f.visited('stormrook'), until: 5, line: 'Shops from the harbour on sell TMs. One TM teaches as many Ewamons as you like, for ever.', to: '/play/shop' },
   // the second half (.design/third-hour.md): a new thing on every stretch, and three as the credits end
   { id: 'tutors', label: 'Lessons', icon: 'shop', when: (f) => f.visited('vesperveil'), until: 7, line: 'The lantern-maker in Vesperveil teaches moves nobody learns alone. The roost-keeper in Skyrend knows four more.', to: null },

@@ -10,11 +10,39 @@ import { describeError } from '../net/errors';
 import { toast } from '../state/notifications';
 import { applyInventoryDelta, toInventoryDelta } from '../state/session';
 import { stepsLeftText, useDaycareStore } from '../state/daycare';
+import { eggReady, hatchEgg, restingEgg, whenText } from '../state/nightEgg';
+import type { RestingEgg } from '../state/nightEgg';
 import { Button } from '../ui/Button';
 import { Egg } from '../ui/Egg';
 import { ProgressBar } from '../ui/ProgressBar';
 import l from './layout.module.css';
 import s from './EggShelf.module.css';
+
+/** The egg by the fire: it counts hours, not steps, and it goes nowhere until it hatches. */
+function RestingEggCard({ egg }: { readonly egg: RestingEgg }) {
+  const [busy, setBusy] = useState(false);
+  const ready = eggReady(egg, Date.now());
+  const open = (): void => {
+    setBusy(true);
+    hatchEgg(egg.id)
+      .catch((e: unknown) => toast('warn', describeError(e)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <li className={s.card} data-testid="egg-card" data-place="fire">
+      <Egg size="md" className={s.egg} stage={ready ? 'wobble' : 'rest'} />
+      <span className={s.info}>
+        <span className={s.title}>The egg by your fire</span>
+        <span className={l.caption}>{ready ? 'It is moving. It has rested long enough.' : `It hatches ${whenText(Date.parse(egg.readyAt), Date.now())}, whether you play or not.`}</span>
+      </span>
+      {ready && (
+        <Button size="sm" variant="primary" busy={busy} onClick={open}>
+          Open it
+        </Button>
+      )}
+    </li>
+  );
+}
 
 export function EggCard({ egg, carryFull }: { readonly egg: EggView; readonly carryFull: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -56,20 +84,22 @@ export function EggShelf({ place, title }: { readonly place: 'party' | 'box' | '
     void useDaycareStore.getState().refresh();
   }, []);
   if (view === null) return null;
-  const eggs = view.eggs.filter((e) => place === 'all' || e.place === place);
-  if (eggs.length === 0) return null;
+  const resting = place === 'box' ? null : restingEgg(view);
+  const eggs = view.eggs.filter((e) => e.readyAt === undefined && (place === 'all' || e.place === place));
+  if (eggs.length === 0 && resting === null) return null;
   const carried = view.eggs.filter((e) => e.place === 'party').length;
   return (
     <section className={l.section} aria-label={title} data-testid={`eggs-${place}`}>
       <h4 className={l.sectionTitle}>
         {title}
-        {place !== 'box' && (
+        {place !== 'box' && eggs.length > 0 && (
           <span className={s.count}>
             {carried} / {view.carryMax} carried
           </span>
         )}
       </h4>
       <ol className={s.shelf}>
+        {resting !== null && <RestingEggCard egg={resting} />}
         {eggs.map((e) => (
           <EggCard key={e.id} egg={e} carryFull={carried >= view.carryMax} />
         ))}

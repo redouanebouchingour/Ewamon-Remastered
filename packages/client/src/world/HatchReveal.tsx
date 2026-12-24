@@ -12,6 +12,7 @@ import { currentWorld } from '../scene/worldHost';
 import { getEffectiveSettings } from '../state/applySettings';
 import { useDaycareStore } from '../state/daycare';
 import { useUiStore } from '../state/ui';
+import { useWorldBoot } from '../app/bootProgress';
 import { navigateTo } from '../app/navigation';
 import { dexHref } from '../data/dexInfo';
 import { Button } from '../ui/Button';
@@ -41,7 +42,9 @@ export function HatchReveal() {
   const inBattle = useUiStore((st) => st.battle !== null);
   const [phase, setPhase] = useState<HatchPhase>('wobble');
   const ref = useRef<HTMLDivElement>(null);
-  const open = hatch !== null && !inBattle;
+  // an egg that was due at the join hatches before the world is on the screen: the reveal waits for it
+  const up = useWorldBoot().ready;
+  const open = hatch !== null && !inBattle && up;
   useFocusTrap(ref, open, { autoFocus: true });
 
   useEffect(() => {
@@ -107,7 +110,7 @@ export function HatchReveal() {
               <strong className={s.species}>{name}</strong> hatched!
             </p>
             <p className={s.detail}>
-              From {hatch.parents[0]} and {hatch.parents[1]}
+              {hatch.parents !== null ? `From ${hatch.parents[0]} and ${hatch.parents[1]}` : `Lv ${c.level}, from the egg by your fire`}
               {c.isShiny === true && <span className={s.tag}>Shiny</span>}
               {c.bandborn === true && <span className={s.bandborn}>Bandborn</span>}
             </p>

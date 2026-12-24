@@ -4,6 +4,7 @@
  * party won against). Shown in the creature detail (Party, Box) and on a marketplace listing.
  */
 import { useEffect, useState } from 'react';
+import { NIGHT_EGG } from '@ewa/content';
 import type { CreatureEvent, CreatureHistory as History } from '@ewa/protocol';
 import { badgeDisplay } from '../data/badgeIcon';
 import { speciesName, zoneName } from '../data/content';
@@ -33,7 +34,7 @@ export function eventLine(e: CreatureEvent): string {
     case 'legendary':
       return `In the party that ${e.caught ? 'caught' : 'defeated'} ${speciesName(e.species)}.`;
     case 'hatched':
-      return `Hatched by ${e.trainer} at ${zoneName(e.zoneId)} from ${e.parents[0]} and ${e.parents[1]}.`;
+      return e.parents[0] === NIGHT_EGG.parent ? `Hatched by ${e.trainer}'s fire, from an egg found on ${zoneName(e.zoneId)}.` : `Hatched by ${e.trainer} at ${zoneName(e.zoneId)} from ${e.parents[0]} and ${e.parents[1]}.`;
     case 'nemesis':
       return e.how === 'beaten'
         ? `Struck down ${e.name}, a rank ${e.rank} nemesis ${speciesName(e.speciesId)}, on ${zoneName(e.zoneId)}. A trophy.`

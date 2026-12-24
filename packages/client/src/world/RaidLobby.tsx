@@ -16,7 +16,9 @@ import { speciesName } from '../data/content';
 import { getWorldSession } from '../net/WorldSession';
 import { useRoomState } from '../net/useRoomState';
 import type { Primitive } from '../net/useRoomState';
-import { boardFlat, countdownLine, phaseLabel, RAID_MAX_PLAYERS, raidMinBadges, unflattenBoard } from '../battle/raid';
+import { companionLine, isRaidCompanion } from '@ewa/content';
+import { boardFlat, countdownLine, phaseLabel, RAID_MAX_PLAYERS, raidHotspotOf, raidMinBadges, unflattenBoard } from '../battle/raid';
+import { raidDone } from '../guide/sides';
 import { useSessionStore } from '../state/session';
 import { useDreamStore } from '../state/dreamrift';
 import { useUiStore } from '../state/ui';
@@ -38,12 +40,14 @@ export function isRaidLobbyPayload(p: unknown): p is RaidLobbyPayload {
 
 const NONE = null;
 const NO_BOARD: readonly Primitive[] = [];
+const NO_FLAGS: readonly string[] = [];
 
 export function RaidLobby() {
   const open = useUiStore((st) => st.modal === 'raidLobby' && st.battle === null);
   const payload = useUiStore((st) => (st.modal === 'raidLobby' && isRaidLobbyPayload(st.modalPayload) ? st.modalPayload : null));
   const raidId = payload?.raidId ?? '';
   const badges = useSessionStore((st) => st.progression?.badges.length ?? 0);
+  const flags = useSessionStore((st) => st.progression?.flags ?? NO_FLAGS);
   // the Dreamrift: the Deep's boss is the crew's alone — no badge gate, no catch try, the crew's copies fight
   const inDream = useDreamStore((st) => st.inDream);
   const view = useRoomState(
@@ -74,7 +78,11 @@ export function RaidLobby() {
   const minBadges = inDream ? 0 : raidMinBadges(view.species, view.x, view.z);
   const boss = speciesName(view.species);
   const lobby = view.phase === 0;
-  const full = board.length >= RAID_MAX_PLAYERS;
+  // a companion makes room for a trainer, so only trainers fill a raid
+  const trainers = board.filter((r) => !isRaidCompanion(r.playerId)).length;
+  const full = trainers >= RAID_MAX_PLAYERS;
+  const hotspot = inDream ? null : raidHotspotOf(view.species, view.x, view.z);
+  const paid = hotspot !== null && raidDone(hotspot, flags, Date.now());
   const ready = payload.ready === true;
   const join = (): void => ws.send('raidJoin', { raidId });
   const markReady = (): void => {
@@ -144,15 +152,18 @@ export function RaidLobby() {
             {inDream ? 'The crew' : 'Trainers'} {!inDream && <span className={s.count}>{board.length} / {RAID_MAX_PLAYERS}</span>}
           </h3>
           {board.length === 0 ? (
-            <p className={s.caption}>Nobody has joined yet. Be the first.</p>
+            <p className={s.caption}>{inDream ? 'Nobody has joined yet. Be the first.' : 'Step up, and you will not stand there alone.'}</p>
           ) : (
             <ol className={s.list} data-testid="raidlobby-roster">
               {board.map((r) => (
                 <li key={r.playerId} className={cx(s.row, r.self && s.self)}>
-                  <span className={s.name}>{r.self ? `${r.name} (you)` : r.name}</span>
+                  <span className={s.who}>
+                    <span className={s.name}>{r.self ? `${r.name} (you)` : r.name}</span>
+                    {lobby && companionLine(r.playerId) !== null && <span className={s.says}>{companionLine(r.playerId)}</span>}
+                  </span>
                   {lobby ? (
-                    r.self && ready ? (
-                      <span className={s.tag}>Ready</span>
+                    (r.self && ready) || isRaidCompanion(r.playerId) ? (
+                      <span className={s.tag}>{r.self ? 'Ready' : 'With you'}</span>
                     ) : null
                   ) : (
                     <span className={s.damage}>{r.damage.toLocaleString()}</span>
@@ -167,8 +178,10 @@ export function RaidLobby() {
             {view.joined
               ? ready
                 ? 'Waiting for the others: the fight starts when everyone is ready.'
-                : 'Ready up when your party is set. Trainers who are not ready when the fight starts are left out.'
-              : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : 'Every trainer fights the same boss. Deal damage to earn the reward and a catch try.')}
+                : trainers === 1 && board.length > 1
+                  ? 'Ready up when your party is set. If another trainer comes, one of your companions makes room.'
+                  : 'Ready up when your party is set. Trainers who are not ready when the fight starts are left out.'
+              : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : paid ? 'This one paid you today. You can still help: no money and no catch try this time.' : 'Everybody fights the same giant. Take your share of its bar for the reward and a catch try, once a day. Other trainers beside you: more money for all.')}
           </p>
         )}
         {!lobby && !view.joined && <p className={s.caption}>The fight is under way.</p>}

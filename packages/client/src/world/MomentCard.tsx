@@ -14,11 +14,15 @@ import { useCutsceneStore } from '../cutscene/state';
 import { PHOTO } from '../data/unlocks';
 import { openPhotoMode } from '../photo/state';
 import { useMomentsStore } from '../state/moments';
+import { hatchEgg, watchEgg } from '../state/nightEgg';
+import { toast } from '../state/notifications';
+import { describeError } from '../net/errors';
 import type { MomentArt } from '../state/moments';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
+import { Egg } from '../ui/Egg';
 import { Icon } from '../ui/Icon';
 import { uiSound } from '../ui/sound';
 import s from './MomentCard.module.css';
@@ -39,6 +43,7 @@ function Art({ art }: { readonly art: MomentArt }) {
       </span>
     );
   }
+  if (art.kind === 'egg') return <Egg size="xl" stage={art.ready ? 'wobble' : 'rest'} />;
   if (art.kind === 'badge') {
     const badge = BADGE_CASE.find((b) => b.id === art.badge) ?? BADGE_CASE[0]!;
     return (
@@ -94,6 +99,7 @@ export function MomentCard() {
   const quiet = up && inWorld && !busy && !filming;
   const [held, setHeld] = useState(false);
   useMoments(quiet);
+  useEffect(() => (up ? watchEgg() : undefined), [up]);
   const paid = useSessionStore((st) => moment?.questId != null && st.progression?.questsClaimed.includes(moment.questId) === true);
 
   useEffect(() => {
@@ -129,6 +135,18 @@ export function MomentCard() {
         <p className={s.line}>{moment.line}</p>
         {quest !== undefined && paid && <p className={s.reward}>{rewardSummary(quest, (n) => `+${formatMoney(n)}`)}</p>}
         <div className={s.actions}>
+          {moment.hatch !== undefined && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                dismiss();
+                hatchEgg(moment.hatch!).catch((e: unknown) => toast('warn', describeError(e)));
+              }}
+            >
+              Open it
+            </Button>
+          )}
           {to !== null && (
             <Button
               size="sm"
@@ -143,7 +161,7 @@ export function MomentCard() {
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={dismiss}>
-            {to === null ? 'Close' : 'Later'}
+            {to === null && moment.hatch === undefined ? 'Close' : 'Later'}
           </Button>
         </div>
       </div>

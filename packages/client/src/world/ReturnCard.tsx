@@ -8,10 +8,13 @@ import { Link, useLocation } from 'react-router';
 import { useWorldBoot } from '../app/bootProgress';
 import { useGuideStore } from '../guide/state';
 import { useCutsceneStore } from '../cutscene/state';
+import { noteVisit } from '../cutscene/welcomeBack';
 import { unlockFacts } from '../data/unlocks';
 import { useDaycareStore } from '../state/daycare';
 import { useNotificationsStore } from '../state/notifications';
-import { awayText, readyRows, useReturnStore } from '../state/returnVisit';
+import { eggReady, restingEgg } from '../state/nightEgg';
+import { toast } from '../state/notifications';
+import { NEWS_MAX, awayText, readyRows, useReturnStore } from '../state/returnVisit';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
@@ -20,10 +23,13 @@ import { Icon } from '../ui/Icon';
 import s from './ReturnCard.module.css';
 
 export const RETURN_MS = 60_000;
+/** the greeting's camera first */
+const PASSING_MS = 2500;
 
 export function ReturnCard() {
   const away = useReturnStore((st) => st.away);
   const news = useReturnStore((st) => st.news);
+  const heard = useReturnStore((st) => st.heard);
   const newDay = useReturnStore((st) => st.newDay);
   const close = useReturnStore((st) => st.close);
   const location = useLocation();
@@ -34,7 +40,10 @@ export function ReturnCard() {
   const passClaims = useNotificationsStore((st) => st.pendingBattlePassClaims);
   const unread = useNotificationsStore((st) => Object.values(st.unreadDm).reduce((a, b) => a + b, 0));
   const requests = useNotificationsStore((st) => st.friendRequests);
-  const eggs = useDaycareStore((st) => st.view?.eggs.filter((e) => e.stepsWalked >= e.stepsTotal).length ?? 0);
+  const eggs = useDaycareStore((st) => {
+    const egg = restingEgg(st.view);
+    return egg !== null && eggReady(egg, Date.now()) ? 1 : 0;
+  });
   const objective = useGuideStore((st) => st.objective);
   const fighting = useUiStore((st) => st.battle !== null);
   const covered = useUiStore((st) => st.dialogue !== null || st.evolution !== null || !st.hudVisible);
@@ -52,6 +61,30 @@ export function ReturnCard() {
     return () => clearTimeout(t);
   }, [open, quiet, close]);
 
+  // "away" counts from when a visit ended, not from when it began
+  const me = profile?.id ?? null;
+  useEffect(() => {
+    if (!up || me === null) return;
+    const note = (): void => void noteVisit(me, Date.now());
+    const t = setInterval(note, 60_000);
+    window.addEventListener('pagehide', note);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('pagehide', note);
+    };
+  }, [up, me]);
+
+  // away only a moment, or still at Wynn's lesson: there is no card, so what happened is said in passing, once there is a world to say it in
+  const passing = up && !fighting && (away === null || teaching) && heard.length > 0;
+  useEffect(() => {
+    if (!passing) return;
+    const t = setTimeout(() => {
+      for (const line of heard.slice(0, 3)) toast('success', line);
+      useReturnStore.setState({ heard: [] });
+    }, PASSING_MS);
+    return () => clearTimeout(t);
+  }, [passing, heard]);
+
   if (away === null || progression === null || teaching || fighting || !quiet) return null;
   const rows = readyRows(progression, { passClaims, unread, requests, eggs, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
   return (
@@ -61,10 +94,10 @@ export function ReturnCard() {
         <span>{awayText(away)} away</span>
       </header>
       <div className={s.body}>
-        {news.length > 0 && (
+        {heard.length + news.length > 0 && (
           <section className={s.part}>
             <h3 className={s.label}>While you were away</h3>
-            {news.map((n) => (
+            {[...heard, ...news].slice(0, Math.max(NEWS_MAX, heard.length)).map((n) => (
               <p key={n} className={s.text}>
                 {n}
               </p>

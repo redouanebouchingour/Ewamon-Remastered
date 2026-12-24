@@ -6,6 +6,7 @@
  * learn-move prompts the raid queued), like the result card.
  * Broadcast UI (2026-10-11): damage and place as big numbers under label strips, the board in display figures.
  */
+import { isRaidCompanion } from '@ewa/content';
 import { speciesName } from '../data/content';
 import { useUiStore } from '../state/ui';
 import { useDreamStore } from '../state/dreamrift';
@@ -34,10 +35,12 @@ function catchLine(r: RaidSummary, boss: string, dream = false, den = false): st
   }
   // the Dreamrift: the Deep's memory is never caught; the run's own card follows
   if (dream) return r.cleared ? `${boss} comes apart like a dream does.` : r.fainted ? 'The crew fights on without you.' : null;
-  if (!r.cleared) return r.fainted ? 'The fight goes on without you — if the boss falls and you dealt damage, you still get a catch try.' : null;
-  if (r.caught === true) return `${boss} joins your party — or your box when the party is full.`;
+  const others = r.board.some((x) => !x.self && !isRaidCompanion(x.playerId));
+  if (!r.cleared && r.fainted && !others) return 'Heal your team and try again: while the raid is open, the giant is back in half a minute.';
+  if (!r.cleared) return r.fainted ? 'The fight goes on without you. If the boss falls and you did your share, you still get a catch try.' : null;
+  if (r.caught === true) return `${boss} joins your party, or your box when the party is full.`;
   if (r.caught === false) return `${boss} broke free.`;
-  return r.damage > 0 ? 'No orb thrown this time.' : 'Only trainers who dealt damage get a catch try.';
+  return r.damage > 0 ? 'No orb thrown this time.' : 'Only trainers who did their share get a catch try.';
 }
 
 export function RaidSummaryCard() {
@@ -73,7 +76,7 @@ export function RaidSummaryCard() {
           </div>
           <div className={s.stat}>
             <dt className={s.label}>Place</dt>
-            <dd className={s.value}>{r.rank === null ? '—' : `${r.rank} of ${r.board.length}`}</dd>
+            <dd className={s.value}>{r.rank === null ? '-' : `${r.rank} of ${r.board.length}`}</dd>
           </div>
         </dl>
         {line !== null && <p className={s.line}>{line}</p>}
@@ -97,7 +100,7 @@ export function RaidSummaryCard() {
             ))}
           </ul>
         ) : (
-          <p className={s.none}>{inDream || inDen ? 'What you bring back is on the run’s card.' : r.cleared && r.damage > 0 ? 'Rewards are on their way.' : 'No rewards this time.'}</p>
+          <p className={s.none}>{inDream || inDen ? 'What you bring back is on the run’s card.' : r.cleared ? 'No pay this time. A raid pays once a day, for a twentieth of its bar or more.' : 'No rewards this time.'}</p>
         )}
       </div>
     </Modal>
