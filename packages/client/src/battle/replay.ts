@@ -153,7 +153,7 @@ export function startReplay(
   },
 ): boolean {
   if (deps.inject === undefined) {
-    toast('warn', 'Replays play in the world. Enter the world first.');
+    toast('warn', 'Replays play in the world. Go there first.');
     return false;
   }
   if (useUiStore.getState().battle !== null) {
@@ -166,7 +166,7 @@ export function startReplay(
   if (plan === null) {
     toast(
       'warn',
-      'This replay was recorded with another version of the game and cannot be played.',
+      'This replay is from an older version of the game and cannot be played any more.',
     );
     return false;
   }
@@ -274,7 +274,7 @@ export function extendReplay(data: ReplaySource, content: ContentIndex, outcome:
   if (r === null || r.plan.battleId !== `${REPLAY_PREFIX}${data.token}`) return false;
   const planned = planReplay(data, content, true);
   if (planned === null || planned.steps.length < r.plan.steps.length) {
-    toast('warn', 'The live battle could not be followed. It may have been played with another version of the game.');
+    toast('warn', 'We lost track of this match. Reload the page and try again.');
     stopReplay();
     return false;
   }

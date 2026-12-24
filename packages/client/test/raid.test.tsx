@@ -421,7 +421,7 @@ describe('BattleController raids', () => {
     setInfo({ phase: 3, hpPct: 0, board: [{ playerId: OTHER, name: 'Bryn', damage: 900, self: false }, { playerId: SELF, name: 'You', damage: 1, self: true }] });
     playOut();
     const b = useUiStore.getState().battle!;
-    expect(b).toMatchObject({ phase: 'selecting', turnLabel: 'Catch window', result: null, raid: { catchWindow: true } });
+    expect(b).toMatchObject({ phase: 'selecting', turnLabel: 'Throw an orb', result: null, raid: { catchWindow: true } });
     expect(b.authoritative.sides[0].canCatch).toBe(true);
     expect(c.check(a)).toBe('The boss is down: throw an orb');
     expect(c.check({ kind: 'catch', orb: 'spark_orb' })).toBeNull();
@@ -465,7 +465,7 @@ describe('BattleController raids', () => {
     expect(useUiStore.getState().battle).toBeNull();
     // ...but one with a catch try reopens the battle in the window
     c.onBattleResync(resync(catchWindowOf(raidBattle(0), true)));
-    expect(useUiStore.getState().battle).toMatchObject({ format: 'raid', turnLabel: 'Catch window', raid: { catchWindow: true } });
+    expect(useUiStore.getState().battle).toMatchObject({ format: 'raid', turnLabel: 'Throw an orb', raid: { catchWindow: true } });
     // the window closes (phase 4) without a throw: the summary
     setInfo({ phase: 4 });
     c.onRaidState();

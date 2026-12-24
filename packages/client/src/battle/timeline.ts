@@ -257,7 +257,7 @@ export function healText(cause: Extract<BattleEvent, { t: 'heal' }>['cause'], it
     case 'item':
       return `restored HP${item !== null ? ` with its ${item}` : ''}.`;
     case 'form':
-      return 'is steadied and restored its HP!';
+      return 'steadied itself and got some HP back!';
     case 'hall':
       return 'mends.';
     case 'move':

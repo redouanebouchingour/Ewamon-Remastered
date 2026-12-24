@@ -23,7 +23,7 @@ export const RAID_PHASE_LABEL: Readonly<Record<RaidPhaseId, string>> = {
   0: 'Lobby',
   1: 'Fight',
   2: 'Enraged',
-  3: 'Catch window',
+  3: 'Throw an orb',
   4: 'Over',
 };
 
@@ -155,7 +155,7 @@ export function countdownLine(phase: number, ms: number): string {
     case 2:
       return `Round ends in ${formatCountdown(ms)}`;
     case 3:
-      return `Catch window closes in ${formatCountdown(ms)}`;
+      return `${formatCountdown(ms)} left to throw an orb`;
     default:
       return 'The raid is over';
   }

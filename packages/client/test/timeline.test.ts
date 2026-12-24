@@ -259,8 +259,8 @@ describe('buildTimeline', () => {
       const l = fr.filter((f) => f.k === 'log').at(-1);
       return l?.k === 'log' ? l.text : '';
     };
-    expect(line('form')).toMatch(/ is steadied and restored its HP!$/);
-    expect(healText('form', null)).toBe('is steadied and restored its HP!');
+    expect(line('form')).toMatch(/ steadied itself and got some HP back!$/);
+    expect(healText('form', null)).toBe('steadied itself and got some HP back!');
     for (const c of ['drain', 'move', 'berry', 'absorb', 'regenerator', 'item', 'form'] as const) expect(line(c), c).not.toBe('');
     expect(healText('item', 'Potion')).toBe('restored HP with its Potion.');
   });
