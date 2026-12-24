@@ -6,10 +6,10 @@
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
-import { LEAGUE, QUESTS, STORY, beatDoneFlag, beatEligible, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { LEAGUE, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, beatEligible, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
-import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
+import { HABITAT_ZONES, habitatsOf, zoneRoster } from '../data/dexInfo';
 import { maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
@@ -104,15 +104,23 @@ function beatPlace(b: StoryBeat, from: ZoneId | null, flags: ReadonlySet<string>
   return league !== undefined ? leaguePlace(league, from, flags) : (npcPlace(b.speaker, from) ?? wholeZone(b.zoneId));
 }
 
-/** The nearest zone (by crossings from `from`) of a list, the list's first when none can be reached. */
-function nearestZone(from: ZoneId | null, zones: readonly ZoneId[]): ZoneId | null {
+/** Zones where something steps out of the grass on land: a town with tall grass but only fishing spots is not one. */
+const GRASS_ZONES: readonly ZoneId[] = HABITAT_ZONES.filter((z) => zoneDef(z).kind !== 'wild' && zoneRoster(z).some((r) => r.habitat.land));
+
+const openTo = (zoneId: ZoneId, badges: readonly string[]): boolean => {
+  const gate = zoneDef(zoneId).gate;
+  return gate === null || badges.includes(gate);
+};
+
+/** The nearest zone (by crossings from `from`) of a list, the list's first when none can be reached. Of two as near: the later one with `ahead`, else the earlier. */
+function nearestZone(from: ZoneId | null, zones: readonly ZoneId[], ahead = false): ZoneId | null {
   if (zones.length === 0) return null;
   if (from === null) return zones[0]!;
   let best: ZoneId = zones[0]!;
   let bestN = Infinity;
   for (const z of zones) {
     const n = hopsBetween(from, z);
-    if (n !== null && n < bestN) {
+    if (n !== null && (n < bestN || (ahead && n === bestN))) {
       best = z;
       bestN = n;
     }
@@ -120,9 +128,10 @@ function nearestZone(from: ZoneId | null, zones: readonly ZoneId[]): ZoneId | nu
   return best;
 }
 
-/** Tall grass: the nearest zone that has some, and there the patch closest to where the player comes in. */
-export function grassPlace(from: ZoneId | null, zones: readonly ZoneId[] = HABITAT_ZONES): Place | null {
-  const zoneId = nearestZone(from, zones);
+/** Tall grass: the nearest zone that has some and lets the player in, and there the patch closest to where the player comes in. */
+export function grassPlace(from: ZoneId | null, zones: readonly ZoneId[] = GRASS_ZONES, badges: readonly string[] | null = null): Place | null {
+  const open = badges === null ? zones : zones.filter((z) => openTo(z, badges));
+  const zoneId = nearestZone(from, open.length > 0 ? open : zones, true);
   if (zoneId === null) return null;
   if (from !== zoneId) return wholeZone(zoneId, 'Tall grass');
   const patches = zonePlan(zoneId).grassPatches;
@@ -133,8 +142,8 @@ export function grassPlace(from: ZoneId | null, zones: readonly ZoneId[] = HABIT
 }
 
 /** The healer's counter of the nearest town that has one. */
-export function healerPlace(from: ZoneId | null): Place | null {
-  const towns = [...(HABITAT_OR_TOWN as ReadonlySet<ZoneId>)].filter((z) => zoneDef(z).healer);
+export function healerPlace(from: ZoneId | null, badges: readonly string[] | null = null): Place | null {
+  const towns = ZONE_ORDER.filter((z) => HABITAT_OR_TOWN.has(z) && zoneDef(z).healer && (badges === null || openTo(z, badges)));
   const zoneId = nearestZone(from, towns);
   if (zoneId === null) return null;
   if (from !== zoneId) return wholeZone(zoneId, 'Healer');
@@ -149,19 +158,19 @@ function beatSetting(flag: string): StoryBeat | undefined {
 }
 
 /** Where a quest objective is done, or null when it can be done anywhere (or nowhere in particular). */
-export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: ReadonlySet<string>): Place | null {
+export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: ReadonlySet<string>, badges: readonly string[] | null = null): Place | null {
   switch (o.kind) {
     case 'reachZone':
       return wholeZone(o.zoneId);
     case 'catchSpecies':
     case 'dexCaught':
     case 'partySize':
-      return grassPlace(from);
+      return grassPlace(from, GRASS_ZONES, badges);
     case 'winBattles':
-      return o.format === 'wild' || o.format === 'any' ? grassPlace(from) : null;
+      return o.format === 'wild' || o.format === 'any' ? grassPlace(from, GRASS_ZONES, badges) : null;
     case 'catchSpecific': {
       const zones = habitatsOf(o.species).map((h) => h.zoneId);
-      return zones.length === 0 ? null : grassPlace(from, zones);
+      return zones.length === 0 ? null : grassPlace(from, zones, badges);
     }
     case 'defeatTrainer':
       return trainerPlace(o.trainerId, from, flags);
@@ -209,7 +218,7 @@ function stepObjective(step: string, from: ZoneId | null, flags: ReadonlySet<str
       return at(sable === undefined || flags.has(beatDoneFlag('mire_rival')) ? grassPlace(from, ['mire_route']) : beatPlace(sable, from, flags), 'Win a battle');
     }
     case 'heal':
-      return at(healerPlace(from), 'Visit the healer');
+      return at(healerPlace(from, []), 'Visit the healer');
     default:
       return at(null, '');
   }
@@ -227,7 +236,7 @@ function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | 
       id: `train:${l.id}`,
       title: `Train for ${l.name}`,
       why: `Their strongest is Lv ${top}, yours is Lv ${best}. Wild battles and trainers on the road close the gap.`,
-      place: grassPlace(from),
+      place: grassPlace(from, GRASS_ZONES, p.badges),
       count: { value: best, target: need },
     };
   }
@@ -264,7 +273,7 @@ function questObjective(id: string, p: Progression, from: ZoneId | null, flags: 
     id: `quest:${q.id}:${v.id}`,
     title: v.label,
     why: q.kind === 'achievement' || q.kind === 'checklist' ? null : `For "${q.title}".`,
-    place: objectivePlace(q.objectives[i]!.objective, from, flags),
+    place: objectivePlace(q.objectives[i]!.objective, from, flags, p.badges),
     count: v.target > 1 ? { value: v.count, target: v.target } : null,
   };
 }
@@ -277,10 +286,10 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const here = g.zoneId;
 
   if (party.length > 0 && party.every((c) => c.hp <= 0)) {
-    return { id: 'heal:out', title: 'Get your team healed', why: 'Nobody can fight right now. The healer is free.', place: healerPlace(here), count: null };
+    return { id: 'heal:out', title: 'Get your team healed', why: 'Nobody can fight right now. The healer is free.', place: healerPlace(here, p.badges), count: null };
   }
   if (here !== null && zoneDef(here).healer && party.length > 0 && hpShare(party) < HURT_SHARE) {
-    return { id: 'heal:hurt', title: 'Heal your team first', why: 'They are worn out, and the healer is right here. It costs nothing.', place: healerPlace(here), count: null };
+    return { id: 'heal:hurt', title: 'Heal your team first', why: 'They are worn out, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
   }
   if (g.tracked !== null) {
     const t = questObjective(g.tracked, p, here, flags);

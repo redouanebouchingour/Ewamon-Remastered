@@ -42,6 +42,19 @@ describe('what now', () => {
     }
   });
 
+  it('trains where something steps out of the grass, ahead rather than back, and never behind a closed gate', () => {
+    const train = (badges: string[], zoneId: ZoneId) => {
+      const flags = STORY.map((b) => beatDoneFlag(b.id));
+      return objectiveFor(at({ progression: prog({ flags, badges: badges as Progression['badges'] }), inventory: { party: [fit('glimfin', 5)] }, zoneId }))!;
+    };
+    // Saltmourn has tall grass and nothing in it but fish
+    expect(train(['bloom', 'ember'], 'saltmourn')).toMatchObject({ id: 'train:tidal_gym', place: { zoneId: 'tide_route', label: 'Tall grass' } });
+    expect(train(['bloom', 'ember', 'current'], 'stormrook').place!.zoneId).toBe('galvan_route');
+    expect(train(['bloom', 'ember', 'current', 'circuit'], 'marrowdig').place!.zoneId).toBe('deepcut_route');
+    expect(train([], 'mirevale').place!.zoneId).toBe('mire_route');
+    expect(train(['bloom'], 'cinderhold').place!.zoneId).toBe('ash_route');
+  });
+
   it('sends a team that cannot fight to the healer, and a hurt one when it stands beside one', () => {
     const flags = WYNN;
     expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0)] }, zoneId: 'mire_route' }))!.id).toBe('heal:out');
@@ -49,6 +62,9 @@ describe('what now', () => {
     expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0.2)] }, zoneId: 'mire_route' }))!.id).toBe('beat:mire_rival');
     expect(healerPlace('mire_route')).toMatchObject({ zoneId: 'mirevale', x: null });
     expect(healerPlace('mirevale')).toMatchObject({ zoneId: 'mirevale', interior: 'mirevale.healer' });
+    // from Ash Route both towns are as far once the way is open; Cinderhold is shut without the badge
+    expect(healerPlace('ash_route', [])!.zoneId).toBe('mirevale');
+    expect(healerPlace('ash_route', ['bloom'])!.zoneId).toBe('cinderhold');
   });
 
   it('follows the tracked quest, with its count, and says when it is ready to claim', () => {
