@@ -348,6 +348,34 @@
   box-shadow: 0 0 0 2px var(--bg-0);
 }
 
+/* the guide's goal: the same tag as the objective card, at the marker's other corner */
+.goalMark {
+  position: absolute;
+  inset-inline-end: calc(100cqw / 256 * 2);
+  inset-block-end: calc(100cqw / 256 * 2.5);
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--t-caption);
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg-0);
+}
+.goal {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 700;
+}
+.goal > span,
+.legendStar {
+  color: var(--accent);
+}
+
 /* legend */
 .legend {
   display: flex;

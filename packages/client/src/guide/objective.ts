@@ -8,7 +8,7 @@
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
-import { LEAGUE, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
@@ -16,6 +16,8 @@ import { maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
+import { CHALLENGES, championProgress, nextChallenge } from './champion';
+import type { Challenge } from './champion';
 import { GRASS_ZONES, hopsBetween, nearestBeat, openTo } from './zones';
 
 /** Where an objective happens. `x`/`z` null = the zone itself is the goal. */
@@ -56,6 +58,13 @@ export const HURT_SHARE = 0.35;
 export const TRAIN_GAP = 3;
 
 const GYMS: readonly LeagueTrainer[] = LEAGUE.filter((l) => l.stage === 'gym' && l.badge !== null).sort((a, b) => a.order - b.order);
+
+/** The three Wardens and the Champion, in the order the hall lets a player through. */
+const HALL: readonly LeagueTrainer[] = LEAGUE.filter((l) => l.stage !== 'gym').sort((a, b) => Number(a.stage === 'champion') - Number(b.stage === 'champion') || a.order - b.order);
+/** The hall opens with Kirei's word (content LEAGUE_STORY_GATES). */
+const HALL_OPEN = 'wardens_met';
+/** Where a team grows for the hall: one crossing from Solenne, and as strong as what waits there. The capital's own park is ten levels under it. */
+const HALL_TRAINING: ZoneId = 'celestial_spire';
 
 function spot(zoneId: ZoneId, x: number, z: number, label: string, interior: string | null = null): Place {
   return { zoneId, x, z, interior, label };
@@ -191,11 +200,24 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       return wholeZone(o.zoneId);
     case 'flag': {
       const b = beatSetting(o.flag);
-      return b === undefined ? null : beatPlace(b, from, flags);
+      if (b !== undefined) return beatPlace(b, from, flags);
+      const league = LEAGUE.find((l) => l.setsFlags.includes(o.flag));
+      if (league !== undefined) return leaguePlace(league, from, flags);
+      const c = CHALLENGES.find((x) => x.flag === o.flag);
+      return c === undefined ? null : challengePlace(c, from, flags);
     }
     default:
       return null;
   }
+}
+
+/** Where a name on the Champion's road waits. */
+function challengePlace(c: Challenge, from: ZoneId | null, flags: ReadonlySet<string>): Place | null {
+  if (c.kind !== 'legend') return trainerPlace(c.who, from, flags);
+  if (from !== c.zoneId) return wholeZone(c.zoneId);
+  const s = staticsFor(c.zoneId).find((v) => v.species === c.who) ?? LEGENDARY_STATICS.find((v) => v.species === c.who)!;
+  const at = staticSpot(s);
+  return spot(c.zoneId, at.x, at.z, 'Something old', interiorOf(c.zoneId, at.x, at.z));
 }
 
 const bestLevel = (party: Inventory['party']): number => party.reduce((n, c) => Math.max(n, c.level), 0);
@@ -256,6 +278,43 @@ function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | 
   };
 }
 
+/** The next fight in the league hall. The guide used to end at Kirei's scene: four fights, and not a word about any of them. */
+function hallObjective(p: Progression, party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+  const l = hallNext(flags);
+  if (l === null) return null;
+  const top = Math.max(...l.team.map((m) => m.level));
+  const best = bestLevel(party);
+  if (party.length > 0 && best < top - TRAIN_GAP) {
+    return {
+      id: `train:${l.id}`,
+      title: `Train for ${l.name}`,
+      why: `Their strongest is Lv ${top}, yours is Lv ${best}. What lives on the Spire is as strong as the hall.`,
+      place: grassPlace(from, [HALL_TRAINING], p.badges),
+      count: { value: best, target: top - TRAIN_GAP },
+    };
+  }
+  const n = HALL.indexOf(l) + 1;
+  return {
+    id: `league:${l.id}`,
+    title: `Challenge ${l.name}`,
+    why: `${l.type} type, strongest Lv ${top}${l.doubles === true ? ', two against two' : ''}. ${n < HALL.length ? `Fight ${n} of ${HALL.length}. The nurse stands by the door, and it is free to go back to her.` : 'The last one. Then you are told the name.'}`,
+    place: leaguePlace(l, from, flags),
+    count: null,
+  };
+}
+
+const hallNext = (flags: ReadonlySet<string>): LeagueTrainer | null => (flags.has(HALL_OPEN) ? (HALL.find((l) => !l.setsFlags.every((f) => flags.has(f))) ?? null) : null);
+
+/** The Champion's road: who is next, how strong, and how much of it is behind them. */
+function championObjective(party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+  const visited = new Set(ZONE_ORDER.filter((z) => flags.has(visitedFlag(z))));
+  const c = nextChallenge(from, flags, visited);
+  if (c === null) return null;
+  const best = bestLevel(party);
+  const word = best >= c.level - TRAIN_GAP ? '' : ` Yours is Lv ${best}: the Rift Below and Ewa Utopia have the strongest wild ones.`;
+  return { id: `road:${c.id}`, title: c.title, why: `Lv ${c.level}. ${c.line}${word}`, place: challengePlace(c, from, flags), count: championProgress(flags) };
+}
+
 /**
  * Beaten twice in a row by the trainer who stands next: what to bring. It leads to the grass while somebody or some levels are missing, and
  * back to the trainer once the team has what it needs. Null when there is nothing to add to the ordinary objective.
@@ -291,6 +350,27 @@ const BEAT_WHY: Readonly<Record<string, string>> = {
   the_lineman: 'An old lineman on the span knows about the pylons. After him, the fourth gym.',
   sable_refuses: 'Sable stands on the road past the mines. The road north of here leads to Ewa Utopia, too.',
   the_seam: 'She runs the fifth gym, on top of something that is not rock.',
+  fault_after: 'You hold her badge. She has a paper only your device can read, and something that moves boulders.',
+  grove_gone: 'She hears the Observatory through her window, and last night she heard a road you know. She runs the sixth gym.',
+  wraith_after: 'You hold her badge. She knows how you get into the Observatory.',
+  the_holding: 'The Office keeps its book here, and everything it bought. The gate is open to you.',
+  the_ledger: 'She runs the Office. She says you may read all of it.',
+  sables_turn: 'Sable has read the line about Mire Route. Expect five at Lv 38.',
+  escorted_out: 'She has to see you out, and she does it properly. Expect five at Lv 39. Heal first.',
+  the_requisition: 'He runs the seventh gym, and the Office wants the ground under it. He has a parcel for you, too.',
+  siege_of_forgewall: 'He comes for the gate at noon. Five at Lv 40, with the whole town watching.',
+  sable_beside: 'Sable waits on the road to the last gym, without the coat.',
+  star_counts: 'He runs the eighth gym, and keeps three hundred years of star charts.',
+  shrine_of_first_night: 'The oldest shrine there is, on the way to the capital. Something is counted here.',
+  permanence_notice: 'The Comptroller has something to announce, in the capital, in public.',
+  restore_the_grove: 'She is on Mire Route, where the hedge went grey, and she thinks you can bring it back. With fast travel to Mirevale it is around the corner.',
+  spire_withdrawal: 'She is at the top, at the lens, and she is early. Six at Lv 50: come healed.',
+  three_holds: 'Something came loose when the lens turned. She saw where it went.',
+  capital_thinning: 'The city has forgotten its own name. He knows who has not.',
+  wardens_charge: 'She waits in the league hall. After her, four fights and a name.',
+  name_restored: 'You won. There is something you have earned being told.',
+  the_new_column: 'He has changed the book. It is worth hearing what he wrote.',
+  rift_edge: 'She is at the bottom, below Marrowdig, looking at what was for sale. The last page of the story.',
 };
 
 function questObjective(id: string, p: Progression, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
@@ -331,7 +411,9 @@ export function objectiveFor(g: GuideInput): Objective | null {
   }
   if (g.step !== null) return stepObjective(g.step, here, flags);
   const b = nearestBeat(here, flags);
-  if (b !== null) {
+  // the hall is open: whoever stands in the capital is not sent across the world first
+  const hall = b !== null && b.zoneId !== 'solenne' ? hallNext(flags) : null;
+  if (b !== null && hall === null) {
     const lesson = b.battle === null ? null : lessonObjective(b.battle.trainerId, g, p, beatPlace(b, here, flags));
     if (lesson !== null) return lesson;
     return {
@@ -342,10 +424,10 @@ export function objectiveFor(g: GuideInput): Objective | null {
       count: null,
     };
   }
-  const next = GYMS.find((l) => !p.badges.includes(l.badge!));
+  const next = GYMS.find((l) => !p.badges.includes(l.badge!)) ?? hallNext(flags) ?? undefined;
   const lesson = next === undefined ? null : lessonObjective(next.id, g, p, leaguePlace(next, here, flags));
   if (lesson !== null) return lesson;
-  const gym = gymObjective(p, party, here, flags);
+  const gym = gymObjective(p, party, here, flags) ?? hallObjective(p, party, here, flags) ?? championObjective(party, here, flags);
   // under-levelled for the next gym with a quest open: the quest is the better way to spend the levels
   if (gym === null || gym.id.startsWith('train:')) {
     for (const q of QUESTS) {

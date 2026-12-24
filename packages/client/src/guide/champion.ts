@@ -1,0 +1,69 @@
+/**
+ * After the title (.design/third-hour.md). The credits used to end the guide: everything a Champion can do (ten old powers, four shrines,
+ * twelve leaders who trained on) stood somewhere on the map and nothing named it. Here they are one road, easiest first, so there is always
+ * a next name, a level and a way there. All of it was in the game; this only puts it in order. None of it gates anything.
+ */
+import { LEAGUE, LEAGUE_REMATCH, LEGENDARY_STATICS, POSTGAME_FLAG, SHRINES, interiorTrainerFlag, leagueRematchFlag, shrineGuardianId } from '@ewa/content';
+import type { LeagueTrainer, ZoneId } from '@ewa/content';
+import { zoneName } from '../data/content';
+import { travelHops } from './zones';
+
+export interface Challenge {
+  readonly id: string;
+  readonly kind: 'legend' | 'leader' | 'guardian';
+  readonly zoneId: ZoneId;
+  /** the strongest one waiting there */
+  readonly level: number;
+  /** set once it is behind you */
+  readonly flag: string;
+  readonly title: string;
+  readonly line: string;
+  /** the league trainer, the guardian's trainer id, or the species */
+  readonly who: string;
+}
+
+const row = (id: string): LeagueTrainer => LEAGUE.find((l) => l.id === id)!;
+
+export const CHALLENGES: readonly Challenge[] = [
+  ...LEGENDARY_STATICS.map((s): Challenge => ({
+    id: `legend:${s.species}`, kind: 'legend', zoneId: s.zoneId, level: s.level, flag: s.flag, who: s.species,
+    title: `Something old waits in ${zoneName(s.zoneId)}`,
+    line: 'It wakes once, so bring orbs: beaten is gone, caught is yours.',
+  })),
+  ...LEAGUE_REMATCH.map((r): Challenge => {
+    const l = row(r.leagueId);
+    return {
+      id: `leader:${l.id}`, kind: 'leader', zoneId: l.zoneId, level: Math.max(...r.team.map((m) => m.level)), flag: leagueRematchFlag(l.id), who: l.id,
+      title: `${l.name} wants a rematch`,
+      line: `${l.type} type, six of them. ${l.stage === 'champion' ? 'Nobody has ever beaten Zeon twice.' : 'They have trained since you left.'}`,
+    };
+  }),
+  ...SHRINES.map((s): Challenge => ({
+    id: `guardian:${s.relic}`, kind: 'guardian', zoneId: s.zoneId, level: Math.max(...s.guardian.team.map((m) => m.level)), flag: interiorTrainerFlag(shrineGuardianId(s)), who: shrineGuardianId(s),
+    title: `${s.guardian.name} keeps a relic`,
+    line: `In ${s.label}, a house in ${zoneName(s.zoneId)}. Hold all four and one more thing is yours.`,
+  })),
+].sort((a, b) => a.level - b.level);
+
+/** How far along the road this Champion is. */
+export function championProgress(flags: ReadonlySet<string>): { readonly value: number; readonly target: number } {
+  return { value: CHALLENGES.filter((c) => flags.has(c.flag)).length, target: CHALLENGES.length };
+}
+
+/** The next name on the road for a Champion standing in `from`: the easiest still open, of several as strong the nearest by travel. Null before the title and after the last one. */
+export function nextChallenge(from: ZoneId | null, flags: ReadonlySet<string>, visited: ReadonlySet<string>): Challenge | null {
+  if (!flags.has(POSTGAME_FLAG)) return null;
+  const open = CHALLENGES.filter((c) => !flags.has(c.flag));
+  const lowest = open[0]?.level;
+  let best: Challenge | null = null;
+  let bestN = Infinity;
+  for (const c of open) {
+    if (c.level !== lowest) break;
+    const n = from === null ? 0 : (travelHops(from, c.zoneId, visited) ?? 1e6);
+    if (n < bestN) {
+      best = c;
+      bestN = n;
+    }
+  }
+  return best;
+}

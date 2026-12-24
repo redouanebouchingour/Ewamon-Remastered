@@ -5,7 +5,7 @@
  * `sides.ts` and gets a path field of its own: a treasure nobody can walk to is not named.
  */
 import { create } from 'zustand';
-import { gatesClosedFor, interiorAt, isDenZoneId } from '@ewa/content';
+import { ZONE_ORDER, gatesClosedFor, interiorAt, isDenZoneId, visitedFlag } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
 import { getWorldSession } from '../net/WorldSession';
 import { storyFlagSet } from '../scene/dialogue';
@@ -14,12 +14,15 @@ import { lossesOf } from '../state/losses';
 import { useQuestTracking } from '../state/questTracking';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
+import { hallStep } from './hall';
+import type { HallStep } from './hall';
 import { objectiveFor } from './objective';
 import type { Objective, Place } from './objective';
 import { LOOK_AHEAD_M, PathField, legTo } from './route';
 import type { Leg } from './route';
 import { pickSide, questSpeciesHere, sidesFor } from './sides';
 import type { Side } from './sides';
+import { jumpTo } from './zones';
 
 export const GUIDE_TICK_MS = 250;
 /** This close to the goal itself the guide steps back: the player is there. */
@@ -27,6 +30,10 @@ export const ARRIVED_M = 4;
 /** The dots of the way on the minimap: one every so many metres. */
 const DOT_M = 5;
 const MAX_DOTS = 80;
+/** A lever or a rune is a hall's riddle: this long the card only names it, then it points. */
+export const RIDDLE_MS = 40_000;
+/** Further than anybody walks between two ticks: carried by a rune, or through a door. */
+const CARRIED_M = 5;
 
 export interface GuideState {
   readonly objective: Objective | null;
@@ -36,13 +43,17 @@ export interface GuideState {
   readonly arrived: boolean;
   /** no way leads there now: a gate in this hall is still closed */
   readonly shut: boolean;
+  /** part of a hall's riddle: named, not pointed at yet */
+  readonly riddle: boolean;
+  /** a town that fast travel reaches and that saves a long walk to the goal */
+  readonly jump: ZoneId | null;
   /** what else is worth a few steps here, and how far it is on foot */
   readonly side: { readonly at: Side; readonly metres: number } | null;
   /** a species an open quest wants that lives here at this hour */
   readonly wanted: { readonly speciesId: string; readonly text: string } | null;
 }
 
-const NONE: GuideState = { objective: null, leg: null, metres: null, arrived: false, shut: false, side: null, wanted: null };
+const NONE: GuideState = { objective: null, leg: null, metres: null, arrived: false, shut: false, riddle: false, jump: null, side: null, wanted: null };
 export const useGuideStore = create<GuideState>()(() => NONE);
 
 /** What moves with the player, read every frame by the arrow and four times a second by the minimap: never in the store. */
@@ -77,12 +88,36 @@ function wantField(key: string, zoneId: ZoneId, leg: Leg, x: number, z: number):
   }, 0);
 }
 
+/** The next thing to do in the hall the player stands in, looked up again when the save, the goal or the cell changes. */
+let hallNow: { readonly key: string; next: HallStep | null; ready: boolean; since: number } | null = null;
+let last = { x: 0, z: 0, cell: 0 };
+
+function wantStep(zoneId: ZoneId, hall: string, leg: Leg, x: number, z: number, now: number): HallStep | null {
+  if (Math.hypot(x - last.x, z - last.z) > CARRIED_M) last.cell++;
+  last = { ...last, x, z };
+  const p = useSessionStore.getState().progression;
+  const key = `${zoneId}:${hall}:${leg.x.toFixed(1)}:${leg.z.toFixed(1)}:${p?.flags.length ?? 0}:${last.cell}`;
+  if (hallNow?.key !== key) {
+    const mine = { key, next: null as HallStep | null, ready: false, since: now };
+    const before = hallNow;
+    hallNow = mine;
+    setTimeout(() => {
+      if (hallNow !== mine) return;
+      mine.next = hallStep(zoneId, hall, x, z, leg, storyFlagSet(p?.flags ?? [], (p?.badges ?? []) as readonly BadgeId[]));
+      mine.ready = true;
+      // the same riddle after a hallNow back: the clock runs on
+      if (before?.next != null && mine.next !== null && before.next.x === mine.next.x && before.next.z === mine.next.z) mine.since = before.since;
+    }, 0);
+  }
+  return hallNow!.next;
+}
+
 const put = (next: GuideState): void => {
   const cur = useGuideStore.getState();
   if (cur.objective?.id === next.objective?.id && cur.objective?.title === next.objective?.title && cur.objective?.why === next.objective?.why
     && cur.objective?.count?.value === next.objective?.count?.value && cur.leg?.label === next.leg?.label && cur.leg?.hopsLeft === next.leg?.hopsLeft && cur.leg?.last === next.leg?.last
     && cur.side?.at.id === next.side?.at.id && cur.side?.at.note === next.side?.at.note && cur.side?.metres === next.side?.metres && cur.wanted?.text === next.wanted?.text
-    && cur.leg?.x === next.leg?.x && cur.leg?.z === next.leg?.z && cur.metres === next.metres && cur.arrived === next.arrived && cur.shut === next.shut) return;
+    && cur.leg?.x === next.leg?.x && cur.leg?.z === next.leg?.z && cur.metres === next.metres && cur.arrived === next.arrived && cur.shut === next.shut && cur.riddle === next.riddle && cur.jump === next.jump) return;
   useGuideStore.setState(next, true);
 };
 
@@ -170,14 +205,21 @@ export function guideTick(): void {
   const objective = lastObjective;
   // a trainer the guide already leads to is not "near here" as well
   const extra = step !== null || isDreamZone(zoneId) || isDenZoneId(zoneId) ? { side: null, wanted: null } : sideTick(zoneId, me.x, me.z, Date.now(), ws.room?.state?.timeOfDay ?? 0.5, objective?.place ?? null);
-  const leg = objective?.place == null ? null : legTo(objective.place, zoneId, me.x, me.z);
+  const goal = objective?.place == null ? null : legTo(objective.place, zoneId, me.x, me.z);
+  const now = Date.now();
+  const inHall = interiorAt(zoneId, me.x, me.z)?.def.id ?? '';
+  const via = goal === null || inHall === '' ? null : wantStep(zoneId, inHall, goal, me.x, me.z, now);
+  const leg: Leg | null = goal === null || via === null ? goal : { x: via.x, z: via.z, label: via.label, hopsLeft: goal.hopsLeft, last: false };
+  // the way back out is no riddle any more
+  const riddle = via?.riddle === true && goal?.last === true && now - hallNow!.since < RIDDLE_MS;
+  const jump = objective?.place == null || isDreamZone(zoneId) || isDenZoneId(zoneId) ? null : (jumpTo(zoneId, objective.place.zoneId, visitedZones(s.progression.flags))?.town ?? null);
   if (leg === null) {
     guideLive.aim = null;
     guideLive.way = [];
-    put({ objective, leg: null, metres: null, arrived: objective?.place?.zoneId === zoneId, shut: false, ...extra });
+    put({ objective, leg: null, metres: null, arrived: objective?.place?.zoneId === zoneId, shut: false, riddle: false, jump, ...extra });
     return;
   }
-  const hall = interiorAt(zoneId, me.x, me.z)?.def.id ?? '';
+  const hall = inHall;
   // a hall's gates open with the save's flags: a new flag asks for a new way
   wantField(`${zoneId}:${hall}:${leg.x.toFixed(1)}:${leg.z.toFixed(1)}:${hall === '' ? 0 : s.progression.flags.length}`, zoneId, leg, me.x, me.z);
   const straight = Math.hypot(leg.x - me.x, leg.z - me.z);
@@ -187,7 +229,17 @@ export function guideTick(): void {
   guideLive.way = way;
   const ahead = way[Math.max(0, Math.round(LOOK_AHEAD_M / DOT_M) - 1)] ?? way[way.length - 1];
   guideLive.aim = ahead === undefined || straight < LOOK_AHEAD_M ? { x: leg.x, z: leg.z } : { x: ahead[0], z: ahead[1] };
-  put({ objective, leg, metres: field === null ? null : roundMetres(metres), arrived: leg.last && straight < ARRIVED_M, shut, ...extra });
+  if (riddle) {
+    guideLive.aim = null;
+    guideLive.way = [];
+  }
+  put({ objective, leg, metres: riddle || field === null ? null : roundMetres(metres), arrived: leg.last && straight < ARRIVED_M, shut, riddle, jump, ...extra });
+}
+
+let visitedMemo: { readonly flags: readonly string[]; readonly zones: ReadonlySet<string> } | null = null;
+function visitedZones(flags: readonly string[]): ReadonlySet<string> {
+  if (visitedMemo?.flags !== flags) visitedMemo = { flags, zones: new Set(ZONE_ORDER.filter((z) => flags.includes(visitedFlag(z)))) };
+  return visitedMemo!.zones;
 }
 
 export function stopGuide(): void {
@@ -196,6 +248,7 @@ export function stopGuide(): void {
   field = null;
   fieldKey = '';
   shut = false;
+  hallNow = null;
   memo = [];
   lastObjective = null;
   guideLive.aim = null;

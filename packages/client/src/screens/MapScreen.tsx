@@ -17,6 +17,7 @@ import type { Biome, LinkDir, UtopiaCamp, ZoneId } from '@ewa/content';
 import type { BadgeId } from '@ewa/protocol';
 import { BADGE_GLYPH } from '../data/badgeIcon';
 import { CAMP_SPOTS, REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../data/regionMap';
+import { useGuideStore } from '../guide/state';
 import { KIND_LABEL, MAP_LINKS, MAP_NODES, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
 import type { MapNode } from '../data/worldMap';
 import { apiFetch } from '../net/api';
@@ -173,7 +174,10 @@ function WorldMap({ close }: { readonly close: () => void }) {
     return () => ctl.abort();
   }, []);
 
-  const [selected, setSelected] = useState<ZoneId>(current ?? MAP_NODES[0]!.id);
+  // the map opens on where the guide leads, and marks it
+  const objective = useGuideStore((st) => st.objective);
+  const goal = objective?.place?.zoneId ?? null;
+  const [selected, setSelected] = useState<ZoneId>(goal ?? current ?? MAP_NODES[0]!.id);
   const buttons = useRef(new Map<ZoneId, HTMLButtonElement>());
   const select = (id: ZoneId, focus: boolean): void => {
     setSelected(id);
@@ -245,6 +249,12 @@ function WorldMap({ close }: { readonly close: () => void }) {
                       {n.name}
                     </span>
                     {n.id === selected && <span className={s.cursor} aria-hidden />}
+                    {n.id === goal && (
+                      <span className={s.goalMark} title={objective!.title}>
+                        <span aria-hidden>★</span>
+                        <span className="visually-hidden">Objective: {objective!.title}</span>
+                      </span>
+                    )}
                     {roams !== null && (
                       <span className={s.roamerMark} title={`${roams} roams here`}>
                         <span aria-hidden>!</span>
@@ -274,6 +284,9 @@ function WorldMap({ close }: { readonly close: () => void }) {
               <span className={cx(s.swatch, s.swatchCurrent)} /> You are here
             </span>
             <span className={s.legendItem}>
+              <span className={s.legendStar}>★</span> Objective
+            </span>
+            <span className={s.legendItem}>
               <span className={cx(s.swatch, s.swatchShadow)} /> Shadow
             </span>
             <span className={s.legendHint}>Arrow keys move the cursor</span>
@@ -286,6 +299,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
           earned={earned}
           shadow={shadows.get(node.id) ?? 0}
           roamer={roamer !== null && roamer.zoneId === node.id ? roamer.name : null}
+          goal={node.id === goal ? objective!.title : null}
           camps={visited.has(node.id) ? campsFound(node, flags) : []}
           canTravel={!inBattle && canTravelTo(node, visited, current)}
           canTravelCamp={!inBattle}
@@ -305,6 +319,7 @@ function PlaceCard({
   earned,
   shadow,
   roamer,
+  goal,
   camps,
   canTravel,
   canTravelCamp,
@@ -320,6 +335,8 @@ function PlaceCard({
   readonly shadow: number;
   /** one roaming legendary per season: the roamer's name while it is on this route (null elsewhere) */
   readonly roamer: string | null;
+  /** what the guide leads to here (null elsewhere) */
+  readonly goal: string | null;
   /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
   readonly camps: readonly UtopiaCamp[];
   readonly canTravel: boolean;
@@ -339,6 +356,11 @@ function PlaceCard({
       </div>
       <h3 className={s.cardName}>{n.name}</h3>
       <p className={s.cardBlurb}>{blurb(n)}</p>
+      {goal !== null && (
+        <p className={s.goal}>
+          <span aria-hidden>★</span> {goal}
+        </p>
+      )}
 
       <dl className={s.facts}>
         {n.kind === 'town' && (

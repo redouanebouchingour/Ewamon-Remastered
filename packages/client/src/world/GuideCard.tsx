@@ -10,7 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
 import { FIRST_DAY } from '@ewa/content';
+import { zoneName } from '../data/content';
 import { objectivesOf, questStatus } from '../data/quests';
+import { getWorldSession } from '../net/WorldSession';
 import { startGuide, guideLive, useGuideStore } from '../guide/state';
 import type { GuideEye } from '../guide/state';
 import { currentWorld } from '../scene/worldHost';
@@ -19,6 +21,7 @@ import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
+import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { Icon } from '../ui/Icon';
 import s from './GuideCard.module.css';
@@ -80,13 +83,21 @@ export function GuideWhere() {
   const metres = useGuideStore((st) => st.metres);
   const arrived = useGuideStore((st) => st.arrived);
   const shut = useGuideStore((st) => st.shut);
+  const riddle = useGuideStore((st) => st.riddle);
   const arrow = useRef<HTMLSpanElement>(null);
-  useArrow(arrow, leg !== null && !arrived);
+  useArrow(arrow, leg !== null && !arrived && !riddle);
   if (leg === null) return null;
   if (arrived) {
     return (
       <p className={s.where} data-testid="guide-where">
         <span className={s.label}>{leg.label}: right here</span>
+      </p>
+    );
+  }
+  if (riddle) {
+    return (
+      <p className={s.where} data-testid="guide-where">
+        <span className={s.label}>Look for {leg.label}</span>
       </p>
     );
   }
@@ -106,6 +117,17 @@ export function GuideWhere() {
         {shut && <span className={s.more}> · a gate is closed, look for its switch</span>}
       </span>
     </p>
+  );
+}
+
+/** The goal is far and a town the player has stood in is near it: one press instead of ten zones. The server answers as it does the map's button. */
+function Jump() {
+  const jump = useGuideStore((st) => st.jump);
+  if (jump === null) return null;
+  return (
+    <Button size="sm" variant="secondary" onClick={() => getWorldSession().send('fastTravel', { zoneId: jump })}>
+      Travel to {zoneName(jump)}
+    </Button>
   );
 }
 
@@ -196,6 +218,7 @@ export function GuideCard() {
       <h2 className={s.title} aria-live="polite">{objective.title}</h2>
       {objective.why !== null && <p className={s.why}>{objective.why}</p>}
       <GuideWhere />
+      <Jump />
       <DayLine />
       <NearHere />
     </section>
@@ -206,9 +229,10 @@ export function GuideCard() {
 export function GuideMarker() {
   const leg = useGuideStore((st) => st.leg);
   const arrived = useGuideStore((st) => st.arrived);
+  const riddle = useGuideStore((st) => st.riddle);
   const quiet = useQuiet();
   const ref = useRef<HTMLDivElement>(null);
-  const on = leg !== null && !arrived && !quiet;
+  const on = leg !== null && !arrived && !riddle && !quiet;
   useFrames(on, () => {
     const el = ref.current;
     if (el === null || leg === null) return;

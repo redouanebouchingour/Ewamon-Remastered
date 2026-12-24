@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+/** From the fourth badge to the title and on (.design/third-hour.md): the league hall, the Champion's road, the long ways, the riddles of a hall, the map's mark. */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BADGE_ORDER, LEAGUE, QUESTS, STORY, beatDoneFlag, interiorWarps, visitedFlag } from '@ewa/content';
+import type { ZoneId } from '@ewa/content';
+import { CHALLENGES, nextChallenge } from '../src/guide/champion';
+import { objectiveFor, objectivePlace } from '../src/guide/objective';
+import { RIDDLE_MS, useGuideStore } from '../src/guide/state';
+import { jumpTo } from '../src/guide/zones';
+import { maxHpOf } from '../src/data/content';
+import { questOffered, storyQuests } from '../src/data/quests';
+import { __setWorldSessionForTests } from '../src/net/WorldSession';
+import type { WorldSession } from '../src/net/WorldSession';
+import { MapScreen } from '../src/screens/MapScreen';
+import { useSessionStore } from '../src/state/session';
+import type { Progression } from '../src/state/session';
+import { useTutorialStore } from '../src/state/tutorial';
+import { GuideCard, GuideDriver } from '../src/world/GuideCard';
+import { PLAYER_ID, creature, meFixture } from './fixtures';
+
+const beats = (n: string): string[] => STORY.slice(0, STORY.findIndex((b) => b.id === n) + 1).flatMap((b) => [...b.set, beatDoneFlag(b.id)]);
+const TOWNS = (['mirevale', 'cinderhold', 'saltmourn', 'stormrook', 'marrowdig', 'vesperveil', 'forgewall', 'skyrend', 'solenne'] as const).map((z) => visitedFlag(z));
+const CHARGED = [...beats('wardens_charge'), ...TOWNS];
+const won = (id: string): readonly string[] => LEAGUE.find((l) => l.id === id)!.setsFlags;
+const CHAMPION = [...beats('rift_edge'), ...TOWNS, ...LEAGUE.flatMap((l) => l.setsFlags)];
+const fit = (level: number) => {
+  const c = creature('glimfin', { level });
+  return { ...c, hp: maxHpOf(c) };
+};
+const ask = (flags: string[], level: number, zoneId: ZoneId = 'solenne') => {
+  const progression: Progression = { badges: [...BADGE_ORDER], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags, quests: {}, questsClaimed: [], missions: [] };
+  return objectiveFor({ progression, inventory: { party: [fit(level)] }, tracked: null, zoneId, step: null });
+};
+
+describe('the league hall', () => {
+  it('has a word for each of the four fights, and for a team that is not up to one', () => {
+    expect(ask(CHARGED, 58)).toMatchObject({ id: 'league:veil', title: 'Challenge Warden Veil', place: { zoneId: 'solenne', interior: 'solenne.league' } });
+    const last = [...CHARGED, ...won('veil'), ...won('aurelia'), ...won('kirei')];
+    expect(ask(last, 58)).toMatchObject({ id: 'league:zeon' });
+    // the Spire next door, not the capital's park ten levels under it
+    expect(ask(CHARGED, 45)).toMatchObject({ id: 'train:veil', place: { zoneId: 'celestial_spire' }, count: { value: 45 } });
+  });
+
+  it('comes before a scene on the other side of the world, for a save that went to the Spire first', () => {
+    expect(ask(CHARGED.filter((f) => f !== beatDoneFlag('restore_the_grove')), 58)!.id).toBe('league:veil');
+  });
+});
+
+describe('the Champion\'s road', () => {
+  it('starts as the credits end, easiest first, and says how much of it there is', () => {
+    const o = ask(CHAMPION, 58)!;
+    expect(o).toMatchObject({ id: 'road:legend:raikitsune', count: { value: 0, target: CHALLENGES.length } });
+    expect(o.why).toContain('Lv 30');
+    const some = [...CHAMPION, 'leg_raikitsune', 'leg_bankaiser'];
+    expect(ask(some, 58)).toMatchObject({ id: 'road:legend:sunjaw', place: { zoneId: 'ash_route' }, count: { value: 2 } });
+    expect(ask(some, 58, 'ash_route')!.place).toMatchObject({ x: expect.any(Number), label: 'Something old' });
+    expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag)], 80)).toBeNull();
+  });
+
+  it('is not there before the title', () => {
+    expect(nextChallenge('solenne', new Set(CHARGED), new Set())).toBeNull();
+  });
+
+  it('every name has a place, and the first fight after the title is one a new Champion can take', () => {
+    for (const c of CHALLENGES) expect(objectivePlace({ kind: 'flag', flag: c.flag }, c.zoneId, new Set(CHAMPION)), c.id).toMatchObject({ zoneId: c.zoneId, x: expect.any(Number) });
+    expect(CHALLENGES.filter((c) => c.level <= 62).length).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe('long ways', () => {
+  it('offers the town that saves the walk, only one the player has stood in, and not for a stroll', () => {
+    const all = new Set<string>(['mirevale', 'cinderhold', 'solenne']);
+    expect(jumpTo('solenne', 'mire_route', all)).toEqual({ town: 'mirevale', hops: 2 });
+    expect(jumpTo('solenne', 'mire_route', new Set(['solenne']))).toBeNull();
+    expect(jumpTo('mirevale', 'ash_route', all)).toBeNull();
+  });
+});
+
+describe('the journal', () => {
+  it('does not tell a new trainer how it ends', () => {
+    const none = { quests: {}, questsClaimed: [] };
+    const listed = storyQuests().filter((q) => questOffered(q, none)).map((q) => q.id);
+    expect(listed).toHaveLength(12);
+    expect(listed).not.toContain('q17_second_climb');
+    const champion = { quests: { q17_second_climb: { champion: { count: 1, done: true } } }, questsClaimed: [] };
+    expect(questOffered(QUESTS.find((q) => q.id === 'q17_second_climb')!, champion)).toBe(true);
+  });
+});
+
+describe('on the screen', () => {
+  const me = { x: 0, z: 0 };
+  const send = vi.fn();
+  const world = { zoneId: 'vesperveil' as ZoneId, selfId: PLAYER_ID, send, room: { state: { players: { get: (id: string) => (id === PLAYER_ID ? me : undefined) } } } };
+  const tick = (ms = 600): void => act(() => void vi.advanceTimersByTime(ms));
+  const save = (flags: string[], badges: number, zoneId: ZoneId): void => {
+    useSessionStore.getState().hydrateFromMe(meFixture({ flags, party: [fit(40)] }));
+    useSessionStore.setState((s) => ({ progression: { ...s.progression!, badges: BADGE_ORDER.slice(0, badges) }, zoneId }));
+    world.zoneId = zoneId;
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    send.mockClear();
+    __setWorldSessionForTests(world as unknown as WorldSession);
+    useSessionStore.getState().clearSession();
+    useTutorialStore.getState().finish(PLAYER_ID);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('in Vesperveil\'s hall: the medium first, then the rune by name, and after a while by arrow', () => {
+    save(beats('grove_gone'), 5, 'vesperveil');
+    const door = interiorWarps('vesperveil').find((w) => w.id === 'vesperveil.gym.in')!;
+    Object.assign(me, { x: door.toX, z: door.toZ });
+    render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
+    tick();
+    expect(screen.getByTestId('guide-where').textContent).toMatch(/\d+ m.*Medium Orla/);
+    useSessionStore.setState((s) => ({ progression: { ...s.progression!, flags: [...s.progression!.flags, 'trainer:vesperveil.gym.t1:beaten'] } }));
+    tick();
+    expect(screen.getByTestId('guide-where').textContent).toBe('Look for a rune on the floor');
+    tick(RIDDLE_MS);
+    expect(screen.getByTestId('guide-where').textContent).toMatch(/\d+ m.*a rune on the floor/);
+  });
+
+  it('one press goes to the town near the goal, and the map marks it', () => {
+    save([...beats('permanence_notice'), ...TOWNS], 8, 'solenne');
+    Object.assign(me, { x: -50, z: 0 });
+    render(<MemoryRouter><GuideDriver /><GuideCard /><MapScreen /></MemoryRouter>);
+    tick();
+    expect(useGuideStore.getState().objective!.id).toBe('beat:restore_the_grove');
+    fireEvent.click(screen.getByRole('button', { name: 'Travel to Mirevale' }));
+    expect(send).toHaveBeenCalledWith('fastTravel', { zoneId: 'mirevale' });
+    expect(screen.getByText('Objective: Talk to Prof. Wynn')).toBeTruthy();
+  });
+});

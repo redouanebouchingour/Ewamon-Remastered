@@ -148,6 +148,15 @@ export class PathField {
     return i < 0 ? null : (this.cost[i]! / STRAIGHT) * this.h.step;
   }
 
+  /** Metres on foot to somewhere within `r` of (x, z), or null: a person behind a counter, a rune in a corner. */
+  near(x: number, z: number, r: number): number | null {
+    let best = NEVER;
+    this.around(x, z, r, (i) => {
+      if (this.cost[i]! < best) best = this.cost[i]!;
+    });
+    return best === NEVER ? null : (best / STRAIGHT) * this.h.step;
+  }
+
   /** The way from (x, z): points `every` metres apart, `max` at most, the target last when it is that close. */
   way(x: number, z: number, every: number, max: number): readonly (readonly [number, number])[] {
     const h = this.h;

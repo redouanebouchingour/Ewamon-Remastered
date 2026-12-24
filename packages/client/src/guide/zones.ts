@@ -51,6 +51,32 @@ export function wayTo(from: ZoneId, to: ZoneId): { readonly dir: LinkDir; readon
   return w === undefined ? null : { ...w, next: zoneDef(from).links[w.dir] as ZoneId };
 }
 
+/** Crossings with fast travel: on foot, or from any town this player has stood in (picking one on the map counts as a crossing). */
+export function travelHops(from: ZoneId, to: ZoneId, visited: ReadonlySet<string>): number | null {
+  const walk = hopsBetween(from, to);
+  const jump = jumpTo(from, to, visited);
+  return jump === null ? walk : jump.hops;
+}
+
+/** The town to travel to on the way to `to`, when that saves at least `JUMP_SAVES` crossings; null when walking is as good. */
+export const JUMP_SAVES = 3;
+export function jumpTo(from: ZoneId, to: ZoneId, visited: ReadonlySet<string>): { readonly town: ZoneId; readonly hops: number } | null {
+  const walk = hopsBetween(from, to) ?? Infinity;
+  let best: { town: ZoneId; hops: number } | null = null;
+  for (const z of allZones()) {
+    if (z.kind !== 'town' || z.id === from || !visited.has(z.id)) continue;
+    const n = hopsBetween(z.id, to);
+    if (n !== null && 1 + n < (best?.hops ?? Infinity)) best = { town: z.id, hops: 1 + n };
+  }
+  return best !== null && walk - best.hops >= JUMP_SAVES ? best : null;
+}
+
+/**
+ * Scenes that lose their meaning after a later one. Wynn on Mire Route ends with "then go to the Spire, she's early", but from the capital the
+ * Spire is one step away and Mire Route sixteen: by distance alone everybody heard it after the Spire, on the way from the league hall.
+ */
+const FIRST: Readonly<Record<string, string>> = { spire_withdrawal: 'restore_the_grove' };
+
 /**
  * The story's next scene. Several are often open at once (Maren in Saltmourn and Sable on the marsh behind it): the nearest by crossings
  * goes first, so nobody is sent past the person standing next to them and back again; of two as near, the story's own order.
@@ -58,8 +84,9 @@ export function wayTo(from: ZoneId, to: ZoneId): { readonly dir: LinkDir; readon
 export function nearestBeat(from: ZoneId | null, flags: ReadonlySet<string>): StoryBeat | null {
   let best: StoryBeat | null = null;
   let bestN = Infinity;
-  for (const b of STORY) {
-    if (flags.has(beatDoneFlag(b.id)) || !beatEligible(b, flags)) continue;
+  const open = STORY.filter((b) => !flags.has(beatDoneFlag(b.id)) && beatEligible(b, flags));
+  for (const b of open) {
+    if (open.some((x) => x.id === FIRST[b.id])) continue;
     const n = from === null ? 0 : (hopsBetween(from, b.zoneId) ?? 1e6);
     if (n < bestN) {
       best = b;

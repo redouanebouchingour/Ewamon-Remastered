@@ -12,7 +12,7 @@
 import { useSearchParams } from 'react-router';
 import type { Act, QuestDef } from '@ewa/content';
 import { formatMoney } from '../app/TopBar';
-import { ACT_LABEL, achievementProgress, achievementQuests, objectivesOf, questById, questOrigin, questStatus, rewardSummary, storyQuests } from '../data/quests';
+import { ACT_LABEL, achievementProgress, achievementQuests, objectivesOf, questById, questOffered, questOrigin, questStatus, rewardSummary, storyQuests } from '../data/quests';
 import type { QuestStatus } from '../data/quests';
 import { useQuestTracking } from '../state/questTracking';
 import { useSessionStore } from '../state/session';
@@ -175,7 +175,7 @@ export function QuestScreen() {
   const tab: JournalTab = tabParam === 'achievements' || tabParam === 'favours' ? tabParam : 'story';
   const p: Progress | null = quests === null || claimedIds === null ? null : { quests, questsClaimed: claimedIds };
 
-  const rows = storyQuests().map((q) => ({ q, status: questStatus(q, p) }));
+  const rows = storyQuests().filter((q) => questOffered(q, p)).map((q) => ({ q, status: questStatus(q, p) }));
   const open = rows.filter((r) => r.status !== 'claimed');
   const claimed = rows.filter((r) => r.status === 'claimed');
   const ready = rows.filter((r) => r.status === 'ready').length + (questStatus(FIRST_DAY, p) === 'ready' ? 1 : 0);
