@@ -10,6 +10,8 @@ This file is the single entry point for whoever continues the build. Read it, th
 - Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
 - `pnpm --filter @ewa/server sim:first-hour --legs 2 --seeds 100` plays the way to the first two gyms (about a minute). Run it after
   touching early levels, moves, catches or prices; `first-hour-sim.test.ts` holds both gyms in a band.
+- `pnpm --filter @ewa/server sim:climb` plays the whole climb to the Champion (about two minutes; `--levers <file.json>` tries other teams).
+  `climb-sim.test.ts` holds every leader and story fight in a band. Exp for the whole team: server `game/experience.ts`.
 - To see it as a new player you need a new account: menus and moments go by `createdAt`, and `localStorage` keeps what was told
   (`ewa.moments`, `ewa.tutorial`, `ewa:last-visit:<id>`; set the last one five hours back for the welcome card).
 

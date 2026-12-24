@@ -46,7 +46,8 @@ moment of winning it. A player who beat the gym first could never finish that qu
 
 3. **Early rewards with a pulse.** First catch, first evolution, first badge, first full team and first shiny each come up as a
    card with their picture and pay on the spot. **First Day**: seven steps along the road to the badge; at the end a second
-   partner, chosen from the three Wynn held at the Seam (Lv 10), with 1,000 money, 5 crest orbs and 3 super potions.
+   partner, chosen from the three Wynn held at the Seam, one level under its evolution, with 1,000 money, 5 crest orbs, 3 super
+   potions and the Rare Candy that is that level: the first evolution comes with the first badge.
 4. **A return visit.** After four hours away: two true lines of news, what is ready to collect, and one thing worth doing now.
 5. **The pace.** See below.
 6. Tutorial step 4 now tells the truth about tall grass. Quests that opened too late catch up when claimed or at the next login.
@@ -54,31 +55,55 @@ moment of winning it. A player who beat the gym first could never finish that qu
 ## The pace: numbers
 
 `packages/server/scripts/first-hour-sim.ts` plays the game's own battles, grass, catches, prices and rewards; only the player is
-a model. A *careless* player picks moves at random, a *newcomer* takes the best damaging move six times in ten, a *careful* one
-nine in ten. Two tries at the leader, all three starters together:
+a model. A *careless* player picks moves at random and ignores the guide, a *newcomer* takes the best damaging move six times in ten,
+a *careful* one nine in ten. `climb-sim.ts` carries the same three from the first minute to the Champion. After a loss they heal,
+train a little and try again. On the first morning a newcomer beat Mira within two tries in 25 % of the runs and Karn in 24 %, and the
+first badge took 62 minutes; it now takes about 24.
 
-| | Mira before | Mira now, first try | Mira now, two tries | Karn before | Karn now, first try | Karn now, two tries |
+## The climb
+
+The first round tuned gyms one and two alone, and moved the wall to gym three. The cause was the same everywhere: one strong creature,
+and a bench 10 to 35 levels behind it, because only the one that fought learned. Two things changed.
+
+1. **The team learns together** (server `game/experience.ts`, SPEC §2.16). A creature that stood by learns 75 % of what the fighter
+   learns. Whoever is under the foe's level learns 40 % more per level of difference, at most 400 % more. Nobody learns less than before.
+   Only against the wild, trainers and the league, never between players.
+2. **The teams follow the levels people arrive with**: all twelve league teams, six story fights and twelve route trainers.
+
+Newcomer and careful, on seeds that were not tuned on (240 runs each now, 120 before). "Before" is the game with gyms one and two already tuned. The numbers
+are first try / within two tries.
+
+| fight | newcomer before | newcomer now | careful before | careful now | team before | team now |
 |---|---|---|---|---|---|---|
-| careless | 7 % | 58 % | 77 % | - | 36 % | 61 % |
-| **newcomer** | **25 %** | **75 %** | **90 %** | **24 %** | **74 %** | **92 %** |
-| careful | 56 % | 95 % | 99 % | - | 98 % | 100 % |
+| 1 Mira | 73 / 92 % | 73 / 93 % | 93 / 100 % | 84 / 98 % | 8, 10, 9 | 8, 11, 11 |
+| 2 Karn | 77 / 92 % | 65 / 78 % | 100 / 100 % | 95 / 98 % | 12, 14 | 14, 15, 18 |
+| Sable, Tide Route | 79 / 94 % | 88 / 98 % | 100 / 100 % | 100 / 100 % | 15, 14, 13 | 18, 18, 18 |
+| **3 Maren** | **6 / 13 %** | **84 / 97 %** | 3 / 12 % | 93 / 99 % | 19, 20, 22 | 19, 20, 21, 24 |
+| **4 Zia** | **3 / 4 %** | **52 / 79 %** | 3 / 12 % | 98 / 100 % | 24, 25, 26, 27 | 21, 22, 22, 25 |
+| Sable, Deepcut | 59 / 71 % | 84 / 99 % | 84 / 95 % | 99 / 100 % | 25, 23, 24 | 27, 26, 27 |
+| **5 Petra** | **17 / 28 %** | **51 / 81 %** | 25 / 45 % | 91 / 98 % | 28, 29, 31, 32 | 29, 30, 32, 33 |
+| **6 Nyx** | **5 / 8 %** | **57 / 78 %** | 8 / 16 % | 87 / 94 % | 32, 33, 34, 35, 37 | 31, 32, 33, 36 |
+| Sable, Observatory | 0 / 2 % | 59 / 88 % | 3 / 6 % | 83 / 98 % | 43 to 45 | 36 to 38 |
+| Reeve, Observatory | 0 / 1 % | 50 / 80 % | 4 / 13 % | 87 / 99 % | 44 to 47 | 35 to 39 |
+| Hollis, Forgewall | 10 / 23 % | 64 / 83 % | 57 / 63 % | 95 / 98 % | 39 to 41 | 38 to 40 |
+| **7 Rell** | **19 / 33 %** | **58 / 77 %** | 53 / 80 % | 84 / 99 % | 36, 37, 39, 40, 42 | 40, 41, 42, 43, 45 |
+| **8 Sylvane** | **30 / 46 %** | **76 / 90 %** | 47 / 69 % | 88 / 96 % | 39, 40, 42, 44, 46 | 41, 42, 42, 44, 46 |
+| Varn, Spire | 16 / 22 % | 61 / 80 % | 34 / 44 % | 93 / 99 % | 52 to 55 (six) | 46 to 50 (five) |
+| League: Veil | 14 / 23 % | 48 / 68 % | 45 / 51 % | 93 / 97 % | 48 to 54 (five) | 48 to 54 (four) |
+| League: Aurelia | 50 / 58 % | 72 / 85 % | 68 / 74 % | 90 / 96 % | 48 to 54 | 54 to 57 |
+| League: Kirei | 63 / 72 % | 78 / 93 % | 78 / 83 % | 80 / 93 % | 48 to 55 | 54 to 57 |
+| **Champion Zeon** | **6 / 9 %** | **39 / 60 %** | 19 / 28 % | 45 / 70 % | 55 to 60 (six) | 48 to 57 (six) |
 
-Before: 500 seeds per starter; now: 100. The newcomer's first badge falls after about 23 minutes instead of 62. No fight on the
-road is under 50 % for a newcomer any more (Sable was 40 %, Botanist Ilse 21 %).
+A newcomer now arrives within about four levels of every leader's ace, where the old game had them arrive far under or, after dozens of
+losses, far over. The careless player stays under half from gym four on (18 % at Zia, 10 % at Petra, 23 % at the Champion, all within two
+tries): any team they could beat was a walkover for the other two.
 
-What was changed, and nothing else (no exp, no core, no layout, no spawn table):
+**The first evolution.** Before, 1 % of newcomers had seen one by the first badge. The three starters evolve at 16 and 18, far beyond a
+first hour, so the First Day's partner now joins one level under its evolution and the reward holds the Rare Candy. In the model every
+newcomer has their first evolution right after the first badge, about 24 minutes in; the model always claims the reward and always
+gives the candy to the partner. Evolution levels are as they were.
 
-| who | before | now |
-|---|---|---|
-| Sable, Mire Route | coalette 5, glimp 4 | coalette 2, glimp 4 |
-| Mira | bramblecub 11, smellduck 12, briarbear 14 | bramblecub 8, leafcoon 10, bramblecub 9 |
-| Kindler Ysolde | flampling 9, wickling 9, embrock 10 | 8, 8, 9 |
-| Hiker Born | pebfist 9, coalette 10 | 8, 9 |
-| Karn | cindercap 15, moflame 16, pyrecap 18 | kindlegrub 12, cindercap 14 |
-| a wild catch until three are caught | x1 | x2 |
-
-The trainers in both halls take their teams from the leader's, so they follow. Her species were the wall more than her levels:
-smellduck and briarbear punish two of the three starters. `first-hour-sim.test.ts` pins both gyms in a band.
+`first-hour-sim.test.ts` and `climb-sim.test.ts` pin these fights in wide bands.
 
 ## Decisions
 
@@ -92,11 +117,11 @@ smellduck and briarbear punish two of the three starters. `first-hour-sim.test.t
 
 ## Still weak
 
-- **The climb now starts at gym three.** Players leave Karn around level 12; Maren stands at 19, 20 and 22, and Tide Route at 11 to
-  15. It was a climb before as well, but it was not simulated. The same script can be taught a third leg.
-- The careful player's first try is easy at both gyms (95 % and 98 %). Every team that made it harder for them shut the careless
-  player out.
-- The first evolution comes late: under one in twenty before the second gym. The celebration is there, the moment is not.
+- The Champion's bench (48 to 50) stands under the Wardens' (54 to 57). He is the hardest fight of the league all the same, because he has
+  six and Zenryu; every stronger bench took the newcomer to 50 % or less within two tries.
+- The careful player still wins some leaders on the first try nearly always (Zia 98 %, Karn 95 %).
+- Players choose for themselves where the Rare Candy goes. The First Day card says what it is for; nothing makes them.
+- How long people train, and that they follow the guide, are assumptions. Real players will show whether they hold.
 - The wait before the opening on a slow GPU, 18 to 26 seconds, comes before anything can hold a new player.
 - The road across Mire Route still has no grass on it. The guide and the tutorial now lead into it, which is the cure that leaves the
   layout alone.
