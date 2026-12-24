@@ -1,5 +1,5 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
-// Source: .design/legacy/ewamon.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
+// Source: .design/legacy/ewamon.js + .design/additions/texts.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
 // The 10 legacy orbs verbatim; legacy ball aliases are not carried (§2.6).
 import type { OrbDef } from '@ewa/core';
 
@@ -7,7 +7,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'aether_orb',
     name: 'Aether Orb',
-    description: 'An iridescent ceremonial orb. Catches any Ewamon without fail.',
+    description: 'Catches anything, every time. You will want to be sure.',
     catchRate: 999,
     bonus: null,
     price: 50000,
@@ -18,7 +18,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'crest_orb',
     name: 'Crest Orb',
-    description: 'A reinforced silver orb. 1.75× catch rate.',
+    description: 'Silver and solid. Catches 1.75 times as well as a Spark Orb.',
     catchRate: 1.75,
     bonus: null,
     price: 600,
@@ -29,7 +29,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'dusk_orb',
     name: 'Dusk Orb',
-    description: 'A moonstone-set orb. 3× catch rate on Dark-type Ewamon.',
+    description: 'Set with moonstone. Three times as good on Dark-types.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Dark', multiplier: 3 },
     price: 900,
@@ -40,7 +40,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'ember_orb',
     name: 'Ember Orb',
-    description: 'A magma-veined orb. 3× catch rate on Fire-type Ewamon.',
+    description: 'Warm in the hand. Three times as good on Fire-types.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Fire', multiplier: 3 },
     price: 800,
@@ -51,7 +51,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'mythos_orb',
     name: 'Mythos Orb',
-    description: 'A rune-etched orb. 4× catch rate on Alpha Ewamon.',
+    description: 'Runes nobody can read. Catches 1.5 times as well as a Spark Orb, and six times on an alpha.',
     catchRate: 1.5,
     bonus: { kind: 'alpha_or_variant', multiplier: 4 },
     price: 5000,
@@ -62,7 +62,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'phantom_orb',
     name: 'Phantom Orb',
-    description: 'A wisp-bound orb. 3× catch rate on Ghost-type Ewamon.',
+    description: 'Weighs nothing. Three times as good on Ghost-types.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Ghost', multiplier: 3 },
     price: 900,
@@ -73,7 +73,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'prism_orb',
     name: 'Prism Orb',
-    description: 'A polished gold orb with a faceted core. 2.5× catch rate.',
+    description: 'Gold, with a cut core. Catches 2.5 times as well as a Spark Orb.',
     catchRate: 2.5,
     bonus: null,
     price: 1200,
@@ -84,7 +84,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'spark_orb',
     name: 'Spark Orb',
-    description: 'A copper-bound starter orb. Standard catch rate.',
+    description: 'Copper, plain and cheap. It has caught more Ewamon than all the others together.',
     catchRate: 1,
     bonus: null,
     price: 200,
@@ -95,7 +95,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'tide_orb',
     name: 'Tide Orb',
-    description: 'A pearl-crusted orb. 3× catch rate on Water-type Ewamon.',
+    description: 'Crusted with pearl. Three times as good on Water-types.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Water', multiplier: 3 },
     price: 800,
@@ -106,7 +106,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'verdant_orb',
     name: 'Verdant Orb',
-    description: 'A vine-wrapped orb. 3× catch rate on Grass-type Ewamon.',
+    description: 'Wrapped in a living vine. Three times as good on Grass-types.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Grass', multiplier: 3 },
     price: 800,

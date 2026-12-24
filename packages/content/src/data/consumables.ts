@@ -1,5 +1,5 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
-// Source: .design/legacy/ewamon.js + shop.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
+// Source: .design/legacy/ewamon.js + shop.js + .design/additions/texts.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
 // Effects from the §2.6 table; name/description/price/maxStack from legacy shop.js SHOP_ITEMS; sellPrice = floor(price / 2).
 import type { ConsumableDef } from '@ewa/core';
 
@@ -7,7 +7,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'antidote',
     name: 'Antidote',
-    description: 'Cures the poisoned status condition.',
+    description: 'Cures poison. Tastes like the reason you avoid poison.',
     effect: { kind: 'cureStatus', statuses: ['poison'] },
     usableInBattle: true,
     price: 100,
@@ -17,7 +17,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'awakening',
     name: 'Awakening',
-    description: 'Wakes up a sleeping Ewamon.',
+    description: 'Wakes a sleeping Ewamon. Stand back a little.',
     effect: { kind: 'cureStatus', statuses: ['sleep'] },
     usableInBattle: true,
     price: 100,
@@ -27,7 +27,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'big_nugget',
     name: 'Big Nugget',
-    description: 'A massive gold nugget worth a fortune.',
+    description: 'A lump of gold you need two hands for. Worth a fortune in any shop.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 40000,
@@ -37,7 +37,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'burn_heal',
     name: 'Burn Heal',
-    description: 'Cures the burned status condition.',
+    description: 'Cures a burn.',
     effect: { kind: 'cureStatus', statuses: ['burn'] },
     usableInBattle: true,
     price: 150,
@@ -47,7 +47,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'elixir',
     name: 'Elixir',
-    description: 'Restores 10 PP for all moves of one Ewamon.',
+    description: 'Gives every move of one Ewamon 10 PP back.',
     effect: { kind: 'restorePp', amount: 10 },
     usableInBattle: false,
     price: 800,
@@ -57,7 +57,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'escape_rope',
     name: 'Escape Rope',
-    description: 'Instantly flees from wild battles.',
+    description: 'Gets you out of a wild battle. On the road, it takes you back to the start of the zone.',
     effect: { kind: 'escapeRope' },
     usableInBattle: true,
     price: 550,
@@ -67,7 +67,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'full_heal',
     name: 'Full Heal',
-    description: 'Cures any status condition (burn, poison, etc.).',
+    description: 'Cures anything: poison, burns, sleep, frost, the lot.',
     effect: { kind: 'cureStatus', statuses: 'all' },
     usableInBattle: true,
     price: 300,
@@ -77,7 +77,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'full_restore',
     name: 'Full Restore',
-    description: 'Fully restores HP and cures all status conditions.',
+    description: 'Fills up the HP of one Ewamon and cures whatever ails it.',
     effect: { kind: 'fullRestore' },
     usableInBattle: true,
     price: 1800,
@@ -87,7 +87,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'hyper_potion',
     name: 'Hyper Potion',
-    description: 'Heals 100 HP to one party Ewamon.',
+    description: 'Gives one Ewamon 100 HP back.',
     effect: { kind: 'healHp', amount: 100 },
     usableInBattle: true,
     price: 900,
@@ -97,7 +97,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'ice_heal',
     name: 'Ice Heal',
-    description: 'Cures the frozen status condition.',
+    description: 'Thaws a frozen Ewamon.',
     effect: { kind: 'cureStatus', statuses: ['freeze'] },
     usableInBattle: true,
     price: 150,
@@ -107,7 +107,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'lure',
     name: 'Lure',
-    description: 'Triples wild encounter rate for 30 steps.',
+    description: 'Wild Ewamon find you twice as often for 30 steps.',
     effect: { kind: 'lure', steps: 30 },
     usableInBattle: false,
     price: 400,
@@ -117,7 +117,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'max_ether',
     name: 'Max Ether',
-    description: 'Restores all PP for all moves of one Ewamon.',
+    description: 'Fills up the PP of every move of one Ewamon.',
     effect: { kind: 'restorePp', amount: 'full' },
     usableInBattle: false,
     price: 1500,
@@ -127,7 +127,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'max_potion',
     name: 'Max Potion',
-    description: 'Fully restores one party Ewamon\'s HP.',
+    description: 'Fills up the HP of one Ewamon.',
     effect: { kind: 'healHp', amount: 'full' },
     usableInBattle: true,
     price: 800,
@@ -137,7 +137,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'max_revive',
     name: 'Max Revive',
-    description: 'Revives a fainted Ewamon to full HP.',
+    description: 'Puts a fainted Ewamon back on its feet with full HP.',
     effect: { kind: 'revive', fraction: 1 },
     usableInBattle: true,
     price: 2000,
@@ -147,7 +147,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'nugget',
     name: 'Nugget',
-    description: 'A shiny gold nugget. Sell it for a good price.',
+    description: 'Gold, and no other use at all. Sell it.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 10000,
@@ -157,7 +157,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'paralyze_heal',
     name: 'Paralyze Heal',
-    description: 'Cures the paralyzed status condition.',
+    description: 'Cures paralysis.',
     effect: { kind: 'cureStatus', statuses: ['paralyze'] },
     usableInBattle: true,
     price: 100,
@@ -167,7 +167,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'potion',
     name: 'Potion',
-    description: 'Heals 20 HP to one party Ewamon.',
+    description: 'Gives one Ewamon 20 HP back.',
     effect: { kind: 'healHp', amount: 20 },
     usableInBattle: true,
     price: 150,
@@ -177,7 +177,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'rarecandy',
     name: 'Rare Candy',
-    description: 'Raises an Ewamon\'s level by 1.',
+    description: 'One sweet, one level.',
     effect: { kind: 'rareCandy' },
     usableInBattle: false,
     price: 2500,
@@ -187,7 +187,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'repel',
     name: 'Repel',
-    description: 'Suppresses wild encounters for 50 steps.',
+    description: 'For 50 steps, wild Ewamon weaker than your lead leave you alone.',
     effect: { kind: 'repel', steps: 50 },
     usableInBattle: false,
     price: 500,
@@ -197,7 +197,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'revive',
     name: 'Revive',
-    description: 'Revives a fainted Ewamon to half HP.',
+    description: 'Puts a fainted Ewamon back on its feet with half its HP.',
     effect: { kind: 'revive', fraction: 0.5 },
     usableInBattle: true,
     price: 800,
@@ -207,7 +207,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'star_piece',
     name: 'Star Piece',
-    description: 'A shard of a beautiful gem. Sell for great profit.',
+    description: 'A splinter of something that fell. Collectors pay well for it.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 4000,
@@ -217,7 +217,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'stardust',
     name: 'Stardust',
-    description: 'A beautiful red sand. Sell for a good price.',
+    description: 'Fine red sand that glitters. Shops will buy it.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 1000,
@@ -227,7 +227,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'superpotion',
     name: 'Super Potion',
-    description: 'Heals 50 HP to one party Ewamon.',
+    description: 'Gives one Ewamon 50 HP back.',
     effect: { kind: 'healHp', amount: 50 },
     usableInBattle: true,
     price: 400,

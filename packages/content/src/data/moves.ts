@@ -1,5 +1,5 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
-// Source: .design/legacy/ewamon.js + .design/additions/moves.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
+// Source: .design/legacy/ewamon.js + .design/additions/{moves,texts}.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
 // priority 1 iff legacy effect "first"; contact = power > 0 && type ∉ {Fire,Water,Grass,Electric,Ice,Psychic,Ghost,Cosmic,Fairy} (§2.4).
 // effectChance defaults: lower_*/burn/poison/paralyze 100 (power 0) / 30; freeze 100 / 10; flinch/confuse 30; else 100.
 // move 'Moonblast': legacy effect "lower_spAtk" → "lower_atk" on the defender (§2.4: no Sp.Atk exists)
@@ -17,7 +17,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type status move; 100% accuracy; 10 PP. Lowers the target\'s Defense by one stage.',
+    description: 'A roar from a very long way down. Lowers the target\'s Defense one stage.',
   },
   {
     id: 'Acid',
@@ -30,7 +30,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 40 power; 100% accuracy; 30 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'A splash that hisses where it lands. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Acrobatics',
@@ -43,7 +43,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Flying-type attack, 55 power; 100% accuracy; 15 PP.',
+    description: 'Over, under, round the back.',
   },
   {
     id: 'Aerial Ace',
@@ -56,7 +56,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Flying-type attack, 60 power; 100% accuracy; 20 PP.',
+    description: 'One clean pass, too quick to follow.',
   },
   {
     id: 'Ancient Power',
@@ -69,7 +69,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_all',
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 80 power; 90% accuracy; 10 PP. Raises the user\'s Attack, Defense and Speed by one stage each.',
+    description: 'Old stones remember how to fly. Raises the user\'s Attack, Defense and Speed one stage each.',
   },
   {
     id: 'Aqua Blade',
@@ -82,7 +82,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 95 power; 100% accuracy; 15 PP.',
+    description: 'Water pressed thin enough to cut.',
   },
   {
     id: 'Arctic Veil',
@@ -95,7 +95,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Ice-type status move; 100% accuracy; 15 PP. Raises the user\'s Defense by one stage.',
+    description: 'A curtain of frost, drawn close. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Autotomize',
@@ -108,7 +108,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_spd',
     effectChance: 100,
     target: 'self',
-    description: 'Steel-type status move; 100% accuracy; 15 PP. Raises the user\'s Speed by one stage.',
+    description: 'Drops every plate it can spare. Raises the user\'s Speed one stage.',
   },
   {
     id: 'Bankai Sever',
@@ -121,7 +121,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 125 power; 95% accuracy; 5 PP. High critical-hit ratio.',
+    description: 'One stroke, along one red line. Lands a critical hit more often.',
   },
   {
     id: 'Bite',
@@ -134,7 +134,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 60 power; 100% accuracy; 25 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'Teeth, without further discussion. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Blaze Tackle',
@@ -147,7 +147,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 85 power; 100% accuracy; 10 PP.',
+    description: 'A shoulder charge that is on fire.',
   },
   {
     id: 'Blizzard',
@@ -160,7 +160,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Ice-type attack, 110 power; 70% accuracy; 5 PP. Freezes the target (10% chance).',
+    description: 'Winter, all of it, in one place. 10% chance to freeze the target.',
   },
   {
     id: 'Body Slam',
@@ -173,7 +173,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Normal-type attack, 85 power; 100% accuracy; 15 PP. Paralyzes the target (30% chance).',
+    description: 'Lands on the target and stays a moment. 30% chance to paralyze the target.',
   },
   {
     id: 'Boulder Crash',
@@ -186,7 +186,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 110 power; 90% accuracy; 5 PP.',
+    description: 'A hillside, thrown in one piece.',
   },
   {
     id: 'Brain Pulse',
@@ -199,7 +199,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Psychic-type attack, 95 power; 90% accuracy; 10 PP. Confuses the target (30% chance).',
+    description: 'A thought so loud it hurts. 30% chance to confuse the target.',
   },
   {
     id: 'Brave Bird',
@@ -212,7 +212,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'recoil',
     effectChance: 100,
     target: 'foe',
-    description: 'Flying-type attack, 120 power; 100% accuracy; 15 PP. The user takes a quarter of the damage dealt as recoil.',
+    description: 'Folds its wings and does not pull up. The user takes a quarter of the damage itself.',
   },
   {
     id: 'Bubble Beam',
@@ -225,7 +225,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 30,
     target: 'foe',
-    description: 'Water-type attack, 65 power; 100% accuracy; 20 PP. Lowers the target\'s Speed by one stage (30% chance).',
+    description: 'Pretty, sticky and very hard to run in. 30% chance to lower the target\'s Speed one stage.',
   },
   {
     id: 'Bug Bite',
@@ -238,7 +238,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Bug-type attack, 60 power; 100% accuracy; 20 PP.',
+    description: 'Small jaws, no hesitation.',
   },
   {
     id: 'Bulk Up',
@@ -251,7 +251,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Fighting-type status move; 100% accuracy; 20 PP. Raises the user\'s Defense by one stage.',
+    description: 'A deep breath, and shoulders to go with it. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Bulldoze',
@@ -264,7 +264,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 30,
     target: 'foe',
-    description: 'Ground-type attack, 60 power; 100% accuracy; 20 PP. Lowers the target\'s Speed by one stage (30% chance).',
+    description: 'Stamps until nobody stands straight. 30% chance to lower the target\'s Speed one stage.',
   },
   {
     id: 'Calm Mind',
@@ -277,7 +277,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Psychic-type status move; 100% accuracy; 20 PP. Raises the user\'s Defense by one stage.',
+    description: 'Closes its eyes and lets the noise go by. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Celestial Burst',
@@ -290,7 +290,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dragon-type attack, 135 power; 90% accuracy; 5 PP.',
+    description: 'Pulls a piece of sky down with it.',
   },
   {
     id: 'Chainbreaker',
@@ -303,7 +303,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 140 power; 100% accuracy; 5 PP. Ignores the target\'s raised Defense. Lowers the target\'s Defense by one stage.',
+    description: 'The blow that broke its own shackles. Goes straight through raised Defense. Lowers the target\'s Defense one stage.',
     pierceDef: true,
   },
   {
@@ -317,7 +317,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 100 power; 100% accuracy; 10 PP.',
+    description: 'The one it has been saving.',
   },
   {
     id: 'Charge Beam',
@@ -330,7 +330,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_atk',
     effectChance: 100,
     target: 'foe',
-    description: 'Electric-type attack, 50 power; 90% accuracy; 10 PP. Raises the user\'s Attack by one stage.',
+    description: 'Fires, and keeps some of it. Raises the user\'s Attack one stage.',
   },
   {
     id: 'Charm',
@@ -343,7 +343,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 100,
     target: 'foe',
-    description: 'Fairy-type status move; 100% accuracy; 20 PP. Lowers the target\'s Attack by one stage.',
+    description: 'A look that makes hitting it feel rude. Lowers the target\'s Attack one stage.',
   },
   {
     id: 'Citrus Toss',
@@ -356,7 +356,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ground-type attack, 80 power; 100% accuracy; 15 PP.',
+    description: 'Fruit, thrown by an expert.',
   },
   {
     id: 'Close Combat',
@@ -369,7 +369,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Fighting-type attack, 120 power; 100% accuracy; 5 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Guard down, both fists, no plan B. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Comet Tap',
@@ -382,7 +382,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Cosmic-type attack, 40 power; 100% accuracy; 30 PP.',
+    description: 'A very small comet, very well aimed.',
   },
   {
     id: 'Confusion',
@@ -395,7 +395,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Psychic-type attack, 50 power; 100% accuracy; 25 PP. Confuses the target (30% chance).',
+    description: 'Pushes with the mind, a little to the left. 30% chance to confuse the target.',
   },
   {
     id: 'Cosmic Convergence',
@@ -408,7 +408,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_all',
     effectChance: 20,
     target: 'foe',
-    description: 'Takes the type of Ravatar\'s relic form, Normal in its base form; 100 power; 100% accuracy; 5 PP. In its base form, 20% chance to raise the user\'s Attack, Defense and Speed by one stage each.',
+    description: 'All four elements, brought round to one point. Takes the type of Ravatar\'s form, and is Normal without one; then it has a 20% chance to raise the user\'s Attack, Defense and Speed one stage each.',
     typeFromForm: true,
     effectOnlyBaseForm: true,
   },
@@ -423,7 +423,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'foe',
-    description: 'Cosmic-type attack, 120 power; 100% accuracy; 5 PP. The user recovers half its maximum HP.',
+    description: 'Light older than the sun, on loan. The user gets half its HP back.',
   },
   {
     id: 'Counter',
@@ -436,7 +436,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 60 power; 100% accuracy; 20 PP.',
+    description: 'Waits for the swing, then answers it.',
   },
   {
     id: 'Crimson Lotus Prison',
@@ -449,7 +449,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Dragon-type attack, 120 power; 90% accuracy; 5 PP. Freezes the target (10% chance).',
+    description: 'Ice petals close, one by one, and turn red. 10% chance to freeze the target.',
   },
   {
     id: 'Cross Poison',
@@ -462,7 +462,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 70 power; 100% accuracy; 20 PP. Poisons the target (30% chance).',
+    description: 'Two cuts that meet in the middle. 30% chance to poison the target.',
   },
   {
     id: 'Crunch',
@@ -475,7 +475,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 80 power; 100% accuracy; 15 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Bites down on whatever was protecting you. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Crystal Slam',
@@ -488,7 +488,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 100 power; 95% accuracy; 10 PP.',
+    description: 'Every facet arrives at once.',
   },
   {
     id: 'Dark Fire',
@@ -501,7 +501,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 95 power; 95% accuracy; 10 PP.',
+    description: 'Burns without giving any light.',
   },
   {
     id: 'Dark Lasso',
@@ -514,7 +514,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'trap',
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type attack, 60 power; 90% accuracy; 20 PP. Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.',
+    description: 'A loop of shadow, thrown low. Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.',
   },
   {
     id: 'Dark Pulse',
@@ -527,7 +527,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 80 power; 100% accuracy; 15 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'A bad feeling, made solid. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Dazzling Gleam',
@@ -540,7 +540,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fairy-type attack, 80 power; 100% accuracy; 15 PP.',
+    description: 'So bright that it leaves a bruise.',
   },
   {
     id: 'Demon Lord\'s Descent',
@@ -553,7 +553,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 120 power; 90% accuracy; 5 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'The wings open. The candles go black. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Discharge',
@@ -566,7 +566,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 80 power; 100% accuracy; 15 PP. Paralyzes the target (30% chance).',
+    description: 'Lets it all out, in every direction. 30% chance to paralyze the target.',
   },
   {
     id: 'Dive',
@@ -579,7 +579,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 80 power; 100% accuracy; 10 PP.',
+    description: 'Gone. Then up from underneath.',
   },
   {
     id: 'Double Edge',
@@ -592,7 +592,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'recoil',
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 120 power; 100% accuracy; 15 PP. The user takes a quarter of the damage dealt as recoil.',
+    description: 'Hits as hard as it can, and feels it too. The user takes a quarter of the damage itself.',
   },
   {
     id: 'Draco Impact',
@@ -605,7 +605,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 110 power; 90% accuracy; 5 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'A dragon, landing on purpose. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Dragon Breath',
@@ -618,7 +618,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 60 power; 100% accuracy; 20 PP. Paralyzes the target (30% chance).',
+    description: 'Hot, dry, and it makes the legs go stiff. 30% chance to paralyze the target.',
   },
   {
     id: 'Dragon Burst',
@@ -631,7 +631,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dragon-type attack, 95 power; 100% accuracy; 10 PP.',
+    description: 'Old anger, let out all at once.',
   },
   {
     id: 'Dragon Claw',
@@ -644,7 +644,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dragon-type attack, 85 power; 100% accuracy; 15 PP.',
+    description: 'Three lines, very straight.',
   },
   {
     id: 'Dragon Fire',
@@ -657,7 +657,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 110 power; 90% accuracy; 10 PP. Burns the target (30% chance).',
+    description: 'The kind that turns sand to glass. 30% chance to burn the target.',
   },
   {
     id: 'Dragon Rush',
@@ -670,7 +670,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 100 power; 75% accuracy; 10 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'A charge with a great deal of dragon behind it. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Earthquake',
@@ -683,7 +683,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ground-type attack, 100 power; 100% accuracy; 10 PP.',
+    description: 'The ground would like a word.',
   },
   {
     id: 'Eclipse Void',
@@ -696,7 +696,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Cosmic-type attack, 130 power; 90% accuracy; 5 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'Covers the sun, then drops it. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Elemental Fury',
@@ -709,7 +709,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 135 power; 80% accuracy; 5 PP.',
+    description: 'Fire that has stopped listening.',
   },
   {
     id: 'Ember',
@@ -722,7 +722,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 40 power; 100% accuracy; 25 PP. Burns the target (30% chance).',
+    description: 'One spark, flicked. 30% chance to burn the target.',
   },
   {
     id: 'Endeavor',
@@ -735,7 +735,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 80 power; 100% accuracy; 5 PP.',
+    description: 'Not elegant. It just keeps coming.',
   },
   {
     id: 'Energy Ball',
@@ -748,7 +748,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Grass-type attack, 90 power; 100% accuracy; 10 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'A whole summer, rolled up tight. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Extrasensory',
@@ -761,7 +761,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Psychic-type attack, 80 power; 100% accuracy; 20 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'Hits you where you were about to be. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Fairy Lock',
@@ -774,7 +774,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'trap',
     effectChance: 100,
     target: 'foe',
-    description: 'Fairy-type status move; 100% accuracy; 10 PP. Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.',
+    description: 'A ring of light with no way out of it. Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.',
   },
   {
     id: 'Fairy Wind',
@@ -787,7 +787,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fairy-type attack, 40 power; 100% accuracy; 30 PP.',
+    description: 'A breeze with something giggling in it.',
   },
   {
     id: 'Feather Dance',
@@ -800,7 +800,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type status move; 100% accuracy; 15 PP. Lowers the target\'s Attack by one stage.',
+    description: 'It is hard to swing properly in a pillow fight. Lowers the target\'s Attack one stage.',
   },
   {
     id: 'Fire Fang',
@@ -813,7 +813,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 65 power; 95% accuracy; 15 PP. Burns the target (30% chance).',
+    description: 'A bite straight from the oven. 30% chance to burn the target.',
   },
   {
     id: 'Flame Dash',
@@ -826,7 +826,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 90 power; 100% accuracy; 15 PP.',
+    description: 'Leaves footprints that are still burning.',
   },
   {
     id: 'Flare Blitz',
@@ -839,7 +839,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'recoil',
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 120 power; 100% accuracy; 5 PP. The user takes a quarter of the damage dealt as recoil.',
+    description: 'Sets itself alight and runs at you. The user takes a quarter of the damage itself.',
   },
   {
     id: 'Flash Cannon',
@@ -852,7 +852,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Steel-type attack, 80 power; 100% accuracy; 10 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Polished steel, and all the light it can hold. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Forest Fury',
@@ -865,7 +865,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 100 power; 90% accuracy; 10 PP.',
+    description: 'The wood has had enough.',
   },
   {
     id: 'Forest\'s Wrath',
@@ -878,7 +878,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 30,
     target: 'foe',
-    description: 'Grass-type attack, 130 power; 90% accuracy; 5 PP. Lowers the target\'s Speed by one stage (30% chance).',
+    description: 'Roots first, then the rest of the forest. 30% chance to lower the target\'s Speed one stage.',
   },
   {
     id: 'Fourfold Halo',
@@ -891,7 +891,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Psychic-type attack, 35 power x 4 hits; never misses; 5 PP. Strikes 4 times; each hit can be a critical hit on its own.',
+    description: 'Four rings, four hands, one after another. Hits 4 times, and each hit can be critical.',
     hits: 4,
   },
   {
@@ -905,7 +905,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 125 power; 90% accuracy; 5 PP. Paralyzes the target (30% chance).',
+    description: 'Nine tails, and every one of them live. 30% chance to paralyze the target.',
   },
   {
     id: 'Frost Bite',
@@ -918,7 +918,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Ice-type attack, 65 power; 95% accuracy; 20 PP. Freezes the target (10% chance).',
+    description: 'You feel it a second later. 10% chance to freeze the target.',
   },
   {
     id: 'Frozen Tempest',
@@ -931,7 +931,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Ice-type attack, 125 power; 90% accuracy; 5 PP. Freezes the target (10% chance).',
+    description: 'A storm with edges. 10% chance to freeze the target.',
   },
   {
     id: 'Future Sight',
@@ -944,7 +944,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Psychic-type attack, 120 power; 100% accuracy; 10 PP.',
+    description: 'It happened tomorrow. It hurts now.',
   },
   {
     id: 'Gem Storm',
@@ -957,7 +957,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 85 power; 100% accuracy; 10 PP.',
+    description: 'Beautiful, for about a second.',
   },
   {
     id: 'Ghost Flame',
@@ -970,7 +970,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Ghost-type attack, 80 power; 85% accuracy; 15 PP. Burns the target (30% chance).',
+    description: 'A pale fire that burns the wrong things. 30% chance to burn the target.',
   },
   {
     id: 'Ghost Mist',
@@ -983,7 +983,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Ghost-type attack, 65 power; 100% accuracy; 20 PP. Confuses the target (30% chance).',
+    description: 'You walk in from the north and out to the north. 30% chance to confuse the target.',
   },
   {
     id: 'Giga Drain',
@@ -996,7 +996,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'drain',
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 75 power; 100% accuracy; 10 PP. The user recovers half the damage dealt.',
+    description: 'Takes a long, green drink. The user gets half the damage back as HP.',
   },
   {
     id: 'Glacier Crash',
@@ -1009,7 +1009,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ice-type attack, 95 power; 90% accuracy; 10 PP.',
+    description: 'It took ten thousand years to get here.',
   },
   {
     id: 'Growl',
@@ -1022,7 +1022,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type status move; 100% accuracy; 40 PP. Lowers the target\'s Attack by one stage.',
+    description: 'Says it with the throat, not the teeth. Lowers the target\'s Attack one stage.',
   },
   {
     id: 'Gunk Shot',
@@ -1035,7 +1035,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 120 power; 80% accuracy; 5 PP. Poisons the target (30% chance).',
+    description: 'Nobody asks what is in it. 30% chance to poison the target.',
   },
   {
     id: 'Gyro Ball',
@@ -1048,7 +1048,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 80 power; 100% accuracy; 5 PP.',
+    description: 'A spinning lump of steel, steered badly.',
   },
   {
     id: 'Hail',
@@ -1061,7 +1061,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'weather',
     effectChance: 100,
     target: 'field',
-    description: 'Ice-type status move; 100% accuracy; 10 PP. Sets hail weather for 5 turns.',
+    description: 'Brings down ice in small, hard pieces. Hail for 5 turns.',
   },
   {
     id: 'Heal Pulse',
@@ -1074,7 +1074,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'self',
-    description: 'Psychic-type status move; 100% accuracy; 10 PP. The user recovers half its maximum HP.',
+    description: 'A slow warm wave, turned inwards. The user gets half its HP back.',
   },
   {
     id: 'Heat Wave',
@@ -1087,7 +1087,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 95 power; 90% accuracy; 10 PP. Burns the target (30% chance).',
+    description: 'The air itself is too hot to stand in. 30% chance to burn the target.',
   },
   {
     id: 'Hex',
@@ -1100,7 +1100,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 65 power; 100% accuracy; 10 PP.',
+    description: 'Says a name backwards.',
   },
   {
     id: 'Hollow Crescent',
@@ -1113,7 +1113,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 110 power; 95% accuracy; 5 PP. High critical-hit ratio.',
+    description: 'A grin of black light, swung wide. Lands a critical hit more often.',
   },
   {
     id: 'Howl',
@@ -1126,7 +1126,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_atk',
     effectChance: 100,
     target: 'self',
-    description: 'Normal-type status move; 100% accuracy; 40 PP. Raises the user\'s Attack by one stage.',
+    description: 'Tells the whole valley how this will go. Raises the user\'s Attack one stage.',
   },
   {
     id: 'Hurricane Wing',
@@ -1139,7 +1139,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Flying-type attack, 110 power; 80% accuracy; 5 PP. Confuses the target (30% chance).',
+    description: 'Up is somewhere else now. 30% chance to confuse the target.',
   },
   {
     id: 'Hydro Crush',
@@ -1152,7 +1152,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 105 power; 95% accuracy; 10 PP.',
+    description: 'The sea, dropped from a height.',
   },
   {
     id: 'Hyper Beam',
@@ -1165,7 +1165,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 150 power; 90% accuracy; 5 PP.',
+    description: 'Everything it had, in a straight line.',
   },
   {
     id: 'Hypno Fog',
@@ -1178,7 +1178,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'sleep',
     effectChance: 100,
     target: 'foe',
-    description: 'Psychic-type status move; 55% accuracy; 20 PP. Puts the target to sleep for 1–3 turns.',
+    description: 'Soft, grey, and you were tired anyway. Puts the target to sleep for 1 to 3 turns.',
   },
   {
     id: 'Ice Beam',
@@ -1191,7 +1191,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Ice-type attack, 90 power; 100% accuracy; 10 PP. Freezes the target (10% chance).',
+    description: 'A straight line of winter. 10% chance to freeze the target.',
   },
   {
     id: 'Ice Shard',
@@ -1204,7 +1204,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'first',
     effectChance: 100,
     target: 'foe',
-    description: 'Ice-type attack, 40 power; 100% accuracy; 30 PP. Always strikes first.',
+    description: 'Thrown before you saw it freeze. Strikes first.',
   },
   {
     id: 'Inferno Rush',
@@ -1217,7 +1217,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 110 power; 85% accuracy; 5 PP.',
+    description: 'A fire with somewhere to be.',
   },
   {
     id: 'Inferno Shade',
@@ -1230,7 +1230,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 110 power; 85% accuracy; 5 PP.',
+    description: 'Fire that comes out of your own shadow.',
   },
   {
     id: 'Iron Defense',
@@ -1243,7 +1243,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Steel-type status move; 100% accuracy; 15 PP. Raises the user\'s Defense by one stage.',
+    description: 'Closes every plate, one after the other. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Iron Fist',
@@ -1256,7 +1256,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 90 power; 100% accuracy; 10 PP.',
+    description: 'A fist that has forgotten how to open.',
   },
   {
     id: 'Kamehameha',
@@ -1269,7 +1269,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 150 power; 90% accuracy; 5 PP.',
+    description: 'Both hands, one breath, a very long shout.',
   },
   {
     id: 'Knockout Blow',
@@ -1282,7 +1282,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Fighting-type attack, 130 power; 85% accuracy; 5 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'The bell usually follows. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Leaf Blade',
@@ -1295,7 +1295,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 90 power; 100% accuracy; 15 PP.',
+    description: 'A leaf, and nothing a smith could improve.',
   },
   {
     id: 'Lick',
@@ -1308,7 +1308,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Ghost-type attack, 30 power; 100% accuracy; 30 PP. Paralyzes the target (30% chance).',
+    description: 'Cold, wet, and from someone who is not there. 30% chance to paralyze the target.',
   },
   {
     id: 'Light Screen',
@@ -1321,7 +1321,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Psychic-type status move; 100% accuracy; 30 PP. Raises the user\'s Defense by one stage.',
+    description: 'A pane of light between you and it. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Lightning Mane',
@@ -1334,7 +1334,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Electric-type attack, 75 power; 100% accuracy; 15 PP.',
+    description: 'Shakes its head, and the sparks fly out.',
   },
   {
     id: 'Low Kick',
@@ -1347,7 +1347,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 60 power; 100% accuracy; 20 PP.',
+    description: 'Straight at the knees.',
   },
   {
     id: 'Mach Punch',
@@ -1360,7 +1360,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'first',
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 40 power; 100% accuracy; 30 PP. Always strikes first.',
+    description: 'You hear it afterwards. Strikes first.',
   },
   {
     id: 'Megahorn',
@@ -1373,7 +1373,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Bug-type attack, 120 power; 85% accuracy; 10 PP.',
+    description: 'A long run, a lowered head.',
   },
   {
     id: 'Metal Burst',
@@ -1386,7 +1386,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 75 power; 100% accuracy; 10 PP.',
+    description: 'Splinters of steel, all going outwards.',
   },
   {
     id: 'Mind Crush',
@@ -1399,7 +1399,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Psychic-type attack, 85 power; 95% accuracy; 10 PP.',
+    description: 'Squeezes, without using its hands.',
   },
   {
     id: 'Misty Terrain',
@@ -1412,7 +1412,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Fairy-type status move; 100% accuracy; 10 PP. Raises the user\'s Defense by one stage.',
+    description: 'A soft pink fog that takes the sting out. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Moonblast',
@@ -1425,7 +1425,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Fairy-type attack, 95 power; 100% accuracy; 10 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'Borrows the moon and throws it. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Mud Shot',
@@ -1438,7 +1438,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 30,
     target: 'foe',
-    description: 'Ground-type attack, 55 power; 95% accuracy; 15 PP. Lowers the target\'s Speed by one stage (30% chance).',
+    description: 'Right in the shins. 30% chance to lower the target\'s Speed one stage.',
   },
   {
     id: 'Mud-Slap',
@@ -1451,7 +1451,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Ground-type attack, 55 power; 95% accuracy; 20 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Right in the face. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Mystic Blast',
@@ -1464,7 +1464,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 90 power; 90% accuracy; 10 PP. Confuses the target (30% chance).',
+    description: 'Nobody can say what colour it was. 30% chance to confuse the target.',
   },
   {
     id: 'Nasty Plot',
@@ -1477,7 +1477,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_atk',
     effectChance: 100,
     target: 'self',
-    description: 'Dark-type status move; 100% accuracy; 20 PP. Raises the user\'s Attack by one stage.',
+    description: 'It has just had an idea. Look at that smile. Raises the user\'s Attack one stage.',
   },
   {
     id: 'Nature Drain',
@@ -1490,7 +1490,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'drain',
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 60 power; 100% accuracy; 20 PP. The user recovers half the damage dealt.',
+    description: 'Roots drink from whatever they touch. The user gets half the damage back as HP.',
   },
   {
     id: 'Night Slash',
@@ -1503,7 +1503,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type attack, 70 power; 100% accuracy; 15 PP. High critical-hit ratio.',
+    description: 'Waits for you to blink. Lands a critical hit more often.',
   },
   {
     id: 'Ocean Crash',
@@ -1516,7 +1516,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Water-type attack, 100 power; 95% accuracy; 10 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'A wave that has crossed a whole sea for this. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Outrage',
@@ -1529,7 +1529,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 120 power; 100% accuracy; 10 PP. Confuses the target (30% chance).',
+    description: 'It has stopped counting to ten. 30% chance to confuse the target.',
   },
   {
     id: 'Overheat',
@@ -1542,7 +1542,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 130 power; 90% accuracy; 5 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'Opens every vent at once. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Peck',
@@ -1555,7 +1555,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 35 power; 100% accuracy; 35 PP.',
+    description: 'Tap.',
   },
   {
     id: 'Petal Blizzard',
@@ -1568,7 +1568,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 110 power; 90% accuracy; 5 PP.',
+    description: 'Spring, thrown hard.',
   },
   {
     id: 'Phantom Strike',
@@ -1581,7 +1581,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 90 power; 100% accuracy; 10 PP.',
+    description: 'Comes out of the wall behind you.',
   },
   {
     id: 'Play Rough',
@@ -1594,7 +1594,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Fairy-type attack, 90 power; 90% accuracy; 10 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'It is only playing. It is quite big. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Poison Fog',
@@ -1607,7 +1607,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 100,
     target: 'foe',
-    description: 'Poison-type status move; 75% accuracy; 15 PP. Poisons the target.',
+    description: 'A green cloud, best not breathed. Poisons the target.',
   },
   {
     id: 'Poltergeist',
@@ -1620,7 +1620,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 110 power; 90% accuracy; 5 PP.',
+    description: 'Picks up the furniture.',
   },
   {
     id: 'Powder Snow',
@@ -1633,7 +1633,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'freeze',
     effectChance: 10,
     target: 'foe',
-    description: 'Ice-type attack, 40 power; 100% accuracy; 25 PP. Freezes the target (10% chance).',
+    description: 'A handful of snow, down the neck. 10% chance to freeze the target.',
   },
   {
     id: 'Power Gem',
@@ -1646,7 +1646,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 80 power; 100% accuracy; 20 PP.',
+    description: 'Light goes in. Something else comes out.',
   },
   {
     id: 'Power Jab',
@@ -1659,7 +1659,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fighting-type attack, 80 power; 100% accuracy; 15 PP.',
+    description: 'Short, straight, and already back.',
   },
   {
     id: 'Power Whip',
@@ -1672,7 +1672,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 120 power; 85% accuracy; 10 PP.',
+    description: 'A vine as thick as your arm, swung round twice.',
   },
   {
     id: 'Prime Uppercut',
@@ -1685,7 +1685,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Fighting-type attack, 150 power; 80% accuracy; 5 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'From the floor to the ceiling, by way of you. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Protect',
@@ -1698,7 +1698,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_def',
     effectChance: 100,
     target: 'self',
-    description: 'Normal-type status move; 100% accuracy; 10 PP. Raises the user\'s Defense by one stage.',
+    description: 'Pulls everything in and waits. Raises the user\'s Defense one stage.',
   },
   {
     id: 'Psych Wave',
@@ -1711,7 +1711,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Psychic-type attack, 70 power; 100% accuracy; 20 PP.',
+    description: 'The air wobbles, and so do you.',
   },
   {
     id: 'Quick Attack',
@@ -1724,7 +1724,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'first',
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 40 power; 100% accuracy; 30 PP. Always strikes first.',
+    description: 'Already there. Strikes first.',
   },
   {
     id: 'Resilient Strike',
@@ -1737,7 +1737,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 70 power; 100% accuracy; 20 PP.',
+    description: 'Knocked down six times, up seven.',
   },
   {
     id: 'Rift Collapse',
@@ -1750,7 +1750,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Cosmic-type attack, 140 power; 90% accuracy; 5 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Folds the place you are standing in. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Rock Slide',
@@ -1763,7 +1763,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Rock-type attack, 75 power; 90% accuracy; 10 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'It starts with one pebble. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Rock Throw',
@@ -1776,7 +1776,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 50 power; 90% accuracy; 20 PP.',
+    description: 'A rock. Thrown.',
   },
   {
     id: 'Roost',
@@ -1789,7 +1789,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'self',
-    description: 'Flying-type status move; 100% accuracy; 10 PP. The user recovers half its maximum HP.',
+    description: 'Sits down, tucks its head in, gets its breath. The user gets half its HP back.',
   },
   {
     id: 'Sand Attack',
@@ -1802,7 +1802,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 100,
     target: 'foe',
-    description: 'Ground-type status move; 100% accuracy; 15 PP. Lowers the target\'s Defense by one stage.',
+    description: 'A kick of sand, just as you looked up. Lowers the target\'s Defense one stage.',
   },
   {
     id: 'Sand Tomb',
@@ -1815,7 +1815,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'trap',
     effectChance: 100,
     target: 'foe',
-    description: 'Ground-type attack, 70 power; 85% accuracy; 15 PP. Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.',
+    description: 'The ground lets go of you, then does not. Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.',
   },
   {
     id: 'Sandstorm',
@@ -1828,7 +1828,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'weather',
     effectChance: 100,
     target: 'field',
-    description: 'Ground-type status move; 100% accuracy; 10 PP. Sets sand weather for 5 turns.',
+    description: 'Whips up the sand until nobody sees the edge of it. A sandstorm for 5 turns.',
   },
   {
     id: 'Scald',
@@ -1841,7 +1841,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Water-type attack, 80 power; 100% accuracy; 15 PP. Burns the target (30% chance).',
+    description: 'Fresh from the kettle. 30% chance to burn the target.',
   },
   {
     id: 'Scale Shot',
@@ -1854,7 +1854,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 25 power; 90% accuracy; 20 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'Spits its own scales, and has plenty. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Seismic Crush',
@@ -1867,7 +1867,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Rock-type attack, 120 power; 85% accuracy; 5 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'Two halves of a mountain, closing. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Shadow Ball',
@@ -1880,7 +1880,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Ghost-type attack, 80 power; 100% accuracy; 15 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'A handful of dark, rolled round. 30% chance to lower the target\'s Defense one stage.',
   },
   {
     id: 'Shadow Bolt',
@@ -1893,7 +1893,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type attack, 65 power; 100% accuracy; 20 PP.',
+    description: 'Darkness, in a hurry.',
   },
   {
     id: 'Shadow Sneak',
@@ -1906,7 +1906,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'first',
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 40 power; 100% accuracy; 30 PP. Always strikes first.',
+    description: 'Your shadow moved first. Strikes first.',
   },
   {
     id: 'Shadow Strike',
@@ -1919,7 +1919,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type attack, 75 power; 100% accuracy; 15 PP.',
+    description: 'From the side you were not watching.',
   },
   {
     id: 'Shore Up',
@@ -1932,7 +1932,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'self',
-    description: 'Ground-type status move; 100% accuracy; 10 PP. The user recovers half its maximum HP.',
+    description: 'Packs wet sand into every crack. The user gets half its HP back.',
   },
   {
     id: 'Signal Beam',
@@ -1945,7 +1945,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Bug-type attack, 75 power; 100% accuracy; 15 PP. Confuses the target (30% chance).',
+    description: 'Flashes in a code that only makes you dizzy. 30% chance to confuse the target.',
   },
   {
     id: 'Silver Wind',
@@ -1958,7 +1958,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'raise_all',
     effectChance: 100,
     target: 'foe',
-    description: 'Bug-type attack, 60 power; 100% accuracy; 5 PP. Raises the user\'s Attack, Defense and Speed by one stage each.',
+    description: 'Bright dust, blown off the wings. Raises the user\'s Attack, Defense and Speed one stage each.',
   },
   {
     id: 'Six-Blade Storm',
@@ -1971,7 +1971,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 120 power; 90% accuracy; 5 PP.',
+    description: 'Counts to six. You may join in.',
   },
   {
     id: 'Sky Pierce',
@@ -1984,7 +1984,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Flying-type attack, 90 power; 95% accuracy; 10 PP. High critical-hit ratio.',
+    description: 'Down from the sun, beak first. Lands a critical hit more often.',
   },
   {
     id: 'Slash',
@@ -1997,7 +1997,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 70 power; 100% accuracy; 20 PP. High critical-hit ratio.',
+    description: 'One cut, well placed. Lands a critical hit more often.',
   },
   {
     id: 'Sludge Bomb',
@@ -2010,7 +2010,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 90 power; 100% accuracy; 10 PP. Poisons the target (30% chance).',
+    description: 'It lands with a sound you will remember. 30% chance to poison the target.',
   },
   {
     id: 'Smart Strike',
@@ -2023,7 +2023,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 70 power; 100% accuracy; 10 PP.',
+    description: 'Looks first. Then hits the right spot.',
   },
   {
     id: 'Snarl',
@@ -2036,7 +2036,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 55 power; 95% accuracy; 15 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'Low, close, and meant personally. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Soak',
@@ -2049,7 +2049,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type status move; 100% accuracy; 20 PP. Lowers the target\'s Defense by one stage.',
+    description: 'Wet through, right down to the armour. Lowers the target\'s Defense one stage.',
   },
   {
     id: 'Solar Absorb',
@@ -2062,7 +2062,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'self',
-    description: 'Grass-type status move; 100% accuracy; 15 PP. The user recovers half its maximum HP.',
+    description: 'Stands in the sun with its mouth open. The user gets half its HP back.',
   },
   {
     id: 'Solar Beam',
@@ -2075,7 +2075,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 120 power; 100% accuracy; 5 PP.',
+    description: 'A clear day, through a very small hole.',
   },
   {
     id: 'Solar Flare',
@@ -2088,7 +2088,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 120 power; 85% accuracy; 5 PP.',
+    description: 'Noon, turned up.',
   },
   {
     id: 'Soul Burn',
@@ -2101,7 +2101,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fire-type attack, 100 power; 90% accuracy; 10 PP. Burns the target (30% chance).',
+    description: 'A fire you feel behind the ribs. 30% chance to burn the target.',
   },
   {
     id: 'Soulchain',
@@ -2114,7 +2114,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'trap',
     effectChance: 100,
     target: 'foe',
-    description: 'Ghost-type attack, 120 power; 100% accuracy; 5 PP. Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.',
+    description: 'Knows your name, and holds on to it. Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.',
   },
   {
     id: 'Spark',
@@ -2127,7 +2127,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 65 power; 100% accuracy; 20 PP. Paralyzes the target (30% chance).',
+    description: 'A snap, like a door handle in winter. 30% chance to paralyze the target.',
   },
   {
     id: 'Sparkling Aria',
@@ -2140,7 +2140,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fairy-type attack, 90 power; 100% accuracy; 10 PP.',
+    description: 'The high note goes through glass, and you.',
   },
   {
     id: 'Spectral Burn',
@@ -2153,7 +2153,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type attack, 90 power; 100% accuracy; 10 PP.',
+    description: 'Cold fire, blue at the edges.',
   },
   {
     id: 'Starfall',
@@ -2166,7 +2166,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 30,
     target: 'foe',
-    description: 'Cosmic-type attack, 90 power; 100% accuracy; 10 PP. Lowers the target\'s Speed by one stage (30% chance).',
+    description: 'Make a wish. Quickly. 30% chance to lower the target\'s Speed one stage.',
   },
   {
     id: 'Stealth Rock',
@@ -2179,7 +2179,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type status move; 100% accuracy; 20 PP. Lowers the target\'s Defense by one stage.',
+    description: 'Sharp stones, put down where you will step. Lowers the target\'s Defense one stage.',
   },
   {
     id: 'Steel Slash',
@@ -2192,7 +2192,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 85 power; 100% accuracy; 20 PP.',
+    description: 'Clean, bright, and freshly ground.',
   },
   {
     id: 'Steel Tide',
@@ -2205,7 +2205,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Steel-type attack, 90 power; 100% accuracy; 10 PP.',
+    description: 'A wave of iron filings, coming in.',
   },
   {
     id: 'Stellar Devour',
@@ -2218,7 +2218,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_atk',
     effectChance: 30,
     target: 'foe',
-    description: 'Dark-type attack, 130 power; 90% accuracy; 5 PP. Lowers the target\'s Attack by one stage (30% chance).',
+    description: 'Opens its mouth, and a few stars go out. 30% chance to lower the target\'s Attack one stage.',
   },
   {
     id: 'Stink Cloud',
@@ -2231,7 +2231,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 60 power; 85% accuracy; 20 PP. Poisons the target (30% chance).',
+    description: 'You will be washing that coat twice. 30% chance to poison the target.',
   },
   {
     id: 'Stone Edge',
@@ -2244,7 +2244,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'crit',
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 100 power; 80% accuracy; 5 PP. High critical-hit ratio.',
+    description: 'The sharp end of a mountain. Lands a critical hit more often.',
   },
   {
     id: 'Stone Spike',
@@ -2257,7 +2257,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Rock-type attack, 70 power; 100% accuracy; 20 PP.',
+    description: 'Comes up through the floor.',
   },
   {
     id: 'String Shot',
@@ -2270,7 +2270,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_spd',
     effectChance: 100,
     target: 'foe',
-    description: 'Bug-type status move; 95% accuracy; 40 PP. Lowers the target\'s Speed by one stage.',
+    description: 'Sticky thread, round and round the ankles. Lowers the target\'s Speed one stage.',
   },
   {
     id: 'Sucker Punch',
@@ -2283,7 +2283,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'first',
     effectChance: 100,
     target: 'foe',
-    description: 'Dark-type attack, 70 power; 100% accuracy; 5 PP. Always strikes first.',
+    description: 'Hits while you are still making your mind up. Strikes first.',
   },
   {
     id: 'Sunbreaker Barrage',
@@ -2296,7 +2296,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Fighting-type attack, 125 power; 90% accuracy; 5 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'Laughing, and with far too many fists. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Sunny Day',
@@ -2309,7 +2309,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'sun',
     effectChance: 100,
     target: 'field',
-    description: 'Grass-type status move; 100% accuracy; 10 PP. Sets harsh sunlight for 5 turns.',
+    description: 'Pushes the clouds aside and lets it pour. Harsh sunlight for 5 turns.',
   },
   {
     id: 'Synthesis',
@@ -2322,7 +2322,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'self',
-    description: 'Grass-type status move; 100% accuracy; 5 PP. The user recovers half its maximum HP.',
+    description: 'Turns its leaves to the light and mends. The user gets half its HP back.',
   },
   {
     id: 'Tackle',
@@ -2335,7 +2335,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Normal-type attack, 40 power; 100% accuracy; 35 PP.',
+    description: 'Runs at it. It works more often than you think.',
   },
   {
     id: 'Thermal Shock',
@@ -2348,7 +2348,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Ice-type attack, 120 power; 90% accuracy; 5 PP. Burns the target (30% chance).',
+    description: 'Frozen first, then the other thing. 30% chance to burn the target.',
   },
   {
     id: 'Thunder Claw',
@@ -2361,7 +2361,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 90 power; 90% accuracy; 15 PP. Paralyzes the target (30% chance).',
+    description: 'A swipe that cracks the air. 30% chance to paralyze the target.',
   },
   {
     id: 'Thunder Fang',
@@ -2374,7 +2374,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 65 power; 95% accuracy; 15 PP. Paralyzes the target (30% chance).',
+    description: 'Bites, and is live. 30% chance to paralyze the target.',
   },
   {
     id: 'Thunderbolt',
@@ -2387,7 +2387,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 90 power; 100% accuracy; 15 PP. Paralyzes the target (30% chance).',
+    description: 'Straight down, and you know the noise. 30% chance to paralyze the target.',
   },
   {
     id: 'Tidal Slash',
@@ -2400,7 +2400,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 85 power; 100% accuracy; 15 PP.',
+    description: 'The tide comes in sideways.',
   },
   {
     id: 'Toxic Slam',
@@ -2413,7 +2413,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 70 power; 85% accuracy; 20 PP. Poisons the target (30% chance).',
+    description: 'Heavy, and it leaves a stain. 30% chance to poison the target.',
   },
   {
     id: 'Trident Surge',
@@ -2426,7 +2426,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 110 power; 90% accuracy; 5 PP.',
+    description: 'Three points, with the sea behind them.',
   },
   {
     id: 'Twister',
@@ -2439,7 +2439,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Dragon-type attack, 40 power; 100% accuracy; 20 PP. May make the target flinch if the user moves first (30% chance).',
+    description: 'A small storm that has picked somebody. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Vendetta Volley',
@@ -2452,7 +2452,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Steel-type attack, 110 power; 90% accuracy; 5 PP. Burns the target (30% chance).',
+    description: 'One round for every name on the list. 30% chance to burn the target.',
   },
   {
     id: 'Venom Fang',
@@ -2465,7 +2465,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'poison',
     effectChance: 30,
     target: 'foe',
-    description: 'Poison-type attack, 75 power; 95% accuracy; 15 PP. Poisons the target (30% chance).',
+    description: 'Two small holes. Then it starts. 30% chance to poison the target.',
   },
   {
     id: 'Vine Lash',
@@ -2478,7 +2478,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 70 power; 100% accuracy; 20 PP.',
+    description: 'A vine, cracked like a whip.',
   },
   {
     id: 'Vine Whip',
@@ -2491,7 +2491,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 45 power; 100% accuracy; 25 PP.',
+    description: 'A green flick across the knuckles.',
   },
   {
     id: 'Volt Crash',
@@ -2504,7 +2504,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'paralyze',
     effectChance: 30,
     target: 'foe',
-    description: 'Electric-type attack, 105 power; 90% accuracy; 10 PP. Paralyzes the target (30% chance).',
+    description: 'Lightning, with somebody inside it. 30% chance to paralyze the target.',
   },
   {
     id: 'Volt Dragon',
@@ -2517,7 +2517,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Dragon-type attack, 120 power; 90% accuracy; 5 PP.',
+    description: 'A dragon drawn in one line of light.',
   },
   {
     id: 'Water Pulse',
@@ -2530,7 +2530,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Water-type attack, 60 power; 100% accuracy; 20 PP. Confuses the target (30% chance).',
+    description: 'A ring of water that rings in the ears. 30% chance to confuse the target.',
   },
   {
     id: 'Whirlpool',
@@ -2543,7 +2543,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'trap',
     effectChance: 100,
     target: 'foe',
-    description: 'Water-type attack, 35 power; 85% accuracy; 15 PP. Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.',
+    description: 'Round, and down, and round. Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.',
   },
   {
     id: 'Wild Charge',
@@ -2556,7 +2556,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'recoil',
     effectChance: 100,
     target: 'foe',
-    description: 'Electric-type attack, 90 power; 100% accuracy; 15 PP. The user takes a quarter of the damage dealt as recoil.',
+    description: 'Too much current, and no brakes. The user takes a quarter of the damage itself.',
   },
   {
     id: 'Will-O-Wisp',
@@ -2569,7 +2569,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 100,
     target: 'foe',
-    description: 'Fire-type status move; 85% accuracy; 15 PP. Burns the target.',
+    description: 'A small light. Do not follow it. Burns the target.',
   },
   {
     id: 'Wing Gust',
@@ -2582,7 +2582,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Flying-type attack, 55 power; 100% accuracy; 25 PP.',
+    description: 'One hard beat of the wings.',
   },
   {
     id: 'Wood Hammer',
@@ -2595,7 +2595,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'recoil',
     effectChance: 100,
     target: 'foe',
-    description: 'Grass-type attack, 120 power; 100% accuracy; 10 PP. The user takes a quarter of the damage dealt as recoil.',
+    description: 'A tree, used the wrong way round. The user takes a quarter of the damage itself.',
   },
   {
     id: 'X-Scissor',
@@ -2608,7 +2608,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Bug-type attack, 80 power; 100% accuracy; 15 PP.',
+    description: 'Two blades, one target, no way between.',
   },
   {
     id: 'Zest Blast',
@@ -2621,6 +2621,6 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'lower_def',
     effectChance: 30,
     target: 'foe',
-    description: 'Ground-type attack, 110 power; 90% accuracy; 5 PP. Lowers the target\'s Defense by one stage (30% chance).',
+    description: 'It gets in your eyes. It gets in everything. 30% chance to lower the target\'s Defense one stage.',
   },
 ];

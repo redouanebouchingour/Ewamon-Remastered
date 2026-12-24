@@ -1,5 +1,5 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
-// Source: .design/legacy/ewamon.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
+// Source: .design/legacy/ewamon.js + .design/additions/texts.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
 // The 17 held/key items of §2.6 with their hooks; prices from legacy shop.js HELD_ITEMS_SHOP (null = not sold).
 import type { ItemDef } from '@ewa/core';
 
@@ -7,7 +7,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Assault Vest',
     name: 'Assault Vest',
-    description: '+25% Defense (there is no Sp.Def in this game); the holder cannot use status moves.',
+    description: '+25% Defense. The holder can only use moves that do damage.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'def', mul: 1.25 }, { kind: 'noStatusMoves' }],
@@ -16,7 +16,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Black Sludge',
     name: 'Black Sludge',
-    description: '+20% Poison move power',
+    description: '+20% power for Poison moves. Keep the lid on.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'typeBoost', type: 'Poison', mul: 1.2 }],
@@ -25,7 +25,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Charcoal',
     name: 'Charcoal',
-    description: '+20% Fire move power',
+    description: '+20% power for Fire moves. It gets on everything.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'typeBoost', type: 'Fire', mul: 1.2 }],
@@ -34,7 +34,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Choice Band',
     name: 'Choice Band',
-    description: '+25% Atk, locked to one move',
+    description: '+25% Attack, but the holder sticks to the first move it picks.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }],
@@ -43,7 +43,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Choice Scarf',
     name: 'Choice Scarf',
-    description: '+25% Speed, locked to one move',
+    description: '+25% Speed, but the holder sticks to the first move it picks.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'spd', mul: 1.25 }, { kind: 'choiceLock' }],
@@ -52,7 +52,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Choice Specs',
     name: 'Choice Specs',
-    description: '+25% Attack (there is no Sp.Atk in this game; identical to Choice Band), locked to one move.',
+    description: '+25% Attack, but the holder sticks to the first move it picks. Works like the Choice Band, and looks cleverer.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }],
@@ -61,7 +61,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Eviolite',
     name: 'Eviolite',
-    description: '+50% Defense for a species that can still evolve.',
+    description: '+50% Defense for an Ewamon that still has some growing to do.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'def', mul: 1.5, unevolvedOnly: true }],
@@ -70,7 +70,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'HM Cut',
     name: 'HM Cut',
-    description: 'Teaches a Grass-type Ewamon to clear small trees blocking a path.',
+    description: 'Clears small trees off the path. A Grass, Bug, Steel or Dark-type in your party does the work.',
     slot: 'key',
     fieldVerb: 'cut',
     hooks: [],
@@ -79,7 +79,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'HM Strength',
     name: 'HM Strength',
-    description: 'Lets a muscular Ewamon shove heavy boulders aside.',
+    description: 'Shoves boulders aside. A Fighting, Rock, Ground or Steel-type in your party does the work.',
     slot: 'key',
     fieldVerb: 'strength',
     hooks: [],
@@ -88,7 +88,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'HM Surf',
     name: 'HM Surf',
-    description: 'Allows a water-type Ewamon to ferry you across deep water.',
+    description: 'Lets a Water-type in your party carry you across deep water.',
     slot: 'key',
     fieldVerb: 'surf',
     hooks: [],
@@ -97,7 +97,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Heavy Duty Boots',
     name: 'Heavy Duty Boots',
-    description: 'Negates entry hazard damage. No hazards exist yet; this item does nothing.',
+    description: 'Good thick soles. Nothing in Ewa needs them yet.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'hazardImmunity' }],
@@ -106,7 +106,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Mirrorcoat',
     name: 'Mirrorcoat',
-    description: '+20% Psychic move power',
+    description: '+20% power for Psychic moves. It shows you a moment late.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'typeBoost', type: 'Psychic', mul: 1.2 }],
@@ -115,7 +115,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Mystic Water',
     name: 'Mystic Water',
-    description: '+20% Water move power',
+    description: '+20% power for Water moves. The bottle is always a little wet.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'typeBoost', type: 'Water', mul: 1.2 }],
@@ -124,7 +124,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Oran Berry',
     name: 'Oran Berry',
-    description: 'Restores 10 HP when below 25%',
+    description: 'Below a quarter of its HP, the holder eats it and gets 10 HP back.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'berry', belowFraction: 0.25, heal: { kind: 'flat', value: 10 } }],
@@ -133,7 +133,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Sitrus Berry',
     name: 'Sitrus Berry',
-    description: 'Restores 1/4 HP when below 50%',
+    description: 'Below half its HP, the holder eats it and gets a quarter back.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'berry', belowFraction: 0.5, heal: { kind: 'fraction', value: 0.25 } }],
@@ -142,7 +142,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Speed Scarf',
     name: 'Speed Scarf',
-    description: '+10% Speed',
+    description: '+10% Speed. Red, so that you can see it leave.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'spd', mul: 1.1 }],
@@ -151,7 +151,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Weakness Policy',
     name: 'Weakness Policy',
-    description: '+2 Attack when hit by a super-effective move, then consumed.',
+    description: 'When a super-effective move hits the holder, its Attack jumps two stages. Pays out once.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'onSuperEffectiveHit', raise: { stat: 'atk', stages: 2 }, consume: true }],

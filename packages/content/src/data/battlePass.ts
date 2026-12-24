@@ -1,13 +1,13 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
 // Source: .design/legacy/ewamon.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
-// Source: .design/legacy/battlePass.js BATTLE_PASS_REWARDS[1..100]. level 50 → mythicalChoice; level 100 → creature zenryu L100
+// Source: .design/legacy/battlePass.js BATTLE_PASS_REWARDS[1..100], labels from .design/additions/texts.js. level 50 → mythicalChoice; level 100 → creature zenryu L100
 // (legacy variantKey/isAlpha on that row have no field in §3.9 BattlePassReward and are dropped — see IMPLEMENTATION-NOTES).
 import type { BattlePassReward } from '../types';
 
 export const BATTLE_PASS: readonly BattlePassReward[] = [
   {
     level: 1,
-    label: 'Rookie Pack',
+    label: 'Wynn\'s Parcel',
     rarity: 'common',
     money: 200,
     items: { potion: 3, spark_orb: 3 },
@@ -16,7 +16,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 2,
-    label: 'Ball Basics',
+    label: 'Spark Orbs, Loose',
     rarity: 'common',
     money: 300,
     items: { spark_orb: 5 },
@@ -25,7 +25,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 3,
-    label: 'Field Kit',
+    label: 'Elbow Plasters',
     rarity: 'common',
     money: 250,
     items: { potion: 4 },
@@ -34,7 +34,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 4,
-    label: 'Upgrade Pack',
+    label: 'Two for the Road',
     rarity: 'common',
     money: 400,
     items: { crest_orb: 2 },
@@ -43,7 +43,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 5,
-    label: 'Scout Cache',
+    label: 'Hedge Bag',
     rarity: 'uncommon',
     money: 600,
     items: { crest_orb: 3, revive: 1 },
@@ -52,7 +52,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 6,
-    label: 'Ball Stash',
+    label: 'Pocket of Copper',
     rarity: 'common',
     money: 400,
     items: { spark_orb: 5 },
@@ -61,7 +61,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 7,
-    label: 'Medic\'s Bag',
+    label: 'Seamstress\'s Kit',
     rarity: 'common',
     money: 350,
     items: { potion: 4 },
@@ -70,7 +70,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 8,
-    label: 'Catcher\'s Kit',
+    label: 'Three in a Sock',
     rarity: 'common',
     money: 600,
     items: { crest_orb: 3 },
@@ -79,7 +79,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 9,
-    label: 'Second Wind',
+    label: 'Up You Get',
     rarity: 'common',
     money: 450,
     items: { revive: 2 },
@@ -88,7 +88,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 10,
-    label: 'Explorer\'s Cache',
+    label: 'Mira\'s Noon Box',
     rarity: 'rare',
     money: 1200,
     items: { max_revive: 1, prism_orb: 2 },
@@ -97,7 +97,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 11,
-    label: 'Path Pack',
+    label: 'Road East',
     rarity: 'common',
     money: 600,
     items: { crest_orb: 3 },
@@ -106,7 +106,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 12,
-    label: 'Silent Steps',
+    label: 'Soft Shoes',
     rarity: 'common',
     money: 700,
     items: { repel: 2 },
@@ -115,7 +115,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 13,
-    label: 'Battle Reserve',
+    label: 'Up Again',
     rarity: 'common',
     money: 600,
     items: { revive: 2 },
@@ -124,7 +124,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 14,
-    label: 'Precision Pack',
+    label: 'Two Good Orbs',
     rarity: 'uncommon',
     money: 800,
     items: { prism_orb: 2 },
@@ -133,7 +133,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 15,
-    label: 'Tracker Gear',
+    label: 'Kindler\'s Scraps',
     rarity: 'uncommon',
     money: 1000,
     items: { crest_orb: 4, revive: 2 },
@@ -142,7 +142,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 16,
-    label: 'Hunter\'s Kit',
+    label: 'Karn\'s Thank-You',
     rarity: 'common',
     money: 700,
     items: { prism_orb: 2 },
@@ -151,7 +151,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 17,
-    label: 'Lure Bundle',
+    label: 'Something Smelly',
     rarity: 'common',
     money: 600,
     items: { lure: 2 },
@@ -160,7 +160,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 18,
-    label: 'Field Cache',
+    label: 'Soot Bag',
     rarity: 'common',
     money: 800,
     items: { prism_orb: 2, revive: 2 },
@@ -169,7 +169,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 19,
-    label: 'Revival Stash',
+    label: 'Smelling Salts',
     rarity: 'uncommon',
     money: 900,
     items: { max_revive: 2 },
@@ -178,7 +178,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 20,
-    label: 'Veteran\'s Cache',
+    label: 'Emberlitt Chest',
     rarity: 'rare',
     money: 2500,
     items: { max_revive: 2, prism_orb: 5 },
@@ -187,7 +187,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 21,
-    label: 'Pro Kit',
+    label: 'Off the Forge',
     rarity: 'common',
     money: 900,
     items: { prism_orb: 3 },
@@ -196,7 +196,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 22,
-    label: 'Lifeline Pack',
+    label: 'Long Way Down',
     rarity: 'common',
     money: 1000,
     items: { max_revive: 2 },
@@ -205,7 +205,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 23,
-    label: 'Ether Reserve',
+    label: 'Flat Water',
     rarity: 'common',
     money: 900,
     items: { max_ether: 2 },
@@ -214,7 +214,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 24,
-    label: 'Challenger Pack',
+    label: 'Boardwalk Find',
     rarity: 'uncommon',
     money: 1100,
     items: { max_revive: 1, prism_orb: 3 },
@@ -223,7 +223,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 25,
-    label: 'Elite Cache',
+    label: 'Maren\'s Locker',
     rarity: 'uncommon',
     money: 2000,
     items: { max_ether: 2, prism_orb: 4 },
@@ -232,7 +232,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 26,
-    label: 'Resilience Pack',
+    label: 'Still Breathing',
     rarity: 'common',
     money: 1100,
     items: { max_revive: 2 },
@@ -241,7 +241,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 27,
-    label: 'Explorer Bundle',
+    label: 'Hide and Seek',
     rarity: 'common',
     money: 1000,
     items: { lure: 2, repel: 3 },
@@ -250,7 +250,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 28,
-    label: 'Power Cache',
+    label: 'Marsh Satchel',
     rarity: 'uncommon',
     money: 1200,
     items: { max_ether: 2, prism_orb: 3 },
@@ -259,7 +259,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 29,
-    label: 'Endurance Pack',
+    label: 'Dry Socks',
     rarity: 'uncommon',
     money: 1400,
     items: { max_revive: 3 },
@@ -268,7 +268,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 30,
-    label: 'League Cache',
+    label: 'Harbour Chest',
     rarity: 'epic',
     money: 4000,
     items: { max_ether: 3, max_revive: 3, prism_orb: 6 },
@@ -277,7 +277,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 31,
-    label: 'Climber\'s Kit',
+    label: 'Rubber Gloves',
     rarity: 'uncommon',
     money: 1400,
     items: { prism_orb: 3 },
@@ -286,7 +286,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 32,
-    label: 'PP Reserve',
+    label: 'Full Charge',
     rarity: 'uncommon',
     money: 1200,
     items: { max_ether: 3 },
@@ -295,7 +295,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 33,
-    label: 'Fortress Pack',
+    label: 'Grounded',
     rarity: 'uncommon',
     money: 1500,
     items: { max_revive: 3 },
@@ -304,7 +304,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 34,
-    label: 'Challenger Pack',
+    label: 'Under the Wires',
     rarity: 'uncommon',
     money: 1600,
     items: { max_ether: 2, prism_orb: 4 },
@@ -313,7 +313,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 35,
-    label: 'Masters Cache',
+    label: 'Zia\'s Toolbox',
     rarity: 'rare',
     money: 2500,
     items: { max_revive: 3, prism_orb: 5 },
@@ -322,7 +322,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 36,
-    label: 'Surge Pack',
+    label: 'Forty Per Cent',
     rarity: 'uncommon',
     money: 1800,
     items: { max_ether: 4 },
@@ -331,7 +331,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 37,
-    label: 'Precision Kit',
+    label: 'Count to Nine',
     rarity: 'uncommon',
     money: 1500,
     items: { prism_orb: 4 },
@@ -340,7 +340,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 38,
-    label: 'Elite Reserve',
+    label: 'Lineman\'s Bag',
     rarity: 'rare',
     money: 1800,
     items: { max_ether: 2, max_revive: 4 },
@@ -349,7 +349,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 39,
-    label: 'Apex Pack',
+    label: 'Tam\'s Lunch Break',
     rarity: 'rare',
     money: 2000,
     items: { max_ether: 3, prism_orb: 5 },
@@ -358,7 +358,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 40,
-    label: 'Champion\'s Vault',
+    label: 'Storm Chest',
     rarity: 'epic',
     money: 6000,
     items: { max_ether: 5, max_revive: 5, prism_orb: 8 },
@@ -367,7 +367,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 41,
-    label: 'Pinnacle Kit',
+    label: 'Pink Band',
     rarity: 'rare',
     money: 2200,
     items: { prism_orb: 5 },
@@ -376,7 +376,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 42,
-    label: 'Surge Reserve',
+    label: 'Lamp Oil',
     rarity: 'rare',
     money: 2000,
     items: { max_ether: 5 },
@@ -385,7 +385,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 43,
-    label: 'Guardian Pack',
+    label: 'Knock Three Times',
     rarity: 'rare',
     money: 2500,
     items: { max_revive: 5 },
@@ -394,7 +394,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 44,
-    label: 'Titan Pack',
+    label: 'Foreman\'s Count',
     rarity: 'rare',
     money: 2800,
     items: { max_ether: 4, prism_orb: 6 },
@@ -403,7 +403,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 45,
-    label: 'Legend\'s Cache',
+    label: 'Two Pockets',
     rarity: 'epic',
     money: 3500,
     items: { max_ether: 4, max_revive: 4, prism_orb: 6 },
@@ -412,7 +412,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 46,
-    label: 'Mythic Prep',
+    label: 'Before the Hollow',
     rarity: 'rare',
     money: 2800,
     items: { max_ether: 5, max_revive: 5 },
@@ -421,7 +421,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 47,
-    label: 'Mythic Hunt',
+    label: 'Bait and Patience',
     rarity: 'rare',
     money: 2500,
     items: { lure: 3, prism_orb: 6 },
@@ -430,7 +430,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 48,
-    label: 'Final Approach',
+    label: 'The Night Before',
     rarity: 'epic',
     money: 3500,
     items: { max_revive: 5, prism_orb: 8 },
@@ -439,7 +439,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 49,
-    label: 'Mythic Eve',
+    label: 'Almost Morning',
     rarity: 'epic',
     money: 4500,
     items: { max_ether: 8, max_revive: 8 },
@@ -448,7 +448,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 50,
-    label: 'Mythical Encounter',
+    label: 'Say Its Name',
     rarity: 'mythical',
     money: 5000,
     items: {},
@@ -457,7 +457,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 51,
-    label: 'Post-Myth Cache',
+    label: 'The Day After',
     rarity: 'rare',
     money: 3500,
     items: { max_ether: 5, prism_orb: 5 },
@@ -466,7 +466,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 52,
-    label: 'Resilient Pack',
+    label: 'Candle Box',
     rarity: 'rare',
     money: 3000,
     items: { max_revive: 5 },
@@ -475,7 +475,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 53,
-    label: 'Power Surge',
+    label: 'Blue Flames',
     rarity: 'rare',
     money: 3500,
     items: { max_ether: 6 },
@@ -484,7 +484,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 54,
-    label: 'Apex Cache',
+    label: 'Nyx\'s Notes',
     rarity: 'epic',
     money: 4000,
     items: { max_revive: 4, prism_orb: 6 },
@@ -493,7 +493,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 55,
-    label: 'Supremacy Pack',
+    label: 'The Good Hour',
     rarity: 'epic',
     money: 5000,
     items: { max_ether: 6, prism_orb: 8 },
@@ -502,7 +502,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 56,
-    label: 'Fortress Reserve',
+    label: 'Someone Knocked',
     rarity: 'rare',
     money: 3500,
     items: { max_revive: 6 },
@@ -511,7 +511,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 57,
-    label: 'Hunt Cache',
+    label: 'Black Pool Bait',
     rarity: 'rare',
     money: 4000,
     items: { lure: 3, prism_orb: 6 },
@@ -520,7 +520,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 58,
-    label: 'Endgame Pack',
+    label: 'Lantern-Walk',
     rarity: 'epic',
     money: 4500,
     items: { max_ether: 7, max_revive: 5 },
@@ -529,7 +529,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 59,
-    label: 'Legend Kit',
+    label: 'Marle\'s Flowers',
     rarity: 'epic',
     money: 5000,
     items: { max_revive: 6, prism_orb: 8 },
@@ -538,7 +538,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 60,
-    label: 'Elite Vault',
+    label: 'Hollow Chest',
     rarity: 'epic',
     money: 9000,
     items: { max_ether: 8, max_revive: 8, prism_orb: 10 },
@@ -547,7 +547,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 61,
-    label: 'Peak Pack',
+    label: 'Ninety Bowls',
     rarity: 'epic',
     money: 4500,
     items: { max_ether: 6, prism_orb: 6 },
@@ -556,7 +556,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 62,
-    label: 'Titan Reserve',
+    label: 'Still Standing',
     rarity: 'epic',
     money: 5000,
     items: { max_revive: 7 },
@@ -565,7 +565,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 63,
-    label: 'Arcane Stash',
+    label: 'Magnet on a String',
     rarity: 'epic',
     money: 5500,
     items: { max_ether: 8 },
@@ -574,7 +574,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 64,
-    label: 'Pinnacle Cache',
+    label: 'Sef\'s Ration',
     rarity: 'epic',
     money: 6000,
     items: { max_revive: 6, prism_orb: 8 },
@@ -583,7 +583,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 65,
-    label: 'Sovereign Pack',
+    label: 'Rell\'s Answer',
     rarity: 'legendary',
     money: 7000,
     items: { max_ether: 8, prism_orb: 10 },
@@ -592,7 +592,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 66,
-    label: 'Endurance Vault',
+    label: 'Both Hinges',
     rarity: 'epic',
     money: 5500,
     items: { max_revive: 8 },
@@ -601,7 +601,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 67,
-    label: 'Grand Hunt',
+    label: 'Hulk Lure',
     rarity: 'epic',
     money: 6000,
     items: { lure: 5, prism_orb: 8 },
@@ -610,7 +610,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 68,
-    label: 'Zenith Pack',
+    label: 'Rivet and Feather',
     rarity: 'legendary',
     money: 7000,
     items: { max_ether: 10, max_revive: 8 },
@@ -619,7 +619,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 69,
-    label: 'Emperor Kit',
+    label: 'Good Nails',
     rarity: 'legendary',
     money: 7500,
     items: { max_revive: 8, prism_orb: 10 },
@@ -628,7 +628,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 70,
-    label: 'Grand Vault',
+    label: 'Gate Chest',
     rarity: 'legendary',
     money: 12000,
     items: { max_ether: 10, max_revive: 10, prism_orb: 12 },
@@ -637,7 +637,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 71,
-    label: 'Celestial Pack',
+    label: 'Two Scarves',
     rarity: 'legendary',
     money: 7000,
     items: { max_ether: 8, prism_orb: 8 },
@@ -646,7 +646,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 72,
-    label: 'Phoenix Reserve',
+    label: 'Found Mitten',
     rarity: 'legendary',
     money: 7500,
     items: { max_revive: 10 },
@@ -655,7 +655,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 73,
-    label: 'Cosmic Stash',
+    label: 'Thin Air',
     rarity: 'legendary',
     money: 8000,
     items: { max_ether: 12 },
@@ -664,7 +664,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 74,
-    label: 'Astral Cache',
+    label: 'Slow Climber\'s Bag',
     rarity: 'legendary',
     money: 8500,
     items: { max_revive: 8, prism_orb: 10 },
@@ -673,7 +673,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 75,
-    label: 'Nebula Pack',
+    label: 'Nine Hundred Steps',
     rarity: 'legendary',
     money: 9000,
     items: { max_ether: 10, prism_orb: 12 },
@@ -682,7 +682,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 76,
-    label: 'Void Reserve',
+    label: 'Three Strands',
     rarity: 'legendary',
     money: 8000,
     items: { max_revive: 10 },
@@ -691,7 +691,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 77,
-    label: 'Apex Hunt',
+    label: 'Roost Whistle',
     rarity: 'legendary',
     money: 8500,
     items: { lure: 5, prism_orb: 10 },
@@ -700,7 +700,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 78,
-    label: 'Eclipse Pack',
+    label: 'Gap in the Chart',
     rarity: 'legendary',
     money: 9000,
     items: { max_ether: 12, max_revive: 10 },
@@ -709,7 +709,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 79,
-    label: 'Supernova Kit',
+    label: 'Sylvane\'s Bell',
     rarity: 'legendary',
     money: 9500,
     items: { max_revive: 10, prism_orb: 12 },
@@ -718,7 +718,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 80,
-    label: 'Cosmic Vault',
+    label: 'Skyrend Chest',
     rarity: 'legendary',
     money: 15000,
     items: { max_ether: 12, max_revive: 12, prism_orb: 15 },
@@ -727,7 +727,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 81,
-    label: 'Prism Pack',
+    label: 'Polished Shoes',
     rarity: 'legendary',
     money: 9000,
     items: { max_ether: 10, prism_orb: 10 },
@@ -736,7 +736,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 82,
-    label: 'Eternal Reserve',
+    label: 'Nurse\'s Cupboard',
     rarity: 'legendary',
     money: 9500,
     items: { max_revive: 12 },
@@ -745,7 +745,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 83,
-    label: 'Origin Stash',
+    label: 'Eleven Bad Years',
     rarity: 'legendary',
     money: 10000,
     items: { max_ether: 15 },
@@ -754,7 +754,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 84,
-    label: 'Omega Cache',
+    label: 'A Seat in the Hall',
     rarity: 'legendary',
     money: 10500,
     items: { max_revive: 10, prism_orb: 12 },
@@ -763,7 +763,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 85,
-    label: 'Eternal Pack',
+    label: '1,400 Pages',
     rarity: 'legendary',
     money: 11000,
     items: { max_ether: 12, prism_orb: 15 },
@@ -772,7 +772,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 86,
-    label: 'Infinity Reserve',
+    label: 'Quill\'s Blotter',
     rarity: 'legendary',
     money: 10000,
     items: { max_revive: 12 },
@@ -781,7 +781,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 87,
-    label: 'Endless Hunt',
+    label: 'Fountain-Side',
     rarity: 'legendary',
     money: 10500,
     items: { lure: 8, prism_orb: 12 },
@@ -790,7 +790,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 88,
-    label: 'Apex Void Pack',
+    label: 'Veil\'s Margin',
     rarity: 'legendary',
     money: 11000,
     items: { max_ether: 15, max_revive: 12 },
@@ -799,7 +799,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 89,
-    label: 'Genesis Kit',
+    label: 'Aurelia\'s Count',
     rarity: 'legendary',
     money: 11500,
     items: { max_revive: 12, prism_orb: 15 },
@@ -808,7 +808,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 90,
-    label: 'Legendary Vault',
+    label: 'Solenne Chest',
     rarity: 'legendary',
     money: 18000,
     items: { max_ether: 15, max_revive: 15, prism_orb: 20 },
@@ -817,7 +817,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 91,
-    label: 'Transcendent Pack',
+    label: 'Kirei\'s Loudest',
     rarity: 'legendary',
     money: 11000,
     items: { max_ether: 12, prism_orb: 12 },
@@ -826,7 +826,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 92,
-    label: 'Infinite Reserve',
+    label: 'Held, Again',
     rarity: 'legendary',
     money: 12000,
     items: { max_revive: 15 },
@@ -835,7 +835,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 93,
-    label: 'Arcane Apex',
+    label: 'Spire Stairs',
     rarity: 'legendary',
     money: 13000,
     items: { max_ether: 18 },
@@ -844,7 +844,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 94,
-    label: 'Supreme Cache',
+    label: 'The Third Column',
     rarity: 'legendary',
     money: 14000,
     items: { max_revive: 12, prism_orb: 15 },
@@ -853,7 +853,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 95,
-    label: 'Divine Pack',
+    label: 'Nineteen Years',
     rarity: 'legendary',
     money: 15000,
     items: { max_ether: 15, prism_orb: 18 },
@@ -862,7 +862,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 96,
-    label: 'Sacred Reserve',
+    label: 'Nobody Left Behind',
     rarity: 'legendary',
     money: 13000,
     items: { max_revive: 15 },
@@ -871,7 +871,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 97,
-    label: 'Final Hunt',
+    label: 'One More Look',
     rarity: 'legendary',
     money: 14000,
     items: { lure: 10, prism_orb: 15 },
@@ -880,7 +880,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 98,
-    label: 'Zenith Apex',
+    label: 'Noon, and a Little',
     rarity: 'legendary',
     money: 15000,
     items: { max_ether: 18, max_revive: 15 },
@@ -889,7 +889,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 99,
-    label: 'Omega Eve',
+    label: 'Almost Everything',
     rarity: 'legendary',
     money: 17000,
     items: { max_revive: 15, prism_orb: 20 },
@@ -898,7 +898,7 @@ export const BATTLE_PASS: readonly BattlePassReward[] = [
   },
   {
     level: 100,
-    label: 'Grand Finale',
+    label: 'Who Asks Once',
     rarity: 'mythical',
     money: 20000,
     items: { aether_orb: 1 },
