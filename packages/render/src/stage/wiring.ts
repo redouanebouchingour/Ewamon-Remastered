@@ -193,6 +193,7 @@ function build(ctx: HostContext): Part3 {
         su.sunRim.value.set(sun.color.r * k, sun.color.g * k, sun.color.b * k);
       }
       vfx.update(dtScaledMs, ctx.camera3);
+      stage.clearSightline();                   // the camera stands: before the people are drawn, whoever is in its way steps out
       actors.update(dtScaledMs);
       followers.update(dtScaledMs);
       npcModels.update(dtScaledMs);

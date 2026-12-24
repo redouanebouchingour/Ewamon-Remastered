@@ -98,6 +98,11 @@ function brokenHalf(seed: number): BufferGeometry {
 export class Transformation implements CinemaSequence {
   readonly root = new Group();
   readonly totalMs = T.totalMs;
+  /** The side whose trainer the lens is on now (its close-up and the shot of the light between the two); null once it is the creature's alone. */
+  get trainerShot(): 0 | 1 | null { return this.o !== null && this.now < T.meetMs + 130 ? this.o.ref.side : null; }
+  /** The creature the shot is of. */
+  get subject(): BattlerRef | null { return this.o?.ref ?? null; }
+  private now = 0;
   readonly strands = new Strands();
   readonly shell = new Shell();
   private readonly backdrop: Backdrop;
@@ -180,7 +185,7 @@ export class Transformation implements CinemaSequence {
   }
 
   begin(o: TransformOptions): void {
-    this.o = o;
+    this.o = o; this.now = 0;
     this.majin = o.kind === 'majin';
     this.pal = PALETTES[o.aura ?? o.kind];
     this.fx = burstRecipes(this.pal, this.majin);
@@ -235,6 +240,7 @@ export class Transformation implements CinemaSequence {
 
   frame(t: number, prev: number): void {
     const o = this.o; if (o === null) return;
+    this.now = t;
     const d = this.d; const hit = (x: number): boolean => prev < x && t >= x;
     const bb = d.battler(o.ref);
     if (bb === null) return;

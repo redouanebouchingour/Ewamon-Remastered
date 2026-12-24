@@ -1169,6 +1169,8 @@ export class DioramaRig implements CameraRig {
   get cueActive(): boolean { return this.cueWork !== null || this.cutWork !== null; }
   /** How far a close shot of one battler has the camera (0 = the battle pose). */
   get closeNow(): number { return this.cutShot.k; }
+  /** Whom the close shot is of (feet, size), while one is on; null otherwise. */
+  get closeSubject(): Readonly<CloseSubject> | null { return this.cutShot.k > 0 && this.mode === 'battle' ? this.cutSubject : null; }
   /** The share of the current cue's push / orbit / aim that keeps both battlers in the band (1 = the full row; T2). */
   get cueFit(): number { return this.cueScale; }
 

@@ -65,7 +65,7 @@ async function makeStage() {
   // the arena has risen before anything is staged in it
   for (let i = 0; i < 80; i++) stage.update(16, 16);
   const frame = (): void => { stage.update(16, 16); rig.update(16); };
-  return { scene, stage, vfx, post, rig, cam, frame };
+  return { scene, stage, vfx, post, rig, cam, frame, actors };
 }
 type Fixture = Awaited<ReturnType<typeof makeStage>>;
 
@@ -386,5 +386,120 @@ describe('the rig’s staged shot (DioramaRig.cine)', () => {
       prev = cam.position.clone();
     }
     expect(cam.position.distanceTo(rig.cine.pos)).toBeLessThan(1e-3);
+  });
+});
+
+describe('the clear line (stage/sightline.ts): nobody stands between a staged lens and its subject', () => {
+  /** The fixture with both trainers on their slots, facing each other, and the frame in the renderer's order. */
+  async function withTrainers() {
+    const f = await makeStage();
+    const at = new Vector3();
+    for (const s of [0, 1] as const) {
+      const id = s === 0 ? 'own' : 'foe';
+      f.actors.spawn(id, { look: 'casual_male', name: '', guildTag: '', isLocal: s === 0 });
+      f.stage.trainerSpot(s, at);
+      f.actors.setTransform(id, at.x, at.z, 0, false, false);
+    }
+    f.stage.setTrainers('own', 'foe');
+    const people = ['own', 'foe', ...f.stage.spectatorIds];
+    const frame = (): void => { f.rig.update(16); f.stage.clearSightline(); f.actors.update(16); f.stage.update(16, 16); };
+    return { ...f, people, frame };
+  }
+  /** A battler's feet and its size as the ring shows it (the layout's scale included). */
+  function shown(f: { stage: BattleStage }, ref: BattlerRef): { feet: Vector3; h: number; w: number } {
+    const b = (f.stage as unknown as { battlers: Map<string, { bb: CreatureBillboard; h: number; w: number; ref: BattlerRef }> }).battlers;
+    const own = [...b.values()].find((x) => x.ref.side === ref.side && x.ref.slot === ref.slot)!;
+    return { feet: own.bb.feet(new Vector3()), h: own.h, w: own.w };
+  }
+  /** Whether a grown person at `id`'s feet covers the way from the lens to any of the creature's middle, sides and head. */
+  function covers(f: { cam: PerspectiveCamera; actors: CharacterPool }, id: string | ReturnType<typeof shown>, feet: Vector3, h: number, w: number): boolean {
+    const a = typeof id === 'string' ? f.actors.feetOf(id, new Vector3())! : id.feet; const p = f.cam.position; const q = new Vector3(); const side = new Vector3().subVectors(feet, p).setY(0).normalize();
+    for (const u of [-0.4, 0, 0.4]) for (const y of [0.2, 0.55, 0.9]) {
+      const to = new Vector3(feet.x - side.z * u * w, feet.y + y * h, feet.z + side.x * u * w);
+      for (let t = 0.02; t < 0.97; t += 0.02) {
+        q.lerpVectors(p, to, t);
+        if (Math.hypot(q.x - a.x, q.z - a.z) < (typeof id === 'string' ? 0.28 : id.w * 0.4) && q.y > a.y && q.y < a.y + (typeof id === 'string' ? 1.8 : id.h)) return true;
+      }
+    }
+    return false;
+  }
+
+  it('a transformation of either seat, in singles and in doubles, of the small and the tall: the other trainer is gone, everybody is back at the end', async () => {
+    for (const heightM of [0.5, 1.4, 3.6]) {
+      for (const doubles of [false, true]) {
+        const f = await withTrainers();
+        f.stage.setBattler(A, desc('mine', 0.5, heightM)); f.stage.setBattler(B, desc('foe', 0, heightM));
+        if (doubles) { f.stage.setBattler({ side: 0, slot: 1 }, desc('mine2', 0.5, heightM)); f.stage.setBattler({ side: 1, slot: 1 }, desc('foe2', 0, heightM)); }
+        f.frame();
+        const refs: BattlerRef[] = [A, B, ...(doubles ? [{ side: 0 as const, slot: 1 }, { side: 1 as const, slot: 1 }] : [])];
+        for (const ref of refs) {
+          let t = 0;
+          const other = ref.side === 0 ? 'foe' : 'own'; const own = ref.side === 0 ? 'own' : 'foe';
+          expect(f.stage.transform(ref, 'majin', { clock: () => t })).toBe(true);
+          const e = shown(f, ref);
+          for (t = 0; t < T.releaseMs; t += 40) {
+            f.frame();
+            const why = `${heightM} m, side ${ref.side} slot ${ref.slot}, ${t} ms`;
+            expect(f.actors.isVeiled(other), why).toBe(true);
+            // the first frame after a cut still draws the shot before it (the rig applies the pose a frame later)
+            const seen = t < T.meetMs + 170;
+            if (seen) expect(f.actors.isVeiled(own), why).toBe(false);
+            else if (!f.actors.isVeiled(own)) expect(covers(f, own, e.feet, e.h, e.w), why).toBe(false);
+            expect(f.stage.battler(ref)!.object.visible, why).toBe(true);
+            if (!seen) for (const o of refs) if (o !== ref && f.stage.battler(o)!.object.visible) expect(covers(f, shown(f, o), e.feet, e.h, e.w), `${why}, past ${o.side}${o.slot}`).toBe(false);
+          }
+          for (; t <= T.totalMs + 80; t += 20) f.frame();
+          expect(f.stage.cinema.playing).toBeNull();
+          f.frame();
+          for (const id of f.people) expect(f.actors.isVeiled(id), `${id} after`).toBe(false);
+          for (const o of refs) expect(f.stage.battler(o)!.object.visible, `${o.side}${o.slot} after`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('cut short, or torn down, it leaves nobody out; what the client hid stays hidden', async () => {
+    const f = await withTrainers();
+    f.actors.setHidden('own', true);
+    let t = 1800;
+    f.stage.transform(A, 'majin', { clock: () => t });
+    f.frame(); f.frame();
+    expect(f.actors.isVeiled('foe')).toBe(true);
+    f.stage.stopSignature();
+    expect(f.actors.isVeiled('foe')).toBe(false);
+    f.stage.transform(A, 'majin', { clock: () => t });
+    f.frame(); f.frame();
+    f.stage.undress(0);
+    expect(f.actors.isVeiled('foe')).toBe(false);
+    expect((f.actors as unknown as { byId: Map<string, { hidden: boolean }> }).byId.get('own')!.hidden).toBe(true);
+    t = 0;
+  });
+
+  it('the battle camera\'s close shots, and the held shot a signature move plays in: nobody covers the creature, and the held shot takes nobody away', async () => {
+    for (const heightM of [0.5, 1.4, 3.6]) {
+      const f = await withTrainers();
+      f.stage.setBattler(A, desc('mine', 0.5, heightM)); f.stage.setBattler(B, desc('foe', 0, heightM));
+      f.rig.pushIn({ x: 0, z: 0 }, 0);
+      for (let i = 0; i < 40; i++) f.frame();
+      const boxes = [A, B].map((r) => shown(f, r));
+      for (const id of f.people) {
+        expect(f.actors.isVeiled(id)).toBe(false);
+        for (const b of boxes) expect(covers(f, id, b.feet, b.h, b.w), `${id} before the held shot, ${heightM} m`).toBe(false);
+      }
+      for (const [kind, pose, who] of [['close', 'lunge', 0], ['target', 'hurt', 1], ['ko', 'faint', 1], ['close', 'lunge', 1], ['target', 'hurt', 0], ['ko', 'faint', 0]] as const) {
+        f.stage.setPose(who === 0 ? A : B, pose, 900);
+        f.rig.cue(kind, 500);
+        f.frame();
+        for (let i = 0; i < 25; i++) {
+          f.frame();
+          expect(f.stage.battler(who === 0 ? A : B)!.object.visible).toBe(true);
+          if (f.stage.battler(who === 0 ? B : A)!.object.visible) expect(covers(f, boxes[1 - who]!, boxes[who]!.feet, boxes[who]!.h, boxes[who]!.w), `the other in ${kind} of ${who}, ${heightM} m`).toBe(false);
+          expect(f.rig.closeNow, `${kind} ${who}`).toBe(1);
+          for (const id of f.people) if (!f.actors.isVeiled(id)) expect(covers(f, id, boxes[who]!.feet, boxes[who]!.h, boxes[who]!.w), `${id} in ${kind} of ${who}, ${heightM} m`).toBe(false);
+        }
+        for (let i = 0; i < 60; i++) f.frame();
+        for (const id of f.people) expect(f.actors.isVeiled(id)).toBe(false);
+      }
+    }
   });
 });

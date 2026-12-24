@@ -41,6 +41,7 @@ import { CROWD, crowdMood } from './crowd.js';
 import { HallCrowd } from './hallCrowd.js';
 import { Cinema } from './cinema.js';
 import { SendOut } from './sendOut.js';
+import { Sightline } from './sightline.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
 import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
@@ -391,6 +392,8 @@ export class Stage implements BattleStage {
   readonly catcher: BattleCatch;
   /** The staged sequences (stage/cinema.ts): the Majin / Tenjin transformation and the trainers' face-off. */
   readonly cinema: Cinema;
+  /** Takes whoever stands before a staged shot's lens out of the picture (stage/sightline.ts). */
+  private readonly sightline: Sightline;
   /** The people on a hall's benches while a battle is fought there (stage/hallCrowd.ts). */
   readonly benches: HallCrowd;
   private readonly hopIn: number[] = [];
@@ -436,6 +439,7 @@ export class Stage implements BattleStage {
     d.parent.add(this.root);
     this.aura = new AuraSystem({ parent: this.root, clock: d.vfx.clock, sizeScale: d.vfx.sizeScale });
     this.benches = new HallCrowd(this.root);
+    this.sightline = new Sightline(d.actors, d.camera);
     this.signatures = new SignatureSystem({ parent: this.root, vfx: d.vfx, camera: d.camera, post: d.post ?? null });
     this.geo = {
       ring: new Map(), curb: curbGeometry(), post: postGeometry(), pylon: pylonGeometry(), housing: housingGeometry(), cap: capGeometry(),
@@ -666,6 +670,7 @@ export class Stage implements BattleStage {
       this.signatures.stop();
       this.cinema.stop();
       this.sender.clear();
+      this.sightline.release();
       this.trainers[0] = null; this.trainers[1] = null;
       if (this.giantLayout) { this.giantLayout = false; this.d.rig.setGiantFraming(false); }
       return;
@@ -894,10 +899,10 @@ export class Stage implements BattleStage {
   }
 
   /** Ends a running 3D signature or staged sequence at once (a timeline cut short). */
-  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.sender.clear(); }
+  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.sender.clear(); this.sightline.release(); }
 
   /** The actors standing as the two sides' trainers (null: nobody), for the staged sequences and the send-outs. */
-  setTrainers(own: string | null, foe: string | null): void { this.trainers[0] = own; this.trainers[1] = foe; }
+  setTrainers(own: string | null, foe: string | null): void { this.sightline.release(); this.trainers[0] = own; this.trainers[1] = foe; }
 
   /**
    * A trainer's Majin / Tenjin transformation of battler `ref`, staged in the arena (stage/transformation.ts) on `clock`
@@ -1055,6 +1060,54 @@ export class Stage implements BattleStage {
   }
 
   // ---- frame hook + HUD anchors --------------------------------------------------------------------------------------
+
+  /**
+   * Per frame, once the camera stands and before the people are drawn: nobody is between a staged shot's lens and its subject. In a
+   * transformation the other side's trainer is out of the picture from the first frame until the lens is on its way home, and its own as soon
+   * as the shot is the creature's; in a close shot of the battle camera whoever is in the way, for as long as that shot lasts. Not in the face-off,
+   * which is the trainers' own. Zero allocation.
+   */
+  clearSightline(): void {
+    const s = this.sightline;
+    const tf = this.cinema.playing === 'transformation' ? this.cinema.transformation : null;
+    const of = tf?.subject ?? null;
+    if (tf !== null && of !== null) {
+      const b = this.battlers.get(refKey(of));
+      if (b === undefined) { s.release(); return; }
+      b.bb.feet(_v);
+      const own = tf.trainerShot;
+      const home = this.d.rig.cine.k < 1;
+      s.begin(_v, b.h * b.grow, Math.max(b.w, b.l) * b.grow);
+      for (const side of [0, 1] as const) {
+        const id = this.trainers[side];
+        if (id === null || side === own) continue;
+        if (side !== of.side && !home) s.veil(id); else s.check(id, home);
+      }
+      this.clearBodies(b, home);
+      return;
+    }
+    const c = this.cinema.playing === null ? this.d.rig.closeSubject : null;
+    if (c === null) { s.release(); return; }
+    s.begin(c.feet, c.h, Math.max(c.w, c.l));
+    for (const id of this.trainers) if (id !== null) s.check(id, false);
+    for (let i = 0; i < this.spectators.length; i++) s.check(this.spectators[i]!, false);
+    // whose shot it is: the battler nearest to where the cut was aimed (a lunge may have carried it on)
+    let of1: Battler | null = null; let near = Number.POSITIVE_INFINITY;
+    for (const b of this.battlers.values()) {
+      const d = b.bb.feet(_v).distanceToSquared(c.feet);
+      if (d < near) { near = d; of1 = b; }
+    }
+    this.clearBodies(of1, false);
+  }
+
+  /** The other creatures before the lens (a partner in doubles, the opponent in a turn round the subject): out of the picture likewise. */
+  private clearBodies(subject: Battler | null, home: boolean): void {
+    for (const b of this.battlers.values()) {
+      if (b === subject) continue;
+      b.bb.feet(_v);
+      this.sightline.checkBody(b.bb.object, _v, (Math.max(b.w, b.l) * b.grow) / 2, home);
+    }
+  }
 
   /** Per frame: arena rise/sink, beacon fade + pulse, harvest. Zero allocation. */
   update(dtScaledMs: number, dtRealMs: number): void {

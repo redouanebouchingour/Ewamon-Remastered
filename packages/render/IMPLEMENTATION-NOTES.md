@@ -3804,6 +3804,16 @@ Client: `HITSTOP_OF` freezes 30 to 120 ms by the HP taken (it was 50 for all), `
 `CLOSE_UP` says what a big move is (90 power, 42 % of the HP, or the last of it). A plain hit's turn grows by less than 10 %
 (`timeline.test.ts`).
 
+**The clear line** (`stage/sightline.ts`, `Stage.clearSightline`): nobody stands between a staged shot's lens and its subject. A Majin or Tenjin
+transformation turns round the creature inside the ring, so its lens passes behind the other trainer: his hair hung see-through over the picture, then
+the back of his head covered the shell. In a transformation the other side's trainer is now out of the picture from the first frame until the lens is
+on its way home; the creature's own trainer, whose close-up opens it, from the moment the shot is the creature's, if they are in the way; the
+partner creature and the opponents too. The battle camera's close shots (`close`, `target`, `ko`) take out whoever is in the way, spectators included,
+for as long as the shot lasts. Out means the body and its contact shadow (`CharacterPool.setVeiled`, apart from the client's `setHidden`; a
+creature by its object), never a see-through ghost, and once out they stay out until the shot is over, so nobody flickers. Everybody is back when it
+ends, is cut short or the arena goes. A signature move plays in the held battle shot, in which nobody covers a battler (checked for small, middle and
+large), so it hides nobody.
+
 ## The HUD on its own canvas (2026-12-24, deviates from §10.9's quad)
 
 The HUD was one quad over the picture, so it had the picture's pixels: on an integrated GPU (preset `low`, dynamic resolution)

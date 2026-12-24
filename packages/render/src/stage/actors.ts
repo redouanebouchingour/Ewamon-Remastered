@@ -287,6 +287,8 @@ interface Rig {
   isLocal: boolean;
   /** hidden by the client (the first-person view hides the player's own body) */
   hidden: boolean;
+  /** taken out of the picture, body and contact shadow, because it stands before a staged shot's lens (stage/sightline.ts) */
+  veiled: boolean;
   /** hidden with its contact shadow (photo mode) */
   bare: boolean;
   readonly feet: Vector3;
@@ -550,7 +552,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
-    r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false; r.bare = false;
+    r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false; r.bare = false; r.veiled = false;
     r.ud.sharp = d.isLocal ? 1 : 0;
     r.ud.ewaActor = id;
     if (r.look !== d.look || r.person === null) { r.look = d.look; this.bindLook(r); }
@@ -574,6 +576,16 @@ export class CharacterPool implements ActorPool, PeopleActing {
     const r = this.byId.get(id);
     if (r !== undefined) { r.hidden = hidden; r.bare = hidden && bare; }
   }
+
+  /**
+   * Takes an actor out of the picture while it stands before a staged shot's lens (stage/sightline.ts). Apart from `setHidden`, which is
+   * the client's: a body it hid stays hidden when the veil goes.
+   */
+  setVeiled(id: string, on: boolean): void {
+    const r = this.byId.get(id);
+    if (r !== undefined) r.veiled = on;
+  }
+  isVeiled(id: string): boolean { return this.byId.get(id)?.veiled === true; }
 
   /**
    * Mounts (IMPLEMENTATION-NOTES "Bicycle"): `'bike'` puts the actor on the bicycle (it appears once the NPC-set model
@@ -846,7 +858,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       // a hidden body (first person) shows while it emotes, headless, so the player sees the hands move; it still poses
       // for the eye to ride its head (`emoteHead`)
       const fpEmote = r.hidden && r.emote !== 0 && r.emoteW > 0.002;
-      const visible = (!r.hidden || fpEmote) && r.dist2 <= C.cullRangeM * C.cullRangeM;
+      const visible = !r.veiled && (!r.hidden || fpEmote) && r.dist2 <= C.cullRangeM * C.cullRangeM;
       g.root.visible = visible;
       g.root.position.copy(r.feet);
       // x / z reset every frame: the breakdance tilts the root
@@ -1854,7 +1866,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     if (this.wet[r.slot] === 1) { this.wet[r.slot] = 0; this.ripples.setMatrixAt(r.slot, ZERO_SCALE); this.dirtyRipples = true; }
     _q.setFromUnitVectors(_up, r.groundN).multiply(_qFlat);
     // a gliding actor's shadow stays on the ground, smaller the higher it flies
-    const k = r.bare ? 0 : lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
+    const k = r.bare || r.veiled ? 0 : lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
     _s.set(CHARACTER.decalM * k, CHARACTER.decalM * k, 1);
     _p.copy(r.feet);
     _p.y += 0.01 - lift;
@@ -1899,7 +1911,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
   private makeRig(i: number): Rig {
     return {
       slot: i, ud: { sharp: 0, ewaActor: '' }, id: null, look: '', lookId: null, model: '', person: null,
-      name: '', guildTag: '', isLocal: false, hidden: false, bare: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
+      name: '', guildTag: '', isLocal: false, hidden: false, bare: false, veiled: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
