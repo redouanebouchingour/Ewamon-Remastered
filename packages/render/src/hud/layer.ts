@@ -126,7 +126,6 @@ const TYPE_FALLBACK = '#9aa0a6';
  * Where the party cards' creature thumbnails are served: the sprite pipeline's 128 px WebP fronts, the same files the
  * client's DOM uses (`public/creatures/thumbs/<id>_front.webp`, client `data/thumbs.ts`).
  */
-const THUMB_BASE = '/creatures/thumbs/';
 const STATUS_FALLBACK = '#77777f';
 
 /**
@@ -195,6 +194,8 @@ export interface HudLayerOptions {
    */
   readonly canvas?: HTMLCanvasElement | null;
   readonly anchors?: HudAnchors;
+  /** Where `<species>_front.webp` is served (`RendererOptions.thumbsUrl`). */
+  readonly thumbsUrl?: string;
 }
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -286,11 +287,13 @@ export class CanvasHudLayer implements HudLayer {
   private uploadCount = 0;
   private drawCount = 0;
   private disposed = false;
+  private readonly thumbsUrl: string;
 
   constructor(o: HudLayerOptions = {}) {
     this.page = o.canvas ?? null;
     this.makeSurface = o.surface ?? (this.page !== null ? pageSurface(this.page) : browserSurface);
     this.anchors = o.anchors ?? null;
+    this.thumbsUrl = o.thumbsUrl ?? '/creatures/thumbs/';
     this.surface = this.makeSurface(1, 1);
     this.tex = this.makeTexture();
     this.texNode = textureNode(this.tex) as TextureNode;
@@ -806,7 +809,7 @@ export class CanvasHudLayer implements HudLayer {
     if (hit !== undefined) return hit;
     this.thumbs.set(speciesId, null);
     if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return null;
-    fetch(`${THUMB_BASE}${speciesId}_front.webp`)
+    fetch(`${this.thumbsUrl}${speciesId}_front.webp`)
       .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
       .then((blob) => createImageBitmap(blob))
       .then((bmp) => { if (this.disposed) { bmp.close(); return; } this.thumbs.set(speciesId, bmp); this.markDirty('party'); })

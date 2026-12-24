@@ -7,6 +7,7 @@
  * rage burst, the hit, the camera shake). Non-interactive and hidden from assistive tech (the log names the move).
  */
 import { useEffect, useRef } from 'react';
+import { publicDir } from '../data/publicUrl';
 import { cssVars } from '../ui/cssVars';
 import type { CssVarMap } from '../ui/cssVars';
 import { useCinematicStore } from './cinematic';
@@ -106,7 +107,7 @@ export function SignatureCinematic() {
           <div className={s.band}>
             <div className={s.speed} />
             <div className={s.portrait}>
-              <img src={`/signature/${sig.portrait}.webp`} alt="" draggable={false} />
+              <img src={`${publicDir('/signature/')}${sig.portrait}.webp`} alt="" draggable={false} />
               <svg className={s.glint} viewBox="-60 -60 120 120">
                 <path d="M 0 -50 L 9 -9 L 50 0 L 9 9 L 0 50 L -9 9 L -50 0 L -9 -9 Z" fill="#fff" />
                 <circle r="10" className={s.glintCore} />

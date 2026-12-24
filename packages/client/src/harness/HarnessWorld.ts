@@ -29,6 +29,7 @@ import { createBattleController } from '../battle/BattleController';
 import type { BattleController, BattleView } from '../battle/BattleController';
 import { setBattleActions } from '../battle/controllerRef';
 import { STEP_MS } from '../battle/constants';
+import { publicDir } from '../data/publicUrl';
 import { content, maxHpOf, species as speciesDef } from '../data/content';
 import { createStepCollider } from '../scene/collider';
 import { EvolutionDirector } from '../scene/EvolutionDirector';
@@ -208,7 +209,8 @@ export class HarnessWorld {
       effects: ALL_EFFECTS,
       trackTimestamp: true,
       backgroundCompile: this.backgroundCompile,
-      transcoderPath: '/basis/',
+      transcoderPath: publicDir('/basis/'), materialsUrl: publicDir('/materials/'), peopleUrl: publicDir('/people/'), creatureModelsUrl: publicDir('/creature-models/'),
+      npcModelsUrl: publicDir('/npc-models/'), sceneModelsUrl: publicDir('/scene-models/'), thumbsUrl: publicDir('/creatures/thumbs/'),
       clock: () => performance.now(),
       onCompileProgress: (p) => {
         if (p.done) this.log(`compile ${p.phase}${p.zone ? ` ${p.zone}` : ''}: ${p.total} objects in ${p.ms === null ? '?' : Math.round(p.ms)} ms`);

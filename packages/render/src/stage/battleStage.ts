@@ -1359,7 +1359,8 @@ export class Stage implements BattleStage {
     const surface = TERRAIN_SURFACE[terrain];
     a.ring.geometry = this.ringFor(surface);
     a.ring.material = this.d.materials.get(surface);
-    void this.d.materials.preload([surface, 'stone_wall', 'timber', 'rope', 'lantern_metal']).catch(() => undefined);
+    // the ring lies right under the low camera: its finer texture comes too, also where the zone itself does not use the surface
+    void this.d.materials.preload([surface, 'stone_wall', 'timber', 'rope', 'lantern_metal']).then(() => this.d.materials.preloadHero([surface])).catch(() => undefined);
     a.posts.scale.set(1, 1, 1);
     for (const o of a.posts.children) o.visible = true;
     for (const o of a.pylons.children) o.visible = true;

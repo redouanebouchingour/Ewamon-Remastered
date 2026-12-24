@@ -1,11 +1,13 @@
 /**
- * Full-bleed key art for Landing / Auth / Boot (§20.9.1): a painted `public/keyart/` JPEG (gpt-image, 2026-10-28)
+ * Full-bleed key art for Landing / Auth / Boot (§20.9.1): a painted `public/keyart/` picture (gpt-image, 2026-10-28; AVIF from the
+ * PNG in `.design/imagegen/concepts/brand/`)
  * over an SVG of Mirevale at night (layered hills, the veins of the grove, mist and fireflies). The SVG is coloured
- * only through tokens and costs no request, so it shows at once and stays if the JPEG fails; the JPEG fades in
+ * only through tokens and costs no request, so it shows at once and stays if the picture fails; the picture fades in
  * over it once loaded. Star and firefly positions come from a fixed LCG: identical on every load, no Math.random.
  */
 import { memo, useId, useState } from 'react';
 import s from './KeyArt.module.css';
+import { publicDir } from '../data/publicUrl';
 import { cx } from './cx';
 
 function lcg(seed: number): () => number {
@@ -108,7 +110,7 @@ export const KeyArt = memo(function KeyArt({ className, dim = false, scene = 'mi
       <img
         key={scene}
         className={cx(s.photo, s[scene], loaded === scene && s.shown)}
-        src={`/keyart/${scene}.jpg`}
+        src={`${publicDir('/keyart/')}${scene}.avif`}
         alt=""
         decoding="async"
         fetchPriority="high"

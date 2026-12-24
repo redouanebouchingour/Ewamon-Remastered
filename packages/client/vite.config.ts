@@ -5,12 +5,13 @@
  * Colyseus WebSocket on :2567 (the client connects straight to VITE_WS_URL, default ws://<page host>:2567; the
  * proxy exists for same-origin setups). `publicDir` stays the default `public/` (pipeline outputs live there).
  */
-import { existsSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import type { HtmlTagDescriptor, Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { firstFiles } from './vite/firstFiles';
+import { precompressed } from './vite/precompress';
+import { publicAssets } from './vite/publicAssets';
 
 const API_TARGET = process.env['EWA_API_TARGET'] ?? 'http://localhost:4000';
 const WS_TARGET = process.env['EWA_WS_TARGET'] ?? 'ws://localhost:2567';
@@ -20,29 +21,11 @@ const LLM_TARGET = process.env['EWA_LLM_TARGET'] ?? 'http://localhost:8080/npc/l
 const llmProxy = {
   '/npc/llm': { target: LLM_TARGET, changeOrigin: true, rewrite: (p: string) => p.replace(/^\/npc\/llm/, '') },
 };
-const fontsDir = fileURLToPath(new URL('./public/fonts', import.meta.url));
-
-/** §20.2.2: `<link rel="preload" as="font" crossorigin>` for each latin woff2 present in public/fonts/ (latin-ext loads on demand). */
-function fontPreloads(): Plugin {
-  return {
-    name: 'ewa:font-preloads',
-    transformIndexHtml(): HtmlTagDescriptor[] {
-      if (!existsSync(fontsDir)) return [];
-      return readdirSync(fontsDir)
-        .filter((f) => f.endsWith('.woff2') && !f.includes('-latin-ext'))
-        .sort()
-        .map((f) => ({
-          tag: 'link',
-          attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/fonts/${encodeURIComponent(f)}`, crossorigin: '' },
-          injectTo: 'head',
-        }));
-    },
-  };
-}
 
 /**
  * §20.10.2 rule 7 bundle budget, gzipped: the entry (shell) chunk ≤ 180 KB, every other chunk ≤ 900 KB. Reported
- * after every build; `EWA_BUNDLE_STRICT=1` turns an overrun into a build failure (see IMPLEMENTATION-NOTES D8).
+ * after every build. The shell is what everybody downloads who follows a link, so an overrun there fails the build (one import
+ * of a game module once brought all of the content into it: 418 KB); for the others `EWA_BUNDLE_STRICT=1` does (D8).
  */
 function bundleBudget(): Plugin {
   const SHELL = 180 * 1024;
@@ -52,23 +35,25 @@ function bundleBudget(): Plugin {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const over: string[] = [];
+      let shell = false;
       for (const [name, out] of Object.entries(bundle)) {
         if (out.type !== 'chunk') continue;
         const gz = gzipSync(out.code).length;
         const limit = out.isEntry ? SHELL : CHUNK;
         this.info(`${name}: ${(gz / 1024).toFixed(1)} KB gzip (budget ${(limit / 1024).toFixed(0)} KB)`);
         if (gz > limit) over.push(`${name} ${(gz / 1024).toFixed(1)} KB > ${(limit / 1024).toFixed(0)} KB`);
+        if (gz > limit && out.facadeModuleId?.endsWith('/client/index.html') === true) shell = true;   // the page, not a test harness
       }
       if (over.length === 0) return;
       const msg = `bundle budget exceeded: ${over.join('; ')}`;
-      if (process.env['EWA_BUNDLE_STRICT'] === '1') this.error(msg);
+      if (shell || process.env['EWA_BUNDLE_STRICT'] === '1') this.error(msg);
       else this.warn(msg);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), fontPreloads(), bundleBudget()],
+  plugins: [react(), publicAssets(), firstFiles(), bundleBudget(), precompressed()],
   server: {
     port: 5173,
     strictPort: true,
@@ -99,5 +84,7 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     chunkSizeWarningLimit: 900,
+    // a module three chunks share is a chunk of its own, and the game had 110 of them at a kilobyte each: under 6 KB they join another
+    rollupOptions: { output: { experimentalMinChunkSize: 6000 } },
   },
 });

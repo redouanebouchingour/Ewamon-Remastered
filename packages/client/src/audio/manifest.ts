@@ -4,6 +4,7 @@
  * the AudioDirector runs its silent path (every call valid, nothing fetched or played).
  */
 import { ZONE_ORDER } from '@ewa/content';
+import { publicDir } from '../data/publicUrl';
 
 /** url = .webm (Opus 96 kb/s), urlFallback = .m4a (AAC 128 kb/s); chosen once via canPlayType('audio/webm; codecs=opus') */
 export interface AudioClipRef { readonly url: string; readonly urlFallback: string; readonly durationSec: number; readonly bytes: number; readonly hash: string }
@@ -27,7 +28,7 @@ export interface AudioManifest {
   readonly zoneThemes: Readonly<Record<string, string>>;
 }
 
-export const AUDIO_MANIFEST_URL = '/audio/manifest.json';
+export const AUDIO_MANIFEST_URL = `${publicDir('/audio/')}manifest.json`;
 
 export async function loadAudioManifest(url: string = AUDIO_MANIFEST_URL): Promise<AudioManifest | null> {
   try {

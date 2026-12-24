@@ -4,6 +4,10 @@
  * Every picture is the game's own renderer at `high`, without an interface, in `public/landing/<name>-<width>.avif`. The words under
  * a picture say where and when it was taken: retake the picture and the words together (client IMPLEMENTATION-NOTES "The landing page").
  */
+import { publicDir } from '../data/publicUrl';
+
+/** Content's count (landing.test); written here, or the page would bring all of content along to say one number. */
+export const DEX_TOTAL = 187;
 
 /** Put a film at one of these and the page shows it, under the hero; without a file there is no trailer on the page. */
 export const TRAILER = { src: '/landing/trailer.mp4', type: 'video/mp4' } as const;
@@ -24,9 +28,9 @@ export interface Place {
   readonly sky?: string;
 }
 
-export const srcSet = (p: Picture): string => p.widths.map((w) => `/landing/${p.name}-${w}.avif ${w}w`).join(', ');
+export const srcSet = (p: Picture): string => p.widths.map((w) => `${publicDir('/landing/')}${p.name}-${w}.avif ${w}w`).join(', ');
 /** what a browser without `srcset` gets, and what counts as the picture's address */
-export const srcOf = (p: Picture): string => `/landing/${p.name}-${p.widths[Math.min(1, p.widths.length - 1)]}.avif`;
+export const srcOf = (p: Picture): string => `${publicDir('/landing/')}${p.name}-${p.widths[Math.min(1, p.widths.length - 1)]}.avif`;
 
 const wide = (name: string, alt: string): Picture => ({ name, widths: [800, 1280, 1920], w: 1920, h: 1080, alt });
 const tall = (name: string, alt: string): Picture => ({ name, widths: [480, 900], w: 1080, h: 1350, alt });

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.7.3, §20.9.1, §20.10.2, §20.10.3; `40-pipelines.md` §40.6 · What a first visit downloads
+Why: many people are about to open the page for the first time on a home line. The front page's script held all of the game's content (418 KB gzipped of a budget of 180), a new player got 26 MB of other biomes' textures right after the first view, nothing outside the scripts told a browser how long it may keep it, and a missing file was answered with the page, kept for a year.
+Evidence: client `public-assets.test`, `game-prefetch.test`, `audio-stems.test` (a stem that joins in phase), `landing.test`; the visits measured before and after in headless Chrome (client IMPLEMENTATION-NOTES "What a visit downloads").
+Affects: `packages/client/vite/*`, `vite.config.ts`, `index.html`, `src/data/publicUrl.ts`, `src/app/gamePrefetch.ts`, `src/audio/AudioDirector.ts`, `src/scene/World3D.ts`; `packages/render/src/renderer.ts`, `src/stage/battleStage.ts`; `infra/server/{Caddyfile,deploy.sh}`.
+
 ## 2026-12-24 · `00-spine.md` §3.23 · A legendary is met where it stands
 Why: the world and the server put a legendary on the nearest walkable point, its cutscene on the point as written. Sunjaw came down on a 43 degree slope with a boulder under him, Titanox stood on another. And a creature of the cast could turn its face away by chance in its own close-up (Voidraxis, Astaroth).
 Evidence: content `scenes.test.ts` (every legendary's spot is walkable), render `creature-rig.test.ts` (still in a scene, a clip asked for plays), client `legendary-statics.test.ts`; the scenes of all four moved legendaries looked at in the sandbox.

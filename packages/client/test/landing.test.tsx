@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router';
 import { FLYABLE_SPECIES, RIDEABLE_SPECIES, SPECIES, UTOPIA_REGIONS, ZONES } from '@ewa/content';
 import { ViewportGate } from '../src/app/UnsupportedViewport';
 import { LandingPage } from '../src/screens/LandingPage';
-import { BATTLE, CATCH, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA } from '../src/screens/landing';
+import { BATTLE, CATCH, DEX_TOTAL, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA } from '../src/screens/landing';
 
 const PUBLIC = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 let answer: () => Response;
@@ -103,6 +103,7 @@ describe('what it shows is there', () => {
     // the smallest and the tallest there are: "from 20 cm to four metres"
     const h = SPECIES.map((x) => x.heightM);
     expect([Math.min(...h), Math.max(...h)]).toEqual([0.2, 4]);
+    expect(DEX_TOTAL).toBe(SPECIES.length);
     // the share card's words count them too
     expect(readFileSync(resolve(PUBLIC, '..', 'index.html'), 'utf8')).toContain(`train ${SPECIES.length} Ewamon`);
     const kinds = (k: string): number => ZONES.filter((z) => z.kind === k).length;

@@ -1,2 +1,17 @@
+# Search engines stay out (2026-10-27). A shared link still gets its card: these ask for the page and its picture.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+User-agent: Pinterestbot
+User-agent: redditbot
+Disallow: /admin
+Disallow: /api/
+
 User-agent: *
 Disallow: /

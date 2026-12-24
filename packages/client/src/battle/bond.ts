@@ -14,6 +14,7 @@
  */
 import type { BandKind } from '@ewa/core';
 import { create } from 'zustand';
+import { publicDir } from '../data/publicUrl';
 
 /** The fist goes up and the light leaves the band. */
 export const BOND_LAUNCH_MS = 980;
@@ -55,7 +56,7 @@ export const BOND_SFX: readonly string[] = [BOND_STYLE.majin.sfx, BOND_STYLE.ten
 
 /** The still card's portraits (`public/signature/<id>.webp`, `pnpm --filter @ewa/sprite-pipeline portraits`): before and after. */
 export function bondPortraits(speciesId: string, form: string): { readonly before: string; readonly after: string } {
-  return { before: `/signature/${speciesId}.webp`, after: `/signature/${speciesId}_${form}.webp` };
+  return { before: `${publicDir('/signature/')}${speciesId}.webp`, after: `${publicDir('/signature/')}${speciesId}_${form}.webp` };
 }
 
 export interface BondCue {

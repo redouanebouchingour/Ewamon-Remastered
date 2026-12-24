@@ -38,8 +38,8 @@ import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
-import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
-import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
+import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of, zoneSurfaces } from '@ewa/render';
+import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, Renderer, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { loadAudioManifest, validateAudioManifest } from '../audio/manifest';
@@ -141,6 +141,7 @@ import { noteZone } from '../state/rumours';
 import { useDreamStore } from '../state/dreamrift';
 import { isDreamZone } from '../data/dreamrift';
 import { isDenZone, isRunFloor } from '../data/giantDen';
+import { publicDir } from '../data/publicUrl';
 import { DREAM_ARRIVAL_M, DreamViews, dreamLook } from './DreamViews';
 import type { RivalOutcome } from '../talk/rival';
 import { NpcStrike, PlayerStrike } from './npcStrike';
@@ -633,13 +634,16 @@ class World implements World3D {
   private async bootRenderer(manifest: ReturnType<typeof loadCreatureManifest> | null, attachBattle: boolean): Promise<boolean> {
     const eff = getEffectiveSettings();
     const r = await createRenderer({
-      canvas: this.canvas, hudCanvas: this.canvas.parentElement?.querySelector<HTMLCanvasElement>('canvas[data-hud-canvas]') ?? null, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: '/basis/', clock: () => performance.now(),
+      canvas: this.canvas, hudCanvas: this.canvas.parentElement?.querySelector<HTMLCanvasElement>('canvas[data-hud-canvas]') ?? null, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: publicDir('/basis/'), materialsUrl: publicDir('/materials/'), peopleUrl: publicDir('/people/'),
+      creatureModelsUrl: publicDir('/creature-models/'), npcModelsUrl: publicDir('/npc-models/'), sceneModelsUrl: publicDir('/scene-models/'), thumbsUrl: publicDir('/creatures/thumbs/'), clock: () => performance.now(),
       quality: useSettingsStore.getState().graphics.quality,
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
       // first frame: step 8 compiles only what a first view draws; the rest follows the first zone's phase 1
       deferWarmUp: true,
+      // the finer textures wait for the first view (`startPhase5`)
+      autoHero: false,
     });
     if (this.disposed) {
       r.dispose();
@@ -3490,7 +3494,7 @@ class World implements World3D {
       this.awaitingZoneFrame = false;
       setTimeout(() => {
         setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null, compile: null });
-        void this.prefetchNeighbours();   // E3: the new zone's neighbours (a handover / a recovered renderer)
+        this.startPhase5();   // a handover / a recovered renderer
       }, 0);
     }
   }
@@ -3922,15 +3926,11 @@ class World implements World3D {
     this.warmBacks?.();
     this.warmBacks = null;
     const handle = this.director.handle;
-    if (handle === null) return;
-    let hero: Promise<unknown> = Promise.resolve();
-    try {
-      const ids = heroSurfaces() as readonly SurfaceId[];
-      hero = this.renderer.materials.preloadHero(ids).catch(() => undefined);
-    } catch (_e) {
-      // no hero table
-    }
-    void hero.then(() => this.prefetchNeighbours());
+    const z = this.zone;
+    if (handle === null || z === null) return;
+    // this zone's only: asked for every surface there is, it was 26 MB of other biomes before the player had taken a step
+    const hero = this.renderer.materials.preloadHero(zoneSurfaces(zoneSpecFor(z, harvestStateFor(z.id, this.flags())))).catch(() => undefined);
+    void hero.then(() => { if (this.zone === z) void this.prefetchNeighbours(); });
   }
 
   private prefetchToken: PrefetchToken | null = null;

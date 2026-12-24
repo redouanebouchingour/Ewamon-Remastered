@@ -3,9 +3,10 @@
  * and the challenge run; the look and the first companion are chosen inside the opening (§20.5.11). Errors render under the field they concern; network errors as one danger line above the button. No
  * password rules beyond 8..128 are shown until violated.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Form, Link, useActionData, useNavigation, useSearchParams } from 'react-router';
 import type { AuthActionData } from '../app/actions';
+import { prefetchGame } from '../app/gamePrefetch';
 import { Button } from '../ui/Button';
 import { FormError, TextField } from '../ui/Field';
 import { KeyArt } from '../ui/KeyArt';
@@ -28,6 +29,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   const errors = result?.fieldErrors ?? {};
   const register = mode === 'register';
   const next = params.get('next');
+  useEffect(prefetchGame, []);
   const switchTo = register ? `/login${next !== null ? `?next=${encodeURIComponent(next)}` : ''}` : '/register';
 
   return (

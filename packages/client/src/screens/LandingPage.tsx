@@ -7,12 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MIN_WIDTH, useWideEnough } from '../app/UnsupportedViewport';
-import { DEX_TOTAL } from '../data/content';
+import { publicDir } from '../data/publicUrl';
 import { PadGlyph } from '../pad/KeyCap';
 import { Icon } from '../ui/Icon';
 import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
-import { BATTLE, CATCH, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA, srcOf, srcSet } from './landing';
+import { BATTLE, CATCH, DEX_TOTAL, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA, srcOf, srcSet } from './landing';
 import type { Picture, Place } from './landing';
 import s from './LandingPage.module.css';
 
@@ -211,7 +211,7 @@ export function LandingPage() {
           <ul className={s.lineUp} tabIndex={0} aria-label="Nine Ewamon by height">
             {LINE_UP.map((c) => (
               <li key={c.id} className={s.creature}>
-                <img className={s.body} style={cssVars({ '--m': c.heightM })} src={`/landing/lineup/${c.id}.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
+                <img className={s.body} style={cssVars({ '--m': c.heightM })} src={`${publicDir('/landing/')}lineup/${c.id}.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
                 <span className={s.name}>{c.name}</span>
                 <span className={s.height}>{c.heightM < 1 ? `${Math.round(c.heightM * 100)} cm` : `${c.heightM} m`}</span>
               </li>
@@ -245,7 +245,7 @@ export function LandingPage() {
           <ul className={s.starters} aria-hidden>
             {PARTNERS.map((c) => (
               <li key={c.id}>
-                <img src={`/landing/lineup/${c.id}-big.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
+                <img src={`${publicDir('/landing/')}lineup/${c.id}-big.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
               </li>
             ))}
           </ul>

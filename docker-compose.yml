@@ -117,6 +117,7 @@ services:
       - ./packages/client/public:/app/packages/client/public:ro
       - ./packages/client/index.html:/app/packages/client/index.html:ro
       - ./packages/client/vite.config.ts:/app/packages/client/vite.config.ts:ro
+      - ./packages/client/vite:/app/packages/client/vite:ro
     restart: unless-stopped
 
   web:

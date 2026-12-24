@@ -84,6 +84,15 @@ export interface RendererOptions {
   readonly creatureModelsUrl?: string | null;
   /** Where the rigged NPC set pieces (`index.json` + `<id>.rig.glb`, IMPLEMENTATION-NOTES "NPC models") are served. Default `'/npc-models/'`; null = none. */
   readonly npcModelsUrl?: string | null;
+  /** Where the scenes' set pieces (`index.json` + `<id>.glb`) are served. Default `'/scene-models/'`. */
+  readonly sceneModelsUrl?: string;
+  /** Where the creatures' small pictures (`<id>_front.webp`, the HUD's party cards) are served. Default `'/creatures/thumbs/'`. */
+  readonly thumbsUrl?: string;
+  /**
+   * Default true: a zone's hero textures start once its first view is compiled. False: the host asks for them (`materials.preloadHero`)
+   * when that view has been drawn, so 5 to 12 MB of finer texture do not share the line with the people and creatures still to come.
+   */
+  readonly autoHero?: boolean;
   /** A canvas of the page over `canvas`: the HUD draws there, sharp whatever the picture's resolution. Absent: over the picture. */
   readonly hudCanvas?: HTMLCanvasElement | null;
   /** Millisecond clock for `RenderStats.frameMs`; render never reads a wall clock itself (§10 NN 10). Default: none (frameMs = 0). */
@@ -310,6 +319,8 @@ export interface HostContext {
   readonly hudCanvas: HTMLCanvasElement | null;
   /** `RendererOptions.npcModelsUrl` (null = no NPC set pieces). */
   readonly npcModelsUrl: string | null;
+  readonly sceneModelsUrl: string;
+  readonly thumbsUrl: string;
   readonly lighting: LightRig;
   readonly sky: SkyController;
   readonly fog: HeightFog;
@@ -607,6 +618,8 @@ class RendererHost implements Renderer, HostContext {
   readonly creatureModelsUrl: string | null;
   readonly hudCanvas: HTMLCanvasElement | null;
   readonly npcModelsUrl: string | null;
+  readonly sceneModelsUrl: string;
+  readonly thumbsUrl: string;
   readonly npcModels: NpcModels;
   readonly lighting: LightRig;
   readonly sky: SkyController;
@@ -617,6 +630,7 @@ class RendererHost implements Renderer, HostContext {
   readonly statsRecord = createRenderStats();
   baseline: BudgetCounts = readBudgetCounts({ render: { drawCalls: 0, triangles: 0 }, memory: { textures: 0, texturesSize: 0, geometries: 0, programs: 0, renderTargets: 0, attributes: 0, attributesSize: 0, total: 0 } }, 0, 0, 0);
 
+  private readonly autoHero: boolean;
   private readonly hudOverlay: HudBinding['overlay'];
   private readonly zones: ZoneLoader;
   private readonly hooks: readonly FrameHook[];
@@ -699,6 +713,9 @@ class RendererHost implements Renderer, HostContext {
     this.creatureModelsUrl = o.creatureModelsUrl === undefined ? '/creature-models/' : o.creatureModelsUrl;
     this.hudCanvas = o.hudCanvas ?? null;
     this.npcModelsUrl = o.npcModelsUrl === undefined ? '/npc-models/' : o.npcModelsUrl;
+    this.sceneModelsUrl = o.sceneModelsUrl ?? '/scene-models/';
+    this.thumbsUrl = o.thumbsUrl ?? '/creatures/thumbs/';
+    this.autoHero = o.autoHero ?? true;
     this.onCompileProgress = o.onCompileProgress ?? null;
     this.onDeviceLost = o.onDeviceLost ?? null;
     this.precompileEnabled = o.precompile !== false;
@@ -1635,7 +1652,7 @@ class RendererHost implements Renderer, HostContext {
           }
         }
       } finally {
-        openHero();
+        if (this.autoHero) openHero();
       }
       for (const h of this.hooks) h.onZone?.(handle);
       this.setHarvestLevel(spec.harvestLevel);
@@ -1669,7 +1686,7 @@ class RendererHost implements Renderer, HostContext {
       if (!this.backgroundEnabled) await prepared.done;
       else this.background = Promise.all([this.background, prepared.done]).then(() => undefined);
     } finally {
-      pz.openHero();
+      if (this.autoHero) pz.openHero();
     }
     for (const h of this.hooks) h.onZone?.(handle);
     this.setHarvestLevel(spec.harvestLevel);

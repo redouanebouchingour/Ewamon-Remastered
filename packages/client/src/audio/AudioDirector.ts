@@ -22,7 +22,7 @@ import { sameMood } from '../battle/mood';
 import type { BattleMood } from '../battle/mood';
 import { rumbleFor } from '../pad/rumble';
 import { useSettingsStore } from '../state/settings';
-import type { AudioManifest, StemRef } from './manifest';
+import type { AudioManifest, DerivedStem, StemRef } from './manifest';
 import { MIXER, dbToGain, nightGain, perceptual, sceneMusicGain } from './mixer';
 import { createSceneAudio } from './sceneAudio';
 import type { SceneAudio, SceneNodes } from './sceneAudio';
@@ -89,6 +89,8 @@ interface StemPlayer {
   /** context time the current iteration's loop end falls on */
   nextAt: number;
   scheduled: boolean;
+  /** the theme that plays had this layer fetched (`joinStem`) */
+  asked: boolean;
 }
 
 export const STEMS = ['base', 'threat', 'biome', 'night'] as const;
@@ -165,6 +167,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let listenerY = 0;
   /** bumped per startTheme call: only the latest call starts sources (the first gesture reaches startTheme twice, via ensureContext and init) */
   let themeGen = 0;
+  /** when the theme that plays was started (context time); null while its layers are on their way */
+  let themeAt: number | null = null;
 
   const st = {
     silent: true, contextReady: false, theme: null as string | null, threat: false, night: 0, harvested: false, mood: null as BattleMood | null, ducked: false,
@@ -232,7 +236,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const g = c.createGain();
       g.gain.value = 0;
       g.connect(lowpass);
-      stems.set(name, { gain: g, buffer: null, loopStart: 0, loopEnd: 0, nextAt: 0, scheduled: false });
+      stems.set(name, { gain: g, buffer: null, loopStart: 0, loopEnd: 0, nextAt: 0, scheduled: false, asked: false });
     }
     applyBuses();
     applyReverb();
@@ -263,7 +267,10 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   }
   function applyStemTargets(ms: number): void {
     if (ctx === null) return;
-    for (const name of STEMS) ramp(stems.get(name)!.gain.gain, stemTarget(name), ms);
+    for (const name of STEMS) {
+      ramp(stems.get(name)!.gain.gain, stemTarget(name), ms);
+      joinStem(name);
+    }
   }
 
   function ensureContext(): void {
@@ -320,12 +327,16 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     // tolerate a theme that ships fewer than four layers: an absent layer simply stays silent
     const refs: Partial<Record<StemName, StemRef>> = theme.stems;
     const derived = theme.derived ?? [];
+    // a layer nobody hears yet stays on the server until it is wanted: `threat` out in the world, `night` by day (0.4 MB each)
+    themeAt = null;
+    for (const n of STEMS) stems.get(n)!.asked = n === 'base' || stemTarget(n) > 0;
     void Promise.all(STEMS.map((n) => {
       const r = refs[n];
-      return r !== undefined ? fetchBuffer(urlOf(r)) : Promise.resolve(null);
+      return r !== undefined && stems.get(n)!.asked ? fetchBuffer(urlOf(r)) : Promise.resolve(null);
     })).then((bufs) => {
       if (ctx === null || st.theme !== themeId || gen !== themeGen) return;
       const at = ctx.currentTime + MIXER.startOffsetS;
+      themeAt = at;
       for (const s of themeSources) s.stop();
       const baseLoaded = (bufs[0] ?? null) !== null;
       STEMS.forEach((n, i) => {
@@ -343,6 +354,30 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
           p.nextAt = at + p.loopEnd;
         }
       });
+      for (const n of STEMS) joinStem(n);   // wanted while the others were on their way
+    });
+  }
+
+  /** Fetches a layer that is to be heard now and lets it in where it would be had it started with the others. */
+  function joinStem(name: StemName): void {
+    if (ctx === null || manifest === null || themeAt === null || stemTarget(name) <= 0) return;
+    const p = stems.get(name)!;
+    if (p.asked) return;
+    p.asked = true;
+    const theme = st.theme === null ? undefined : manifest.themes[st.theme];
+    const r = (theme?.stems as Partial<Record<StemName, StemRef>> | undefined)?.[name];
+    if (r === undefined || (theme?.derived?.includes(name as DerivedStem) === true && stems.get('base')!.buffer === null)) return;
+    const gen = themeGen;
+    void fetchBuffer(urlOf(r)).then((buf) => {
+      if (ctx === null || buf === null || gen !== themeGen || themeAt === null) return;
+      p.buffer = buf;
+      p.loopStart = r.loopStartSec;
+      p.loopEnd = r.loopEndSec > r.loopStartSec ? r.loopEndSec : buf.duration;
+      const at = ctx.currentTime + MIXER.startOffsetS;
+      const played = at - themeAt;
+      const from = played < p.loopEnd ? played : p.loopStart + ((played - p.loopEnd) % (p.loopEnd - p.loopStart));
+      stemSource(p).start(at, from, p.loopEnd - from);
+      p.nextAt = at + p.loopEnd - from;
     });
   }
 
@@ -440,6 +475,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     setTheme(themeId, crossfadeMs) {
       if (st.theme === themeId) return;
       st.theme = themeId;
+      themeAt = null;
       if (ctx === null || manifest === null) return;
       // fade the running stems out, then start the new theme's stems together
       for (const name of STEMS) ramp(stems.get(name)!.gain.gain, 0, crossfadeMs);
@@ -453,7 +489,9 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     setThreat(on) {
       if (st.threat === on) return;
       st.threat = on;
-      if (ctx !== null) ramp(stems.get('threat')!.gain.gain, stemTarget('threat'), MIXER.threatRampMs);
+      if (ctx === null) return;
+      ramp(stems.get('threat')!.gain.gain, stemTarget('threat'), MIXER.threatRampMs);
+      joinStem('threat');
     },
 
     setNight(t01) {
@@ -462,13 +500,16 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const g = stems.get('night')!.gain.gain;
       const v = stemTarget('night');
       if (Math.abs(g.value - v) > 0.002) g.setTargetAtTime(v, ctx.currentTime, 0.5);
+      joinStem('night');
     },
 
     setHarvested(on) {
       if (st.harvested === on) return;
       st.harvested = on;
       applyHarvest();
-      if (ctx !== null) ramp(stems.get('night')!.gain.gain, stemTarget('night'), 400);
+      if (ctx === null) return;
+      ramp(stems.get('night')!.gain.gain, stemTarget('night'), 400);
+      joinStem('night');
     },
 
     setBattleMood(mood) {

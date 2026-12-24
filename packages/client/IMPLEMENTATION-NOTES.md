@@ -54,7 +54,8 @@ Env: `VITE_API_URL` (default `/api`), `VITE_WS_URL` (default `ws://localhost:256
 - **D8 — bundle budget is reported, strict on demand.** Every screen, loader and action is a `lazy` route module
   (§20.10.2 rule 7); the shell entry is **113 KB gzip** (budget 180), the largest lazy chunks are content 65 KB and
   WorldSession (+sdk/protocol) 26 KB. `vite.config.ts` gzips every chunk and reports it against 180 KB (entry) /
-  900 KB (others); `EWA_BUNDLE_STRICT=1` turns an overrun into a build failure (not the default, so a part-2 render
+  900 KB (others); an overrun of the entry fails the build since 2026-12-24 ("What a visit downloads"), of the others
+  `EWA_BUNDLE_STRICT=1` does (not the default, so a part-2 render
   import cannot silently break `pnpm build` before its own split lands). Error/boot/fallback elements stay static
   in the shell (`RouteError`, `PlayError`, `BootScreen`) — hence `net/apiError.ts` + `net/sessionEnd.ts` are split out
   of `api.ts`, and the SessionKeeper imports `api.ts` lazily.
@@ -3544,7 +3545,7 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - **Any width.** The game needs 1280 px (`ViewportGate`); this page does not, so the gate reads the router's path and lets `/` through. Below
   1280 px the call to play turns into "Send the link" (share sheet or clipboard) with the reason: a phone would otherwise sign up and then
   meet "Make the window wider". Log in is left out there for the same reason.
-- **The trailer** needs no code: put the film at `TRAILER.src`. The page asks for its head once; an answer that is no video (Vite and most
+- **The trailer** needs no code: put the film at `TRAILER.src` (live: `/srv/ewamon/media/landing/`, infra/server/README.md). The page asks for its head once; an answer that is no video (Vite and most
   hosts answer an unknown address with the page itself) shows nothing.
 - **It scrolls in its own box** (the document never scrolls, `global.css`), so the box takes the focus on arrival and the keys scroll it at once.
 - **The slant** is `skewX(-12deg)` as in Button; pictures are cut by the same angle, which is 21.26 % of a box's height. That is why every cut
@@ -3572,3 +3573,30 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - A player who walks in over a zone's edge keeps the camera they had; the top-down view keeps its diagonal.
 - Test: content `arrivalViews.test.ts` (each view stands at a real arrival, nothing tall within 6.5 m of the lens in its frame, no
   wall between it and the trainer).
+
+## What a visit downloads (2026-12-24)
+
+- **Addresses.** A build moves what the client loads from `public/` to `/assets/<folder>/` (`vite/publicAssets.ts`). A folder with a manifest:
+  every file the manifest names gets its content's hash in its name, the manifest is rewritten to those names and lies in a folder named after
+  its own content. A folder without one moves as a whole to `<folder>/<hash>/`. The code gets the folders from `publicDir('/items/')`
+  (`data/publicUrl.ts`), compiled in, so code and pictures always belong together. **A new folder the client loads from needs a line in
+  `FAMILIES`**, and its address in the code goes through `publicDir`; without that it works, but is asked for again on every visit. The dev
+  server, the tests and the test harness builds (`copyPublicDir: false`) keep the plain addresses.
+- Why not the queries there were (`?v=<hash>` on people and sound, `?b=<bytes>` on creatures, nothing on atlases): the server's ETag is the
+  time of the build, so every deploy made every file new again, and a query that names old content is still answered with the new file while a
+  deploy swaps the folders. A name that is not there is a 404 instead.
+- **The shell** (what `/` and `/login` cost) had 418 KB gzipped of a budget of 180: `net/errors.ts` and `pad/sticks.ts` each took one constant
+  from `@ewa/content` / `@ewa/protocol`, and the bundler kept those packages whole. They say `"sideEffects": false` now (nothing in them runs on
+  import), the camps' refusals have a file of their own (`campRefusals.ts`; `camps.ts` reads the whole map), and the front page says its number
+  itself (`DEX_TOTAL`, checked by `landing.test`). Now 139 KB; the build fails when it passes 180.
+- **`index.html`** asks for the scripts of the screen that comes: the front page's, or the game's for somebody with a session. `vite/firstFiles.ts`
+  writes the build's names into it. The sign-up and log-in forms fetch the game's scripts, the transcoder and the lists while they are filled in
+  (`app/gamePrefetch.ts`).
+- **The finer textures** (`hero` tier) are the current zone's only, and start when its first view is drawn (render `autoHero: false`,
+  `World3D.startPhase5`). It asked for every surface in the game that has one, 26 MB of other biomes, which also stayed on the GPU until the
+  player left the first zone. The battle ring asks for its own.
+- **Music**: a layer nobody hears is not fetched (`threat` out in the world, `night` by day: 0.2 to 0.6 MB each). It joins in phase (`joinStem`).
+- **Sizes on the wire**: the build lays a `.br` beside scripts, JSON, wasm and `.glb` (`vite/precompress.ts`; meshopt buffers still lose a third).
+  Key art is AVIF from the original PNG, half the JPEG's size and closer to the original.
+- Unchanged on purpose: the six latin fonts stay preloaded (all six are on the front page), KTX2, WebP and Opus are as small as they get.
+- Measure again: `scripts/measure-load.mjs` (`/play`), and a throttled line shows more than localhost does.

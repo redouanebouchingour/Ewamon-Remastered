@@ -19,6 +19,7 @@ import {
   tmMoveOf,
 } from '@ewa/content';
 import { floorName } from './dreamrift';
+import { publicDir } from './publicUrl';
 import { denFloorName } from './giantDen';
 import type { ZoneId } from '@ewa/content';
 import { bandForms, calcMaxHp, calcStat, formsOf, heldForm, itemEvolutionTarget, tradeEvolutionTarget } from '@ewa/core';
@@ -181,14 +182,14 @@ const ORB_IDS: ReadonlySet<string> = new Set(ORBS.map((o) => o.id));
 const HM_TYPE: Readonly<Record<string, TypeName>> = { 'HM Cut': 'Grass', 'HM Strength': 'Fighting', 'HM Surf': 'Water' };
 
 export function itemSpriteUrl(id: string): string | null {
-  if (ORB_IDS.has(id)) return `/items/orbs/${id}.webp`;
+  if (ORB_IDS.has(id)) return `${publicDir('/items/')}orbs/${id}.webp`;
   const tm = tmMoveOf(id);
   const tmType = tm === null ? undefined : moveMap.get(tm)?.type;
-  if (tmType !== undefined) return `/items/tm_${tmType.toLowerCase()}.webp`;
+  if (tmType !== undefined) return `${publicDir('/items/')}tm_${tmType.toLowerCase()}.webp`;
   const hmType = HM_TYPE[id];
-  if (hmType !== undefined) return `/items/hm_${hmType.toLowerCase()}.webp`;
+  if (hmType !== undefined) return `${publicDir('/items/')}hm_${hmType.toLowerCase()}.webp`;
   if (!itemMap.has(id)) return null;
-  return `/items/${id.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}.webp`;
+  return `${publicDir('/items/')}${id.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}.webp`;
 }
 
 export const HELD_ITEMS: readonly ItemInfo[] = [...itemMap.values()].filter((i) => i.kind === 'held');

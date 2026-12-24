@@ -11,9 +11,10 @@
  * animated`).
  */
 import { useSyncExternalStore } from 'react';
+import { publicDir } from './publicUrl';
 
-export const THUMB_MANIFEST_URL = '/creatures/creatures.manifest.json';
-export const ANIMATED_THUMB_INDEX_URL = '/dex-anim/index.json';
+export const THUMB_MANIFEST_URL = `${publicDir('/creatures/')}creatures.manifest.json`;
+export const ANIMATED_THUMB_INDEX_URL = `${publicDir('/dex-anim/')}index.json`;
 
 let available: ReadonlySet<string> = new Set();
 let animated: ReadonlySet<string> = new Set();
@@ -68,9 +69,9 @@ export function useAnimatedThumbSet(): ReadonlySet<string> {
 }
 
 export function thumbUrl(speciesId: string): string {
-  return `/creatures/thumbs/${speciesId}_front.webp`;
+  return `${publicDir('/creatures/thumbs/')}${speciesId}_front.webp`;
 }
 
 export function animatedThumbUrl(speciesId: string): string {
-  return `/dex-anim/${speciesId}.webp`;
+  return `${publicDir('/dex-anim/')}${speciesId}.webp`;
 }

@@ -10,9 +10,10 @@
 import { shinyPaletteOf } from '@ewa/content';
 import { formsOf } from '@ewa/core';
 import type { SpeciesDef, TypeName as CoreTypeName } from '@ewa/core';
+import { publicDir } from '../data/publicUrl';
 import type { AtlasSet, AuraKind, SpriteDescriptor, SpriteFrame, TypeName } from '@ewa/render';
 
-export const CREATURE_BASE = '/creatures/';
+export const CREATURE_BASE = publicDir('/creatures/');
 
 /**
  * The live aura a battle form shows on the stage (`.design/majin-tenjin.md`): the shipped Rage Forms are Majin forms.

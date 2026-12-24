@@ -127,7 +127,7 @@ function build(ctx: HostContext): Part3 {
     shadowsDue: () => ctx.lighting.refreshShadows(),
   });
   let sceneGround: StageGround | null = null;
-  const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : '/scene-models/', uniforms: ctx.materials.uniforms, compile, warn: warnNpc });
+  const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : ctx.sceneModelsUrl, uniforms: ctx.materials.uniforms, compile, warn: warnNpc });
   const scenes = new SceneStage({
     parent: ctx.scene, sprites, actors, vfx, rig, effects: () => ctx.effects(), post: ctx.post.uniforms,
     ground: (x, z) => sceneGround?.sample(x, z) ?? 0,
@@ -162,7 +162,7 @@ function build(ctx: HostContext): Part3 {
     battler: (ref: Ref, out, offset) => stage.projectBattler(ref, out, offset),
     emotes: (visit) => actors.forEachLive((id, _n, _g, emote, left) => { if (emote > 0) visit(id, emote, left); }),
   };
-  const hud = new CanvasHudLayer({ anchors, canvas: ctx.hudCanvas ?? null });
+  const hud = new CanvasHudLayer({ anchors, canvas: ctx.hudCanvas ?? null, thumbsUrl: ctx.thumbsUrl });
   let insetTopPx = 0; let insetBottomPx: number | null = null;
   const applyInsets = (): void => {
     const h = Math.max(1, vp.h);

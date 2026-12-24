@@ -4,6 +4,7 @@
  */
 import { BODIES, TITLES } from '@ewa/content';
 import { RANK_TIERS } from '@ewa/core';
+import { publicDir } from './publicUrl';
 
 export { TITLES };
 
@@ -31,7 +32,7 @@ export function bodyLabel(id: string): string {
  * null for an id content does not list.
  */
 export function bodyPortrait(id: string): string | null {
-  return BODY_CHOICES.some((b) => b.id === id) ? `/trainers/${id}.webp` : null;
+  return BODY_CHOICES.some((b) => b.id === id) ? `${publicDir('/trainers/')}${id}.webp` : null;
 }
 
 export function memberSince(iso: string): string {

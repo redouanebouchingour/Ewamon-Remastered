@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#0d0d0f" />
     <meta name="description" content="Catch and train 187 Ewamon in a world you share with everyone online. A free fan project that runs in your browser on a computer." />
     <title>Ewamon Remastered</title>
+    <link rel="canonical" href="https://ewamon.com/" />
     <link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 64x64" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -14,21 +15,32 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ewamon Remastered" />
     <meta property="og:description" content="Catch and train 187 Ewamon in a world you share with everyone online. A free fan project that runs in your browser on a computer." />
-    <meta property="og:image" content="/keyart/og.jpg" />
+    <meta property="og:url" content="https://ewamon.com/" />
+    <meta property="og:site_name" content="Ewamon Remastered" />
+    <meta property="og:image" content="https://ewamon.com/keyart/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A trainer and her Bramblecub look out over a town at dusk. Over the picture: Ewamon Remastered." />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ewamon.com/keyart/og.jpg" />
+    <!-- the build's own file names (vite/firstFiles.ts); empty in the dev server -->
+    <script type="application/json" id="ewa-files">{"landing":[],"game":[]}</script>
     <script>
-      // the landing page's picture, asked for before the script that shows it (the same sizes as src/screens/landing.ts)
+      // what the first screen is made of, asked for before the scripts that show it: the front page and its picture (the same
+      // sizes as src/screens/landing.ts) for a new visitor, the game for somebody with a session
       let back = false;
       try { back = localStorage.getItem('ewa.refresh.v1') !== null; } catch { /* storage blocked: a new visitor */ }
-      if (location.pathname === '/' && !back) {
+      const ask = (o) => { const l = Object.assign(document.createElement('link'), o); document.head.append(l); };
+      const files = JSON.parse(document.getElementById('ewa-files').textContent);
+      const front = location.pathname === '/' && !back;
+      if (front) {
         const tall = matchMedia('(max-aspect-ratio: 1/1)').matches;
-        const l = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', fetchPriority: 'high' });
-        l.imageSizes = '100vw';
-        l.imageSrcset = (tall ? [480, 900] : [800, 1280, 1920]).map((w) => `/landing/hero${tall ? '-tall' : ''}-${w}.avif ${w}w`).join(', ');
-        document.head.append(l);
+        const imageSrcset = (tall ? [480, 900] : [800, 1280, 1920]).map((w) => `/landing/hero${tall ? '-tall' : ''}-${w}.avif ${w}w`).join(', ');
+        ask({ rel: 'preload', as: 'image', fetchPriority: 'high', imageSizes: '100vw', imageSrcset });
+      }
+      for (const href of front ? files.landing : back && /^\/(play|$)/.test(location.pathname) ? files.game : []) {
+        ask(href.endsWith('.css') ? { rel: 'preload', as: 'style', crossOrigin: '', href } : { rel: 'modulepreload', href });
       }
     </script>
     <!-- §20.2.2 font preloads are injected by vite.config.ts for the woff2 files present in public/fonts/ -->
