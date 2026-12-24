@@ -80,8 +80,12 @@ export function createStepCollider(terrain: TerrainCollider | null): StepCollide
     }
     return false;
   };
+  // The server ends the zone on this line (content `playableBounds`). No ground is walkable there, but the sea goes on: a surfer
+  // who swam past it was put back thirty times and thrown out.
+  const edge = terrain === null ? null : terrain.bounds;
+  const inside = (x: number, z: number): boolean => edge !== null && x >= edge.minX && x <= edge.maxX && z >= edge.minZ && z <= edge.maxZ;
   const passableFor = (x: number, z: number, s: boolean): boolean =>
-    terrain !== null && (terrain.passable(x, z, s) || reopened(x, z)) && (gates.length === 0 || !inGate(x, z));
+    terrain !== null && inside(x, z) && (terrain.passable(x, z, s) || reopened(x, z)) && (gates.length === 0 || !inGate(x, z));
   const passable = (x: number, z: number): boolean => passableFor(x, z, surf);
   // the solver's view: the zone collider with the closed gates added to `passable` (resolveMoveInto reads passable,
   // sample, slopeDeg and — for a blocked start — nearestPassable)
