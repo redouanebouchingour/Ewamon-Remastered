@@ -3430,3 +3430,11 @@ camera, and tilts it in the adventure view. Render side: IMPLEMENTATION-NOTES "T
 - `GuildMessage` has its own `useIntent`, apart from the buttons of `MyGuild`, so a kick's answer never closes the editor.
 - The field is one line: the server's chat filter turns line breaks into spaces.
 - `cupProgress.wins` stops at the last milestone (12), so the screen never shows a higher count.
+
+## The guide, moments and the first hour (2026-12-24, SPEC §20.9.2c to §20.9.2e)
+
+- `PathField` costs 10 to 25 ms once per target; `legTo` asks for the exits every tick, which the zone plan already holds.
+- The canvas HUD still can draw `questHint`; the client no longer sets it. The rail under the clock starts 40 px higher for it.
+- `guideLive` (the arrow's aim, the minimap's dots) is plain module state on purpose: it changes with every step.
+- `lockedPanels` needs `createdAt`: a test account is new when its `createdAt` is after `UNLOCKS_SINCE`; the fixtures' is not.
+- GET /me carries no dex, so "has caught something" reads the first-catch milestone and the size of the team.

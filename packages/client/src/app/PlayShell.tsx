@@ -25,6 +25,7 @@ import { startVoices } from '../voice/bindVoices';
 import { EvolutionBanner } from '../world/EvolutionBanner';
 import { HatchReveal } from '../world/HatchReveal';
 import { FishingPrompt } from '../world/FishingPrompt';
+import { GuideCard, GuideDriver, GuideMarker } from '../world/GuideCard';
 import { Minimap } from '../world/Minimap';
 import { AimReticle } from '../world/AimReticle';
 import { CatchCard } from '../world/CatchCard';
@@ -63,6 +64,10 @@ import type { playLoader } from './loaders';
 import { NotificationHost } from './NotificationHost';
 import s from './PlayShell.module.css';
 import { NAV, TopBar, keyLabel } from './TopBar';
+import { lockedPanels } from '../data/unlocks';
+import { toast } from '../state/notifications';
+import { MomentCard } from '../world/MomentCard';
+import { ReturnCard } from '../world/ReturnCard';
 
 /** Joins the world once per session (idempotent) and routes DOM-side server messages into the stores. */
 function useWorldConnection(zoneId: ZoneId, opening: boolean): void {
@@ -144,6 +149,11 @@ function useShellHotkeys(): void {
           // the Dreamrift: no world map reaches the dream
           if (action === 'map' && (useDreamStore.getState().inDream || useDenStore.getState().inDen)) return;
           e.preventDefault();
+          const shut = lockedPanels(useSessionStore.getState()).get(to);
+          if (shut !== undefined) {
+            toast('info', `${shut.label} opens ${shut.how}.`);
+            return;
+          }
           void navigate(location.pathname === to ? '/play' : panelHref(to));
           return;
         }
@@ -296,10 +306,14 @@ export function PlayShell() {
       {/* the right edge: the minimap (the live world only: no world, no canvas) and under it who walks with the player */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && (
         <div className={s.rail}>
+          {!inDream && <GuideCard />}
           <Minimap />
           {!inDream && <FieldPowerChip />}
         </div>
       )}
+      {/* the guide: what now, and which way (its card sits in the rail, its arrow in Prof. Wynn's card too) */}
+      {!inArena && !inDream && worldCapability() && <GuideDriver />}
+      {!hasPanel && !inArena && !inDream && worldCapability() && <GuideMarker />}
       {/* Ewa Utopia: the aim reticle while an orb is held, and the card a catch in the open earns */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <AimReticle />}
       {!inBattle && !inArena && worldCapability() && <CatchCard />}
@@ -308,6 +322,9 @@ export function PlayShell() {
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}
       {worldCapability() && !inArena && !inDream && <TutorialCard />}
+      {/* a system that opened, a first, the First Day done: one at a time */}
+      {worldCapability() && !inArena && !inDream && <MomentCard />}
+      {worldCapability() && !inArena && !inDream && <ReturnCard />}
       {/* Majin / Tenjin: the band cards (once a band is in the inventory), state apart from the opening tutorial */}
       {worldCapability() && !inArena && !inDream && <BandTutorialCard />}
       {/* arena PvP: the arena strip / waiting / result actions, a friend's invite, the match-found card */}

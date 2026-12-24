@@ -14,6 +14,7 @@ import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../src/state/settings';
 import { useUiStore } from '../src/state/ui';
+import { UNLOCKS_SINCE } from '../src/data/unlocks';
 import { inOneHour, json, makeJwt, meFixture } from './fixtures';
 
 beforeAll(() => {
@@ -123,8 +124,25 @@ describe('the main menu', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/play/settings'), { timeout: 15000 });
     await waitFor(() => expect(within(screen.getByTestId('topbar')).getByRole('link', { name: /Menu/ }).textContent).toContain('current: Settings'), { timeout: 5000 });
     await screen.findByRole('region', { name: 'Settings' }, { timeout: 15000 });
+    await act(async () => undefined); // the panel's Escape listener is an effect
     fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
     await waitFor(() => expect(router.state.location.pathname).toBe('/play'), { timeout: 5000 });
+  });
+});
+
+describe('a new trainer', () => {
+  it('sees a short bar and menu that say what comes next, and a closed panel\'s key answers in words', { timeout: 40_000 }, async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/me') ? json(meFixture({ createdAt: new Date(UNLOCKS_SINCE + 1).toISOString(), trainerLevel: 1 })) : respond(url))));
+    const router = mount('/play');
+    const bar = await screen.findByTestId('topbar', {}, { timeout: 15000 });
+    const nav = within(bar).getByRole('navigation', { name: 'Menus' });
+    await waitFor(() => expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['PParty', 'BBag', 'MMap', 'Quests', 'EscMenu']));
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN' });
+    expect(router.state.location.pathname).toBe('/play');
+    expect(useNotificationsStore.getState().toasts.map((t) => t.text)).toContain('Dreamrift opens after your first badge.');
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    const panel = await screen.findByRole('region', { name: 'Menu' }, { timeout: 15000 });
+    expect(within(panel).getByText(/15 more open as you travel/).textContent).toContain('Next: Shop, after your first win.');
   });
 });
 

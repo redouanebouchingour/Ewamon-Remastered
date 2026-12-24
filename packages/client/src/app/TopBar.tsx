@@ -4,12 +4,14 @@
  * (`screens/MainMenu`) and carries the other panels' unread counts; then money, trainer level, badges and the account
  * menu.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
 import { BADGE_CASE } from '../data/badgeIcon';
 import { zoneName } from '../data/content';
 import { readyCount } from '../data/quests';
+import { lockedPanels } from '../data/unlocks';
+import type { Unlock } from '../data/unlocks';
 import { apiFetch, endSession } from '../net/api';
 import { getRefreshToken } from '../net/tokens';
 import { useRoomState } from '../net/useRoomState';
@@ -87,6 +89,14 @@ export const NAV: readonly NavItem[] = [
 ];
 
 export const NAV_PRIMARY: readonly NavItem[] = NAV.filter((n) => n.primary === true);
+
+/** The panels this save has not opened yet (`data/unlocks.ts`), by route; stable while nothing changes. */
+export function useLockedPanels(): ReadonlyMap<string, Unlock> {
+  const profile = useSessionStore((st) => st.profile);
+  const progression = useSessionStore((st) => st.progression);
+  const inventory = useSessionStore((st) => st.inventory);
+  return useMemo(() => lockedPanels({ profile, progression, inventory }), [profile, progression, inventory]);
+}
 const MENU = '/play/menu';
 
 /** Phase C4: the trainer's own pages live in the account menu. */
@@ -283,16 +293,18 @@ function QueueChip() {
 /** The everyday panels and Menu. The pressed one lights up at once, not when its data has arrived. */
 function PanelNav() {
   const counts = useNavCounts();
+  const locked = useLockedPanels();
   const location = useLocation();
   const navigation = useNavigation();
   const shown = (navigation.location ?? location).pathname;
   const on = (to: string): boolean => shown === to || shown.startsWith(`${to}/`);
-  const rest = NAV.filter((n) => n.primary !== true);
+  // a panel stays reachable by a link even while closed: it is shown as current then, and never counts as waiting
+  const rest = NAV.filter((n) => n.primary !== true && (!locked.has(n.to) || on(n.to)));
   const current = rest.find((n) => on(n.to)) ?? null;
   const menuOn = shown === MENU || current !== null;
   return (
     <nav className={s.nav} aria-label="Menus">
-      {NAV_PRIMARY.map((n) => (
+      {NAV_PRIMARY.filter((n) => !locked.has(n.to) || on(n.to)).map((n) => (
         // the open panel's own link starts it afresh (its filters cleared); any other returns to how it was left
         <Link key={n.to} to={on(n.to) ? n.to : panelHref(n.to)} className={cx(s.link, on(n.to) && s.active)} aria-current={on(n.to) ? 'page' : undefined}>
           <span className={s.linkInner}>
@@ -375,6 +387,7 @@ function BadgeCase() {
 function Account() {
   const username = useSessionStore((st) => st.profile?.username ?? '');
   const isAdmin = useSessionStore((st) => st.profile?.isAdmin ?? false);
+  const locked = useLockedPanels();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -406,7 +419,7 @@ function Account() {
       {open && (
         <div className={s.menu} role="menu" onKeyDown={(e) => onListKeys(e, '[role="menuitem"]')}>
           <BadgeCase />
-          {ACCOUNT_LINKS.map((a) => (
+          {ACCOUNT_LINKS.filter((a) => !locked.has(a.to)).map((a) => (
             <button key={a.to} type="button" role="menuitem" className={s.menuItem} onClick={() => go(a.to)}>
               <Icon name={a.icon} size="sm" />
               <span className={s.menuLabel}>{a.label}</span>

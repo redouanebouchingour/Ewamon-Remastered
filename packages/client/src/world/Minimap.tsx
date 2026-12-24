@@ -27,6 +27,7 @@ import { useUiStore } from '../state/ui';
 import { VIEW_LABEL, useViewStore } from '../state/view';
 import { menuOpen } from '../ui/overlays';
 import { MINIMAP_CSS_PX, MINIMAP_TICK_MS, drawBase, drawFrame, hallView, zoneView } from './minimapDraw';
+import { guideLive, useGuideStore } from '../guide/state';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
 import type { DreamStateView } from '@ewa/protocol';
 import { isDreamZone } from '../data/dreamrift';
@@ -152,7 +153,7 @@ export function Minimap() {
       count = 0;
       state.players.forEach(collect);
       const dream = isDreamZone(zoneId) ? dreamMarks(zoneId, state.raid ?? null) : [];
-      drawFrame(ctx as unknown as Ctx2D, baseFor(view), view, px, self, others, count, dream);
+      drawFrame(ctx as unknown as Ctx2D, baseFor(view), view, px, self, others, count, dream, { way: guideLive.way, goal: useGuideStore.getState().leg });
     };
 
     tick();

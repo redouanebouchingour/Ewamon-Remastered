@@ -60,8 +60,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'wild',
     event: 'wildBattle',
     title: 'Mire Route',
-    line: 'The route is east of town. Things live in the long grass. Walk up to one and start a battle.',
-    keys: [{ actions: ['interact'], label: 'Battle' }],
+    line: 'The route is east of town. Things live in the long grass. Walk through it and something will step out.',
+    keys: [],
   },
   {
     id: 'catch',
@@ -97,6 +97,12 @@ export function pastOpening(p: { readonly badges: readonly string[]; readonly fl
 /** The first step whose event has not happened yet; null when all are done. */
 export function currentStep(seen: readonly TutorialEvent[]): TutorialStep | null {
   return TUTORIAL_STEPS.find((s) => !seen.includes(s.event)) ?? null;
+}
+
+/** The step that is up for this account now (its card shows it, the guide points at it); null once done, skipped or past it. */
+export function tutorialStepOf(st: Pick<TutorialState, 'accounts'>, accountId: string | null, p: { readonly badges: readonly string[]; readonly flags: readonly string[] }): string | null {
+  const a = accountOf(st, accountId);
+  return accountId === null || a.done || pastOpening(p) ? null : (currentStep(a.seen)?.id ?? null);
 }
 
 /** Events the account's progression already proves (a reload mid-tutorial, an account older than the tutorial). */

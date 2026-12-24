@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.6, §20.9.2c, §20.9.2d, §20.9.2e (new) · A guide that answers what now and where, systems that open one at a time, firsts celebrated, a welcome back
+Why: a new player had one line of text without a direction, a menu of 23 panels from the first minute, rewards that waited in a tab nobody had opened, and a tutorial step that was wrong (nothing on the routes can be walked up to). The user asked for a first hour that holds people who have never heard of the game.
+Evidence: client `guide.test` (every beat, gym and quest objective has a real place; every leg of the first hour is walkable), `guide-card.test`, `first-hour.test`, `topbar-nav.test`. Not yet seen in the real client.
+Affects: `packages/client/src/{guide/,data/{unlocks,quests}.ts,state/{moments,returnVisit,tutorial}.ts,world/{GuideCard,MomentCard,ReturnCard,TutorialCard,Minimap}.tsx,world/minimapDraw.ts,screens/{FirstDayCard,QuestScreen,MainMenu}.tsx,app/{PlayShell,TopBar}.tsx,app/{actions,evolution}.ts,scene/World3D.ts}`; `scene/questHint.ts` is gone.
+
 ## 2026-12-24 · `00-spine.md` §3.4; `30-server-netcode.md` §30.4.3b · The first hour: First Day, three first milestones, and quests that opened too late
 Why: the user wants the first hour to hold a new player. The first evolution, badge and full team paid nothing, and nothing led to the first badge. Reading the quest path showed a dead end: a quest opens when the one before it is claimed, but "Earn the Ember Badge" only ticked at the moment of winning it, so whoever beat the gym first lost the rest of the chain for good.
 Evidence: server `first-hour.test.ts` (the choice, the evolve answer, The Ember Yard after the badge, a stuck save mended by the daily login); content `achievements.test`, `counts.test`.

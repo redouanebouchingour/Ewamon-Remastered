@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+/** The guide on screen: the objective and its reason, the way there from the live avatar, and when it keeps quiet. */
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beatDoneFlag, interiorWarps } from '@ewa/content';
+import type { ZoneId } from '@ewa/content';
+import { __setWorldSessionForTests } from '../src/net/WorldSession';
+import type { WorldSession } from '../src/net/WorldSession';
+import { useGuideStore } from '../src/guide/state';
+import { useSessionStore } from '../src/state/session';
+import { useTutorialStore } from '../src/state/tutorial';
+import { useUiStore } from '../src/state/ui';
+import { MemoryRouter } from 'react-router';
+import { GuideCard, GuideDriver, WHY_MS } from '../src/world/GuideCard';
+import { PLAYER_ID, creature, meFixture } from './fixtures';
+
+const me = { x: 0, z: 6 };
+const world = { zoneId: 'mirevale' as ZoneId, selfId: PLAYER_ID, room: { state: { players: { get: (id: string) => (id === PLAYER_ID ? me : undefined) } } } };
+const flags = ['met_wynn', beatDoneFlag('first_witness')];
+const tick = (ms = 300): void => act(() => void vi.advanceTimersByTime(ms));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Object.assign(me, { x: 0, z: 6 });
+  world.zoneId = 'mirevale';
+  __setWorldSessionForTests(world as unknown as WorldSession);
+  useUiStore.getState().setDialogue(null);
+  useSessionStore.getState().clearSession();
+  useSessionStore.getState().hydrateFromMe(meFixture({ flags, party: [creature('glimfin', { hp: 20 })] }));
+  useTutorialStore.getState().finish(PLAYER_ID);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('the guide card', () => {
+  it('says what, why and which way, and counts the metres down as the player walks', () => {
+    render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
+    tick();
+    expect(screen.getByRole('heading').textContent).toBe('Talk to Sable');
+    expect(screen.getByText(/Your rival waits on the road/)).toBeTruthy();
+    expect(screen.getByTestId('guide-where').textContent).toContain('Mire Route');
+    const far = useGuideStore.getState().metres!;
+    Object.assign(me, { x: 40, z: 0 });
+    tick();
+    expect(useGuideStore.getState().metres!).toBeLessThan(far);
+    world.zoneId = 'mire_route';
+    Object.assign(me, { x: -92, z: 0 });
+    tick(600);
+    expect(screen.getByTestId('guide-where').textContent).toMatch(/\d+ m.*Sable/);
+    Object.assign(me, { x: -60, z: 8 });
+    tick();
+    expect(screen.getByText('Sable: right here')).toBeTruthy();
+  });
+
+  it('folds the reason away after a while, and opens it for the next objective', () => {
+    render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
+    tick();
+    expect(screen.getByTestId('guide-card').dataset['fresh']).toBe('true');
+    tick(WHY_MS);
+    expect(screen.getByTestId('guide-card').dataset['fresh']).toBeUndefined();
+    act(() => useSessionStore.getState().hydrateFromMe(meFixture({ flags: [...flags, 'met_sable', beatDoneFlag('mire_rival')], party: [creature('glimfin', { hp: 20 })] })));
+    tick();
+    expect(screen.getByRole('heading').textContent).toBe('Talk to Mira Thornwell');
+    expect(screen.getByTestId('guide-card').dataset['fresh']).toBe('true');
+  });
+
+  it('leads out of a hall, keeps quiet in a talk, and lets Prof. Wynn finish first', () => {
+    const w = interiorWarps('mirevale').find((v) => v.id === 'mirevale.healer.in')!;
+    Object.assign(me, { x: w.toX, z: w.toZ });
+    render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
+    tick();
+    expect(screen.getByTestId('guide-where').textContent).toContain('Way out');
+    act(() => useUiStore.getState().setDialogue({ speaker: 'Sable', lines: ['No.'], index: 0, targetId: 'x' }));
+    expect(screen.queryByTestId('guide-card')).toBeNull();
+    act(() => {
+      useUiStore.getState().setDialogue(null);
+      useTutorialStore.setState({ accounts: {} });
+    });
+    expect(screen.queryByTestId('guide-card')).toBeNull();
+  });
+});

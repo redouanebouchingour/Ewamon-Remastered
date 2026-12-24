@@ -5,8 +5,9 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { KeyChip, NAV, NAV_GROUPS, useNavCounts } from '../app/TopBar';
+import { KeyChip, NAV, NAV_GROUPS, useLockedPanels, useNavCounts } from '../app/TopBar';
 import { zoneName } from '../data/content';
+import { openPhotoMode } from '../photo/state';
 import { panelHref } from '../state/panelMemory';
 import { useSessionStore } from '../state/session';
 import { Icon } from '../ui/Icon';
@@ -42,23 +43,28 @@ export function menuStep(cols: readonly number[], at: readonly [number, number],
   return null;
 }
 
+/** The one entry that is no panel: photo mode, last in its group. */
+const PHOTO_GROUP = 'adventure';
+
 export function MainMenu() {
   const close = useClosePanel();
   const counts = useNavCounts();
   const notes = useNotes();
   const zoneId = useSessionStore((st) => st.zoneId);
   const grid = useRef<HTMLDivElement>(null);
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key) }));
+  const locked = useLockedPanels();
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key && !locked.has(n.to)) })).filter((g) => g.items.length > 0);
+  const soon = [...locked.values()][0];
 
   useEffect(() => grid.current?.querySelector<HTMLElement>('a')?.focus(), []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
-    const pos = (e.target as HTMLElement).closest<HTMLElement>('a')?.dataset['at']?.split(',').map(Number);
+    const pos = (e.target as HTMLElement).closest<HTMLElement>('[data-at]')?.dataset['at']?.split(',').map(Number);
     if (pos === undefined) return;
-    const to = menuStep(groups.map((g) => g.items.length), [pos[0] ?? 0, pos[1] ?? 0], e.key);
+    const to = menuStep(groups.map((g) => g.items.length + (g.key === PHOTO_GROUP ? 1 : 0)), [pos[0] ?? 0, pos[1] ?? 0], e.key);
     if (to === null) return;
     e.preventDefault();
-    grid.current?.querySelector<HTMLElement>(`a[data-at="${to[0]},${to[1]}"]`)?.focus();
+    grid.current?.querySelector<HTMLElement>(`[data-at="${to[0]},${to[1]}"]`)?.focus();
   };
 
   return (
@@ -88,10 +94,26 @@ export function MainMenu() {
                   </li>
                 );
               })}
+              {g.key === PHOTO_GROUP && (
+                <li>
+                  <button type="button" className={s.entry} data-at={`${c},${g.items.length}`} onClick={openPhotoMode}>
+                    <Icon name="camera" />
+                    <span className={s.text}>
+                      <span className={s.label}>Photo mode</span>
+                    </span>
+                    <KeyChip action="photoMode" />
+                  </button>
+                </li>
+              )}
             </ul>
           </section>
         ))}
       </div>
+      {soon !== undefined && (
+        <p className={s.soon}>
+          {locked.size} more {locked.size === 1 ? 'opens' : 'open'} as you travel. Next: <b>{soon.label}</b>, {soon.how}.
+        </p>
+      )}
     </Panel>
   );
 }

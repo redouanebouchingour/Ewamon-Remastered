@@ -16,6 +16,8 @@ export interface WorldInstance {
   start(): void;
   stop(): void;
   dispose(): void;
+  /** the guide's eye (guide/state.ts `GuideEye`): a ground point through the camera */
+  guideEye?(x: number, z: number): { readonly turn: number; readonly page: { readonly x: number; readonly y: number } | null } | null;
 }
 
 export type WorldFactory = (canvas: HTMLCanvasElement) => WorldInstance | Promise<WorldInstance>;

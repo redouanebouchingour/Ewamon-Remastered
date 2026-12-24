@@ -6,7 +6,8 @@
 
 .shell[data-hud='off'] > header,
 .shell[data-hud='off'] > aside,
-.shell[data-hud='off'] > .rail {
+.shell[data-hud='off'] > .rail,
+.shell[data-hud='off'] > [data-testid='guide-marker'] {
   display: none;
 }
 
@@ -85,10 +86,10 @@
   }
 }
 
-/* under the canvas HUD's clock and objective (its margin + 60 px at the largest UI scale) */
+/* under the canvas HUD's clock (its margin + 34 px at the largest UI scale): the guide's card, then the minimap */
 .rail {
   position: absolute;
-  inset-block-start: calc(var(--topbar-h) + 112px);
+  inset-block-start: calc(var(--topbar-h) + 72px);
   inset-inline-end: var(--s-5);
   display: flex;
   flex-direction: column;

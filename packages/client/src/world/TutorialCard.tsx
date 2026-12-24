@@ -24,6 +24,7 @@ import type { TutorialStep } from '../state/tutorial';
 import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
+import { GuideWhere } from './GuideCard';
 import s from './TutorialCard.module.css';
 
 const NAMED_KEYS: Readonly<Record<string, string>> = {
@@ -144,6 +145,7 @@ export function TutorialCard() {
           <h2 className={s.title}>{step.title}</h2>
           <p className={s.line}>{step.line}</p>
         </div>
+        <GuideWhere />
         {step.keys.length > 0 && (
           <ul className={s.keys}>
             {stepKeys(step, binds).map((k) => (

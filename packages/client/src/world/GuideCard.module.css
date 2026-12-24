@@ -1,0 +1,209 @@
+/*
+ * The guide (.design/first-hour.md). Broadcast: a black slab under the clock, the orange tag for the one thing to do
+ * now, the title in condensed italic uppercase, the reason in the text face, and a paper arrow with the distance.
+ */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  inline-size: min(300px, 100vw - 2 * var(--s-5));
+  box-sizing: border-box;
+  padding: 0 var(--s-4) var(--s-4);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-hi);
+  pointer-events: auto;
+  animation: arrive var(--motion-slow) var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: calc(-1 * var(--s-4));
+  padding-inline-end: var(--s-4);
+}
+
+.tag {
+  padding: var(--s-1) var(--s-4);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-body);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.count {
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: var(--s-2) 0 0;
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  line-height: 1.15;
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.why {
+  display: none;
+  margin: 0;
+  color: var(--text-1);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.card[data-fresh] .why,
+.card:hover .why {
+  display: block;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-1) 0 0;
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.arrow {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  transform: rotate(var(--turn, 0rad));
+}
+
+.arrow svg {
+  inline-size: 22px;
+  block-size: 22px;
+  fill: var(--text-hi);
+}
+
+.metres {
+  flex: none;
+  min-inline-size: 4.5ch;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  min-inline-size: 0;
+  color: var(--text-1);
+}
+
+.more {
+  color: var(--text-2);
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-block-start: var(--s-2);
+  padding-block-start: var(--s-3);
+  border-block-start: 1px solid var(--line-1);
+  color: var(--text-1);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: 1.2;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.day:hover {
+  color: var(--text-hi);
+}
+
+.day:focus-visible {
+  outline: var(--focus-ring) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+}
+
+.pip {
+  inline-size: 12px;
+  block-size: 6px;
+  background: var(--line-2);
+}
+
+.pip[data-done] {
+  background: var(--text-hi);
+}
+
+/* the pin over the goal: a paper label with a hard point, like the lead's bubble but quieter */
+.marker {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-chrome);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(calc(var(--gx, 0px) - 50%), calc(var(--gy, 0px) - 100%));
+}
+
+.marker[data-on='off'] {
+  visibility: hidden;
+}
+
+.pin {
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
+:global(:root[data-reduced='1']) .card {
+  animation: none;
+}

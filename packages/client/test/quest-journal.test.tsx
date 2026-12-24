@@ -2,7 +2,7 @@
 /**
  * Phase B3 — the quest journal (`/play/quests`): the route renders the story quests grouped by act from content +
  * the session's progression; Claim → POST /quests/claim (mocked) → the grants and `questsClaimed` land through the
- * two writers and the quest moves to the claimed list; Track drives the HUD quest hint (`questHintFor`).
+ * two writers and the quest moves to the claimed list; Track drives the guide (`objectiveFor`).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,11 +11,11 @@ import type { RouteObject } from 'react-router';
 import { QUESTS } from '@ewa/content';
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
-import { objectivesOf, questStatus, readyCount, trackedHint } from '../src/data/quests';
+import { objectivesOf, questStatus, readyCount } from '../src/data/quests';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
-import { questHintFor } from '../src/scene/questHint';
+import { objectiveFor } from '../src/guide/objective';
 import { setWorldCapabilityOverride } from '../src/scene/worldHost';
 import { useNotificationsStore } from '../src/state/notifications';
 import { useQuestTracking } from '../src/state/questTracking';
@@ -133,14 +133,14 @@ describe('quest model', () => {
 
   it('hint: the tracked quest first undone objective (with a count), then claim, else the default hint', () => {
     const p = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 1, done: false } } } });
-    expect(trackedHint(Q01, p)).toBe('Witness 3 species (1/3)');
-    expect(questHintFor(p, Q01.id)).toBe('Witness 3 species (1/3)');
+    const guide = (progression: typeof p | null, tracked: string | null) => objectiveFor({ progression, inventory: null, tracked, zoneId: null, step: null });
+    expect(guide(p, Q01.id)).toMatchObject({ title: 'Witness 3 species', count: { value: 1, target: 3 } });
     const ready = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 3, done: true } } } });
-    expect(questHintFor(ready, Q01.id)).toBe('Claim “First Witness” in Quests');
+    expect(guide(ready, Q01.id)?.title).toBe('Claim "First Witness"');
     // a locked / claimed / unknown tracked id falls back to the untracked hint
-    expect(questHintFor(p, Q02.id)).toBe(questHintFor(p, null));
-    expect(questHintFor(p, 'nope')).toBe(questHintFor(p, null));
-    expect(questHintFor(null, Q01.id)).toBeNull();
+    expect(guide(p, Q02.id)).toEqual(guide(p, null));
+    expect(guide(p, 'nope')).toEqual(guide(p, null));
+    expect(guide(null, Q01.id)).toBeNull();
   });
 
   it('the nav lists the journal', () => {
@@ -178,6 +178,6 @@ describe('/play/quests', () => {
     });
     expect(useQuestTracking.getState().tracked).toBe(Q02.id);
     expect(within(q02).getByRole('button', { name: 'Untrack The Thin Hedgerow' }).getAttribute('aria-pressed')).toBe('true');
-    expect(questHintFor(useSessionStore.getState().progression, useQuestTracking.getState().tracked)).toBe('Witness a seedrift (day)');
+    expect(objectiveFor({ progression: useSessionStore.getState().progression, inventory: null, tracked: useQuestTracking.getState().tracked, zoneId: null, step: null })?.title).toBe('Witness a seedrift (day)');
   });
 });

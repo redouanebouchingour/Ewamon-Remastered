@@ -318,16 +318,21 @@ export const passAction = runner({
  * objective and grants money / items / creature / flag once; 409 questIncomplete / AlreadyClaimed). The grants go
  * through the two writers; the quest joins `questsClaimed` (and stops being tracked).
  */
+export async function claimQuest(questId: string, choice?: string): Promise<void> {
+  const res = await apiFetch('questsClaim', { body: { questId, ...(choice !== undefined ? { choice } : {}) } });
+  applyInv({ inventory: res.inventory, money: res.money, creaturesAdded: res.creaturesAdded });
+  const flag = questById(questId)?.rewards.flag ?? null;
+  useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ questProgress: res.questProgress, questClaimed: questId, ...(flag !== null ? { flags: [flag] } : {}) }));
+  if (useQuestTracking.getState().tracked === questId) useQuestTracking.getState().setTracked(null);
+  uiSound('ui_quest_done');
+}
+
 export const questAction = runner({
   async claim(p) {
     const questId = str(p['questId']);
-    const res = await apiFetch('questsClaim', { body: { questId } });
-    applyInv({ inventory: res.inventory, money: res.money, creaturesAdded: res.creaturesAdded });
+    const choice = str(p['choice']);
+    await claimQuest(questId, choice === '' ? undefined : choice);
     const def = questById(questId);
-    const flag = def?.rewards.flag ?? null;
-    useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ questProgress: res.questProgress, questClaimed: questId, ...(flag !== null ? { flags: [flag] } : {}) }));
-    if (useQuestTracking.getState().tracked === questId) useQuestTracking.getState().setTracked(null);
-    uiSound('ui_quest_done');
     toast('success', `${def?.title ?? 'Quest'} complete. Rewards claimed.`);
     const gift = def?.rewards.creature?.species;
     if (gift !== undefined) arrives(gift);

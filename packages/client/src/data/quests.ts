@@ -1,5 +1,5 @@
 /**
- * Phase B3 — the story quests (and, Phase D5, the achievements) as the journal and the HUD hint read them: content `QUESTS` + the player's
+ * Phase B3 — the story quests (and, Phase D5, the achievements) as the journal and the guide read them: content `QUESTS` + the player's
  * `progression.quests` (questId → objectiveId → {count, done}) and `questsClaimed`. Mirrors the server's rules
  * (`game/quests.ts`): a quest is active once every `requires` is claimed; count objectives (`catchSpecies`,
  * `winBattles`) need `count`, every other kind is done on its first match; a quest is claimable when every
@@ -20,6 +20,8 @@ export function objectiveTarget(o: QuestObjective): number {
     case 'catchTier':
     case 'completeTrades':
     case 'clearRaids':
+    case 'evolve':
+    case 'partySize':
       return o.count;
     case 'loginStreak':
       return o.days;
@@ -86,24 +88,14 @@ export function rewardSummary(q: QuestDef, formatMoney: (n: number) => string): 
 
 export const ACT_LABEL: Readonly<Record<Act, string>> = { 1: 'Act I', 2: 'Act II', 3: 'Act III' };
 
-/** The tracked quest's line for the HUD: its first undone objective (with a count when it needs more than one). */
-export function trackedHint(q: QuestDef, p: QuestProgress | null): string | null {
-  const status = questStatus(q, p);
-  if (status === 'ready') return `Claim “${q.title}” in Quests`;
-  if (status !== 'active') return null;
-  const o = objectivesOf(q, p).find((x) => !x.done);
-  if (o === undefined) return null;
-  return o.target > 1 ? `${o.label} (${o.count}/${o.target})` : o.label;
-}
-
 /** Phase D5 — the achievements (`QuestDef kind: 'achievement'`, content order). */
 export function achievementQuests(): readonly QuestDef[] {
   return QUESTS.filter((q) => q.kind === 'achievement');
 }
 
-/** Phase D5 — the story quests the journal's Story tab lists (everything but the achievements). */
+/** Phase D5: the story quests the journal's Story tab lists (not the achievements, not the First Day checklist). */
 export function storyQuests(): readonly QuestDef[] {
-  return QUESTS.filter((q) => q.kind !== 'achievement');
+  return QUESTS.filter((q) => (q.kind ?? 'story') === 'story');
 }
 
 /**

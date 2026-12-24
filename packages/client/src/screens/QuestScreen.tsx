@@ -28,6 +28,8 @@ import { cx } from '../ui/cx';
 import l from './layout.module.css';
 import s from './QuestScreen.module.css';
 import { FavourList } from './FavourList';
+import { FirstDayCard } from './FirstDayCard';
+import { FIRST_DAY } from '@ewa/content';
 import { useClosePanel, useIntent } from './shared';
 
 const ACTS: readonly Act[] = [1, 2, 3];
@@ -176,7 +178,7 @@ export function QuestScreen() {
   const rows = storyQuests().map((q) => ({ q, status: questStatus(q, p) }));
   const open = rows.filter((r) => r.status !== 'claimed');
   const claimed = rows.filter((r) => r.status === 'claimed');
-  const ready = rows.filter((r) => r.status === 'ready').length;
+  const ready = rows.filter((r) => r.status === 'ready').length + (questStatus(FIRST_DAY, p) === 'ready' ? 1 : 0);
   const achReady = achievementQuests().filter((q) => questStatus(q, p) === 'ready').length;
   const totalReady = ready + achReady;
 
@@ -204,6 +206,7 @@ export function QuestScreen() {
         <AchievementList p={p} fetcher={fetcher} />
       ) : (
       <div className={s.acts}>
+        <FirstDayCard p={p} fetcher={fetcher} />
         {open.length === 0 && <EmptyState icon="quest" title="Every quest is complete" hint="The journal has nothing left to ask of you." />}
         {ACTS.map((act) => {
           const list = open.filter((r) => r.q.act === act);

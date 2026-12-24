@@ -15,7 +15,7 @@
 import type { CreatureInstance } from '@ewa/core';
 import { displayName, speciesName } from '../data/content';
 import { apiFetch } from '../net/api';
-import { applyInventoryDelta, toInventoryDelta } from '../state/session';
+import { applyInventoryDelta, applyProgressionDelta, toInventoryDelta, toProgressionDelta } from '../state/session';
 import { useUiStore } from '../state/ui';
 
 /** What the world needs to stage one evolution (the server-confirmed species). */
@@ -110,10 +110,11 @@ export async function playEvolution(req: EvolutionRequest): Promise<void> {
  * then the sequence (not awaited: the caller's modal closes while it plays). Resolves with the evolved creature.
  */
 export async function evolveCreature(c: CreatureInstance, into: string): Promise<CreatureInstance> {
-  const { inventoryDelta, ...res } = await apiFetch('creatureEvolve', { params: { id: c.id }, body: { into } });
+  const { inventoryDelta, questProgress, ...res } = await apiFetch('creatureEvolve', { params: { id: c.id }, body: { into } });
   // a stone evolution answers the spent stone's count as an inventoryDelta body (Phase D3)
   if (inventoryDelta !== undefined) applyInventoryDelta({ type: 'inventoryDelta', ...inventoryDelta });
   applyInventoryDelta(toInventoryDelta({ creaturesUpdated: [res] }));
+  if (questProgress !== undefined) applyProgressionDelta(toProgressionDelta({ questProgress }));
   void playEvolution({
     creatureId: c.id,
     name: displayName(c),

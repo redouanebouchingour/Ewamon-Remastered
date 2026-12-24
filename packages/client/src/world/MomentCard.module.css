@@ -1,0 +1,121 @@
+/*
+ * A small, proud moment, upper centre where the catch card arrives. A black slab with a hairline: the picture large on a
+ * lighter tile, the kicker as a paper label, the title big in condensed italic. It drops in and takes no more than a glance.
+ */
+.card {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-7));
+  inset-inline-start: 50%;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: stretch;
+  inline-size: min(480px, 100vw - 2 * var(--s-6));
+  translate: -50% 0;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1), var(--shadow-2);
+  color: var(--text-hi);
+  pointer-events: auto;
+  animation: arrive 320ms var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 136px;
+  background: var(--bg-2);
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--s-1);
+  padding: var(--s-3);
+}
+
+.icon svg {
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.badge {
+  font-size: var(--t-display);
+  line-height: 1;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-inline-size: 0;
+  padding: var(--s-4);
+}
+
+.kicker {
+  padding: 0 var(--s-3);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: 1.1;
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.line {
+  margin: 0;
+  color: var(--text-1);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.reward {
+  margin: 0;
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.actions {
+  display: flex;
+  gap: var(--s-3);
+  margin-block-start: var(--s-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
+:global(:root[data-reduced='1']) .card {
+  animation: none;
+}

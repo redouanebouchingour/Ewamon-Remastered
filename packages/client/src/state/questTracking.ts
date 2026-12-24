@@ -1,6 +1,6 @@
 /**
  * Phase B3 — which story quest the journal's "Track" toggle pinned (UI-owned, persisted per browser under
- * 'ewa.questTrack'). The HUD quest hint reads it (World3D → `questHintFor`); a claimed or unknown id simply falls
+ * 'ewa.questTrack'). The guide reads it (`guide/objective.ts`); a claimed or unknown id simply falls
  * back to the default hint. Storage failures (private mode, blocked site data) keep the choice for this tab only.
  */
 import { create } from 'zustand';

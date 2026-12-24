@@ -280,6 +280,36 @@ function drawMarks(ctx: Ctx2D, v: MinimapView, px: number, marks: readonly Minim
   }
 }
 
+/** The guide's way on the map: paper dots along the walk, and the goal of this leg (a ring in the accent, a dot in it). */
+function drawWay(ctx: Ctx2D, v: MinimapView, px: number, guide: MinimapGuide, r: number): void {
+  ctx.fillStyle = COLOR['text-hi'];
+  for (const p of guide.way) {
+    const [x, y] = project(v, px, p[0], p[1]);
+    if (x < 0 || y < 0 || x > px || y > px) continue;
+    ctx.fillRect(x - r * 0.35, y - r * 0.35, r * 0.7, r * 0.7);
+  }
+  if (guide.goal === null) return;
+  const [gx, gy] = project(v, px, guide.goal.x, guide.goal.z);
+  // a goal at the map's edge stays whole
+  const m = r * 2.4;
+  const x = Math.min(px - m, Math.max(m, gx));
+  const y = Math.min(px - m, Math.max(m, gy));
+  ctx.lineWidth = Math.max(1.5, r * 0.7);
+  ctx.strokeStyle = COLOR.accent;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = COLOR.accent;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.8, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+export interface MinimapGuide {
+  readonly way: readonly (readonly [number, number])[];
+  readonly goal: { readonly x: number; readonly z: number } | null;
+}
+
 export function drawFrame(
   ctx: Ctx2D,
   base: CanvasImageSource | null,
@@ -289,11 +319,13 @@ export function drawFrame(
   others: readonly MinimapDot[],
   othersCount: number,
   marks: readonly MinimapMark[] = [],
+  guide: MinimapGuide | null = null,
 ): void {
   ctx.clearRect(0, 0, px, px);
   if (base !== null) ctx.drawImage(base, 0, 0);
   const r = Math.max(2.5, px / 64);
   if (marks.length > 0) drawMarks(ctx, v, px, marks, r);
+  if (guide !== null) drawWay(ctx, v, px, guide, r);
   ctx.fillStyle = COLOR.info;
   for (let i = 0; i < othersCount; i++) {
     const o = others[i]!;

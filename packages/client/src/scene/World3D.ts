@@ -73,7 +73,6 @@ import { onEffectiveSettings, getEffectiveSettings } from '../state/applySetting
 import { useArenaStore } from '../state/arena';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { applyInventoryDelta, partyCanBattle, toInventoryDelta, useSessionStore } from '../state/session';
-import { useQuestTracking } from '../state/questTracking';
 import { useRealWeatherStore } from '../state/realWeather';
 import { factionSkyFor } from './factionSky';
 import { FRAME_CAP_UNLIMITED, useSettingsStore } from '../state/settings';
@@ -81,6 +80,7 @@ import { DynamicResolution } from './dynamicResolution';
 import { FramePacer } from './framePacer';
 import { setFishingActions, useFishingStore } from '../state/fishing';
 import { setStrikeHook } from '../state/npcFx';
+import { useReturnStore } from '../state/returnVisit';
 import { useViewStore } from '../state/view';
 import { setEmoteAction, type WheelEmote } from '../state/emotes';
 import { noteTutorialEvent } from '../state/tutorial';
@@ -93,7 +93,6 @@ import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
 import { beatDialogue, gymPlan, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
-import { questHintFor } from './questHint';
 import type { DialogueLines, InteractPlan } from './dialogue';
 import { HudWriter, partyStrip } from './HudWriter';
 import type { HudNameplates } from './HudWriter';
@@ -250,13 +249,8 @@ function glFenceDone(gl: WebGL2RenderingContext): Promise<void> {
 
 const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 
-/**
- * The HUD hint line (≤ 60 chars in the writer): `questHintFor` (Phase B3: the journal's tracked quest first, then the
- * story beat the player can play next, the first started quest's undone objective, the next gym badge).
- */
-function questHint(): string | null {
-  return questHintFor(useSessionStore.getState().progression, useQuestTracking.getState().tracked);
-}
+/** The guide's pin hangs this high over its goal: above a person's nameplate. */
+const GUIDE_PIN_M = 2.9;
 
 class World implements World3D {
   renderer!: Renderer;
@@ -1137,19 +1131,11 @@ class World implements World3D {
       useSessionStore.subscribe(
         (s) => s.progression,
         () => {
-          this.hudWriter.setQuestHint(this.inArena || this.dreamFloor() !== null || this.onDenFloor() ? null : questHint());
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },
         { fireImmediately: true },
-      ),
-    );
-    // Phase B3: the journal's Track toggle re-points the hint
-    this.offs.push(
-      useQuestTracking.subscribe(
-        (s) => s.tracked,
-        () => this.hudWriter.setQuestHint(this.dreamFloor() !== null || this.onDenFloor() ? null : questHint()),
       ),
     );
     this.offs.push(
@@ -1583,13 +1569,9 @@ class World implements World3D {
     this.dream.onZone(dreaming ? z : null, dreaming ? useDreamStore.getState().view : null);
     if (dreaming) {
       this.applyDreamLook(zoneId);
-      this.hudWriter.setQuestHint(null);
       useDreamStore.getState().setSceneZone(zoneId);
     }
-    if (denning) {
-      this.applyDenLook();
-      this.hudWriter.setQuestHint(null);
-    }
+    if (denning) this.applyDenLook();
     const profile = useSessionStore.getState().profile;
     const selfId = this.ws.selfId;
     const me = room.state.players.get(selfId);
@@ -1844,7 +1826,6 @@ class World implements World3D {
     const me = trainerPose(this.arenaFrame, 0, this.trainerAt);
     r.actors.setTransform(selfId, me.x, me.z, me.angle, false, false);
     r.camera.follow(selfId);
-    this.hudWriter.setQuestHint(null);
     this.hudWriter.setNameplates([]);
     this.audio.setTheme(this.arenaTheme(), 400);
     this.zoneLoaded = true;
@@ -1868,7 +1849,6 @@ class World implements World3D {
       this.awaitingZoneFrame = true;
       setWorldBoot({ ready: false, label: 'Returning to the world', loadedBytes: null, totalBytes: null, compile: null, background: null });
     }
-    this.hudWriter.setQuestHint(questHint());
   }
 
   /** The opponent's stand-in in an arena: their body from GET /players/:name (the generic trainer until it arrives). */
@@ -2108,6 +2088,8 @@ class World implements World3D {
     const { profile, progression } = useSessionStore.getState();
     const now = Date.now();
     const last = profile === null ? null : noteVisit(profile.id, now);
+    // what happened, what is ready, what now (world/ReturnCard.tsx); after days away the story so far comes first
+    useReturnStore.getState().arrived(last, now, this.zone?.kind === 'town' ? this.zone.id : 'mirevale');
     if (this.cutscenes === null || this.openingStage || this.cutscenes.scenes.active || this.inArena || useUiStore.getState().battle !== null) return;
     const card = welcomeBack(this.flags(), (progression?.badges ?? []) as readonly BadgeId[], last, now);
     if (card !== null) useCutsceneStore.getState().set({ recap: card });
@@ -2740,6 +2722,21 @@ class World implements World3D {
     }
     if (best === null) { toast('info', 'No roaming Ewamon in reach of your lead. Face one within 12 m.'); return; }
     this.ws.send('leadStrike', { spawnId: best });
+  }
+
+  /**
+   * The guide's eye (guide/state.ts): how far to turn from where the camera looks to face a ground point, clockwise, and
+   * where the point is on the page. The camera's own direction, so it holds in every view.
+   */
+  guideEye(x: number, z: number): { readonly turn: number; readonly page: { readonly x: number; readonly y: number } | null } | null {
+    if (!this.ready || !this.zoneLoaded || !this.input.isPlaced) return null;
+    const cam = this.renderer.camera.camera;
+    const f = cam.getWorldDirection(this.scratchV);
+    const dx = x - this.input.pose.x;
+    const dz = z - this.input.pose.z;
+    const turn = Math.atan2(f.x * dz - f.z * dx, f.x * dx + f.z * dz);
+    const head = this.scratchV.set(x, (this.stepCollider?.height(x, z) ?? 0) + GUIDE_PIN_M, z);
+    return { turn, page: pageAnchor(head, cam, this.canvas.getBoundingClientRect()) };
   }
 
   /** The screen point (CSS px of the canvas) of a world point, or null behind the camera. */

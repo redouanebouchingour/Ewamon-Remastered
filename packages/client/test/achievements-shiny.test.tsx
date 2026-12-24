@@ -17,7 +17,7 @@ import { achievementProgress, achievementQuests, objectiveTarget, questById, sto
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
-import { questHintFor } from '../src/scene/questHint';
+import { objectiveFor } from '../src/guide/objective';
 import { setWorldCapabilityOverride } from '../src/scene/worldHost';
 import { useNotificationsStore } from '../src/state/notifications';
 import { useQuestTracking } from '../src/state/questTracking';
@@ -108,7 +108,7 @@ function progression(over: Partial<Progression> = {}): Progression {
 describe('Phase D5 achievement model', () => {
   it('36 achievements apart from the 16 story quests; targets and one progress figure each', () => {
     // the Dreamrift added two (ach_lucid, ach_deep_sleeper), the mythic bands one (ach_mythic_bands), Ewa Utopia two
-    expect(achievementQuests()).toHaveLength(36);
+    expect(achievementQuests()).toHaveLength(39);
     expect(storyQuests()).toHaveLength(16);
     expect(objectiveTarget({ kind: 'dexCaught', count: 60 })).toBe(60);
     expect(objectiveTarget({ kind: 'loginStreak', days: 30 })).toBe(30);
@@ -119,11 +119,12 @@ describe('Phase D5 achievement model', () => {
     expect(achievementProgress(badges, progression({ quests: { ach_badges_8: { bloom: { count: 1, done: true }, ember: { count: 1, done: true } } } }))).toEqual({ value: 2, target: 8 });
   });
 
-  it('achievements never drive the untracked HUD hint', () => {
+  it('achievements never drive the guide untracked', () => {
     const p = progression({ quests: { ach_dex_30: { dex: { count: 12, done: false } } }, questsClaimed: [] });
-    expect(questHintFor(p, null)).not.toBe('Record 30 species');
+    const guide = (tracked: string | null) => objectiveFor({ progression: p, inventory: null, tracked, zoneId: null, step: null });
+    expect(guide(null)?.title).not.toBe('Record 30 species');
     // tracked explicitly, it does
-    expect(questHintFor(p, 'ach_dex_30')).toBe('Record 30 species (12/30)');
+    expect(guide('ach_dex_30')).toMatchObject({ title: 'Record 30 species', count: { value: 12, target: 30 } });
   });
 });
 
