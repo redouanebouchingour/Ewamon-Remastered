@@ -77,13 +77,12 @@ export const STAGE = Object.freeze({
    */
   coverHideM: 4.9, coverOuterM: 6.6, propHideM: 5.0,
   /**
-   * The battle camera's side of the main arena (M3 review: in `celestial_spire/battle` the tall grass between the
-   * camera and the ring buried the near battler; every wild battle now starts in grass). The camera stands 5 to 12 m out,
-   * 1 to 3 m up, so grass and bushes toward it cross the ring in the frame: a disc `camSideM` from the
-   * centre toward the battle camera's yaw hides ground cover and small props inside `camSideInnerM`, back by
-   * `camSideOuterM` (mask slot `STAGE_COVER_SLOTS − 1`).
+   * The lens' side of the main arena: everything that grows (grass, bushes, rocks, trees) between the battle camera and the two sides is
+   * gone for the length of the battle, in a disc from `lensOverM` past the ring's centre to behind the camera: half the way out
+   * plus `lensMarginM` wide, measured to the shot (at least `lensMinM` out, so a later, wider shot finds it done). Grass eases back over
+   * `lensRampM`; what stands taller has a hard edge (half a tree is no tree).
    */
-  camSideM: 7.0, camSideInnerM: 4.6, camSideOuterM: 6.2,
+  lensMinM: 9, lensMarginM: 3.5, lensShiftM: 0.5, lensRampM: 1.6,
   /**
    * Ground samples on the ring's rim and the curb's outer edge the arena is seated on. With a terrain pad (the zone is
    * loaded) the seat is the lowest that the 0.45 m skirt still closes on the downhill side (never above the highest
@@ -93,10 +92,9 @@ export const STAGE = Object.freeze({
   /** M3 review R-forgewall-2: the terrain above the seat is levelled inside `padInnerM` (ring, curb, posts, pylons) and eases back by `padOuterM`. */
   padInnerM: 5.0, padOuterM: 7.0,
   /**
-   * A giant raid's field reaches past the ring: ground cover, props and trees are hidden this far (m) from the centre, and on the
-   * camera's side in a disc `giantCamM` out, `giantCamR` wide.
+   * A giant raid's field reaches past the ring: ground cover, props and trees are hidden this far (m) from the centre.
    */
-  giantCoverM: 7.5, giantCoverOuterM: 9.5, giantPropM: 9, giantCamM: 13, giantCamR: 7,
+  giantCoverM: 7.5, giantCoverOuterM: 9.5, giantPropM: 9,
   /** Arenas whose ground cover is masked (main + 3 spectator arenas; 2 mask slots each, slots 0..7). */
   coverArenas: 4,
   /**
@@ -144,8 +142,8 @@ export interface PropCutawayLike { hide(slot: number, x: number, z: number, r: n
 export interface TerrainPadLike { level(slot: number, x: number, z: number, y: number, inner: number, outer: number): void; restore(slot: number): void }
 /** `COVER` bits (zone/scatter.ts), repeated so the stage does not import the zone builder. */
 const COVER_GROUND = 1; const COVER_SMALL = 2; const COVER_LARGE = 4; const COVER_TREE = 8;
-/** Mask slots owned by the stage: 2 per covered arena (0..7) + the main arena's camera side (8); the rest are the creature reveal's (stage/groundCover.ts). */
-export const STAGE_COVER_SLOTS = 9;
+/** Mask slots owned by the stage: 2 per covered arena (0..7) + the main arena's lens side (8 its grass, 9 what stands taller); the rest are the creature reveal's (stage/groundCover.ts). */
+export const STAGE_COVER_SLOTS = 10;
 
 /**
  * "the biome's plaza stone" per battle terrain (cobble is the shared default). Sky takes Skyrend's plaza `cobble`, not
@@ -193,6 +191,8 @@ export interface StageDeps {
   readonly weather?: (w: WeatherKind) => void;
   /** The validated type colour table (colourblind modes) for the HUD's type badges (M2-battle-7). */
   readonly typeColors?: (t: Readonly<Record<TypeName, string>>) => void;
+  /** What casts a still shadow round the ring changed (the clearing is done, or has grown back). */
+  readonly shadowsDue?: () => void;
   /** Dust and chips kicked up at a point of the ring (the world's lit particles); `k` = how much, (dx, dz) = the way they fly. */
   readonly dust?: (x: number, y: number, z: number, k: number, dx: number, dz: number) => void;
   /** Post exposure / vignette: the evolution sequence dims the world around the creature (restored exactly). */
@@ -228,6 +228,7 @@ const _v = new Vector3();
 const _w = new Vector3();
 const _n = new Vector3();
 const _fwd = new Vector3();
+const _hole = { x: 0, z: 0, r: 0 };
 const _ext = { h: 1, w: 1, l: 1, card: true };
 const DEG = Math.PI / 180;
 
@@ -416,6 +417,9 @@ export class Stage implements BattleStage {
   private giantLayout = false;
   /** a frame has shown this battle: from now on a battler that must move over walks there */
   private shown = false;
+  /** how far out (m) and in which bearing (rad) the lens side is cleared: it only grows during a battle */
+  private lensOut = 0;
+  private lensYaw = 0;
 
   constructor(private readonly d: StageDeps) {
     this.root.name = 'ewa:arena';
@@ -524,6 +528,7 @@ export class Stage implements BattleStage {
     this.sender.clear();
     this.terrain = terrain;
     this.shown = false;
+    this.lensOut = 0;
     this.refreshAccent();
     const yaw = this.d.rig.dioramaYaw;
     // Phase A: inside a hall the ring centre is pulled in (if needed) so the ring and both trainer slots stay on the floor
@@ -691,7 +696,7 @@ export class Stage implements BattleStage {
     if (on === this.giantLayout) return;
     this.giantLayout = on;
     this.d.rig.setGiantFraming(on);
-    if (this.main.dressed) this.coverArena(this.main, true);      // the field is wider than the ring
+    if (this.main.dressed) { this.lensOut = 0; this.coverArena(this.main, true); }      // the field is wider than the ring
     this.layout();
   }
 
@@ -1056,6 +1061,11 @@ export class Stage implements BattleStage {
       this.applySize(b);
     }
     if (landed) this.layout();
+    // a switch (or the first layout) set the lens further back than the clearing reaches: it grows with it
+    if (this.main.dressed && this.main.rise > 0 && this.d.rig.battleFramingNow.distance > this.lensOut + 0.5) {
+      this.maskArena(this.main, this.main.rise * this.main.rise * (3 - 2 * this.main.rise));
+      if (this.main.rise >= 1) this.d.shadowsDue?.();
+    }
     this.shown = this.main.dressed && this.battlerList.length > 0;
     this.signatures.update(dtScaledMs);
     this.cinema.update(dtScaledMs);
@@ -1282,6 +1292,9 @@ export class Stage implements BattleStage {
     a.rise = a.riseTarget > a.rise ? Math.min(a.riseTarget, a.rise + k) : Math.max(a.riseTarget, a.rise - k);
     const e = a.rise * a.rise * (3 - 2 * a.rise);
     a.root.position.y = a.center.y - STAGE.sinkM * (1 - e);
+    // what grows there shrinks into the ground as the ring comes up, and grows back as it sinks
+    this.maskArena(a, e);
+    if (a === this.main && a.rise === a.riseTarget) this.d.shadowsDue?.();
     if (a.rise <= 0 && !a.dressed) this.hideArena(a);
   }
 
@@ -1291,31 +1304,51 @@ export class Stage implements BattleStage {
     this.coverArena(a, false);
   }
 
-  /** Writes (or clears) the two mask discs of arena `a`: ground cover eased at the ring's edge, props hidden inside. */
+  /** The static props and the slope inside arena `a`: cut and levelled at once (or given back); its mask discs follow the rise (`maskArena`). */
   private coverArena(a: Arena, on: boolean): void {
-    const m = this.cover;
-    if (m === null) return;
-    const i = a === this.main ? 0 : this.spectatorArenas.indexOf(a) + 1;
-    if (i < 0 || i >= STAGE.coverArenas) return;
-    const s = i * 2;
-    const cam = STAGE_COVER_SLOTS - 1;
-    if (!on) { m.clear(s); m.clear(s + 1); if (i === 0) m.clear(cam); this.cut?.restore(i); this.pad?.restore(i); return; }
-    const giant = i === 0 && this.giantLayout;
-    const cover = giant ? STAGE.giantCoverM : STAGE.coverHideM; const props = giant ? STAGE.giantPropM : STAGE.propHideM;
-    this.cut?.hide(i, a.center.x, a.center.z, props);
+    if (this.cover === null) return;
+    const i = this.coverIndex(a);
+    if (i < 0) return;
+    if (!on) { this.cut?.restore(i); this.pad?.restore(i); this.maskArena(a, 0); return; }
+    this.cut?.hide(i, a.center.x, a.center.z, i === 0 && this.giantLayout ? STAGE.giantPropM : STAGE.propHideM);
     this.pad?.level(i, a.center.x, a.center.z, a.center.y, STAGE.padInnerM, STAGE.padOuterM);
-    m.set(s, a.center.x, a.center.z, cover, giant ? STAGE.giantCoverOuterM : STAGE.coverOuterM, 0, COVER_GROUND);
-    m.set(s + 1, a.center.x, a.center.z, props, props + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
-    if (i === 0) {
-      // the camera stands behind side 0 at the battle yaw (the diorama yaw + BATTLE_YAW_OFFSET): back along −forward
-      forwardOfYaw(this.d.rig.dioramaYaw + BATTLE_YAW_OFFSET * (Math.PI / 180), _fwd);
-      if (giant) {
-        forwardOfYaw(this.d.rig.dioramaYaw + GIANT_YAW_OFFSET * DEG, _fwd);
-        m.set(cam, a.center.x - _fwd.x * STAGE.giantCamM, a.center.z - _fwd.z * STAGE.giantCamM, STAGE.giantCamR, STAGE.giantCamR + 0.05, 0, COVER_GROUND | COVER_SMALL | COVER_LARGE | COVER_TREE);
-        return;
-      }
-      m.set(cam, a.center.x - _fwd.x * STAGE.camSideM, a.center.z - _fwd.z * STAGE.camSideM, STAGE.camSideInnerM, STAGE.camSideOuterM, 0, COVER_GROUND | COVER_SMALL);
+    this.maskArena(a, a.rise * a.rise * (3 - 2 * a.rise));
+  }
+
+  private coverIndex(a: Arena): number {
+    const i = a === this.main ? 0 : this.spectatorArenas.indexOf(a) + 1;
+    return i < STAGE.coverArenas ? i : -1;
+  }
+
+  /** The mask discs of arena `a`, `k` of the way (0 = everything stands … 1 = gone): the ring's own two, and the main arena's lens side. */
+  private maskArena(a: Arena, k: number): void {
+    const m = this.cover;
+    const i = this.coverIndex(a);
+    if (m === null || i < 0) return;
+    const s = i * 2; const lens = STAGE_COVER_SLOTS - 2;
+    if (k <= 0) { m.clear(s); m.clear(s + 1); if (i === 0) { m.clear(lens); m.clear(lens + 1); } return; }
+    const giant = i === 0 && this.giantLayout;
+    const props = giant ? STAGE.giantPropM : STAGE.propHideM; const left = 1 - k;
+    m.set(s, a.center.x, a.center.z, giant ? STAGE.giantCoverM : STAGE.coverHideM, giant ? STAGE.giantCoverOuterM : STAGE.coverOuterM, left, COVER_GROUND);
+    m.set(s + 1, a.center.x, a.center.z, props, props + 0.05, left, COVER_SMALL | COVER_LARGE | COVER_TREE);
+    if (i !== 0) return;
+    this.lensHole(_hole);
+    m.set(lens, _hole.x, _hole.z, _hole.r, _hole.r + STAGE.lensRampM, left, COVER_GROUND);
+    m.set(lens + 1, _hole.x, _hole.z, _hole.r, _hole.r + 0.05, left, COVER_SMALL | COVER_LARGE | COVER_TREE);
+  }
+
+  /** The disc that holds the way from the battle's lens to both sides (world), for the widest shot so far. */
+  private lensHole(out: { x: number; z: number; r: number }): void {
+    const f = this.d.rig.battleFramingNow;
+    const giant = this.giantLayout;
+    if (this.shown || this.lensOut === 0) {
+      const at = Math.max(STAGE.lensMinM, f.distance * Math.cos(f.pitch));
+      if (at > this.lensOut) { this.lensOut = at; this.lensYaw = giant ? GIANT_YAW_OFFSET * DEG : f.yaw; }
     }
+    const half = this.lensOut / 2; const yaw = this.d.rig.dioramaYaw + this.lensYaw;
+    const c = this.main.center;
+    out.x = c.x + Math.sin(yaw) * (half + STAGE.lensShiftM); out.z = c.z + Math.cos(yaw) * (half + STAGE.lensShiftM);
+    out.r = half + STAGE.lensMarginM;
   }
 
   private refreshAccent(): void {

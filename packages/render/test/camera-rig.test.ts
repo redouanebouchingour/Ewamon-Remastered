@@ -342,7 +342,7 @@ describe('shake (Pillar 8)', () => {
 });
 
 describe('shot camera vs tree crowns (IMPLEMENTATION-NOTES Part 4, H11)', () => {
-  it('a battle shot is pulled out of a crown it would stand in (one merely before the ring fades); the diorama is left alone', async () => {
+  it('a battle shot dragged into a crown is pulled out of it (undragged, the stage has cleared its way); the diorama is left alone', async () => {
     const { TerrainCollider } = await import('../src/terrain/collider.js');
     const { getHeightfield } = await import('@ewa/content');
     const collider = new TerrainCollider(getHeightfield('mirevale' as never));
@@ -360,8 +360,15 @@ describe('shot camera vs tree crowns (IMPLEMENTATION-NOTES Part 4, H11)', () => 
     occ = collider;
     r.update(16);
     expect(cam.position.distanceTo(free)).toBeLessThan(1e-6);
-    // one round the camera itself
+    // one round the camera itself: the stage hides it (`Stage.maskArena`), nothing moves
     collider.addCrown({ x: free.x, y: free.y, z: free.z, r: 2 });
+    r.update(16);
+    expect(cam.position.distanceTo(free)).toBeLessThan(1e-6);
+    // dragged round, out of what was cleared, into another
+    r.orbitBy(0.8); occ = null; r.update(16);
+    const there = cam.position.clone();
+    collider.addCrown({ x: there.x, y: there.y, z: there.z, r: 2 });
+    occ = collider;
     r.update(16);
     const pulled = cam.position.distanceTo(centre);
     expect(pulled).toBeLessThan(dFree - 1.9);

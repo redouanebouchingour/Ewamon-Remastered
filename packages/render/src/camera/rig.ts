@@ -24,7 +24,7 @@ import type { EffectsFlags } from '../descriptors.js';
 import {
   ARENA_FOV_V, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAMING_EASE_MS,
   GIANT_BOSS_ALONG_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, NOMINAL_ASPECT, CLOSE_FLOOR_M, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION,
-  arenaPitch, battlePose, closeShot, cueEnvelope, cueInMs, cueTotalMs, forwardOfYaw, giantFraming, inspectPose, newFraming, orbitPosition, sideShot, sidesGap,
+  arenaPitch, battlePose, closeShot, cueEnvelope, cueInMs, cueTotalMs, forwardOfYaw, giantFraming, inspectPose, newFraming, orbitPosition, sideShot,
   type CameraWork, type CloseSubject, type CueKind, type Framing, type OrbitPose, type ShotSubject,
 } from './battle.js';
 
@@ -91,8 +91,6 @@ export const SHAKE_BAND_SAFETY = 1.5;
 export const FRAME_SIDE_NDC = 0.94;
 /** A final tilt correction smaller than this (NDC) is skipped. */
 export const TILT_EPS_NDC = 1e-4;
-/** A battle camera that would stand in a crown first tries these further yaw offsets (degrees): only the way that opens the shot. */
-export const CROWN_YAW_STEPS = [8, 16, 24, 32] as const;
 // #endregion
 
 // #region constants — shot camera vs tree crowns (implementation values, IMPLEMENTATION-NOTES Part 4, H11)
@@ -341,9 +339,8 @@ export class DioramaRig implements CameraRig {
   private readonly shown: Framing = newFraming();
   private readonly frameFrom: Framing = newFraming();
   private readonly frameTo: Framing = newFraming();
-  /** the battle's own yaw (the diorama heading it began on) and the extra turn past a crown (rad) */
+  /** the battle's own yaw (the diorama heading it began on; rad) */
   private battleYaw = 0;
-  private crownYaw = 0;
   private frameT = 1;
   private frameMs: number = FRAMING_EASE_MS;
   private cueScale = 1;
@@ -629,7 +626,6 @@ export class DioramaRig implements CameraRig {
     copyFraming(this.framing, this.frameTo);
     this.frameT = 1;
     this.showFraming(this.framing);
-    this.clearShotYaw();
     this.shotFocus.copy(_pos);
     this.battleOrbit = 0; this.sweepClock = 0; this.sinceDrag = BATTLE_DRAG_HOLD_MS;
     this.enterShot('battle', ms);
@@ -874,29 +870,12 @@ export class DioramaRig implements CameraRig {
     cam.updateMatrixWorld();
   }
 
-  /** Writes framing `f` into the shot: its orbit (with the turn past a crown), its tilt and its pan. */
+  /** Writes framing `f` into the shot: its orbit, its tilt and its pan. */
   private showFraming(f: Framing): void {
     copyFraming(f, this.shown);
-    this.shot.yaw = this.battleYaw + f.yaw + this.crownYaw;
+    this.shot.yaw = this.battleYaw + f.yaw;
     this.shot.pitch = f.pitch;
     this.shot.distance = f.distance;
-  }
-
-  /** H11: a battle camera that would stand inside a crown turns further round, the way that opens the shot; none clear: the pull-in applies. */
-  private clearShotYaw(): void {
-    this.crownYaw = 0;
-    const occ = this.o.occluders?.() ?? null;
-    if (occ === null || this.giant) return;
-    const clear = (): boolean => { orbitPosition(this.shot, _clear); return occ.inCrown?.(_clear.x, _clear.y, _clear.z) !== true; };
-    this.showFraming(this.framing);
-    if (clear()) return;
-    for (const off of CROWN_YAW_STEPS) {
-      this.crownYaw = off * DEG;
-      this.showFraming(this.framing);
-      if (clear() && sidesGap(this.subjects, this.framing.distance * Math.cos(this.framing.pitch), this.framing.yaw + this.crownYaw) >= 0) return;
-    }
-    this.crownYaw = 0;
-    this.showFraming(this.framing);
   }
 
   /** The adventure view's distance: its own stops, eased along with the diorama's zoom. */
@@ -989,14 +968,15 @@ export class DioramaRig implements CameraRig {
 
   /**
    * H11: an inspector shot never puts the camera inside or behind a tree crown: it is pulled in along the orbit ray to
-   * just before the first crown it would cross, by the shot blend. A battle shot only when it would stand inside one: what
-   * is merely between it and the ring fades (materials/occlusion.ts), and the shot keeps its size. Zero allocation.
+   * just before the first crown it would cross, by the shot blend. The stage clears the way of a
+   * battle shot (`Stage.maskArena`), so that one only leaves a crown the player dragged it into. Zero allocation.
    */
   private avoidCrowns(b: number): void {
     const occ = this.o.occluders?.() ?? null;
     if (occ === null) return;
     const c = this.pose.center; const p = this.camera.position;
     if (this.shotTurned) {
+      if (Math.abs(this.battleOrbit) <= (BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG) * DEG) return;
       _clear.copy(p);
       for (let f = 1; f > 0 && occ.inCrown?.(p.x, p.y, p.z) === true && p.distanceTo(c) > MIN_SHOT_DISTANCE_M; f -= CROWN_STEP) p.lerpVectors(c, _clear, 1 + (f - 1) * b);
       return;
@@ -1148,7 +1128,7 @@ export class DioramaRig implements CameraRig {
   dollyShot(distance: number, ms: number): void {
     if (this.mode === 'diorama' || !(Number.isFinite(distance) && distance > 0)) return;
     copyFraming(this.shown, this.frameFrom);
-    this.frameFrom.yaw = this.shot.yaw - this.battleYaw - this.crownYaw; this.frameFrom.pitch = this.shot.pitch; this.frameFrom.distance = this.shot.distance;
+    this.frameFrom.yaw = this.shot.yaw - this.battleYaw; this.frameFrom.pitch = this.shot.pitch; this.frameFrom.distance = this.shot.distance;
     copyFraming(this.frameFrom, this.frameTo);
     this.frameTo.distance = distance;
     this.frameMs = Number.isFinite(ms) && ms > 0 ? ms : FRAMING_EASE_MS;

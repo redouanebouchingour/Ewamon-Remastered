@@ -11,7 +11,7 @@ import type { Object3D } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig } from '../src/camera/rig.js';
-import { BATTLE_YAW_OFFSET } from '../src/camera/battle.js';
+import { BATTLE_YAW_OFFSET, type ShotSubject } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
@@ -188,6 +188,38 @@ describe('T1 Pillar 7: the arena clears the ground cover and the props in its ri
     expect(Array.from(pg.getIndex()!.array)).toEqual(indexBefore);
     expect(cut.cuts).toBe(0);
     expect(root.children).toEqual(children);
+    lib.disposeAll();
+  });
+});
+
+describe('the clearing of a battle: ring and lens side', () => {
+  it('trees and bushes in the ring and between the lens and the sides shrink away as the ring rises, and stand again after', async () => {
+    const { root } = zone();
+    const { stage, lib, rig } = await stageFor(root);
+    const m = scatterMaskFor(root);
+    stage.setGroundCover(m);
+    stage.dress({ x: 0, z: 0 }, 'grove', []);
+    const body = (side: 0 | 1, w: number): ShotSubject => ({ side, along: side === 0 ? -2.7 : 2.7, lateral: 0, h: w, w, l: w, card: false });
+    rig.setShotSubjects([body(0, 3.6), body(1, 3.6)]);
+    rig.pushIn({ x: 0, z: 0 }, 0);
+    rig.update(16);
+    const at = (x: number, z: number): number => m.factor(x, z, COVER.tree);
+    expect(at(0, 0)).toBe(1);                                   // not at a stroke
+    stage.update(200, 200);
+    expect(at(0, 0)).toBeGreaterThan(0.1); expect(at(0, 0)).toBeLessThan(0.95);
+    for (let i = 0; i < 30; i++) stage.update(16, 16);
+    const p = rig.camera.position; const f = rig.dioramaForward(new Vector3());
+    // the ways from the lens to both sides, and 3 m to either hand of the lens (a crown's reach)
+    for (const s of [-2.7, 2.7]) for (let t = 0; t <= 1.0001; t += 0.05) expect(at(p.x + (f.x * s - p.x) * t, p.z + (f.z * s - p.z) * t), `t ${t}`).toBeLessThan(MASK_HIDE_BELOW);
+    const d = Math.hypot(p.x, p.z);
+    for (const h of [-3, 3]) for (const c of [COVER.tree, COVER.small, COVER.large, COVER.ground]) expect(m.factor(p.x + (p.z / d) * h, p.z - (p.x / d) * h, c)).toBeLessThan(MASK_HIDE_BELOW);
+    // what stands behind the foe stays
+    expect(at(f.x * 7, f.z * 7)).toBe(1);
+    stage.undress(400);
+    stage.update(200, 200);
+    expect(at(0, 0)).toBeGreaterThan(0);
+    for (let i = 0; i < 30; i++) stage.update(16, 16);
+    expect(at(0, 0)).toBe(1); expect(at(p.x, p.z)).toBe(1);
     lib.disposeAll();
   });
 });

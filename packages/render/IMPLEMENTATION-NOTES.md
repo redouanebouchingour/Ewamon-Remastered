@@ -3734,9 +3734,13 @@ its right: yours large on the left in front, the foe in the middle distance on t
   between the two creatures (`TRAINER_SIDE_DEG` 70, `TRAINER_FAR_DEG` 35; point-symmetric at 45° both stood outside the picture).
 - **The ring opens to the camera**: six rope posts on five eighths of the circle, the gap at the camera's bearing, and the beacon pylons at
   +106° / -22° from the toward-camera axis (at ±40° one stood in the lens).
-- Trees inside the ring go with the bushes (`COVER_TREE`): a trunk grew through the stone in front of the foe.
-- **What is between the camera and the ring fades** (the occluder fade keeps running in a battle shot, `renderer.ts`); the camera is only moved
-  when it would stand inside a crown, first by turning further round (`CROWN_YAW_STEPS`), then by coming closer. It stays 0.7 m over the terrain.
+- **The clearing** (`Stage.maskArena`): grass, bushes, rocks and trees in the ring and on the whole way from the lens to both sides are gone
+  while a battle lasts. They shrink into the ground as the ring rises and grow back as it sinks (the mask discs' floor follows the rise),
+  then the still shadows are drawn anew (`StageDeps.shadowsDue`). The lens side is one disc, half the way out plus 3.5 m wide (a crown's
+  reach), at least for a lens 9 m out and never smaller again in the same battle; it takes a stage slot (`STAGE_COVER_SLOTS` 10), so the
+  creature reveal has 15. What was built stays, and still fades when it stands before the ring (the occluder fade, `renderer.ts`).
+  A battle camera therefore keeps its place; only one the player dragged round leaves a crown. It stays 0.7 m over the terrain. Looked at on 17 grass
+  patches of mire_route, hollow_route and ewa_utopia, those with the most trees round them.
 - **The stadium** has the same shot with a 50° lens: on its flat floor out to 6.2 m, over the seats beyond (`arenaPitch`). Its geometry is
   untouched. Giant raids keep their own shot.
 - **The idle swing** is 0° to 10° and only opens the shot. The drag is unchanged (70° either way).
