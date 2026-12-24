@@ -27,6 +27,13 @@ Each line is written up under the same heading in the client's or the render pac
 - **One GPU, many sessions:** every headless Chrome that draws goes through `scripts/gpu-lock.mjs`; `scripts/shoot.mjs` takes pictures of
   the sandbox or the real client that way; `scripts/measure-load.mjs` times the way to the first frame.
 
+## The wild Ewamon live their own lives (2026-12-24)
+
+- Routes: herds with one on watch, flocks, pairs, a shy one, one that follows you, a hunter that misses (`client/src/scene/wild/`, who lives where in
+  content `data/wildlife.ts`: only what that route's grass holds). To look at, never an encounter. Client IMPLEMENTATION-NOTES "Wild lives".
+- Noise decides how near they let you come: running, walking, creeping (now with a pose), waiting, and who walks with you.
+- Five sights happen by themselves and stand in the Dex under Field notes. To see one now: `__ewaWorld.wild.begin('procession')`.
+
 ## The world never feels empty (2026-12-24)
 
 - Read `.design/never-empty.md`: raids all day with company, traces of other trainers, the egg by the fire, the market's own stall, what a dream pays, and the

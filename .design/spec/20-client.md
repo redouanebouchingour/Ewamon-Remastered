@@ -972,6 +972,22 @@ leaves nothing behind: the next login opens it again.
 - **Music**: a league fight keeps its stage's theme (`gym`, `elite`, `champion`), its threat stem held back until the turning point (`BattleMood.hall`), and ends on `victory`.
 - The hall's set compiles while the player walks through the hall (`World.prepareHallAhead`), and again as they speak to the leader.
 
+### 20.5.14 The wild ones of the routes <!-- added 2026-12-24: wildlife -->
+
+`scene/wild/` places content's `WILDLIFE` (§3 "Wildlife and sights") on the loaded route and lets it live, on the client alone.
+
+- **Behaviour** (`WildSim`, pure and seeded by zone and day). A herd grazes and moves on together, one of it keeps watch and warns the rest; it
+  drinks, lies in the sun at noon, takes cover from rain, hail and sand, sleeps in a huddle. A flock goes up before a runner and comes down
+  further on. Two play; one watches from behind a tree; one follows a walker; one stalks a herd, rushes and misses.
+- **Noise decides how near they let a trainer come** (`waryM`): 15 m for one who runs, 7 m walking, 3.4 m standing, 2.4 m creeping (the sneak
+  key; the trainer goes low). Patience shortens it by up to 45 %. The Ewamon at the trainer's side counts: ×0.4 for the family of the wild
+  ones (one of them comes to say hello), ×0.75 for a shared type, ×1.5 for one that hunts them.
+- **Sights** (`SIGHTS`): one at a time, begun 34 to 58 m ahead, played out once the trainer is within 31 m. One looked at for 2.5 s is told to
+  the server once (`POST /sights/:id`) and stands in the Dex under Field notes; before that the page only says when to look.
+- **What it may cost.** Whole groups get bodies, the nearest first, at most 10 / 14 / 18 / 22 by preset, 70 % and 45 % of that while frames take
+  longer than 62 and 84 ms. A body out of the picture is hidden and steps no clips; a far one steps them every second to fourth frame.
+- Never shown in a battle, a hall, a scene or the arena; photo mode holds them still. No prompt, no collision; they step aside.
+
 ## §20.6 IN-WORLD HUD
 
 `HudLayer` (render) draws in-canvas at the end of the frame with the token fonts. The client owns `HudWriter`, which keeps a `HudModel` and calls `renderer.hud.set(partial)` with **only the fields that changed since the last flush** (a per-field dirty bitmask; `flush()` is a no-op when the mask is 0 — this is the "HUD dirty-flag" rule of §20.10).

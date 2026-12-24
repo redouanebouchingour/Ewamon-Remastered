@@ -428,6 +428,8 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   engages it for that trainer and the room starts the battle. `shy` flee 5 s, `curious` come within 4.5 m and look for
   10 s, `docile` step aside within 3 m. Busy trainers (battle, trade, crossing, spotted) are neither charged nor
   spawned round. After a charge or a flight it ignores that trainer for 9 s (18 s after a battle they fled).
+  **A herd hears its own** <!-- added 2026-12-24: wildlife -->: when one of a shy or docile herd takes fright, those of it within 22 m that
+  wander or graze look up at the same trainer, each 0.17 s after the last, and run with it.
 - **Sync**: `SpawnState` gains `heading`, `mode` (`WILD_MODES`), `tier` (`WILD_TIERS`), `levelRoll` and `herd` (appended;
   zero on other spawns). A move patches x / z / heading / mode and re-places the spawn in the AOI grid.
 - **Levels**: a roamer's `level` field is its level at eight badges; each trainer meets it at

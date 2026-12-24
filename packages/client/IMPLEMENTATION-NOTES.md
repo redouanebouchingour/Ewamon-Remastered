@@ -3685,3 +3685,43 @@ world, `state/companions.ts` holds the stages the server sends.
   the card. Everybody walks round outside the ring they lie in; the fire is never crossed.
 - **Habits are not stored.** They are read from the id and the types, so an evolution can move one, when the new type leans elsewhere.
 - Not seen by other players: neither the petting nor the camp is sent.
+
+## Wild lives (2026-12-24, SPEC §20.5.14; content `data/wildlife.ts`, SPEC §3 "Wildlife and sights")
+
+Three routes walked end to end showed no wild creature at all: battles come from the grass, so nothing stood in the open. Now eight or nine
+groups live along each route, and once in a while something happens that nobody announces.
+
+| File (`scene/wild/`) | What |
+|---|---|
+| `habitat.ts` | where they can live: meadows beside the road, banks, trees, crossings; read off the plan and the walkable ground, a row a frame |
+| `group.ts` | members, how they walk, turn, keep apart, step out of the way, run (pure) |
+| `herd.ts`, `flock.ts`, `loners.ts` | what each kind does (pure, seeded) |
+| `sights.ts` | the five sights, each a group with a script |
+| `wary.ts` | how near they let you come: noise, patience, who walks with you |
+| `sim.ts` | who lives where, whose hours it is, when a sight begins |
+| `WildLifeViews.ts` | bodies, culling, clip rate, sounds |
+| `memory.ts` | the sights on the save, and the one hint about running |
+
+- **Not in the grass, and not catchable.** They keep out of the tall grass and have no prompt. The species and hours are the encounter table's, so
+  who sees one knows what the grass there holds. In Ewa Utopia the roamers are real (the server's), so no wildlife is placed there: they only
+  got a body language (`SpawnViews.hold`: grazing, asleep, looking up, creeping after prey) and a herd that hears its own.
+- **Seen from the road.** Groups go beside the main road (one in four on the trails), a herd near water if there is any. A species under half a
+  metre is drawn at its biggest (`SEEN_M`): at true size a 25 cm bird eleven metres off is not there. In a herd no two are the same size.
+- **Reading them.** Everything is `setRest` (head down, let down on its legs), `setHeading`, a hop and the rig's own clips; there is no new
+  animation. What makes a herd a herd is the delay: heads come up 0.35 to 1.1 s after the one on watch, and nobody sets off in step.
+- **The one on watch** walks to the edge and does not eat. It sees the trainer first (1.7 times the distance they run at) and calls; the call is the
+  species' own cry, at most once in nine seconds.
+- **A place to happen.** A sight is drawn from its odds every 5 s and then waits until there is a good place 34 to 58 m ahead; it plays once
+  somebody is there to see it. Placing it nearer made it appear out of nothing.
+- **Cutting it for a slow machine:** `cap`. It reacts to the time between frames, not to the preset alone, and gives up whole groups, the farthest first.
+- **What it costs** (`low`, 1280 × 720, on and off in turn on one page, eight times 3.5 s each, medians; six or seven bodies near the lens, ten
+  sessions on the machine): 0.4 to 0.6 ms a frame on Galvan and the Ascent, nothing measurable on the Mire Route, 5 to 12 draws. Before the far ones lost
+  their shadow it was up to 1.0 ms and 17 to 18 draws. The simulation is 0.03 ms of it; reading the map is about 1 ms a frame for the first second
+  of a zone. A species' body is 150 to 350 KB, fetched when its group first comes near.
+- Dev: `__ewaWorld.debug().wild` lists every group, its mood and bodies; `__ewaWorld.wild.begin('crossing')` starts a sight,
+  `__ewaWorld.wild.enabled = false` takes all of it away (that is how its cost was measured, on and off in turn on one page).
+
+Weak: they do not see each other's kinds (a hunter hunts its own herd only), nobody swims, a flock flies with the walk clip when its rig has no
+`fly`, and other players see their own animals, not yours.
+
+Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts`; server `scenes.test.ts`, `wild-director.test.ts`.

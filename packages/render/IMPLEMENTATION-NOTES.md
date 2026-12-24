@@ -4072,3 +4072,14 @@ follower that waits for an owner who walks up to it.
   creature taller than the reach the front of the body, rather lower than far back. `companions.test` stands a trainer before the shipped bodies
   (`EWA_ALL=1`: all 186 of the Dex, 25 s): the wrist ends 7 cm over the point by design, 95 % within 20 cm, the worst (Shagtusk's shaggy chest) 38.
 - `setReach` bends the knees by how low the point is (all the way below 0.3 of the trainer's height) and the back by how far it is.
+
+## Wild lives (2026-12-24; client notes under the same heading)
+
+- **`CreatureBillboard.setRigRate(n)`**: a rigged body steps its clips every `n`th frame, by the time and the way of all of them, so it neither
+  slows down nor slides. The mixer is most of what a creature costs on the main thread; past 15 m nobody sees the difference.
+- **`CharacterPool.setCrouch(id, on)`**: a creeping trainer goes low (`CREEP`: hips 27 % down, back bent, head up). It runs after the mixer,
+  over whatever the gait does: the feet are measured first, the root comes down, and two-bone IK puts them back, so they neither sink nor float.
+  Sneaking had no look of its own before; the only sign of it was going slower.
+- **`SkyShadow`** (`sprites/skyShadow.ts`): the shadow of something long and high, 22 of the pool's own contact decals along a winding line,
+  each laid on the ground under it. No program and no material: the actor shadow map does not reach that high, and one more program for nine
+  seconds an hour is not worth it.

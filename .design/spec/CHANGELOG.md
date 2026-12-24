@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §3 "Wildlife and sights", §4.7; `20-client.md` §20.5.14; `30-server-netcode.md` §30.3.9 · The wild Ewamon live their own lives
+Why: three routes walked from end to end showed not one wild creature: they wait in the grass for a battle. There was nothing to stop and watch, and no difference between running through a place and walking through it.
+Evidence: content `wildlife.test`; client `wild-life.test` (twenty minutes on every route, each behaviour, each sight on each of its routes), `wild-life-views.test`; server `scenes.test` ("POST /sights/:id"), `wild-director.test` ("a herd hears its own"); render `creature-rig.test`, `actors.test`; films in the real client at quality low.
+Affects: `packages/content/src/{data/wildlife,sights,wildlifeCheck,flags,validate,index}.ts`; `packages/protocol/src/rest.ts`; `packages/server/src/{rest/routes/scenes,rooms/wildDirector}.ts`; `packages/client/src/{scene/wild/**,scene/{World3D,SpawnViews}.ts,screens/DexScreen.tsx,screens/dex/FieldNotes.tsx}`; `packages/render/src/{sprites/{billboard,skyShadow},stage/actors}.ts`.
+
 ## 2026-12-24 · `00-spine.md` §3.28, §4.3; `10-render.md` §10.7.13; `20-client.md` §20.4.17; `30-server-netcode.md` §30.3.13 · The bells of Skyrend
 Why: between the seventh badge and the eighth lay 420 m, a shop and a view, and a quest that sent the player to the zone behind the town. Nothing told anybody what the last leader judges.
 Evidence: content `windRound.test`; server `wind-round.test` (a pilot through the real validation, 42 routes, no honest step refused), `wind-round-room.test` (the story, the time, the reward once, the board, the refusals); client `wind-round.test`; render `wind-bells.test`; played in the real client (`.design/skyrend.md`).

@@ -99,6 +99,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.26 Leaders' halls](#3.26-leaders-halls)
     - [3.27 Companions](#3.27-companions)
     - [3.28 The bells of Skyrend](#3.28-the-bells-of-skyrend)
+    - [3.29 Wildlife and sights](#3.29-wildlife-and-sights)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -241,6 +242,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.5.11 The opening](#20.5.11-the-opening)
     - [20.5.12 First meetings, Memories, welcome back, credits](#20.5.12-first-meetings-memories-welcome-back-credits)
     - [20.5.13 A leader's fight](#20.5.13-a-leaders-fight)
+    - [20.5.14 The wild ones of the routes](#20.5.14-the-wild-ones-of-the-routes)
   - [§20.6 IN-WORLD HUD](#§20.6-in-world-hud)
   - [§20.7 AUDIO](#§20.7-audio)
     - [20.7.1 Graph](#20.7.1-graph)
@@ -2400,6 +2402,20 @@ Eight bells on tall poles round Skyrend, a wind that swings, a borrowed bird (de
 - **The story** (`ROUND_FLAGS`, all `skyrend:*`, written by the room in this order): `book` (Rowan Vane), `wool` (Ottla, `ROUND_SPINNER`, who gives a Speed Scarf once), `bells` (all eight, no clock), `oil` (the astronomer), `lamps` (all eight against the clock); `downwind` for a time under `keeperMs` 41 s. `ROUND_TALK` is what they say, before any open quest of theirs. Quest `q18_eight_bells` counts them and pays.
 - **What it brings**: titles by flag (`FLAG_TITLES`: Bellringer, Downwind; `POST /profile` checks them), and `lampGuests`: a trainer who lit the lamps meets serpyre in Skyrend's land encounters at the Ascent's levels, one in `LAMP_GUEST_ONE_IN` 12, or as often as any species an open quest asks for (§30.4.3).
 
+### 3.29 Wildlife and sights <!-- added 2026-12-24: wildlife -->
+
+What a trainer sees living on the eight routes (`packages/content/src/data/wildlife.ts`). Wild battles come from the tall grass, so nothing
+wild stood in the open. The client places and moves these (§20.5.14); the server never hears of them, they block nobody, are no encounter
+and cannot be caught.
+
+- **`WILDLIFE`**: rows per route, `kind` (`herd`, `flock`, `pair`, `shy`, `curious`, `hunter`), `species`, `size`, and a hunter's `prey`.
+- **They tell the truth about the grass** (`wildlifeProblems`, run by `validate`): every species is in the zone's own encounter table and is out
+  only at its slot's hours (`wildlifeOut`); a hunter hunts what the food chain (`foodChain`) says; none is legendary or mythical.
+- **`SIGHTS`**: five small scenes nobody is told about: a parent taking its young over the road at dawn, two that fight it out in the last
+  light, a dance in the rain, a procession at night, and for a Champion the white serpent overhead. Each has its hours, its weather and its
+  cast per route (`sightPossible`). A `lead` is the evolved form of its `species`.
+- **Remembered**: `seen:sight:<id>` in `story_flags`, a note in the Dex. No reward, and like every `seen:` flag nothing may wait for it.
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2689,6 +2705,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->; 400 `reservedName` / `blockedWord` with `field: 'username'`, 503 `serverBusy`, 30-server-netcode.md §30.6.4 <!-- amended 2026-12-24 -->) | `{ access, refresh, player: PlayerProfile }` | none |
 | `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
 | `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
+| `POST /sights/:id` <!-- added 2026-12-24: wildlife --> | - | `{ flags }`; idempotent; 404 for an id outside `SIGHT_IDS`, 409 `notYet` for one whose `when` flag the player does not hold | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |
@@ -6028,6 +6045,22 @@ leaves nothing behind: the next login opens it again.
 - **Music**: a league fight keeps its stage's theme (`gym`, `elite`, `champion`), its threat stem held back until the turning point (`BattleMood.hall`), and ends on `victory`.
 - The hall's set compiles while the player walks through the hall (`World.prepareHallAhead`), and again as they speak to the leader.
 
+### 20.5.14 The wild ones of the routes <!-- added 2026-12-24: wildlife -->
+
+`scene/wild/` places content's `WILDLIFE` (§3 "Wildlife and sights") on the loaded route and lets it live, on the client alone.
+
+- **Behaviour** (`WildSim`, pure and seeded by zone and day). A herd grazes and moves on together, one of it keeps watch and warns the rest; it
+  drinks, lies in the sun at noon, takes cover from rain, hail and sand, sleeps in a huddle. A flock goes up before a runner and comes down
+  further on. Two play; one watches from behind a tree; one follows a walker; one stalks a herd, rushes and misses.
+- **Noise decides how near they let a trainer come** (`waryM`): 15 m for one who runs, 7 m walking, 3.4 m standing, 2.4 m creeping (the sneak
+  key; the trainer goes low). Patience shortens it by up to 45 %. The Ewamon at the trainer's side counts: ×0.4 for the family of the wild
+  ones (one of them comes to say hello), ×0.75 for a shared type, ×1.5 for one that hunts them.
+- **Sights** (`SIGHTS`): one at a time, begun 34 to 58 m ahead, played out once the trainer is within 31 m. One looked at for 2.5 s is told to
+  the server once (`POST /sights/:id`) and stands in the Dex under Field notes; before that the page only says when to look.
+- **What it may cost.** Whole groups get bodies, the nearest first, at most 10 / 14 / 18 / 22 by preset, 70 % and 45 % of that while frames take
+  longer than 62 and 84 ms. A body out of the picture is hidden and steps no clips; a far one steps them every second to fourth frame.
+- Never shown in a battle, a hall, a scene or the arena; photo mode holds them still. No prompt, no collision; they step aside.
+
 ## §20.6 IN-WORLD HUD
 
 `HudLayer` (render) draws in-canvas at the end of the frame with the token fonts. The client owns `HudWriter`, which keeps a `HudModel` and calls `renderer.hud.set(partial)` with **only the fields that changed since the last flush** (a per-field dirty bitmask; `flush()` is a no-op when the mask is 0 — this is the "HUD dirty-flag" rule of §20.10).
@@ -6856,6 +6889,8 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   engages it for that trainer and the room starts the battle. `shy` flee 5 s, `curious` come within 4.5 m and look for
   10 s, `docile` step aside within 3 m. Busy trainers (battle, trade, crossing, spotted) are neither charged nor
   spawned round. After a charge or a flight it ignores that trainer for 9 s (18 s after a battle they fled).
+  **A herd hears its own** <!-- added 2026-12-24: wildlife -->: when one of a shy or docile herd takes fright, those of it within 22 m that
+  wander or graze look up at the same trainer, each 0.17 s after the last, and run with it.
 - **Sync**: `SpawnState` gains `heading`, `mode` (`WILD_MODES`), `tier` (`WILD_TIERS`), `levelRoll` and `herd` (appended;
   zero on other spawns). A move patches x / z / heading / mode and re-places the spawn in the AOI grid.
 - **Levels**: a roamer's `level` field is its level at eight badges; each trainer meets it at

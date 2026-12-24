@@ -1983,6 +1983,20 @@ Eight bells on tall poles round Skyrend, a wind that swings, a borrowed bird (de
 - **The story** (`ROUND_FLAGS`, all `skyrend:*`, written by the room in this order): `book` (Rowan Vane), `wool` (Ottla, `ROUND_SPINNER`, who gives a Speed Scarf once), `bells` (all eight, no clock), `oil` (the astronomer), `lamps` (all eight against the clock); `downwind` for a time under `keeperMs` 41 s. `ROUND_TALK` is what they say, before any open quest of theirs. Quest `q18_eight_bells` counts them and pays.
 - **What it brings**: titles by flag (`FLAG_TITLES`: Bellringer, Downwind; `POST /profile` checks them), and `lampGuests`: a trainer who lit the lamps meets serpyre in Skyrend's land encounters at the Ascent's levels, one in `LAMP_GUEST_ONE_IN` 12, or as often as any species an open quest asks for (§30.4.3).
 
+### 3.29 Wildlife and sights <!-- added 2026-12-24: wildlife -->
+
+What a trainer sees living on the eight routes (`packages/content/src/data/wildlife.ts`). Wild battles come from the tall grass, so nothing
+wild stood in the open. The client places and moves these (§20.5.14); the server never hears of them, they block nobody, are no encounter
+and cannot be caught.
+
+- **`WILDLIFE`**: rows per route, `kind` (`herd`, `flock`, `pair`, `shy`, `curious`, `hunter`), `species`, `size`, and a hunter's `prey`.
+- **They tell the truth about the grass** (`wildlifeProblems`, run by `validate`): every species is in the zone's own encounter table and is out
+  only at its slot's hours (`wildlifeOut`); a hunter hunts what the food chain (`foodChain`) says; none is legendary or mythical.
+- **`SIGHTS`**: five small scenes nobody is told about: a parent taking its young over the road at dawn, two that fight it out in the last
+  light, a dance in the rain, a procession at night, and for a Champion the white serpent overhead. Each has its hours, its weather and its
+  cast per route (`sightPossible`). A `lead` is the evolved form of its `species`.
+- **Remembered**: `seen:sight:<id>` in `story_flags`, a note in the Dex. No reward, and like every `seen:` flag nothing may wait for it.
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2272,6 +2286,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->; 400 `reservedName` / `blockedWord` with `field: 'username'`, 503 `serverBusy`, 30-server-netcode.md §30.6.4 <!-- amended 2026-12-24 -->) | `{ access, refresh, player: PlayerProfile }` | none |
 | `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
 | `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
+| `POST /sights/:id` <!-- added 2026-12-24: wildlife --> | - | `{ flags }`; idempotent; 404 for an id outside `SIGHT_IDS`, 409 `notYet` for one whose `when` flag the player does not hold | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |
