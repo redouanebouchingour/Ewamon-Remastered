@@ -12,7 +12,7 @@
  * - the mid-battle lines: `halfHp` once when the foe team's total displayed HP first drops to ≤ 50 %, `lastStand`
  *   once when the foe's last standing creature enters; the banner shows each for 3 s, queued.
  */
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BADGES, LEAGUE, LEGENDARY_IDS, createContentIndex, zone } from '@ewa/content';
 import { createBattle, digestBattleState, projectBattler } from '@ewa/core';
@@ -26,6 +26,11 @@ import { EncounterWipe } from '../src/battle/EncounterWipe';
 import { ENCOUNTER_MS, ENCOUNTER_REDUCED_MS, encounterKindOf } from '../src/battle/encounter';
 import { useSettingsStore } from '../src/state/settings';
 import { BattleResultCard } from '../src/battle/BattleResultCard';
+import { setBattleActions } from '../src/battle/controllerRef';
+import { __setWorldSessionForTests } from '../src/net/WorldSession';
+import type { WorldSession } from '../src/net/WorldSession';
+import { useSessionStore } from '../src/state/session';
+import { creature, meFixture } from './fixtures';
 import { STEP_MS } from '../src/battle/constants';
 import { concessionLine, foeIdentity } from '../src/battle/foe';
 import { EMOTE_CHEER, EMOTE_SAD, FoeActor, TEMP_FOE_ID, foeSpecOf } from '../src/scene/foeActor';
@@ -403,15 +408,39 @@ describe('a lost battle', () => {
     return render(<BattleResultCard />);
   };
 
-  it('with everybody down says where to go now; not when somebody still stands, nor in a replay', () => {
+  it('with everybody down brings them to a healer or leaves them be; not when somebody still stands, nor in a replay', () => {
+    const save = (hp: number): void => {
+      useSessionStore.getState().hydrateFromMe(meFixture({ party: [creature('glimfin', { hp })] }));
+      useSessionStore.getState().setZone('mire_route');
+    };
+    const send = vi.fn();
+    const left = vi.fn();
+    __setWorldSessionForTests({ send } as unknown as WorldSession);
+    setBattleActions({ dismissResult: left } as never);
+    save(0);
     const a = lose(0);
-    expect(screen.getByTestId('battleresult-healer').textContent).toBe('The healer in Mirevale gets your team back up for free. The guide shows the way.');
+    expect(screen.getByTestId('battleresult-healer').textContent).toBe('You wake in Mirevale with your team on its feet. It costs nothing.');
+    const go = screen.getByRole('button', { name: 'Rest in Mirevale' });
+    // the keyboard starts on the way out, not on "Why did I lose?"
+    expect(document.activeElement).toBe(go);
+    fireEvent.click(screen.getByRole('button', { name: 'Stay here' }));
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(go);
+    expect(left).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledWith('rest', { to: 'healer' });
     a.unmount();
+    save(5);
     const b = lose(5);
+    expect(screen.getByRole('button', { name: 'Back to the world' })).toBeTruthy();
     expect(screen.queryByTestId('battleresult-healer')).toBeNull();
     b.unmount();
+    save(0);
     lose(0, { battleId: 'replay:x' });
     expect(screen.queryByTestId('battleresult-healer')).toBeNull();
+    setBattleActions(null);
+    __setWorldSessionForTests(null);
+    useSessionStore.getState().clearSession();
   });
 });
 

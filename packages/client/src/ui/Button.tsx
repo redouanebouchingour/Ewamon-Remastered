@@ -25,6 +25,8 @@ export interface ButtonProps {
   readonly name?: string;
   readonly value?: string;
   readonly pressed?: boolean;
+  /** in a dialog: the focus starts here, not on the first control */
+  readonly first?: boolean;
 }
 
 export function Button({
@@ -42,6 +44,7 @@ export function Button({
   name,
   value,
   pressed,
+  first = false,
 }: ButtonProps) {
   return (
     <button
@@ -55,6 +58,7 @@ export function Button({
       title={title}
       name={name}
       value={value}
+      data-first={first || undefined}
       onClick={onClick}
     >
       <span className={s.label}>

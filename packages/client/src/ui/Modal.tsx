@@ -25,7 +25,7 @@ function ModalDialog({ title, onClose, size = 'md', children, footer, descriptio
   const titleId = useId();
   const descId = useId();
   // the first choice in the dialog, else its first answer; the close button only when there is nothing else
-  useFocusTrap(ref, true, { first: () => (ref.current === null ? null : (focusablesIn(ref.current).find((el) => el.closest('header') === null) ?? null)) });
+  useFocusTrap(ref, true, { first: () => (ref.current === null ? null : (ref.current.querySelector<HTMLElement>('[data-first]:not(:disabled)') ?? focusablesIn(ref.current).find((el) => el.closest('header') === null) ?? null)) });
   // the world leaves the keys alone while a dialog is up; a short exit when it goes
   useLayoutEffect(() => {
     const pop = pushDialog();

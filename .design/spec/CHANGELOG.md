@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.5.6 · The defeat card brings you to the healer
+Why: with the whole team out the card only said where the healer is; the walk was the player's.
+Evidence: client `battle-presentation.test` ("with everybody down").
+Affects: `packages/client/src/{battle/BattleResultCard,ui/{Button,Modal}}.tsx`.
+
 ## 2026-12-25 · `20-client.md` §20.5.6 · The odds on an orb
 Why: seven orbs in a row broke free, and nothing on the screen said what the chances were.
 Evidence: client `catch-word.test`, `battle-menu-keys.test`.

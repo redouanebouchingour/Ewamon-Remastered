@@ -9,15 +9,14 @@
  * LLM feature 5: a lost battle (not a replay, not a watched match) offers "Why did I lose?" (LossReview).
  */
 import { badgeDisplay } from '../data/badgeIcon';
-import { itemInfo, zoneName } from '../data/content';
-import { HEAL_IN_PARTY, healerPlace, healsFromParty } from '../guide/objective';
+import { itemInfo } from '../data/content';
+import { rest, restLabel, restLine, restOffer } from '../world/rest';
 import { dexHref } from '../data/dexInfo';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
 import { researchLine, researchShown, useResearchNews } from '../state/researchNews';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
-import type { ZoneId } from '@ewa/content';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { navigateTo } from '../app/navigation';
 import { Button } from '../ui/Button';
@@ -31,18 +30,12 @@ import { LossReview } from './LossReview';
 import { LossTip } from './LossTip';
 import s from './BattleResultCard.module.css';
 
-/** "The healer in Mirevale gets your team back up for free. The guide shows the way." */
-function healerLine(here: ZoneId): string | null {
-  const place = healerPlace(here, useSessionStore.getState().progression?.badges ?? []);
-  if (place === null) return null;
-  if (healsFromParty(place.zoneId)) return place.zoneId === here ? HEAL_IN_PARTY : `In ${zoneName(place.zoneId)}, "Heal party" in your Party gets your team back up for free.`;
-  return `The healer ${place.zoneId === here ? 'here in town' : `in ${zoneName(place.zoneId)}`} gets your team back up for free. The guide shows the way.`;
-}
-
 export function BattleResultCard() {
   const result = useUiStore((st) => st.battle?.result ?? null);
   const handover = useUiStore((st) => st.battle?.handover === true);
   const seat = useUiStore((st) => st.battle?.seat ?? 0);
+  // what is offered to a team that is out is read from the save (restOffer)
+  useSessionStore((st) => st.inventory);
   const format = useUiStore((st) => st.battle?.format ?? null);
   const state = useUiStore((st) => st.battle?.authoritative ?? null);
   // battle replays: the outcome as it happened; nothing was won or lost now
@@ -92,9 +85,9 @@ export function BattleResultCard() {
   // a caught or beaten wild creature: its Dex entry is one press away (when no prompt waits after the card)
   const wildFoe = state === null ? null : (state.sides[seat === 0 ? 1 : 0].party[state.sides[seat === 0 ? 1 : 0].active]?.creature.speciesId ?? null);
   const dexId = !replay && watched === null && result.prompts === 0 && format === 'wild' && (o.winner === 'caught' || won) ? wildFoe : null;
-  // nobody can fight: where to go now, in one line (the guide leads there)
+  // nobody can fight: brought to where they get up again, or stay (world/rest.ts)
   const out = state !== null && state.sides[seat].party.every((b) => b.creature.hp <= 0);
-  const healer = lost && out && arena === null && !inDream ? healerLine(state.zoneId as ZoneId) : null;
+  const bed = lost && out && arena === null && !inDream ? restOffer() : null;
   return (
     <Modal
       open
@@ -115,8 +108,16 @@ export function BattleResultCard() {
               Dex entry
             </Button>
           )}
-          <Button variant="primary" onClick={done}>
-            {handover && r.badge !== null ? 'Take the badge' : result.prompts > 0 || handover || (arena !== null && !replay) || inDream ? 'Continue' : 'Back to the world'}
+          {bed !== null && <Button onClick={done}>Stay here</Button>}
+          <Button
+            variant="primary"
+            first
+            onClick={() => {
+              done();
+              if (bed !== null) rest();
+            }}
+          >
+            {bed !== null ? restLabel(bed) : handover && r.badge !== null ? 'Take the badge' : result.prompts > 0 || handover || (arena !== null && !replay) || inDream ? 'Continue' : 'Back to the world'}
           </Button>
         </>
       }
@@ -171,9 +172,9 @@ export function BattleResultCard() {
             ))}
           </ul>
         )}
-        {healer !== null && (
+        {bed !== null && (
           <p className={s.none} data-testid="battleresult-healer">
-            {healer}
+            {restLine(bed)}
           </p>
         )}
       </div>
