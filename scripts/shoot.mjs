@@ -31,13 +31,13 @@ const exe = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/ch
 const READY = `try { return window.__ewaSandbox ? __ewaSandbox.stats().drawCalls > 20 : window.__ewaWorld ? __ewaWorld.debug().zoneLoaded === true : location.pathname.endsWith('.txt') } catch { return false }`;
 /** After this long (ms) with others waiting, the rest of the shots queue again. */
 const TURN_MS = 80_000;
-/** Nobody's turn takes this long (ms): one that does has hung. */
-const STUCK_MS = 300_000;
+/** Nobody's turn takes this long (ms): the last net, wider than one slow shot with its whole script (SILENT_MS, EVAL_MS). */
+const STUCK_MS = 360_000;
 let guard;
 /** A Chrome that says nothing for this long (ms) is dead: it lost its GPU when the machine slept, say, and would hold the queue for ever. */
 const SILENT_MS = 60_000;
 /** The same for a script in the page: a long --eval plays whole battles. */
-const EVAL_MS = 300_000;
+const EVAL_MS = 180_000;
 
 let chrome = null;
 let gpu = null;
