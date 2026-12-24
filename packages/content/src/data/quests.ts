@@ -120,7 +120,7 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'reach_deepcut', label: 'Reach Deepcut', objective: { kind: 'reachZone', zoneId: 'deepcut_route' } },
       { id: 'yahit', label: 'Witness a yahit', objective: { kind: 'catchSpecific', species: 'yahit' } },
-      { id: 'witness_30', label: 'Witness 20 Ewamons in all', objective: { kind: 'catchSpecies', count: 20 } },
+      { id: 'witness_30', label: 'Witness 20 Ewamon in all', objective: { kind: 'catchSpecies', count: 20 } },
     ],
     rewards: { money: 3000, items: { prism_orb: 3, rarecandy: 1, 'tm:Giga Drain': 1 }, creature: null, flag: null },
     talk: {
@@ -139,7 +139,7 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'reach_observatory', label: 'Reach the Umbral Observatory', objective: { kind: 'reachZone', zoneId: 'umbral_observatory' } },
       { id: 'miscarmen', label: 'Witness a miscarmen (night)', objective: { kind: 'catchSpecific', species: 'miscarmen' } },
-      { id: 'witness_45', label: 'Witness 25 Ewamons in all', objective: { kind: 'catchSpecies', count: 25 } },
+      { id: 'witness_45', label: 'Witness 25 Ewamon in all', objective: { kind: 'catchSpecies', count: 25 } },
     ],
     rewards: { money: 4000, items: { phantom_orb: 3, full_heal: 3, 'tm:Shadow Ball': 1 }, creature: null, flag: null },
     talk: {
@@ -176,7 +176,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q08_anvil_debt'],
     objectives: [
       { id: 'serpyre', label: 'Witness a serpyre', objective: { kind: 'catchSpecific', species: 'serpyre' } },
-      { id: 'witness_60', label: 'Witness 30 Ewamons in all', objective: { kind: 'catchSpecies', count: 30 } },
+      { id: 'witness_60', label: 'Witness 30 Ewamon in all', objective: { kind: 'catchSpecies', count: 30 } },
       { id: 'ascend', label: 'Earn the Ascend Badge', objective: { kind: 'earnBadge', badge: 'ascend' } },
     ],
     rewards: { money: 6000, items: { mythos_orb: 2, rarecandy: 2 }, creature: null, flag: null },
@@ -196,7 +196,7 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'act3', label: 'Hear the Permanence notice in Solenne', objective: { kind: 'flag', flag: 'act3_started' } },
       { id: 'restore', label: 'Re-remember Mire Route', objective: { kind: 'restoreZone', zoneId: 'mire_route' } },
-      { id: 'witness_80', label: 'Witness 40 Ewamons in all', objective: { kind: 'catchSpecies', count: 40 } },
+      { id: 'witness_80', label: 'Witness 40 Ewamon in all', objective: { kind: 'catchSpecies', count: 40 } },
     ],
     rewards: { money: 8000, items: { aether_orb: 1 }, creature: null, flag: 'grove_restored' },
     talk: {
@@ -214,11 +214,12 @@ export const QUESTS: readonly QuestDef[] = [
     requires: [],
     objectives: [
       { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: 'champion:zeon:beaten' } },
-      { id: 'witness_100', label: 'Witness 100 Ewamons in all', objective: { kind: 'catchSpecies', count: 100 } },
+      { id: 'witness_100', label: 'Witness 100 Ewamon in all', objective: { kind: 'catchSpecies', count: 100 } },
       // it asked for five wins against other players, and on a quiet evening there is nobody to beat. The id stays: saves have rows under it
       { id: 'pvp_5', label: 'Beat Nyx Hollow again', objective: { kind: 'flag', flag: leagueRematchFlag('phantom_gym') } },
     ],
     rewards: { money: 10000, items: {}, creature: { species: 'noxmyth', level: 60 }, flag: 'mythical_night' },
+    talk: { open: 'The shrine is still counting.', done: 'The lamps at the Eclipse Shrine went out one by one, and nobody minded. It has come to be counted.' },
   },
   {
     id: 'q12_first_morning',
@@ -230,10 +231,11 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q11_first_night'],
     objectives: [
       { id: 'night_held', label: 'Hold the first night', objective: { kind: 'flag', flag: 'mythical_night' } },
-      { id: 'witness_120', label: 'Witness 120 Ewamons in all', objective: { kind: 'catchSpecies', count: 120 } },
+      { id: 'witness_120', label: 'Witness 120 Ewamon in all', objective: { kind: 'catchSpecies', count: 120 } },
       { id: 'wins_20', label: 'Win 20 battles of any kind', objective: { kind: 'winBattles', format: 'any', count: 20 } },
     ],
     rewards: { money: 15000, items: {}, creature: { species: 'lumyth', level: 60 }, flag: 'mythical_morning' },
+    talk: { open: 'The Spire is still counting.', done: 'It got light on the Spire an hour early. The keeper wrote down the time, and then your name.' },
   },
   // The Harmonic Cycle: the mythical Elemutt line. Early, the berry-gardener trusts you with the pup that sneezes sparks
   // in her hedge; after the Champion, the four relic shrines (data/shrines.ts) and the Vial that wakes the Avatar State.
@@ -272,6 +274,7 @@ export const QUESTS: readonly QuestDef[] = [
       })),
     ],
     rewards: { money: 20000, items: { [SPIRIT_WATER_VIAL]: 1 }, creature: null, flag: null },
+    talk: { open: 'Four shrines, four guardians.', done: 'Four keepers, one parcel, no letter. Give the vial to a Ravatar and stand back a little.' },
   },
   // Kelvyre, the divided mythical: a core of fire and a core of ice forced into one body in Forgewall's old foundry
   // laboratory. It answers only a trainer who has seen almost everything the world has to show.
@@ -285,7 +288,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: [],
     objectives: [
       { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: 'champion:zeon:beaten' } },
-      { id: 'witness_140', label: 'Witness 140 Ewamons in all', objective: { kind: 'catchSpecies', count: 140 } },
+      { id: 'witness_140', label: 'Witness 140 Ewamon in all', objective: { kind: 'catchSpecies', count: 140 } },
       { id: 'wins_30', label: 'Win 30 battles of any kind', objective: { kind: 'winBattles', format: 'any', count: 30 } },
     ],
     rewards: { money: 20000, items: {}, creature: { species: 'kelvyre', level: 60 }, flag: 'mythical_divided' },
@@ -307,6 +310,7 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'name', label: 'Witness the name at the great lens', objective: { kind: 'flag', flag: 'leg_necrion' } },
     ],
     rewards: { money: 30000, items: {}, creature: null, flag: 'holds_held' },
+    talk: { open: 'Hands, a word, a name. One of each.', done: "Wynn writes that she slept through the night. She doesn't say since when she hadn't." },
   },
   // The second climb (.design/third-hour.md): the rematches were in every hall and nothing asked for them. The client's guide leads along them,
   // easiest first, between the old powers and the shrine guardians (guide/champion.ts).
@@ -323,6 +327,7 @@ export const QUESTS: readonly QuestDef[] = [
       ...LEAGUE.map((l) => ({ id: l.id, label: `Beat ${l.name} again`, objective: { kind: 'flag' as const, flag: leagueRematchFlag(l.id) } })),
     ],
     rewards: { money: 50000, items: { rarecandy: 5, aether_orb: 2, max_revive: 3 }, creature: null, flag: null },
+    talk: { open: 'They have all been training.', done: 'Twelve of twelve, twice. Kirei has started a new page for it. There is one line on it so far.' },
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,

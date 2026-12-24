@@ -61,7 +61,7 @@ export interface Pointer {
   readonly id: string;
   readonly label: string;
   readonly icon: IconName;
-  readonly when: (f: { readonly badges: number; readonly money: number; readonly items: Readonly<Record<string, number>>; readonly visited: (zoneId: ZoneId) => boolean }) => boolean;
+  readonly when: (f: { readonly badges: number; readonly money: number; readonly items: Readonly<Record<string, number>>; readonly visited: (zoneId: ZoneId) => boolean; readonly flag: (id: string) => boolean }) => boolean;
   readonly until: number;
   readonly line: string;
   /** where its button goes: a panel, photo mode, or nowhere */
@@ -76,6 +76,12 @@ export const POINTERS: readonly Pointer[] = [
   { id: 'photo', label: 'Photo mode', icon: 'camera', when: (f) => f.visited('tide_route'), until: 5, line: 'The marsh is worth a picture. Pick the hour, the weather and a pose, and keep it.', to: PHOTO },
   { id: 'raids', label: 'Raids', icon: 'orb', when: (f) => f.badges >= 3, until: 6, line: 'Once a day, for half an hour, a giant stands on every route. Beat it, alone or together, and you may catch it.', to: null },
   { id: 'tms', label: 'New moves', icon: 'shop', when: (f) => f.visited('stormrook'), until: 5, line: 'Shops from the harbour on sell TMs. One TM teaches as many Ewamons as you like, for ever.', to: '/play/shop' },
+  // the second half (.design/third-hour.md): a new thing on every stretch, and three as the credits end
+  { id: 'tutors', label: 'Lessons', icon: 'shop', when: (f) => f.visited('vesperveil'), until: 7, line: 'The lantern-maker in Vesperveil teaches moves nobody learns alone. The roost-keeper in Skyrend knows four more.', to: null },
+  { id: 'roamer', label: 'A legend on the move', icon: 'star', when: (f) => f.badges >= 6, until: 7, line: 'One of the old powers walks the routes this season. The map shows where it is, until it moves on.', to: '/play/map' },
+  { id: 'champion', label: "The Champion's road", icon: 'trophy', when: (f) => f.flag('rift_seen'), until: 8, line: 'Old powers have woken, and every leader has trained on since you beat them. The guide takes you past them one by one, easiest first.', to: '/play/quests' },
+  { id: 'tower', label: 'The battle tower', icon: 'sword', when: (f) => f.flag('rift_seen'), until: 8, line: 'Ask the attendant by the door of the league hall. Three of yours at Lv 50, and every seven wins pay.', to: null },
+  { id: 'witness', label: 'A hundred witnessed', icon: 'dex', when: (f) => f.flag('rift_seen'), until: 8, line: 'The shrine above the Ascent counts with you. At a hundred, something comes to it that nobody has seen in three centuries.', to: '/play/quests' },
   { id: 'utopia', label: 'Ewa Utopia', icon: 'map', when: (f) => f.badges >= 4, until: 7, line: 'The wild area is open: creatures you can see and creep up on, camps, and Ewamons you can ride. North from Deepcut.', to: '/play/map' },
 ];
 

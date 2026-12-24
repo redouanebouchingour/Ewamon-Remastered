@@ -92,6 +92,7 @@ const FIRST_TEXT: Readonly<Record<string, { readonly kicker: string; readonly ti
   ach_badge_6: { kicker: 'The Wraith Badge', title: 'Six of eight', line: 'Nyx adds Extrasensory, for a clear head. The Observatory lets you in now.' },
   ach_badge_7: { kicker: 'The Anvil Badge', title: 'Seven of eight', line: 'Rell adds Heat Wave, from the forge. One badge left, in Skyrend.' },
   ach_badge_8: { kicker: 'The Ascend Badge', title: 'All eight', line: 'Sylvane adds Double Edge, which any Ewamon can learn. The league waits in Solenne.' },
+  ach_champion: { kicker: 'Champion of Ewa', title: 'Nineteen years, and then you', line: 'Zeon counted everybody who came up those stairs. You are the first he stopped counting for.' },
   ach_team_6: { kicker: 'A full team', title: 'Six abreast', line: 'Anyone you catch from here on goes to your Box, and you can swap them at any time.' },
   ach_shiny_1: { kicker: 'Your first shiny', title: '{name}', line: 'About one in five hundred looks like this. Lock it, so you can never let it go by mistake.' },
 };
@@ -103,7 +104,7 @@ const newest = (list: readonly CreatureInstance[]): CreatureInstance | undefined
 
 function artFor(id: string, party: readonly CreatureInstance[], box: readonly CreatureInstance[]): MomentArt {
   if (BADGE_FIRST.has(id)) return { kind: 'badge', badge: BADGE_CASE[Number(id.slice(-1)) - 1]!.id };
-  if (id === 'ach_team_6') return { kind: 'team', species: party.map((c) => c.speciesId) };
+  if (id === 'ach_team_6' || id === 'ach_champion') return { kind: 'team', species: party.map((c) => c.speciesId) };
   const all = [...party, ...box];
   const c = id === 'ach_shiny_1' ? newest(all.filter((x) => x.isShiny === true)) : id === 'ach_evolve_1' ? all.find((x) => lineOf(x.speciesId)[0]?.id !== x.speciesId) : newest(all);
   return c === undefined ? { kind: 'icon', icon: 'star' } : { kind: 'creature', speciesId: c.speciesId, shiny: c.isShiny === true };
@@ -173,7 +174,7 @@ export const useMomentsStore = create<MomentsState>()(
         const dayReady = day !== undefined && questStatus(day, p) === 'ready';
         const visited = (zoneId: string): boolean => p.flags.includes(visitedFlag(zoneId as Parameters<typeof visitedFlag>[0]));
         const { money, items } = s.inventory;
-        const road = POINTERS.filter((u) => u.when({ badges: p.badges.length, money, items, visited }));
+        const road = POINTERS.filter((u) => u.when({ badges: p.badges.length, money, items, visited, flag: (x) => p.flags.includes(x) }));
         const quests = storyQuests().filter((q) => questStatus(q, p) === 'ready');
         const now = [...open.map((u) => `open:${u.to}`), ...ready, ...(dayReady ? [FIRST_DAY_ID] : []), ...road.map((u) => `road:${u.id}`)];
         const id = s.profile.id;

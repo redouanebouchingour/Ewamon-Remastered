@@ -14,6 +14,7 @@ import { questOffered, storyQuests } from '../src/data/quests';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
 import { MapScreen } from '../src/screens/MapScreen';
+import { useMomentsStore } from '../src/state/moments';
 import { useSessionStore } from '../src/state/session';
 import type { Progression } from '../src/state/session';
 import { useTutorialStore } from '../src/state/tutorial';
@@ -86,6 +87,21 @@ describe('the journal', () => {
     expect(listed).not.toContain('q17_second_climb');
     const champion = { quests: { q17_second_climb: { champion: { count: 1, done: true } } }, questsClaimed: [] };
     expect(questOffered(QUESTS.find((q) => q.id === 'q17_second_climb')!, champion)).toBe(true);
+  });
+});
+
+describe('as the credits end', () => {
+  it('the title pays by itself, and the road, the tower and the shrine\'s count are told', () => {
+    const watch = (): void => useMomentsStore.getState().watch(useSessionStore.getState());
+    useMomentsStore.setState({ told: {}, account: null, queue: [], shown: null });
+    useSessionStore.getState().clearSession();
+    useSessionStore.getState().hydrateFromMe(meFixture({ flags: CHARGED, party: [fit(58)] }));
+    watch();
+    useSessionStore.setState((s) => ({ progression: { ...s.progression!, flags: CHAMPION, quests: { ach_champion: { zeon: { count: 1, done: true } } } } }));
+    watch();
+    const ids = useMomentsStore.getState().queue.map((m) => m.id);
+    expect(ids[0]).toBe('ach_champion');
+    expect(ids).toEqual(expect.arrayContaining(['road:champion', 'road:tower', 'road:witness']));
   });
 });
 
