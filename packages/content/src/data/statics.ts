@@ -27,6 +27,15 @@ export const LEGENDARY_STATICS: readonly LegendaryStatic[] = [
   { species: 'astaroth', level: 60, zoneId: 'vesperveil', x: -50, z: 35, flag: 'leg_astaroth', when: 'flag:champion:zeon:beaten', interior: { building: SUNKEN_CRYPT, ...CRYPT_STATIC_AT } },
 ];
 
+/**
+ * Beaten is not lost (.design/third-hour.md): once the title is held, a legendary that was knocked out and never caught stands in its place again a
+ * day later. Before, one hard hit closed that page of the Dex for good. `POSTGAME_FLAG` is spelled out: league.ts is no dependency of this file.
+ */
+export const STATIC_RETURN_MS = 86_400_000;
+export function staticReturns(st: Pick<LegendaryStatic, 'flag' | 'species'>, flags: ReadonlySet<string>, caught: ReadonlySet<string>): boolean {
+  return flags.has(st.flag) && flags.has('champion:zeon:beaten') && !caught.has(st.species);
+}
+
 /** The 10 non-mythical legendaries (rule 7; hyoryu, astaroth and the trio post-legacy); the mythicals are quest rewards / the battle-pass 50 choice. */
 export const LEGENDARY_IDS: readonly string[] = [
   'raikitsune',

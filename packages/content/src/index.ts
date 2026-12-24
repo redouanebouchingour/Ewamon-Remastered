@@ -137,7 +137,7 @@ export {
   RETIRED_COAT_DRAW_CHANCE,
   TOWN_SPAWN_TUNING,
 } from './data/encounters';
-export { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS } from './data/statics';
+export { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS, STATIC_RETURN_MS, staticReturns } from './data/statics';
 export { BADGERMOLE_GEM, RELICS, SKY_BISON_WHISTLE, SPIRIT_KOI_SCALE, SPIRIT_WATER_VIAL, SUN_DRAGON_EMBER } from './data/relics';
 export { SHRINES, shrineGuardianId, shrineRelicFlag } from './data/shrines';
 export type { ShrineDef } from './data/shrines';

@@ -9,7 +9,7 @@
  * Textures (client IMPLEMENTATION-NOTES "Creature textures"): a static holds its front's atlas while it stands.
  */
 import type { Group } from 'three/webgpu';
-import { interiorAt, staticSpot, staticsFor } from '@ewa/content';
+import { interiorAt, staticReturns, staticSpot, staticsFor } from '@ewa/content';
 import type { LegendaryStatic, ZoneId } from '@ewa/content';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { speciesName } from '../data/content';
@@ -39,13 +39,13 @@ export interface PlacedStatic {
   readonly interior: string | null;
 }
 
-/** The statics of `zoneId` that stand for these flags, at the server's snapped position. */
-export function visibleStatics(zoneId: ZoneId, flags: ReadonlySet<string>): PlacedStatic[] {
+/** The statics of `zoneId` that stand for these flags, at the server's snapped position; one that was beaten and is not in `caught` stands again after the title (content `staticReturns`). */
+export function visibleStatics(zoneId: ZoneId, flags: ReadonlySet<string>, caught: ReadonlySet<string> | null = null): PlacedStatic[] {
   const list = staticsFor(zoneId);
   if (list.length === 0) return [];
   const out: PlacedStatic[] = [];
   for (const st of list) {
-    if (!flags.has(staticGateFlag(st)) || flags.has(st.flag)) continue;
+    if (!flags.has(staticGateFlag(st)) || (flags.has(st.flag) && !(caught !== null && staticReturns(st, flags, caught)))) continue;
     const { x, z } = staticSpot(st);
     out.push({ species: st.species, level: st.level, flag: st.flag, x, z, interior: st.interior?.building ?? null });
   }
@@ -61,6 +61,8 @@ export interface LegendaryViewDeps {
   height(x: number, z: number): number;
   readonly targets: InteractionTargets;
   interactKey(): string;
+  /** the species this player holds or has caught */
+  caught?(): ReadonlySet<string>;
 }
 
 const SIDE = sideFor('static');
@@ -111,7 +113,7 @@ export class LegendaryViews {
   /** Spawns the statics that should stand for these flags and despawns the rest (null zone = clear). */
   sync(zoneId: ZoneId | null, flags: ReadonlySet<string>): void {
     this.zoneId = zoneId;
-    const want = zoneId === null ? [] : visibleStatics(zoneId, flags);
+    const want = zoneId === null ? [] : visibleStatics(zoneId, flags, this.d.caught?.() ?? null);
     const keep = new Set(want.map((w) => w.species));
     for (const id of [...this.views.keys()]) if (!keep.has(id)) this.remove(id);
     for (const w of want) if (!this.views.has(w.species)) this.add(w);

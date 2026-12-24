@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `30-server-netcode.md` §30.3 · Beaten is not lost
+Why: the Champion's road leads past ten legendaries, and one hard hit closed that page of the Dex for good.
+Evidence: server `authority.test` ("a legendary beaten and never caught"), client `legendary-statics.test`.
+Affects: `packages/content/src/{data/statics,index}.ts`; `packages/server/src/rooms/{ZoneRoom,battleSession}.ts`; `packages/client/src/{scene/{LegendaryViews,World3D},guide/champion}.ts`.
+
 ## 2026-12-24 · `20-client.md` §20.9.2c; `30-server-netcode.md` §30.4.3; `00-spine.md` §3.3, §3.4 · The third hour
 Why: the guide ended at the door of the league hall and after the credits, the quests of the second half asked for 215 catches and the rarest species, Vesperveil's hall had no way in or out for the guide, and nothing lay between the title at Lv 58 and the rematches at 66.
 Evidence: client `guide-road.test` (the whole road, badge four to the last name), `hall-steps.test`, `third-hour.test`; server `kind-encounter.test`, `first-hour.test`, `postgame.test`; content `postgame.test`; the climb simulation and the real client; `.design/third-hour.md`.

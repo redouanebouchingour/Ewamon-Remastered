@@ -39,6 +39,7 @@ and beats Zeon after about 5.8, at Lv 58, with 20 species and some 140 battles b
   legend is never taken away. This helps the wraithtide and the darkone of the second hour too.
 - **The Champion's road.** After the last scene the guide takes a Champion past 26 names, easiest first, nearest first among equals: ten old powers,
   twelve leaders, four guardians, "3 / 26". Nothing new was built for it; `guide/champion.ts` only puts what was there in order.
+- **Beaten is not lost.** A legendary that was knocked out and never caught is back a day later, for whoever holds the title. It used to be gone for good.
 - **Rematches are a ladder,** 58 to 62 with Mira up to 75 with Zeon, no step higher than two levels. **The Second Climb** pays for all twelve.
 - **Three cards as the credits end:** the road, the battle tower, the count at the Eclipse Shrine. The title pays by itself.
 - **On the way:** lessons (Vesperveil) and the roaming legend (badge six) are told once.
@@ -86,7 +87,6 @@ witnessed for Noxmyth, a hundred and twenty for Lumyth and a hundred and forty f
 - **Veil and Zeon are still walls** for a newcomer the second time: one in three and one in twelve on the first try. The guide says to train; it does not say with whom.
 - **Badge 7 to 8 is thin.** Skyrend has a last gym, a shop and a view. Its quest wants a serpyre from the zone behind it.
 - **The tower lowers levels and never raises them:** a creature under Lv 50 fights the Lv 50 opponents as it is.
-- **A legendary that is knocked out is gone,** and the guide can only warn. Missing one also closes nothing, but it feels like a mistake.
 - **One catch ends the roamer for the whole server** until the next season.
 - Factions, trades and the market still need other people; bounties too.
 - The daycare hatches at Lv 1, useful for collectors only, and nothing tells anybody it exists.

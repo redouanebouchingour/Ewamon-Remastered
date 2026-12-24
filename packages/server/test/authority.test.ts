@@ -203,6 +203,29 @@ describe('room messages (§30.5.1)', () => {
     await j.room.leave(true);
   }, 90_000);
 
+  it('a legendary beaten and never caught: back a day later for a Champion, for nobody else, and not once it is caught', async () => {
+    const a = await register(s);
+    const st = { species: 'sunjaw', x: 96, z: -88 };
+    await giveBadge(a.id, 'bloom');
+    const beaten = new Date(s.time.clock());
+    await s.repos.db.transaction((tx) => s.repos.progress.setFlags(tx, a.id, ['champion:zeon:beaten', 'leg_sunjaw'], beaten));
+    const { j } = await inZone('ash_route', st.x, st.z, a);
+    const ask = async (n: number) => {
+      j.room.send('interact', { kind: 'static', targetId: st.species });
+      await waitFor(() => ofType(j.msgs, 'error').length + ofType(j.msgs, 'battleStart').length >= n, 3000);
+    };
+    await ask(1);
+    expect(ofType(j.msgs, 'error')[0]).toMatchObject({ code: 'notAllowed', detail: 'staticRests' });
+    s.time.advance(86_400_000 + 1_000);
+    await s.repos.db.transaction((tx) => s.repos.progress.markCaught(tx, a.id, 'sunjaw', false, new Date()));
+    await ask(2);
+    expect(ofType(j.msgs, 'error')[1]).toMatchObject({ code: 'notAllowed', detail: 'staticLocked' });
+    await rawQuery(s.db, "delete from dex_entries where player_id = $1 and species_id = 'sunjaw'", [a.id]);
+    await ask(3);
+    expect(ofType(j.msgs, 'battleStart')[0]!.state.sides[1].party[0]!.creature.speciesId).toBe('sunjaw');
+    await j.room.leave(true);
+  }, 90_000);
+
   it('A2 / A3 / A4 / A5 / #16: battle and spawn attacks — notFound for a foreign battle, move not known, wrong turn, tooFar, out-of-AOI', async () => {
     // B stands next to a spawn and engages it; A attacks B's battle
     const a = await inZone('mire_route', -92, 0);

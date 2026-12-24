@@ -6865,7 +6865,7 @@ export interface BattleSession {
   readonly spawnId: string | null;           // wild: the SpawnRecord it consumes
   readonly npc: { readonly trainerId: string; readonly reward: number; readonly leagueId: string | null } | null;
   readonly beatId: string | null;            // §30.4.8: the story beat this battle completes on a side-0 win
-  readonly staticSpecies: string | null;     // §30.4.6 `static`: the LegendaryStatic whose flag is set on win or catch
+  readonly staticSpecies: string | null;     // §30.4.6 `static`: the LegendaryStatic whose flag is set on win or catch; after the title one that is not in the player's dex as caught may be met again STATIC_RETURN_MS (a day) after the last win (content `staticReturns`, else notAllowed `staticRests`) <!-- amended 2026-12-24: the third hour -->
   readonly startedAt: number;
   readonly x: number; readonly z: number;    // where the arena dresses (BattleSummary)
 }

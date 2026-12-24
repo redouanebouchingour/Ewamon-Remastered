@@ -59,6 +59,11 @@ describe('legendary statics (Phase B1)', () => {
     const snapped = nearestWalkable(getHeightfield('galvan_route'), RAI.x, RAI.z, 8) ?? [RAI.x, RAI.z];
     expect(shown).toEqual([{ species: 'raikitsune', level: RAI.level, flag: RAI.flag, x: snapped[0], z: snapped[1], interior: null }]);
     expect(visibleStatics('galvan_route', new Set(['badge:circuit', RAI.flag]))).toEqual([]);
+    // beaten and not caught: back after the title, for as long as it is not caught
+    const champion = new Set(['badge:circuit', RAI.flag, 'champion:zeon:beaten']);
+    expect(visibleStatics('galvan_route', champion, new Set()).map((s) => s.species)).toEqual(['raikitsune']);
+    expect(visibleStatics('galvan_route', champion, new Set(['raikitsune']))).toEqual([]);
+    expect(visibleStatics('galvan_route', new Set(['badge:circuit', RAI.flag]), new Set())).toEqual([]);
     // every static of the game appears once its gate is held
     for (const st of statics()) {
       const got = visibleStatics(st.zoneId as ZoneId, new Set([staticGateFlag(st)]));

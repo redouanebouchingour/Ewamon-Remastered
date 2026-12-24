@@ -23,8 +23,10 @@ import {
   POSTGAME_FLAG,
   isWater,
   league as leagueById,
+  STATIC_RETURN_MS,
   leagueRematch,
   leagueRematchFlag,
+  staticReturns,
   leagueStoryGate,
   nearestWalkable,
   obstacleFlag,
@@ -1814,7 +1816,17 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       case 'static': {
         const st = target.static;
         const gateFlag = st.when.startsWith('badge:') ? st.when : st.when.slice('flag:'.length);
-        if (!ud.flags.has(gateFlag) || ud.flags.has(st.flag)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'staticLocked' });
+        const locked = (): void => this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'staticLocked' });
+        if (!ud.flags.has(gateFlag)) return locked();
+        if (ud.flags.has(st.flag)) {
+          // beaten before: after the title it is back a day later, unless it was caught (content `staticReturns`)
+          const [setAt, caught] = await deps.repos.db.transaction(async (x) => [await deps.repos.progress.flagSetAt(x, ud.playerId, st.flag), new Set((await deps.repos.progress.dex(x, ud.playerId)).caught)] as const);
+          if (!staticReturns(st, ud.flags, caught)) return locked();
+          if (setAt !== null && this.now() - setAt.getTime() < STATIC_RETURN_MS) {
+            this.sendMsg(client, { type: 'toast', level: 'info', text: 'It looks at you and lies down again. Come back tomorrow.' });
+            return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'staticRests' });
+          }
+        }
         const res = await this.battles.startStatic(seat, st, pos);
         if (!res.ok) this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
         return;

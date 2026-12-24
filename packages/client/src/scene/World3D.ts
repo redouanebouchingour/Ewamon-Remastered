@@ -745,6 +745,11 @@ class World implements World3D {
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
+        // one that was beaten and never caught stands again after the title; GET /me has no dex, so the team and the box say it too
+        caught: () => {
+          const { progression, inventory } = useSessionStore.getState();
+          return new Set([...(progression?.dexCaught ?? []), ...[...(inventory?.party ?? []), ...(inventory?.box ?? [])].map((c) => c.speciesId)]);
+        },
       });
       this.pocketPets = new PocketPetViews({
         parent: group,
