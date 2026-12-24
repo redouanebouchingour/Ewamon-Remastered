@@ -48,7 +48,7 @@ export interface DayKeyframe {
  * (its own path, §10.3.4) at 0.30 over a 0.06 fill, so the moon casts readable shadows.
  */
 export const DAY_KEYFRAMES: readonly DayKeyframe[] = Object.freeze([
-  { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#8fabf2', sun: 0.62, env: 0.30, hemi: 0.12, punctual: 1.00 },
+  { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#8fabf2', sun: 0.76, env: 0.40, hemi: 0.14, punctual: 1.00 },
   { key: 'predawn', t: 0.15, note: '2400 K', srgb: '#ff9d3f', sun: 0.10, env: 0.50, hemi: 0.10, punctual: 0.80 },
   { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffb678', sun: 1.00, env: 0.70, hemi: 0.08, punctual: 0.15 },
   { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 0.86, hemi: 0.08, punctual: 0.00 },

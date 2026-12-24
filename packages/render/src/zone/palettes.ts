@@ -30,7 +30,7 @@ const GROVE_TINTS = ['#ffffff', '#eef4dc', '#dfeac4', '#f6efcf', '#d2e2b0', '#e9
 
 const ROWS: Readonly<Record<string, Row>> = {
   grove_mirevale: { sky: ['#8fb3de', '#dfe6d6', '#5d6b3f'], fog: ['#1a2030', '#b9c7a8'], ...GROVE_GRADE_ROW, layers: ['grove_moss', 'path_gravel', 'dirt'], plaza: 'cobble', tints: GROVE_TINTS },
-  grove_mire: { sky: ['#8aaed6', '#d9e2cf', '#56653a'], fog: ['#182030', '#b2c2a2'], ...GROVE_GRADE_ROW, layers: ['grove_moss', 'path_gravel', 'dirt'], plaza: 'cobble', tints: ['#ffffff', '#e6efcf', '#d4e2b2', '#eef0c8', '#c8d8a2'], fogDensity: 0.02 },
+  grove_mire: { light: 1.12, sky: ['#8aaed6', '#d9e2cf', '#56653a'], fog: ['#182030', '#b2c2a2'], ...GROVE_GRADE_ROW, layers: ['grove_moss', 'path_gravel', 'dirt'], plaza: 'cobble', tints: ['#ffffff', '#e6efcf', '#d4e2b2', '#eef0c8', '#c8d8a2'], fogDensity: 0.02 },
 
   cinder_cinderhold: { light: 1.5, sky: ['#9aa4b8', '#e2cdb4', '#5a4a3e'], fog: ['#20141a', '#c9b3a0'], lift: [0.015, 0.006, 0.0], gamma: [0.98, 1.0, 1.03], gain: [1.05, 1.0, 0.94], nightLift: [0.008, 0.005, 0.016], layers: ['cinder_ash_soil', 'cinder_basalt', 'cinder_scoria'], plaza: 'forge_brick', tints: ['#ffffff', '#efe2d2', '#e0cdb8', '#f2d8c0'], grass: ['#74604a', 0.85] },
   cinder_ash: { light: 1.5, sky: ['#8e96a8', '#d8c2aa', '#524238'], fog: ['#1e1218', '#bda796'], lift: [0.015, 0.006, 0.0], gamma: [0.98, 1.0, 1.03], gain: [1.05, 1.0, 0.94], nightLift: [0.008, 0.005, 0.016], layers: ['cinder_ash_soil', 'cinder_basalt', 'cinder_scoria'], plaza: 'cobble', tints: ['#ffffff', '#e8dccb', '#d8c4ad'], fogDensity: 0.022, grass: ['#74604a', 0.85] },

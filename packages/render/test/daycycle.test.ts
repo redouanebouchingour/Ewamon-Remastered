@@ -12,9 +12,9 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     expect(DAY_KEYFRAMES.map((k) => k.key)).toEqual(['night', 'predawn', 'golden_am', 'noon', 'golden_pm', 'dusk']);
     expect(DAY_KEYFRAMES.map((k) => k.t)).toEqual([0, 0.15, 0.22, 0.5, 0.74, 0.8]);
     expect(DAY_KEYFRAMES.map((k) => k.srgb)).toEqual(['#8fabf2', '#ff9d3f', '#ffb678', '#fff0dc', '#ffc88a', '#ff9d4c']);
-    expect(DAY_KEYFRAMES.map((k) => k.sun)).toEqual([0.62, 0.1, 1, 1.05, 1.12, 1.15]);
-    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.3, 0.5, 0.7, 0.86, 0.84, 0.84]);
-    expect(DAY_KEYFRAMES.map((k) => k.hemi)).toEqual([0.12, 0.1, 0.08, 0.08, 0.08, 0.09]);
+    expect(DAY_KEYFRAMES.map((k) => k.sun)).toEqual([0.76, 0.1, 1, 1.05, 1.12, 1.15]);
+    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.4, 0.5, 0.7, 0.86, 0.84, 0.84]);
+    expect(DAY_KEYFRAMES.map((k) => k.hemi)).toEqual([0.14, 0.1, 0.08, 0.08, 0.08, 0.09]);
     expect(DAY_KEYFRAMES.map((k) => k.punctual)).toEqual([1.0, 0.8, 0.15, 0.0, 0.1, 0.55]);
   });
 
@@ -22,7 +22,7 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     const noon = DAY_KEYFRAMES.find((k) => k.key === 'noon')!;
     expect(noon.sun / noon.hemi).toBeGreaterThanOrEqual(3);
     expect(noon.env).toBeLessThanOrEqual(0.9);
-    for (const k of DAY_KEYFRAMES) expect(k.hemi).toBeLessThanOrEqual(0.12);
+    for (const k of DAY_KEYFRAMES) expect(k.hemi).toBeLessThanOrEqual(0.14);
   });
 
   it('returns each keyframe exactly at its t', () => {
@@ -53,10 +53,10 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     const s = sampleDay(0.9);
     expect(s.a).toBe('dusk'); expect(s.b).toBe('night');
     close(s.f, 0.5, 1e-9);
-    close(s.sun, (1.15 + 0.62) / 2, 1e-9);
+    close(s.sun, (1.15 + 0.76) / 2, 1e-9);
     close(s.punctual, (0.55 + 1.0) / 2, 1e-9);
     const late = sampleDay(0.9999);
-    close(late.sun, 0.62, 1e-3);
+    close(late.sun, 0.76, 1e-3);
   });
 
   it('wraps any real t into [0, 1) and writes into the passed record (no allocation)', () => {
@@ -125,7 +125,7 @@ describe('§10.3.4 sun and moon (as amended 2026-10-06: sunrise 0.17, sunset 0.8
     const day = createDaySample();
     const night = directionalAt(0.0, sampleDay(0.0, day));
     expect(night.isMoon).toBe(true);
-    close(night.intensity, 0.62, 1e-9);          // the moon row: readable moon shadows
+    close(night.intensity, 0.76, 1e-9);          // the moon row: readable moon shadows
     const noon = directionalAt(0.5, sampleDay(0.5, day));
     expect(noon.isMoon).toBe(false);
     close(noon.intensity, 1.05, 1e-9);

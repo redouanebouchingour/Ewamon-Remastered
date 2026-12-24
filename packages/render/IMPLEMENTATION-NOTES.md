@@ -3612,10 +3612,10 @@ by day and as black by night, over a land that never faded into it.
 - **The air** (`fog.ts`, `AERIAL`): a second fog layer past 36 m, at every height, in the horizon's own colour in that direction,
   so the last hills stand as a shade of the sky behind them, warm on the sun's side. The SPEC's ground haze is unchanged. What the
   diorama looks at (under 36 m) takes none of it. Rain and sand thicken it (`WeatherParams.aerialMul`).
-- **The day table** (§10.3.5): the moon is a blue key at 0.62 over a fill of 0.30, golden hours are stronger and warmer (1.12 to
+- **The day table** (§10.3.5): the moon is a blue key at 0.76 over a fill of 0.40, golden hours are stronger and warmer (1.12 to
   1.15) over a cooler, fuller shade (0.84). `env` numbers are higher than before because the painted sky's colour carries less red than the grey one did.
 - **A zone of near-black ground** drinks the light: `Palette.light` (the cinder zones 1.5, the Eclipse shrine 1.4,
-  storm and forge 1.2, vesper 1.15, the Rift 1.1) multiplies its sun, moon and fill.
+  storm and forge 1.2, vesper 1.15, Mire Route 1.12, the Rift 1.1) multiplies its sun, moon and fill.
   Their night lift was a red veil over everything; it is a faint blue one now.
 - **The weather comes in** over about three seconds (`easeWeather`: cloud, sun, fill, haze, tint; the environment re-bakes every 0.06
   of cover), and the rain with it. A zone's own weather is there from its first frame (`setPalette`). It cut before, which nobody
@@ -3640,6 +3640,7 @@ night), and it stays put in the world as you walk.
 
 **A harvest wave lands softly**: the environment re-bakes on the way (every 0.06 of the share), the lamps dim with the front, and what
 is left when `setHarvestLevel` ends the wave is eased over 1.2 s (`HARVEST_SETTLE_MS`). Without a wave the level still cuts.
+Measured over a wave at 20:24 in Mirevale, mean brightness of the picture: it fell from 39.8 to 21.1 in the frame it landed, now 51.2 to 51.3.
 
 ## The ground comes alive: grass carpet, flowers, bushes, far forest, water (2026-12-24, SPEC §10.5.4, §10.5.6, §10.5.7, §10.2.5)
 
