@@ -187,16 +187,16 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
         <div className={s.strip}>
           <div className={s.ratingBlock}>
             <span className={s.stripLabel}>Rating</span>
-            <span className={s.rating}>{rating ?? '—'}</span>
+            <span className={s.rating}>{rating ?? '-'}</span>
           </div>
           <dl className={s.stripStats}>
             <div>
               <dt className={l.caption}>Peak</dt>
-              <dd className={s.stat}>{info?.peakRating ?? '—'}</dd>
+              <dd className={s.stat}>{info?.peakRating ?? '-'}</dd>
             </div>
             <div>
               <dt className={l.caption}>Ranked matches</dt>
-              <dd className={s.stat}>{info?.rankedMatches ?? '—'}</dd>
+              <dd className={s.stat}>{info?.rankedMatches ?? '-'}</dd>
             </div>
             <div>
               <dt className={l.caption}>Party</dt>
@@ -220,7 +220,7 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
               <p className={s.blurb}>{m.blurb}</p>
               {m.mode === 'ranked' && (
                 <p className={s.meta}>
-                  Rating <b className={s.metaValue}>{rating ?? '—'}</b> · Peak <b className={s.metaValue}>{info?.peakRating ?? '—'}</b>
+                  Rating <b className={s.metaValue}>{rating ?? '-'}</b> · Peak <b className={s.metaValue}>{info?.peakRating ?? '-'}</b>
                 </p>
               )}
               {queueAction(m.mode, null)}

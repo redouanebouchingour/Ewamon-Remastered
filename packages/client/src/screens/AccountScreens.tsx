@@ -39,13 +39,13 @@ function refusalOf(e: unknown): TokenRefusal | null {
 
 const REFUSAL_COPY: Readonly<Record<'reset' | 'verify', Readonly<Record<TokenRefusal, string>>>> = {
   reset: {
-    expired: 'This reset link has expired — links work for 30 minutes. Ask for a new one below.',
+    expired: 'This reset link has expired: links work for 30 minutes. Ask for a new one below.',
     used: 'This reset link was already used. If you still need to change your password, ask for a new one.',
     unknown: 'This reset link is not valid. Copy the whole link from the email, or ask for a new one.',
   },
   verify: {
     expired: 'This confirmation link has expired. Send yourself a new one from Settings.',
-    used: 'This confirmation link was already used — or a newer one replaced it.',
+    used: 'This confirmation link was already used, or a newer one replaced it.',
     unknown: 'This confirmation link is not valid. Copy the whole link from the email.',
   },
 };
@@ -183,7 +183,7 @@ export function ResetScreen() {
     content = (
       <>
         <Status icon="check">
-          <p className={s.body}>Your password is changed. Every device was signed out — log in again with the new password.</p>
+          <p className={s.body}>Your password is changed. Every device was signed out: log in again with the new password.</p>
         </Status>
         <Link to="/login" className={a.switchLink}>
           Log in
@@ -252,7 +252,7 @@ export function VerifyScreen() {
     <AccountPage testId="verify" eyebrow="Email" headline="One more mark on your trainer card." lede="A confirmed email lets you recover your account if you ever forget the password." title={result.ok ? 'Email confirmed' : 'Could not confirm'}>
       {result.ok ? (
         <Status icon="check">
-          <p className={s.body}>Thanks — your email is confirmed.</p>
+          <p className={s.body}>Thanks, your email is confirmed.</p>
         </Status>
       ) : (
         <Status icon="warn" tone="warn">

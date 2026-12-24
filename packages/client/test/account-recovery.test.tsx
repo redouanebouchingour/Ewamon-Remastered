@@ -167,7 +167,7 @@ describe('/reset?token=', () => {
 describe('/verify?token=', () => {
   it('confirms once through the loader', async () => {
     mount(['/verify?token=tok_abcdefghijklmnop']);
-    await screen.findByText('Thanks — your email is confirmed.', {}, SLOW);
+    await screen.findByText('Thanks, your email is confirmed.', {}, SLOW);
     expect(calls.filter((c) => c.path === '/auth/verify')).toHaveLength(1);
     expect(bodyOf('/auth/verify')).toEqual({ token: 'tok_abcdefghijklmnop' });
   });

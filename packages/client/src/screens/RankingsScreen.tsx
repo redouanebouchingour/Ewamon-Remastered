@@ -138,7 +138,7 @@ export function RankingsScreen() {
         <div className={s.pvp} data-testid="rankings-pvp">
           <span className={s.pvpText}>
             <b className={s.pvpTitle}>Arena PvP</b>
-            <span className={l.caption}>Ranked at Lv 50, Level 50, the Weekly Cup, training and friend battles — from anywhere.</span>
+            <span className={l.caption}>Ranked at Lv 50, Level 50, the Weekly Cup, training and friend battles, from anywhere.</span>
           </span>
           <Link to="/play/pvp" className={s.pvpLink}>
             Open PvP

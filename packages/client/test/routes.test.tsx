@@ -172,7 +172,7 @@ describe('every route renders', () => {
 
   it('server routes that are not live render their unavailable state, not an error', async () => {
     mount(['/play/guild']);
-    await screen.findByText('Guilds — not live yet');
+    await screen.findByText('Guilds: not live yet');
     noErrors();
   });
 

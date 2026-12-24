@@ -166,7 +166,7 @@ export function RaidLobby() {
           <p className={s.caption}>
             {view.joined
               ? ready
-                ? 'Waiting for the others — the fight starts when everyone is ready.'
+                ? 'Waiting for the others: the fight starts when everyone is ready.'
                 : 'Ready up when your party is set. Trainers who are not ready when the fight starts are left out.'
               : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : 'Every trainer fights the same boss. Deal damage to earn the reward and a catch try.')}
           </p>

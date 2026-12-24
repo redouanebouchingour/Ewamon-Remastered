@@ -463,7 +463,7 @@ export function DreamResults({ view }: { readonly view: DreamStateView }) {
           </div>
           <div>
             <dt className={s.figLabel}>Today</dt>
-            <dd className={s.figure}>{r.rank === null ? '—' : `#${r.rank}`}</dd>
+            <dd className={s.figure}>{r.rank === null ? '-' : `#${r.rank}`}</dd>
           </div>
         </dl>
         {lines.length > 0 ? (

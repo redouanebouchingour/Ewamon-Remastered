@@ -81,7 +81,7 @@ export function ListingDetail() {
         <span className={l.kvValue}>{formatMoney(data.startingBid)}</span>
         <span className={l.kvLabel}>Buy now</span>
         <span />
-        <span className={l.kvValue}>{data.buyNowPrice === null ? '—' : formatMoney(data.buyNowPrice)}</span>
+        <span className={l.kvValue}>{data.buyNowPrice === null ? '-' : formatMoney(data.buyNowPrice)}</span>
         <span className={l.kvLabel}>Time left</span>
         <span />
         <span className={l.kvValue}>{active ? timeLeft(data.expiresAt) : data.status}</span>
@@ -103,7 +103,7 @@ export function ListingDetail() {
       )}
       {active && own && (
         <Button variant="danger" disabled={data.currentBid !== null} busy={fetcher.busy((p) => p.intent === 'cancel')} onClick={() => fetcher.submit({ intent: 'cancel', id: data.id })}>
-          {data.currentBid !== null ? 'Has bids — cannot cancel' : 'Cancel listing'}
+          {data.currentBid !== null ? 'Has bids, cannot cancel' : 'Cancel listing'}
         </Button>
       )}
       {error !== null && <p className={s.error}>{error}</p>}

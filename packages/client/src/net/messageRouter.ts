@@ -26,7 +26,7 @@ const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSp
 const ERROR_TEXT: Readonly<Record<string, string>> = {
   notAllowed: 'That is not allowed right now.',
   notFound: 'That is no longer there.',
-  busy: 'Busy — try again in a moment.',
+  busy: 'Busy. Try again in a moment.',
   invalidPayload: 'The server rejected that request.',
   internal: 'The server hit a problem. Try again.',
 };

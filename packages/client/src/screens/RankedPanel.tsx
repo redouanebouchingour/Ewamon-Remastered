@@ -47,7 +47,7 @@ export function RankedPanel() {
         </h3>
         <span className={s.rating}>
           <span className={l.caption}>Your rating</span>
-          <span className={s.ratingValue}>{rating ?? '—'}</span>
+          <span className={s.ratingValue}>{rating ?? '-'}</span>
         </span>
       </div>
       <div className={s.body} aria-live="polite">

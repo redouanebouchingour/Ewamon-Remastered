@@ -126,7 +126,7 @@ describe('apiFetch', () => {
     expect(isRouteUnavailable(e3)).toBe(false);
     handler = () => json({ code: 'rateLimited' }, 429, { 'retry-after': '3600' });
     const e4 = await apiFetch('dex').catch((e: unknown) => e);
-    expect(describeError(e4)).toBe('Too many requests — try again in 60 min.');
+    expect(describeError(e4)).toBe('Too many requests. Try again in 60 min.');
   });
 
   it('substitutes path params and drops empty query values', async () => {

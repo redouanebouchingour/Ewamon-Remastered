@@ -664,7 +664,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
         }, SOURCE_LEAVE_GRACE_MS);
       } catch (e) {
         console.error('handover failed', e);
-        toast('warn', 'Crossing failed — staying here.');
+        toast('warn', 'Crossing failed. You stay here.');
       } finally {
         handingOver = false;
       }

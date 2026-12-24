@@ -272,7 +272,7 @@ function BestBox() {
           </div>
           <div>
             <dt className={s.caption}>Rank</dt>
-            <dd className={s.figure}>{best.rank === null ? '—' : `#${best.rank}`}</dd>
+            <dd className={s.figure}>{best.rank === null ? '-' : `#${best.rank}`}</dd>
           </div>
         </dl>
       )}

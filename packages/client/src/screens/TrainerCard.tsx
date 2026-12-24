@@ -83,7 +83,7 @@ export function BadgeStrip({ earned }: { readonly earned: readonly string[] }) {
       {BADGE_CASE.map((b) => {
         const has = earned.includes(b.id);
         return (
-          <li key={b.id} className={cx(s.badge, has && s.badgeEarned)} data-type={b.type} title={has ? b.name : `${b.name} — not earned`}>
+          <li key={b.id} className={cx(s.badge, has && s.badgeEarned)} data-type={b.type} title={has ? b.name : `${b.name}, not earned`}>
             <span className={s.badgeGlyph} aria-hidden>
               {b.glyph}
             </span>

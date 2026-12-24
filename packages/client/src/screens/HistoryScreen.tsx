@@ -50,11 +50,11 @@ function rewardsLine(r: BattleHistoryRow['rewards']): string {
   if (r.money !== 0) parts.push(`${r.money > 0 ? '+' : ''}${formatMoney(r.money)}`);
   if (r.trainerExp > 0) parts.push(`+${r.trainerExp} exp`);
   for (const [id, n] of Object.entries(r.items)) parts.push(`${itemInfo(id).name} ×${n}`);
-  return parts.length === 0 ? '—' : parts.join(' · ');
+  return parts.length === 0 ? '-' : parts.join(' · ');
 }
 
 function signed(n: number | null): string {
-  if (n === null) return '—';
+  if (n === null) return '-';
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0';
 }
 

@@ -46,7 +46,7 @@ export function FishingPrompt() {
       </span>
       <span className={s.text} role="status" aria-live="assertive">
         {phase === 'waiting' && 'Wait for a bite…'}
-        {phase === 'bite' && `Reel in — ${reel}`}
+        {phase === 'bite' && `Reel in: ${reel}`}
         {phase === 'missed' && 'It got away.'}
       </span>
     </button>

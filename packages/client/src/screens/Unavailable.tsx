@@ -19,7 +19,7 @@ export function Unavailable({ icon, feature, hint }: UnavailableProps) {
     <EmptyState
       icon={icon}
       tone="unavailable"
-      title={`${feature} — not live yet`}
+      title={`${feature}: not live yet`}
       hint={hint}
       action={
         <Button icon="refresh" busy={revalidator.state === 'loading'} onClick={() => void revalidator.revalidate()}>

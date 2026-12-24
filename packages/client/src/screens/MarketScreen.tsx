@@ -59,7 +59,7 @@ export const listingColumns = (): TableColumn<ListingView>[] => [
     ),
   },
   { key: 'bid', header: 'Current bid', width: 130, align: 'end', render: (r) => <span className={l.mono}>{formatMoney(r.currentBid ?? r.startingBid)}</span> },
-  { key: 'buy', header: 'Buy now', width: 120, align: 'end', render: (r) => <span className={l.mono}>{r.buyNowPrice === null ? '—' : formatMoney(r.buyNowPrice)}</span> },
+  { key: 'buy', header: 'Buy now', width: 120, align: 'end', render: (r) => <span className={l.mono}>{r.buyNowPrice === null ? '-' : formatMoney(r.buyNowPrice)}</span> },
   { key: 'left', header: 'Time left', width: 110, align: 'end', render: (r) => <span className={l.mono}>{r.status === 'active' ? timeLeft(r.expiresAt) : r.status}</span> },
 ];
 

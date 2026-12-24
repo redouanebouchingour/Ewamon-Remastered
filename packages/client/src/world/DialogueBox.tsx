@@ -213,11 +213,11 @@ export function DialogueBox() {
     ) : null;
   const fists = canTalk ? (
     <>
-      <button type="button" className={s.act} onClick={() => hit('slap')} aria-label="Slap — H">
+      <button type="button" className={s.act} onClick={() => hit('slap')} aria-label="Slap (H)">
         <span>Slap</span>
         <kbd className={s.key}>H</kbd>
       </button>
-      <button type="button" className={s.act} onClick={() => hit('kick')} aria-label="Kick — K">
+      <button type="button" className={s.act} onClick={() => hit('kick')} aria-label="Kick (K)">
         <span>Kick</span>
         <kbd className={s.key}>K</kbd>
       </button>
@@ -249,7 +249,7 @@ export function DialogueBox() {
   ) : null;
   const chat =
     canTalk && !typing ? (
-      <button type="button" className={s.act} onClick={() => setTyping(true)} aria-label="Type to chat — C">
+      <button type="button" className={s.act} onClick={() => setTyping(true)} aria-label="Type to chat (C)">
         <span>Chat</span>
         <kbd className={s.key}>C</kbd>
       </button>
@@ -286,7 +286,7 @@ export function DialogueBox() {
             {fists}
             {mic}
             {chat}
-            <button type="button" className={s.more} onClick={leaveTalk} aria-label="Back to the lines — Enter">
+            <button type="button" className={s.more} onClick={leaveTalk} aria-label="Back to the lines (Enter)">
               <span>Back</span>
               <kbd className={s.key}>Enter</kbd>
             </button>
@@ -313,7 +313,7 @@ export function DialogueBox() {
           {fists}
           {mic}
           {chat}
-          <button type="button" className={s.more} onClick={advance} aria-label={left > 0 ? `${left} more — Enter` : 'Close — Enter'}>
+          <button type="button" className={s.more} onClick={advance} aria-label={left > 0 ? `${left} more (Enter)` : 'Close (Enter)'}>
             <span>{left > 0 ? `${left} more` : 'Close'}</span>
             <kbd className={s.key}>Enter</kbd>
           </button>

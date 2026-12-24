@@ -31,7 +31,7 @@ export function PlayerScreen() {
   if (pub === null) {
     return (
       <Panel title="Trainer" eyebrow="Public profile" onClose={close} actions={back}>
-        <EmptyState icon="user" title="No trainer by that name" hint={`Nobody plays as “${username}” — check the spelling, or they may have left.`} action={<Button onClick={() => void navigate('/play/rankings')}>Open rankings</Button>} />
+        <EmptyState icon="user" title="No trainer by that name" hint={`Nobody plays as “${username}”. Check the spelling, or they may have left.`} action={<Button onClick={() => void navigate('/play/rankings')}>Open rankings</Button>} />
       </Panel>
     );
   }

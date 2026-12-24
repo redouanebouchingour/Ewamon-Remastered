@@ -43,7 +43,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         <p className={s.lede}>
           {register
             ? 'Make your account. The rest begins inside: who you are, and who walks beside you.'
-            : 'Log in to return to the world exactly where you left it — party, badges and all.'}
+            : 'Log in to return to the world exactly where you left it, party, badges and all.'}
         </p>
       </aside>
       <main className={register ? s.cardWide : s.card}>

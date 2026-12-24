@@ -182,7 +182,7 @@ export function BattlePassScreen() {
             <span className={l.mono}>{into} / 1000</span>
           </div>
           <ProgressBar value={into / 1000} size="lg" label="Progress to next trainer level" valueText={`${into} of 1000 exp`} />
-          <p className={l.caption}>Trainer exp comes from battles, catches, quests and restoring zones — granted by the server.</p>
+          <p className={l.caption}>Trainer exp comes from battles, catches, quests and restoring zones.</p>
         </div>
       </header>
 

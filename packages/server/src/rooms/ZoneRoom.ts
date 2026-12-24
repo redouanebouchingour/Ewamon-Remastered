@@ -1121,7 +1121,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.applyFlags(client.userData, g.flags);
     this.sendMsg(client, { type: 'inventoryDelta', items: { ...g.inventory }, money: g.money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
     this.sendMsg(client, progressionOnly({ trainerExp: g.trainerExp, trainerLevel: g.trainerLevel, flags: [...g.flags], ...(g.questProgress.length > 0 ? { questProgress: [...g.questProgress] } : {}) }));
-    this.sendMsg(client, { type: 'toast', level: 'success', text: `Daily login — day ${g.streak} streak` });
+    this.sendMsg(client, { type: 'toast', level: 'success', text: `Day ${g.streak} in a row: your daily reward is in your bag` });
   }
 
   /** Phase C3: persists `visited:<zone>` once, through `applyFlags`, and tells the client (progressionDelta). */
@@ -3227,7 +3227,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.sendMsg(client, { type: 'toast', level: 'info', text: `Back at ${camp?.name ?? dest.name}.` });
       return;
     }
-    if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed — staying here.');
+    if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed. You stay here.');
   }
 
   private pushBack(ps: PlayerState, vx: number, vz: number): void {

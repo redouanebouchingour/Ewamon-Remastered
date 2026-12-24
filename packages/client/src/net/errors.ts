@@ -87,7 +87,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   forbidden: 'You do not have access to that.',
   Forbidden: 'You do not have access to that.',
   BidTooLow: 'Your bid is too low.',
-  BidAboveBuyNow: 'Your bid is above the buy-now price — buy it instead.',
+  BidAboveBuyNow: 'Your bid is above the buy-now price: buy it instead.',
   SelfBid: 'You cannot bid on your own listing.',
   ListingClosed: 'That listing has closed.',
   ListingHasBids: 'A listing with bids cannot be cancelled.',
@@ -121,7 +121,7 @@ export function describeError(e: unknown): string {
     const s = extra?.['retryAfterS'];
     if (typeof s === 'number') {
       const mins = Math.ceil(s / 60);
-      return s >= 90 ? `Too many requests — try again in ${mins} min.` : `Too many requests — try again in ${s} s.`;
+      return s >= 90 ? `Too many requests. Try again in ${mins} min.` : `Too many requests. Try again in ${s} s.`;
     }
   }
   return MESSAGES[code] ?? `Refused (${code}).`;

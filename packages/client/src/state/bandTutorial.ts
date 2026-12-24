@@ -91,8 +91,8 @@ export const BAND_STEPS: Readonly<Record<BandKind, readonly BandStep[]>> = {
 
 /** The in-battle coach line, the first time the toggle lights up for a kind. */
 export const COACH_LINE: Readonly<Record<BandKind, string>> = {
-  majin: 'Majin ready — its HP is below half. One transformation per battle.',
-  tenjin: 'Tenjin ready — its HP is at or above half. One transformation per battle.',
+  majin: 'Majin ready: its HP is below half. One transformation per battle.',
+  tenjin: 'Tenjin ready: its HP is at or above half. One transformation per battle.',
 };
 
 /** The first step of `kind` whose event has not happened yet; null when all are done. */
