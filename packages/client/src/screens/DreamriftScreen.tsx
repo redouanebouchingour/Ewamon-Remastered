@@ -46,7 +46,7 @@ function useClock(ms: number): number {
 export function DreamriftScreen() {
   const close = useClosePanel();
   const { info, infoState } = useDreamStore(useShallow((st) => ({ info: st.info, infoState: st.infoState })));
-  const subtitle = 'Every night the one who’s asleep dreams a place it never held. A new dream opens at 00:00 UTC.';
+  const subtitle = 'Every night the one who’s asleep dreams a place it never held. Tomorrow it is another place.';
 
   if (infoState === 'unavailable') {
     return (

@@ -1,6 +1,6 @@
 /**
- * BootScreen's phase + byte counter (SPEC §20.10.3/§20.10.4). Labels are literal ("Loading materials
- * 3.1 / 6.0 MB"); bytes come from Content-Length or stay null (then the bar shows activity, never fake
+ * BootScreen's phase + byte counter (SPEC §20.10.3/§20.10.4). A label only names the bar for a screen reader (what the
+ * player reads is loadingLine.ts); bytes come from Content-Length or stay null (then the bar shows activity, never fake
  * progress). Part 2's preloader writes phases 1–3 here; part 1 only knows the /me phase.
  */
 import { useSyncExternalStore } from 'react';
@@ -30,10 +30,6 @@ function subscribe(cb: () => void): () => void {
 
 export function useBootPhase(): BootPhase {
   return useSyncExternalStore(subscribe, getBootPhase, getBootPhase);
-}
-
-export function formatMb(bytes: number): string {
-  return (bytes / 1_000_000).toFixed(1);
 }
 
 // ---- the world's own boot (part 2): renderer + shader warm-up + atlases + zone, until the first world frame ----

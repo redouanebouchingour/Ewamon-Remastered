@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.10.3, §20.10.4 · The loading screens speak for the world
+Why: a stranger who played the game was greeted by "Starting the renderer" and "Compiling shaders 1 / 13". The first sentence of the game is now one of its own.
+Evidence: client `loading-line.test`.
+Affects: `packages/client/src/app/{loadingLine.ts,BootScreen.tsx,WorldBoot.tsx,BootScreen.module.css,WorldBoot.module.css}`.
+
 ## 2026-12-24 · `00-spine.md` §3 "Wildlife and sights", §4.7; `20-client.md` §20.5.14; `30-server-netcode.md` §30.3.9 · The wild Ewamon live their own lives
 Why: three routes walked from end to end showed not one wild creature: they wait in the grass for a battle. There was nothing to stop and watch, and no difference between running through a place and walking through it.
 Evidence: content `wildlife.test`; client `wild-life.test` (twenty minutes on every route, each behaviour, each sight on each of its routes), `wild-life-views.test`; server `scenes.test` ("POST /sights/:id"), `wild-director.test` ("a herd hears its own"); render `creature-rig.test`, `actors.test`; films in the real client at quality low.

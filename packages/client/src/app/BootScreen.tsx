@@ -1,16 +1,17 @@
 /**
- * `/play`'s hydrateFallbackElement (SPEC §20.10.4): key art, the literal phase label and a real byte bar. Shown
+ * `/play`'s hydrateFallbackElement (SPEC §20.10.4): key art, one line of the world's own (loadingLine.ts) and a real byte bar. Shown
  * only before the FIRST /me resolves; afterwards phases continue behind the canvas HUD's own fade (part 2).
  */
 import { KeyArt } from '../ui/KeyArt';
 import { ProgressBar } from '../ui/ProgressBar';
-import { formatMb, useBootPhase } from './bootProgress';
+import { useBootPhase } from './bootProgress';
+import { loadingLine } from './loadingLine';
 import s from './BootScreen.module.css';
 
 export function BootScreen() {
   const phase = useBootPhase();
   const known = phase.loadedBytes !== null && phase.totalBytes !== null && phase.totalBytes > 0;
-  const label = known ? `${phase.label} ${formatMb(phase.loadedBytes!)} / ${formatMb(phase.totalBytes!)} MB` : phase.label;
+  const part = known ? phase.loadedBytes! / phase.totalBytes! : 0;
   return (
     <div className={s.boot} data-testid="bootscreen" role="status" aria-live="polite">
       <KeyArt />
@@ -18,9 +19,9 @@ export function BootScreen() {
         <p className={s.brand}>Ewamon</p>
         <p className={s.tag}>Remastered</p>
         <div className={s.phase}>
-          <p className={s.label}>{label}</p>
+          <p className={s.label}>{loadingLine()}</p>
           {known ? (
-            <ProgressBar value={phase.loadedBytes! / phase.totalBytes!} label={phase.label} valueText={label} size="sm" />
+            <ProgressBar value={part} label={phase.label} valueText={`${Math.round(part * 100)}%`} size="sm" />
           ) : (
             <div className={s.activity} aria-hidden>
               <span className={s.sweep} />

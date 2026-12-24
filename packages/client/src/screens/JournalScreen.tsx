@@ -187,7 +187,7 @@ export function JournalScreen() {
   }, []);
   const earlier = view?.entries.filter((e) => e.day !== view.today.day) ?? [];
   return (
-    <Panel title="Journal" eyebrow="Adventure journal" subtitle="Every day you play gets a page, written for you. A new day starts at midnight UTC." onClose={close} bodyClassName={s.screen}>
+    <Panel title="Journal" eyebrow="Adventure journal" subtitle="Every day you play gets a page, written for you." onClose={close} bodyClassName={s.screen}>
       {status === 'loading' || status === 'idle' ? (
         <Skeleton shape="rows" count={3} label="Opening the journal" />
       ) : status === 'off' ? (

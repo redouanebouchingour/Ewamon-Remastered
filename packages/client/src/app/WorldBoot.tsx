@@ -1,15 +1,16 @@
 /**
  * The world's own boot overlay (SPEC §20.10.3 / §20.10.4, IMPLEMENTATION-NOTES part 2 W2): drawn over the canvas
  * from the moment the canvas mounts until World3D renders its first zone frame, then fades out (--motion-banner).
- * Literal phase labels and a real byte bar where bytes are known (creature atlases); an activity sweep otherwise —
- * the shader warm-up blocks the main thread, and the CSS sweep keeps moving on the compositor meanwhile, so the
+ * It says one line of the world's own (loadingLine.ts), never what the machine is doing; the bar is real where bytes or
+ * compiled units are known, an activity sweep otherwise: the shader warm-up blocks the main thread, and the CSS sweep keeps moving on the compositor meanwhile, so the
  * canvas never looks broken. DOM, not the canvas HUD: the HUD cannot draw before the renderer exists.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyArt } from '../ui/KeyArt';
 import { useUiStore } from '../state/ui';
 import { ProgressBar } from '../ui/ProgressBar';
-import { formatMb, useWorldBoot } from './bootProgress';
+import { useWorldBoot } from './bootProgress';
+import { loadingLine, nextLoadingLine } from './loadingLine';
 import s from './WorldBoot.module.css';
 
 /**
@@ -33,33 +34,32 @@ export function BackgroundCompile() {
 export function WorldBoot() {
   const boot = useWorldBoot();
   const [gone, setGone] = useState(false);
+  const [line, setLine] = useState(loadingLine);
+  const loadedOnce = useRef(false);
   useEffect(() => {
     if (!boot.ready) {
       setGone(false);
+      if (loadedOnce.current) setLine(nextLoadingLine());
       return;
     }
+    loadedOnce.current = true;
     const t = setTimeout(() => setGone(true), 420);
     return () => clearTimeout(t);
   }, [boot.ready]);
   if (gone) return null;
   const known = boot.loadedBytes !== null && boot.totalBytes !== null && boot.totalBytes > 0;
   const compile = !known && boot.compile != null && boot.compile.total > 0 ? boot.compile : null;
-  const label = boot.error !== null
-    ? 'The 3D world could not start'
-    : known ? `${boot.label} ${formatMb(boot.loadedBytes!)} / ${formatMb(boot.totalBytes!)} MB`
-      : compile !== null ? `${boot.label} ${compile.loaded} / ${compile.total}` : boot.label;
+  const part = known ? boot.loadedBytes! / boot.totalBytes! : compile !== null ? compile.loaded / compile.total : null;
   return (
     <div className={s.boot} data-state={boot.ready ? 'done' : 'loading'} data-testid="worldboot" role="status" aria-live="polite">
       <KeyArt dim />
       <div className={s.center}>
         <p className={s.brand}>Ewamon</p>
-        <p className={s.label}>{label}</p>
+        <p className={s.label}>{boot.error !== null ? 'The world could not start' : line}</p>
         {boot.error !== null ? (
           <p className={s.error}>{boot.error}</p>
-        ) : known ? (
-          <ProgressBar value={boot.loadedBytes! / boot.totalBytes!} label={boot.label} valueText={label} size="sm" />
-        ) : compile !== null ? (
-          <ProgressBar value={compile.loaded / compile.total} label={boot.label} valueText={label} size="sm" />
+        ) : part !== null ? (
+          <ProgressBar value={part} label={boot.label} valueText={`${Math.round(part * 100)}%`} size="sm" />
         ) : (
           <div className={s.activity} aria-hidden>
             <span className={s.sweep} />
