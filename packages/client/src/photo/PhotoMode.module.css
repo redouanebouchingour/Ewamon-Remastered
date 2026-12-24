@@ -1,0 +1,361 @@
+/* Photo mode: the picture is the world's own; carbon controls beside it, one orange thing (the shutter, then Save). */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  color: var(--text-hi);
+  pointer-events: auto;
+  outline: none;
+}
+
+/* the canvas starts under the top bar's strip, which stays dark here: the shape is cut from the canvas, not from the window */
+.view {
+  position: absolute;
+  inset: var(--topbar-h) 0 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.view:active {
+  cursor: grabbing;
+}
+
+/* ---- the shape of the picture: what falls outside is dimmed ---- */
+
+.guides {
+  position: absolute;
+  inset: var(--topbar-h) 0 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+
+.guide {
+  inline-size: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  outline: 100vmax solid rgb(0 0 0 / 0.6);
+}
+
+.whole {
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+  outline: none;
+}
+
+/* ---- the controls ---- */
+
+.panel {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-5));
+  inset-inline-end: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  inline-size: min(352px, 100vw - 2 * var(--s-6));
+  max-block-size: calc(100% - var(--topbar-h) - 2 * var(--s-5));
+  border: 1px solid var(--line-1);
+  background: var(--bg-1);
+  animation: controls-in var(--motion-panel) var(--ease-out) both;
+}
+
+@keyframes controls-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-5) var(--s-4) var(--s-3) var(--s-5);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: 1;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+  border: 0;
+  background: none;
+  color: var(--text-1);
+}
+
+.close:hover {
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+.tabs {
+  justify-content: space-between;
+  padding: 0 var(--s-4);
+}
+
+.body {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-block-size: 0;
+  padding: var(--s-5);
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.name {
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--lh-body);
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.start {
+  align-self: flex-start;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.keys {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  border-block-start: 1px solid var(--line-1);
+  color: var(--text-2);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+}
+
+.keys div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.keys dt {
+  color: var(--text-1);
+}
+
+.keys dd {
+  margin: 0;
+}
+
+/* ---- the shutter ---- */
+
+.bar {
+  position: absolute;
+  inset-block-end: var(--s-6);
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: stretch;
+  background: var(--glass);
+  transform: translateX(-50%);
+}
+
+.bar kbd,
+.show kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding: 0 var(--s-2);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.quiet,
+.show {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--s-5);
+  border: 0;
+  background: none;
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.quiet:hover,
+.show:hover {
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+.show {
+  position: absolute;
+  inset-block-end: var(--s-6);
+  inset-inline-start: var(--s-6);
+  block-size: var(--control-md);
+  background: var(--glass);
+}
+
+.shutter {
+  position: relative;
+  isolation: isolate;
+  block-size: 56px;
+  padding: 0 var(--s-7);
+  border: 0;
+  background: none;
+  color: var(--on-accent);
+}
+
+.shutter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  transform: skewX(-12deg);
+}
+
+.shutter:hover:not(:disabled)::before {
+  background: var(--accent-hi);
+}
+
+.shutter:active:not(:disabled) .shutterFace {
+  transform: scale(0.96);
+}
+
+.shutter:disabled {
+  cursor: progress;
+}
+
+.shutterFace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-4);
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.shutter kbd {
+  background: var(--bg-0);
+  color: var(--text-hi);
+}
+
+/* ---- what was taken ---- */
+
+.taken {
+  position: absolute;
+  inset-block-end: var(--s-6);
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  max-inline-size: calc(100vw - 2 * var(--s-6));
+  padding: var(--s-4);
+  border: 1px solid var(--line-1);
+  background: var(--bg-1);
+  transform: translateX(-50%);
+}
+
+.thumb {
+  max-inline-size: 220px;
+  max-block-size: 150px;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.size,
+.note {
+  margin: 0;
+  min-block-size: var(--lh-body);
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.note {
+  color: var(--text-hi);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.failed {
+  position: absolute;
+  inset-block-end: calc(var(--s-6) + 56px + var(--s-4));
+  inset-inline-start: 50%;
+  margin: 0;
+  padding: var(--s-3) var(--s-5);
+  background: var(--bg-1);
+  font-size: var(--t-body);
+  transform: translateX(-50%);
+}
+
+/* one short white blink, not repeated; none under reduced motion or with screen flashes off */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: var(--text-hi);
+  opacity: 0;
+  pointer-events: none;
+  animation: shutter var(--motion-slow) var(--ease-out);
+}
+
+@keyframes shutter {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* a low or narrow window: the panel leaves the bar its room */
+@media (max-width: 1100px) {
+  .bar,
+  .taken {
+    inset-inline-start: var(--s-6);
+    transform: none;
+  }
+}

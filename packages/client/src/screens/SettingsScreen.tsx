@@ -96,6 +96,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   professor: 'Ask Prof. Wynn',
   buddyTalk: 'Talk to your lead Ewamon',
   pushToTalk: 'Push to talk (hold, with "Speak to NPCs" on)',
+  photoMode: 'Photo mode',
   pause: 'Open the menu',
   toggleHud: 'Toggle HUD',
 };

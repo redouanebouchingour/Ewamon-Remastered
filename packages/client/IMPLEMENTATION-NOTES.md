@@ -3438,3 +3438,22 @@ camera, and tilts it in the adventure view. Render side: IMPLEMENTATION-NOTES "T
 - `guideLive` (the arrow's aim, the minimap's dots) is plain module state on purpose: it changes with every step.
 - `lockedPanels` needs `createdAt`: a test account is new when its `createdAt` is after `UNLOCKS_SINCE`; the fixtures' is not.
 - GET /me carries no dex, so "has caught something" reads the first-catch milestone and the size of the team.
+
+## Photo mode (2026-12-24, not in the SPEC)
+
+0 (`photoMode`, rebindable) or Menu, Adventure, "Photo mode". `photo/state.ts` is the store and the seam, `photo/PhotoMode.tsx` the
+controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the world's side (render: "Photo mode").
+
+- **Open** wherever nothing else holds the player: `World3D.photoRefusal`, asked again every frame, so a battle, a challenge, a
+  dialogue or a lost connection ends it before the next frame is drawn. `closePhotoMode()` stands besides that at the start of a
+  battle, a cutscene, the arena, a room change and a lost device: those take the camera or the zone in the same call.
+- **Local.** `SceneDirector.hold` keeps the server's hour, weather and story changes waiting; the pose is an emote on the player's own
+  actor only. Nothing goes to the server: others see the trainer stand there.
+- **Keys.** The overlay takes every keydown first (capture) and lets every keyup through, or a key that was down on opening would keep
+  the trainer walking afterwards. A slider, tab or option row with the focus keeps the arrows; a button keeps Space and Enter.
+- The guide over the live view and the saved picture use the same `drawFrame`: a new frame goes there and nowhere else.
+- `toBlob` encodes in idle time, which a render loop on a weak GPU never leaves (7 s): World3D draws no frame while `developing`.
+- Kept between visits: look, frame, shape, size. Never the light, the cast or the lens.
+- Left out of the poses: the bird (13). Pictures are made to be shown around.
+
+Tests: `photo-mode.test.tsx`, `photo-host.test.ts`.

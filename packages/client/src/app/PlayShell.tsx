@@ -20,6 +20,8 @@ import { closeBuddyTalk, openBuddyTalk, useBuddyTalkStore } from '../state/buddy
 import { CutsceneOverlay } from '../cutscene/CutsceneOverlay';
 import { needsOpening } from '../cutscene/opening';
 import { cutsceneOpen, useCutsceneStore } from '../cutscene/state';
+import { PhotoMode } from '../photo/PhotoMode';
+import { openPhotoMode, usePhotoStore } from '../photo/state';
 import { useSessionStore } from '../state/session';
 import { startVoices } from '../voice/bindVoices';
 import { EvolutionBanner } from '../world/EvolutionBanner';
@@ -137,6 +139,11 @@ function useShellHotkeys(): void {
       if (binds.buddyTalk.includes(e.code) && !e.repeat && location.pathname === '/play') {
         e.preventDefault();
         void openBuddyTalk();
+        return;
+      }
+      if (binds.photoMode.includes(e.code) && !e.repeat && location.pathname === '/play') {
+        e.preventDefault();
+        openPhotoMode();
         return;
       }
       if (binds.pause.includes(e.code) && location.pathname === '/play') {
@@ -276,6 +283,8 @@ export function PlayShell() {
   const inBattle = useUiStore((st) => st.battle !== null);
   // a cutscene has the screen: everything but its own overlay steps aside (§20.5.10)
   const filming = useCutsceneStore((st) => st.scene !== null);
+  // so has photo mode
+  const photo = usePhotoStore((st) => st.open);
   // arena PvP: no zone in the arena: the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
   // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch; a den
@@ -296,7 +305,7 @@ export function PlayShell() {
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
   useMenuSounds();
   return (
-    <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined} data-filming={filming || opening || undefined}>
+    <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined} data-filming={filming || photo || opening || undefined}>
       <TopBar />
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>
         {pendingPanel !== null ? <PanelSkeleton path={pendingPanel} /> : <Outlet />}
@@ -362,6 +371,7 @@ export function PlayShell() {
       {/* the Dreamrift: the floor's title card covers the scene's reload (over everything but the connection overlay) */}
       <DreamTitleCard />
       <CutsceneOverlay />
+      <PhotoMode />
       <ConnectionOverlay />
       <NotificationHost />
     </div>

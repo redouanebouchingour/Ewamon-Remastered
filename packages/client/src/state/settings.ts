@@ -9,7 +9,7 @@ export type Colorblind = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia';
 export type InputAction =
   | 'forward' | 'back' | 'left' | 'right' | 'run' | 'interact' | 'jump' | 'bike' | 'fieldPower' | 'chat'
   | 'emote1' | 'emote2' | 'emote3' | 'emote4' | 'emote5' | 'emote6'
-  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'viewMode' | 'party' | 'box' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud'
+  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'viewMode' | 'party' | 'box' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'photoMode' | 'pause' | 'toggleHud'
   | 'sneak' | 'throwOrb' | 'cycleOrb' | 'leadStrike';
 
 /** Quality preset (render `quality.ts`); 'auto' = low on integrated Intel GPUs and on WebGL 2.0, else high. */
@@ -172,6 +172,8 @@ export const DEFAULT_KEYBINDS: Keybinds = {
   // LLM feature 10: hold to speak to an NPC or your Ewamon (only with Settings › Audio "Speak to NPCs"; the backquote
   // key was free and types nothing a player needs in the talk field; persisted blobs without it merge this default in)
   pushToTalk: ['Backquote'],
+  // photo mode (every letter is taken; 0 was free; persisted blobs without it merge this default in)
+  photoMode: ['Digit0'],
   pause: ['Escape'],
   toggleHud: ['F1'],
 };

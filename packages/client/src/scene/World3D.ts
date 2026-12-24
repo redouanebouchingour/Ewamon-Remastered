@@ -104,6 +104,9 @@ import { hasSeen, markSeen } from '../cutscene/seen';
 import { cutsceneOpen } from '../cutscene/state';
 import { createCutsceneHost } from './cutsceneHost';
 import type { CutsceneHost } from './cutsceneHost';
+import { createPhotoHost } from './photoHost';
+import type { PhotoHost } from './photoHost';
+import { closePhotoMode, photoOpen } from '../photo/state';
 import { EvolutionDirector } from './EvolutionDirector';
 import { createInputCapture } from './input';
 import type { InputCapture } from './input';
@@ -409,6 +412,8 @@ class World implements World3D {
   private evolution: EvolutionDirector | null = null;
   /** §20.5.10 cutscenes: the director and what the world lends it, built with the renderer */
   private cutscenes: CutsceneHost | null = null;
+  /** photo mode (client IMPLEMENTATION-NOTES), built with the renderer */
+  private photo: PhotoHost | null = null;
   /** the opening stands in a zone no room was joined for (§20.5.11) */
   private openingStage = false;
   /** Phase D9: the Old Rod's prompt and the cast point it is offered at (kept on the water ahead, every fixed step) */
@@ -805,6 +810,7 @@ class World implements World3D {
         reduced: () => getEffectiveSettings().reduced,
       });
     }
+    if (p3 !== undefined) this.photo = this.makePhotoHost(r, p3);
     if (attachBattle) this.battle.attach(this.battleView());
     return true;
   }
@@ -890,6 +896,12 @@ class World implements World3D {
    */
   private teardownRenderer(): void {
     const hadRenderer = this.ready;
+    try {
+      this.photo?.dispose();
+    } catch (e) {
+      console.warn('[world] photo mode on a lost device', e);
+    }
+    this.photo = null;
     this.evolution?.cancel();
     this.evolution = null;
     this.cutscenes?.scenes.cancel();
@@ -1014,7 +1026,8 @@ class World implements World3D {
   /** One drawn frame for the dynamic resolution: the interval since the last one and the tick's main-thread ms. */
   private sampleDynamicResolution(intervalMs: number, cpuMs: number): void {
     const g = useSettingsStore.getState().graphics;
-    if (!this.dynamicResolutionOn() || !this.zoneLoaded) return;
+    // photo mode keeps the step it opened with: taking a picture is one long frame, and no reason to play on in fewer pixels
+    if (!this.dynamicResolutionOn() || !this.zoneLoaded || photoOpen()) return;
     const budget = g.frameCap === 30 ? 1000 / 30 : 1000 / 60;
     if (this.dynRes.sample(performance.now(), intervalMs, cpuMs, budget)) this.renderer.setResolutionScale?.(this.resolutionScale());
   }
@@ -1415,6 +1428,7 @@ class World implements World3D {
   }
 
   private detachRoom(): void {
+    closePhotoMode();
     for (const f of this.roomDisposers) f();
     this.roomDisposers = [];
     this.pushSampleState = null;
@@ -1783,6 +1797,7 @@ class World implements World3D {
     this.traceArena(`enterArenaScene battle=${this.battle.active}`);
     const r = this.renderer;
     this.evolution?.cancel();
+    closePhotoMode();
     this.cutscenes?.scenes.cancel();
     this.fishing.cancel();
     this.autopilotTarget = null;
@@ -1870,6 +1885,7 @@ class World implements World3D {
   private onMessage(m: ServerMessage): void {
     switch (m.type) {
       case 'battleStart':
+        closePhotoMode();
         this.cutscenes?.scenes.cancel();
         this.input.setEnabled(false);
         this.updrafts?.cancel();
@@ -2169,7 +2185,7 @@ class World implements World3D {
    */
   private syncFirstPerson(frameMs: number): void {
     const want =
-      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true && this.cutscenes?.scenes.active !== true;
+      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true && this.cutscenes?.scenes.active !== true && this.photo?.active !== true;
     if (want !== this.fpOn) {
       if (want) {
         const rig = this.renderer.camera as unknown as { dioramaYaw?: number };
@@ -2661,17 +2677,47 @@ class World implements World3D {
     return this.worldBlocked();
   }
 
-  private worldBlocked(opts: { readonly battle?: boolean } = {}): boolean {
+  private worldBlocked(opts: { readonly battle?: boolean; readonly photo?: boolean } = {}): boolean {
     const ui = useUiStore.getState();
     return (
       (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
-      menuOpen() || cutsceneOpen() ||
+      menuOpen() || cutsceneOpen() || (opts.photo !== false && photoOpen()) ||
       this.fishing.active ||
       useBuddyTalkStore.getState().creatureId !== null
     );
   }
 
   // ---- Phase D8–D11 world systems ---------------------------------------------------------------------------------
+
+  // ---- photo mode ------------------------------------------------------------------------------------------------
+
+  /** What keeps photo mode shut, or ends it; 'menu' = only a panel that is still closing. */
+  private photoRefusal(): string | null {
+    if (!this.ready || !this.zoneLoaded || this.room === null || this.openingStage || useUiStore.getState().connection !== 'connected') return 'The world is not ready yet.';
+    if (this.inArena || this.director.inBattle || this.approach?.active === true || this.evolution?.active === true || this.strikeFx?.active === true || this.playerStrikeFx?.active === true) return 'Not right now.';
+    if (this.input.flying || this.input.gliding !== null || this.updrafts?.flying === true) return 'Land first, then take your picture.';
+    // the camera still flying in from the greeting
+    if (this.photo?.active !== true && (part3Of(this.renderer)?.rig.cine.k ?? 0) > 0) return 'menu';
+    if (menuOpen()) return 'menu';
+    return this.worldBlocked({ photo: false }) ? 'Not right now.' : null;
+  }
+
+  private makePhotoHost(r: Renderer, p3: NonNullable<ReturnType<typeof part3Of>>): PhotoHost | null {
+    return createPhotoHost({
+      renderer: r, part3: p3, director: this.director,
+      selfId: () => this.ws.selfId,
+      selfPose: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
+      refusal: () => this.photoRefusal(),
+      zoneName: () => this.zone?.name ?? '',
+      trainerName: () => useSessionStore.getState().profile?.username ?? '',
+      hasFollower: () => this.selfFollowerShown && !this.input.riding && p3.followers.positionOf(this.ws.selfId, this.scratchV) !== null,
+      riding: () => this.input.riding || this.input.biking,
+      firstPerson: () => this.fpOn,
+      setHudVisible: (on) => this.hudWriter.setVisible(on),
+      hudVisible: () => useUiStore.getState().hudVisible,
+      click: () => this.audio.play('switch', null),
+    });
+  }
 
   private items(): Readonly<Record<string, number>> {
     return useSessionStore.getState().inventory?.items ?? NO_ITEMS;
@@ -2975,6 +3021,7 @@ class World implements World3D {
   private cameraYaw(): number {
     if (!this.ready) return 0;
     if (this.fpOn) return this.fpView.yaw;
+    if (this.photo?.active === true) return this.photo.yaw;
     const rig = this.renderer.camera as unknown as { dioramaYaw?: number };
     return rig.dioramaYaw ?? 0;
   }
@@ -3344,7 +3391,8 @@ class World implements World3D {
     // (4)
     if (this.zoneLoaded) this.syncFirstPerson(frameDt);
     this.cutscenes?.frame(frameDt);
-    if (!this.dreamFreeze) this.renderer.frame(frameDt);
+    this.photo?.frame(frameDt);
+    if (!this.dreamFreeze && this.photo?.developing !== true) this.renderer.frame(frameDt);
     this.listen();
     const ms = performance.now() - t0;
     this.sampleDynamicResolution(frameDt, ms);
@@ -3785,6 +3833,7 @@ class World implements World3D {
     for (const f of this.offs) f();
     this.offs.length = 0;
     this.detachRoom();
+    this.photo?.dispose();
     this.campViews.dispose();
     this.capture.dispose();
     this.battle.reset();

@@ -10,6 +10,7 @@ import type { CastBody, Part3, Renderer, SpriteDescriptor, WeatherKind } from '@
 import type { AudioDirector } from '../audio/AudioDirector';
 import { species } from '../data/content';
 import { markSeen } from '../cutscene/seen';
+import { closePhotoMode } from '../photo/state';
 import { useCutsceneStore } from '../cutscene/state';
 import { loadVoiceIndex } from '../cutscene/voiceIndex';
 import { CutsceneDirector } from './CutsceneDirector';
@@ -178,6 +179,7 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
   return {
     scenes,
     async play(def, o) {
+      closePhotoMode();   // first: both hold the zone, and a scene must not get its camera and light taken back
       const how = await scenes.play(def, o);
       if (how !== 'cancelled') void markSeen(def.id);
       // the last film of the story: the credits follow, seen or skipped

@@ -1,0 +1,186 @@
+/**
+ * Photo mode on a renderer: the free camera on the rig's staged shot, the lens (field of view, focus, blur), the looks and the
+ * taking of the picture. The client owns who is in it, the hour and the weather (`scene/photoHost.ts`).
+ *
+ * Everything borrowed is remembered in `begin` and written back in `end`: the staged shot, the vignette, the look, the wetness
+ * and frost an hour of rain would have left, the scene mode and, on a preset without one, the depth of field pass.
+ */
+import { Vector3 } from 'three/webgpu';
+import type { Renderer } from '../renderer.js';
+import { MAX_DRAWING_WIDTH, clampPixelRatio, rendererInternals } from '../renderer.js';
+import { QUALITY_PROFILES } from '../quality.js';
+import { PHOTO_LOOKS, setLook } from '../post/look.js';
+import type { PhotoLookId } from '../post/look.js';
+import type { CineShot } from '../camera/rig.js';
+import { part3Of } from '../stage/wiring.js';
+import { PhotoCamera } from './camera.js';
+import type { PhotoGround } from './camera.js';
+
+/** Frames drawn, with the world standing still, before a picture at another size is read: the anti-aliasing starts over there. */
+export const PHOTO_SETTLE_FRAMES = 16;
+/** The most pixels a picture may have (a 3840 × 2400 one): every render target of the frame exists at this size once. */
+export const PHOTO_MAX_PIXELS = 3840 * 2400;
+/** Blur strength 1 on the slider, in the game's own blur radius (`SceneLens.strength`, at most 3). */
+export const PHOTO_BLUR_MAX = 2.4;
+
+export interface PhotoSize { readonly width: number; readonly height: number }
+
+/** What the picture's sizes are made from. */
+export interface PhotoSizing {
+  readonly cssW: number; readonly cssH: number;
+  /** the canvas' pixel ratio now (lowered by the render scale or the dynamic resolution) and what the preset allows here */
+  readonly now: number; readonly allowed: number;
+  readonly maxTexture: number;
+  /** the preset and the backend can draw a double-size frame */
+  readonly canDouble: boolean;
+}
+
+/** The pixel ratio of a picture at `scale`; null = this machine should not. Pure. */
+export function photoRatio(s: PhotoSizing, scale: 1 | 2): number | null {
+  const own = Math.max(s.now, s.allowed);
+  if (scale === 1) return own;
+  if (!s.canDouble) return null;
+  // twice the canvas, or as near to it as the caps allow; a picture barely larger than the first is none at all
+  const cap = Math.min(MAX_DRAWING_WIDTH / s.cssW, s.maxTexture / Math.max(s.cssW, s.cssH), Math.sqrt(PHOTO_MAX_PIXELS / Math.max(1, s.cssW * s.cssH)));
+  const k = Math.min(own * 2, cap);
+  return k >= own * 1.25 ? k : null;
+}
+
+export interface PhotoLens {
+  /** m in front of the lens; null = on the trainer */
+  readonly focusM: number | null;
+  /** 0..1 */
+  readonly blur: number;
+}
+
+export interface PhotoStudio {
+  readonly camera: PhotoCamera;
+  readonly active: boolean;
+  /** From the picture on screen, or (`angle`: the way the trainer faces) from in front of them. */
+  begin(feet: Vector3, angle: number | null): void;
+  /** Before each render. */
+  frame(feet: Vector3, lens: PhotoLens): void;
+  setLook(id: PhotoLookId | null, amount: number): void;
+  /** Where the focus is now (m). */
+  focusNow(lens: PhotoLens): number;
+  size(scale: 1 | 2): PhotoSize | null;
+  /**
+   * Draws the picture and hands the canvas to `read` in the same task: a WebGPU canvas is empty once the browser has shown it.
+   * The canvas is back at its own size, with a frame on it, when this returns.
+   */
+  capture<T>(scale: 1 | 2, read: (canvas: HTMLCanvasElement) => T): T;
+  end(): void;
+}
+
+interface Borrowed {
+  readonly shot: { readonly pos: Vector3; readonly look: Vector3; readonly focus: Vector3; readonly fov: number; readonly roll: number; readonly k: number; readonly free: boolean };
+  readonly vignette: number;
+  readonly wetness: number;
+  readonly frost: number;
+}
+
+const _aim = new Vector3();
+/** What the focus rests on when it follows the trainer: the face more than the feet. */
+const FOCUS_UP_M = 1.2;
+
+function copyShot(c: CineShot): Borrowed['shot'] {
+  return { pos: c.pos.clone(), look: c.look.clone(), focus: c.focus.clone(), fov: c.fov, roll: c.roll, k: c.k, free: c.free };
+}
+
+/** Null on a renderer without the part 3 bundle (test fakes). */
+export function createPhotoStudio(r: Renderer, ground: PhotoGround): PhotoStudio | null {
+  const host = rendererInternals(r); const p3 = part3Of(r);
+  if (host === undefined || p3 === undefined) return null;
+  const { post, gpu } = host;
+  const cine = p3.rig.cine;
+  const shared = host.materials.uniforms;
+  const camera = new PhotoCamera(ground);
+  let kept: Borrowed | null = null;
+
+  const focusNow = (l: PhotoLens): number => {
+    if (l.focusM !== null) return l.focusM;
+    _aim.copy(camera.anchor); _aim.y += FOCUS_UP_M;
+    return Math.max(PHOTO_FOCUS_MIN_M, camera.position.distanceTo(_aim));
+  };
+  const css = (): PhotoSize => p3.viewport().w > 1 ? { width: p3.viewport().w, height: p3.viewport().h } : { width: gpu.domElement.clientWidth, height: gpu.domElement.clientHeight };
+  const ratio = (scale: 1 | 2): number | null => {
+    const { width, height } = css();
+    const quality = r.quality ?? 'high';
+    const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+    return photoRatio({
+      cssW: width, cssH: height, now: gpu.getPixelRatio(), allowed: clampPixelRatio(dpr, width, QUALITY_PROFILES[quality].pixelRatioCap),
+      maxTexture: host.caps.maxTextureSize, canDouble: host.backend === 'webgpu' && quality !== 'low',
+    }, scale);
+  };
+
+  return {
+    camera,
+    get active() { return kept !== null; },
+    begin(feet, angle) {
+      if (kept !== null) return;
+      kept = { shot: copyShot(cine), vignette: post.uniforms.vignette.value, wetness: shared.wetness.value, frost: shared.frost?.value ?? 0 };
+      if (angle === null) camera.startFrom(host.camera3, feet); else camera.reset(feet, angle);
+      r.setSceneMode?.(true);
+      camera.write(cine);
+    },
+    frame(feet, lens) {
+      if (kept === null) return;
+      camera.follow(feet);
+      camera.write(cine);
+      const blur = Math.min(1, Math.max(0, lens.blur));
+      // the pass itself only once somebody asks for blur: on `low` it is not in the graph (a short stall, once)
+      if (blur > 0) post.setLensDof(true);
+      const focusM = focusNow(lens);
+      r.setSceneLens?.({ focusM, rangeM: 0.5 + focusM * 0.55, strength: blur * PHOTO_BLUR_MAX });
+    },
+    setLook(id, amount) {
+      if (kept === null) return;
+      const l = id === null ? null : PHOTO_LOOKS[id];
+      setLook(post.uniforms.look, l, amount);
+      post.uniforms.vignette.value = kept.vignette + (l === null ? 0 : l.vignette * post.uniforms.look.amount.value);
+    },
+    focusNow,
+    size(scale) {
+      const k = ratio(scale); const { width, height } = css();
+      return k === null ? null : { width: Math.floor(width * k), height: Math.floor(height * k) };
+    },
+    capture(scale, read) {
+      const { width, height } = css();
+      const k = ratio(scale) ?? ratio(1)!;
+      const own = gpu.getPixelRatio();
+      if (Math.abs(k - own) < 1e-6) {
+        r.frame(0);
+        return read(gpu.domElement as HTMLCanvasElement);
+      }
+      try {
+        gpu.setPixelRatio(k);
+        gpu.setSize(width, height, false);
+        post.setPixelRatio(k);
+        for (let i = 0; i < PHOTO_SETTLE_FRAMES; i++) r.frame(0);
+        return read(gpu.domElement as HTMLCanvasElement);
+      } finally {
+        // the canvas is cleared by its new size: a frame at once, or the screen blinks
+        gpu.setPixelRatio(own);
+        gpu.setSize(width, height, false);
+        post.setPixelRatio(own);
+        r.frame(0);
+      }
+    },
+    end() {
+      const b = kept;
+      if (b === null) return;
+      kept = null;
+      cine.pos.copy(b.shot.pos); cine.look.copy(b.shot.look); cine.focus.copy(b.shot.focus);
+      cine.fov = b.shot.fov; cine.roll = b.shot.roll; cine.k = b.shot.k; cine.free = b.shot.free;
+      setLook(post.uniforms.look, null, 0);
+      post.uniforms.vignette.value = b.vignette;
+      shared.wetness.value = b.wetness;
+      if (shared.frost !== undefined) shared.frost.value = b.frost;
+      r.setSceneMode?.(false);
+      post.setLensDof(false);
+    },
+  };
+}
+
+/** The nearest the focus goes (m). */
+export const PHOTO_FOCUS_MIN_M = 0.3;

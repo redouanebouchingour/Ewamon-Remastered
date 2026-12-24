@@ -259,6 +259,27 @@ export class FollowerPool {
   setHeel(owner: string | null): void { this.heelOwner = owner; }
   private heelOwner: string | null = null;
 
+  /**
+   * Photo mode: `owner`'s follower stands still where it is, faces the camera (or the way it last went) and can be left out of
+   * the picture. null: it walks on from there.
+   */
+  setPosed(owner: string | null, toCamera = true, shown = true): void {
+    const was = this.posed;
+    this.posed = owner === null ? null : { owner, toCamera, shown };
+    const e = was === null ? undefined : this.entries.get(was.owner);
+    if (e !== undefined && was!.owner !== owner) e.bb.setShown(e.shown && e.placed);
+  }
+  private posed: { readonly owner: string; readonly toCamera: boolean; readonly shown: boolean } | null = null;
+
+  private pose(e: Entry, toCamera: boolean, shown: boolean): void {
+    e.speed = 0; e.hop = 0; e.ownerSpeed = 0;
+    e.bb.setShown(e.shown && shown);
+    e.bb.setPosition(e.pos.x, e.pos.y, e.pos.z);
+    const away = Math.sin(e.yaw) * _dir.x + Math.cos(e.yaw) * _dir.z;
+    if (!e.frontOnly) e.bb.setFacing(toCamera || away <= 0.35 ? 'front' : 'back');
+    e.bb.setHeading(toCamera || e.frontOnly ? null : e.yaw);
+  }
+
   /** Moves `p` (a follower's place) out of the picture's middle when it lies on the camera's side of its owner. */
   private heel(e: Entry, owner: Vector3, p: Vector3): void {
     if (this.heelOwner !== e.owner || this.camera === null) return;
@@ -302,6 +323,7 @@ export class FollowerPool {
       if (e === null || e === undefined || !e.shown) continue;
       if (this.owners.feetOf(e.owner, _o) === null) { if (e.placed) { e.placed = false; e.count = 0; e.bb.setShown(false); } continue; }
       if (e.ridden) { this.carry(e, _o, dt); continue; }
+      if (this.posed !== null && this.posed.owner === e.owner && e.placed) { this.pose(e, this.posed.toCamera, this.posed.shown); continue; }
       if (e.dash !== null && e.placed) { this.dashStep(e, dt); continue; }
       if (!e.placed || e.count === 0) { this.place(e, _o); continue; }
       // the owner's pace and path

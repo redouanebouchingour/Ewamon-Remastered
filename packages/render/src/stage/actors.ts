@@ -287,6 +287,8 @@ interface Rig {
   isLocal: boolean;
   /** hidden by the client (the first-person view hides the player's own body) */
   hidden: boolean;
+  /** hidden with its contact shadow (photo mode) */
+  bare: boolean;
   readonly feet: Vector3;
   readonly groundN: Vector3;
   angle: number;
@@ -548,7 +550,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
-    r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false;
+    r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false; r.bare = false;
     r.ud.sharp = d.isLocal ? 1 : 0;
     r.ud.ewaActor = id;
     if (r.look !== d.look || r.person === null) { r.look = d.look; this.bindLook(r); }
@@ -567,10 +569,10 @@ export class CharacterPool implements ActorPool, PeopleActing {
     this.place(r);
   }
 
-  /** Hides (or shows again) one actor's body; its feet, decal and nameplate anchor stay. */
-  setHidden(id: string, hidden: boolean): void {
+  /** Hides (or shows again) one actor's body; its feet, nameplate anchor and (unless `bare`) its decal stay. */
+  setHidden(id: string, hidden: boolean, bare = false): void {
     const r = this.byId.get(id);
-    if (r !== undefined) r.hidden = hidden;
+    if (r !== undefined) { r.hidden = hidden; r.bare = hidden && bare; }
   }
 
   /**
@@ -1238,7 +1240,8 @@ export class CharacterPool implements ActorPool, PeopleActing {
   private startEmote(r: Rig): void {
     const g = r.inst;
     if (g === null) return;
-    if (r.emoteAction !== null && r.emote === 0) { r.emoteAction = null; return; }
+    // called off: the clip fades out as one that has run out does (dropped here it would keep its last weight in the mixer)
+    if (r.emoteAction !== null && r.emote === 0) return;
     const name = r.emote === 0 ? null : EMOTE_CLIPS[r.emote] ?? null;
     const a = name === null ? null : g.emotes.get(name) ?? null;
     if (r.emoteAction !== null && r.emoteAction !== a) r.emoteAction.setEffectiveWeight(0);
@@ -1849,7 +1852,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     if (this.wet[r.slot] === 1) { this.wet[r.slot] = 0; this.ripples.setMatrixAt(r.slot, ZERO_SCALE); this.dirtyRipples = true; }
     _q.setFromUnitVectors(_up, r.groundN).multiply(_qFlat);
     // a gliding actor's shadow stays on the ground, smaller the higher it flies
-    const k = lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
+    const k = r.bare ? 0 : lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
     _s.set(CHARACTER.decalM * k, CHARACTER.decalM * k, 1);
     _p.copy(r.feet);
     _p.y += 0.01 - lift;
@@ -1894,7 +1897,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
   private makeRig(i: number): Rig {
     return {
       slot: i, ud: { sharp: 0, ewaActor: '' }, id: null, look: '', lookId: null, model: '', person: null,
-      name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
+      name: '', guildTag: '', isLocal: false, hidden: false, bare: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,

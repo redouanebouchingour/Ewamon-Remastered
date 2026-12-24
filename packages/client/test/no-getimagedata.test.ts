@@ -30,8 +30,8 @@ const ROOTS = {
  *   region art (`data/regionMap.ts` paints land, sea and terrain from noise and the zone layout, no sprite involved).
  */
 const PIXEL_WRITERS = new Set(['client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);
-/** 2D contexts that draw text / shapes only: the HUD layer and the minimap canvas, plus the world map's region art. */
-const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);
+/** 2D contexts that draw text / shapes only: the HUD layer and the minimap canvas, the world map's region art, and a photo's frame. */
+const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx', 'client/photo/compose.ts']);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

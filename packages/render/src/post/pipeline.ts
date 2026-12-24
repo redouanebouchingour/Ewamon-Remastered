@@ -45,6 +45,7 @@ import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberratio
 import type { Backend, BudgetPass, EffectsFlags } from '../descriptors.js';
 import { GROVE_GRADE, gradeNode, VIGNETTE, vignetteNode, type GradePalette } from './grade.js';
 import { grain } from './grain.js';
+import { createLookUniforms, lookNode, type LookUniforms } from './look.js';
 import { weightedDof } from './dof.js';
 import { QUALITY_PROFILES, type GraphicsQuality } from '../quality.js';
 
@@ -158,6 +159,8 @@ export interface PostUniforms {
   readonly dofRange: UniformNode<'float', number>;
   /** How far `mask.y` keeps people and creatures out of the blur: 1 in play, 0 under a cutscene lens. Addition. */
   readonly dofSharp: UniformNode<'float', number>;
+  /** Photo mode's look over the grade (`look.ts`; amount 0 = none, and nothing of it runs). Addition. */
+  readonly look: LookUniforms;
 }
 
 export function createPostUniforms(): PostUniforms {
@@ -177,6 +180,7 @@ export function createPostUniforms(): PostUniforms {
     hazeTime: uniform(0),
     dofRange: uniform(POST_PARAMS.dof.focalLength),
     dofSharp: uniform(1),
+    look: createLookUniforms(),
   };
 }
 
@@ -279,6 +283,18 @@ export function createScenePass(scene: Scene, camera: Camera, outputs: readonly 
 export interface PostBuildOptions {
   /** DOF CoC forced to 0 under `mask.y` (default true; false = the part-1 graph, for before/after shots). */
   readonly dofMaskedCoC?: boolean;
+  /** Photo mode: the depth of field pass whatever the preset and the settings say (`withLensDof`). */
+  readonly lensDof?: boolean;
+}
+
+/**
+ * `plan` with a depth of field stage, for a picture's lens. The scene targets stay as they are: a lens needs no sharp mask
+ * (`dofSharp` is 0 under it), and another MRT layout would compile every material of the zone again.
+ */
+export function withLensDof(plan: readonly PostStage[]): readonly PostStage[] {
+  if (has(plan, 'dof')) return plan;
+  const at = plan.findIndex((s) => s.id === 'chroma' || s.id === 'aces' || s.id === 'fxaa' || s.id === 'output');
+  return [...plan.slice(0, at), { id: 'dof', params: { ...POST_PARAMS.dof, maskChannel: 'none' } }, ...plan.slice(at)];
 }
 
 /** Realises `plan` on top of an existing scene pass. Pure TSL graph construction (no GPU work). */
@@ -335,7 +351,8 @@ export function buildPostOutput(nodes: PostNodes, camera: PerspectiveCamera, u: 
 
   // Tilt-shift DOF through the sharp mask (§10.7.3): viewZNode = −d so the node's signedDist = d.
   let focused: Node<'vec4'> = bloomed;
-  if (has(plan, 'dof') && maskT !== null) {
+  const lensDof = plan.some((s) => s.id === 'dof' && s.params.maskChannel === 'none');
+  if (has(plan, 'dof') && (maskT !== null || lensDof)) {
     const projInv = uniform(camera.projectionMatrixInverse);
     const camWorld = uniform(camera.matrixWorld);
     const viewPos = getViewPosition(screenUV, depthT as unknown as Node<'float'>, projInv) as Node<'vec3'>;
@@ -344,12 +361,12 @@ export function buildPostOutput(nodes: PostNodes, camera: PerspectiveCamera, u: 
     // R4 (IMPLEMENTATION-NOTES Part 4, H3): the CoC is 0 under mask.y, so a sharp billboard off the plane has no
     // near/far-field weight of its own — its CoC is not Gaussian-dilated into the ground around it and its colour
     // is not spread by the near-field max pass (the soft coloured halo). The composite below still restores it.
-    const viewZ = opts.dofMaskedCoC === false ? planeDist.negate() : planeDist.negate().mul(oneMinus(maskT.y.mul(u.dofSharp)));
+    const viewZ = opts.dofMaskedCoC === false || maskT === null ? planeDist.negate() : planeDist.negate().mul(oneMinus(maskT.y.mul(u.dofSharp)));
     // `weightedDof` (dof.ts): three's node with a CoC- and Karis-weighted gather and a mean fill instead of its max pass
     // (the speckle in 4 m close-ups and the gather leak, render Part 4 Open 6)
     const blurred = weightedDof(bloomed, viewZ, POST_PARAMS.dof.focusDistance, u.dofRange, u.bokehScale) as unknown as Node<'vec4'>;
     stages.push({ pass: 'dof', node: blurred });
-    focused = mix(blurred, bloomed, maskT.y.mul(u.dofSharp));
+    focused = maskT === null ? blurred : mix(blurred, bloomed, maskT.y.mul(u.dofSharp));
   }
 
   // Chromatic aberration (transient; 0 at rest).
@@ -361,7 +378,7 @@ export function buildPostOutput(nodes: PostNodes, camera: PerspectiveCamera, u: 
   // ACES then grade (display-referred), vignette, grain.
   let rgb: Node<'vec3'> = ca.rgb;
   if (has(plan, 'aces')) rgb = acesFilmicToneMapping(ca.rgb, u.exposure) as Node<'vec3'>;
-  if (has(plan, 'grade')) rgb = gradeNode(rgb, u.lift, u.gamma, u.gain);
+  if (has(plan, 'grade')) rgb = lookNode(gradeNode(rgb, u.lift, u.gamma, u.gain), u.look);
   if (has(plan, 'vignette')) rgb = vignetteNode(rgb, u.vignette, u.vignetteAspect);
   // zero-mean, luminance-weighted grain (grain.ts): full and reduced effects agree in exposure (FilmNode brightened ≈ 2 %)
   if (has(plan, 'grain')) rgb = (grain(vec4(rgb, 1), u.grain) as unknown as Node<'vec4'>).rgb;
@@ -514,7 +531,8 @@ export class PostStack {
     this.flags = f;
     this.passes = passes;
     const retired = this.owned;
-    const plan = planPostGraph(f, this.backend, passes, this.quality);
+    const own = planPostGraph(f, this.backend, passes, this.quality);
+    const plan = this.buildOpts.lensDof === true ? withLensDof(own) : own;
     let retiredScene: PassNode | null = null;
     if (planOutputs(plan) !== this.sceneNodes.outputs) {
       retiredScene = this.sceneNodes.scenePass;
@@ -547,6 +565,13 @@ export class PostStack {
   setBuildOptions(o: PostBuildOptions): void {
     this.buildOpts = { ...o };
     this.rebuild(this.flags, this.passes);
+  }
+
+  /** Photo mode's depth of field where the preset or the settings leave it out; a rebuild only when the plan changes. */
+  setLensDof(on: boolean): void {
+    if (on === (this.buildOpts.lensDof === true)) return;
+    this.buildOpts = { ...this.buildOpts, lensDof: on };
+    if (!has(planPostGraph(this.flags, this.backend, this.passes, this.quality), 'dof')) this.rebuild(this.flags, this.passes);
   }
 
   /** Per-frame: DOF focal plane through `focus` (§10.7.3), or square to the view under a cutscene's lens. Zero allocation. */

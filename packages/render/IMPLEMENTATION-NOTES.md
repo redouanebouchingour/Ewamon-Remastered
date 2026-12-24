@@ -3717,3 +3717,27 @@ whole, hits the ground with dust and a jolt at 55 %, then dissolves.
 Client: `HITSTOP_OF` freezes 30 to 120 ms by the HP taken (it was 50 for all), `SUPER_HOLD` hangs 110 ms before a super effective hit,
 `CLOSE_UP` says what a big move is (90 power, 42 % of the HP, or the last of it). A plain hit's turn grows by less than 10 %
 (`timeline.test.ts`).
+
+## Photo mode (2026-12-24, not in the SPEC)
+
+`photo/studio.ts` (`createPhotoStudio(renderer, ground)`) lends the client a free camera, a lens, the looks and the taking of a
+picture. `begin` remembers what it borrows, `end` writes it back: the staged shot, the vignette, the look, wetness and frost,
+the scene mode, the blur pass.
+
+- **Camera** (`photo/camera.ts`): an orbit round a point near the trainer, handed to `rig.cine` (`k` 1, `free`), so the rig goes on
+  following underneath and the game's view is there again the frame the shot is let go. The lens stays within 25 m of the trainer
+  and 0.25 m over the ground or water; 20 to 75°, roll 45° either way. It does not know houses or crowns: it can stand in one.
+- **Blur** is the cutscene lens (`setSceneLens`). Where the graph has no depth of field (the `low` preset, the setting off, reduced
+  effects), `PostStack.setLensDof` adds that pass alone on the first blur asked for. Raising the preset instead would change the
+  scene pass's MRT and compile every material of the zone again; a lens needs no `mask.y`, so the targets stay.
+- **Looks** (`post/look.ts`): six, on the graded picture. Uniforms behind a branch on `amount`, no stage and nothing to compile.
+  The picture goes into the `Fn` as an argument: as a closure it hid the whole post graph from `collectOwnedNodes`, and every
+  rebuild would have leaked its render targets.
+- **Taking it**: `capture` draws and calls `read(canvas)` in one task (a WebGPU canvas is empty once shown). At another size than
+  the screen's it draws 16 frames of 0 ms first, because TRAA starts over, and is back at the old size with a frame on it.
+  Double size on WebGPU with `medium` or `high` only, at most 3840 px wide and 9.2 MP.
+- `FollowerPool.setPosed` holds a follower in place (facing the camera or not, or left out). `CharacterPool.setHidden(id, true, true)`
+  takes the contact shadow away too. `setEmote(id, 0)` during a clip emote lets the clip fade out; it used to drop the action with
+  its weight still in the mixer.
+
+Tests: `photo.test.ts`, one in `followers.test.ts`.

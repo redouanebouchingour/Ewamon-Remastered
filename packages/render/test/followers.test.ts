@@ -51,6 +51,27 @@ function walk(t: ReturnType<typeof setup>, dx: number, dz: number, mps: number, 
 }
 
 describe('FollowerPool', () => {
+  it('photo mode: stands where it is, turned as asked or left out, and walks on from there', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me')); t.pool.update(16);
+    walk(t, 1, 0, 4.2, 1500);
+    const at = t.pool.positionOf('me', new Vector3())!.clone();
+    const bb = t.pool.billboardOf('me')!;
+    t.pool.setPosed('me', true, true);
+    t.cam.position.set(20, 3, 0); t.cam.lookAt(0, 0, 0); t.cam.updateMatrixWorld(true);
+    for (let k = 0; k < 60; k++) t.pool.update(16.667);
+    expect(t.pool.positionOf('me', new Vector3())!.distanceTo(at)).toBe(0);
+    expect(bb.object.visible).toBe(true); expect(bb.facing).toBe('front');
+    t.pool.setPosed('me', true, false); t.pool.update(16);
+    expect(bb.object.visible).toBe(false);
+    t.pool.setPosed(null);
+    expect(bb.object.visible).toBe(true);
+    expect(t.pool.positionOf('me', new Vector3())!.distanceTo(at)).toBe(0);
+    walk(t, 1, 0, 4.2, 800);
+    expect(t.pool.positionOf('me', new Vector3())!.distanceTo(at)).toBeGreaterThan(1);
+    t.pool.dispose();
+  });
+
   it('the adventure view: beside its owner, never between them and the camera; behind again without it', () => {
     const t = setup();
     t.pool.setHeel('me');
