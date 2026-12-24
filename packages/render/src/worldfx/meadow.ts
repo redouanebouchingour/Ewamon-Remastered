@@ -35,10 +35,10 @@ import { COVER, scatterMaskFor, type ScatterMask } from '../zone/scatter.js';
 export interface MeadowLayer { readonly cells: number; readonly period: number }
 
 export const MEADOW = Object.freeze({
-  /** close by: clumps of 7 two-segment blades; farther: clumps of 6 wide one-segment blades; flowers: two stems a cell */
-  near: { cells: 72, period: 25 } as MeadowLayer,
+  /** close by: clumps of 8 two-segment blades; farther: clumps of 7 wide one-segment blades; flowers: two stems a cell */
+  near: { cells: 80, period: 25 } as MeadowLayer,
   far: { cells: 88, period: 70 } as MeadowLayer,
-  flowers: { cells: 44, period: 33 } as MeadowLayer,
+  flowers: { cells: 50, period: 33 } as MeadowLayer,
   /** distances (m from the lens, at the adventure view's 44°): the near blades hand over to the far ones, which thin to nothing */
   handover: [12, 18] as const, fadeOut: [36, 66] as const, flowerOut: [22, 32] as const,
   /** the blades right before the lens shrink away (m) */
@@ -134,8 +134,8 @@ function clump(b: Blades, n: number, r: number, segs: number, seed: number): Bla
 
 export function meadowGeometries(): { near: InstancedBufferGeometry; far: InstancedBufferGeometry; flowers: InstancedBufferGeometry } {
   const M = MEADOW;
-  const near = clump(new Blades(), 7, (M.near.period / M.near.cells) * 0.75, 2, 0x51ad).build(M.near, 0, 0x1a);
-  const far = clump(new Blades(), 6, (M.far.period / M.far.cells) * 0.75, 1, 0x9e3).build(M.far, 1, 0x2b);
+  const near = clump(new Blades(), 8, (M.near.period / M.near.cells) * 0.75, 2, 0x51ad).build(M.near, 0, 0x1a);
+  const far = clump(new Blades(), 7, (M.far.period / M.far.cells) * 0.75, 1, 0x9e3).build(M.far, 1, 0x2b);
   const f = new Blades();
   f.flower(-0.16, 0.05, 0.08, 0.05, 0.31, 6);
   f.flower(0.17, -0.09, -0.06, 0.1, 0.77, 5);
@@ -167,6 +167,7 @@ export class Meadow {
   private readonly window = uniform(new Vector3(0, 0, 1));
   private readonly petals = [0, 1, 2, 3].map(() => uniform(new Vector3(1, 1, 1)));
   private readonly glow = uniform(new Vector3());
+  private readonly thin = uniform(1);
   private readonly petalTo = [0, 1, 2, 3].map(() => new Vector3(1, 1, 1));
   private readonly glowTo = new Vector3();
   private zone: ZoneHandleImpl | null = null;
@@ -270,7 +271,7 @@ export class Meadow {
     this.discs.needsUpdate = true;
   }
 
-  /** The petals and the glow of the style under the focus; another region's ease in. */
+  /** The petals, the glow and the blade width of the style under the focus; another region's ease in. */
   private syncStyle(z: ZoneHandleImpl, focus: Vector3, dtS: number): void {
     const s = z.meadow.styleAt(focus.x, focus.z);
     const first = this.style === null;
@@ -282,6 +283,7 @@ export class Meadow {
     const k = first ? 1 : 1 - Math.exp(-Math.max(0, dtS) * 1.5);
     for (let i = 0; i < 4; i++) this.petals[i]!.value.lerp(this.petalTo[i]!, k);
     this.glow.value.lerp(this.glowTo, k);
+    this.thin.value += (s.width - this.thin.value) * k;
   }
 
   dispose(): void {
@@ -346,7 +348,7 @@ export class Meadow {
       const turn = (x: Node<'float'>, y: Node<'float'>): V2 => vec2(cs.mul(x).sub(sn.mul(y)), sn.mul(x).add(cs.mul(y))) as unknown as V2;
       const off = turn(raw.x, raw.z).toVar() as unknown as V2;
       const bladeRnd = uv().y;
-      const H = g.z.mul(mix(float(0.62), float(1.3), rnd.z.mul(0.5).add(bladeRnd.mul(0.5)))).mul(mix(mix(float(1), float(1.12), isFar), float(1.55), isFlower)).mul(stand).toVar() as unknown as F;
+      const H = g.z.mul(mix(float(0.62), float(1.3), rnd.z.mul(0.5).add(bladeRnd.mul(0.5)))).mul(mix(mix(float(1), float(1.12), isFar), float(1.75), isFlower)).mul(stand).toVar() as unknown as F;
 
       // the bend: its own lean, the gusts, the walkers
       const own = turn(lean.x, lean.z).mul(H);
@@ -366,7 +368,7 @@ export class Meadow {
       const ownSide = turn(float(1), bladeRnd.sub(0.5));
       const flip = step(0, ownSide.dot(flat)).mul(2).sub(1);
       const side = normalize(mix(ownSide.mul(flip), flat, 0.6));
-      const width = mix(float(0.021), float(0.031), isFar).mul(dist.mul(0.04).add(0.72)).mul(stand.sqrt());
+      const width = mix(float(0.021), float(0.031), isFar).mul(dist.mul(0.04).add(0.72)).mul(this.thin).mul(stand.sqrt());
       const across = side.mul(uv().x).mul(width);
 
       // a flower's head: hung on the tip, tipped the way the stem leans, cupped by kind

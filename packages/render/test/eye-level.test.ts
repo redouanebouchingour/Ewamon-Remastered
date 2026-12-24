@@ -46,7 +46,7 @@ describe('every tier of a prop wears its own materials', () => {
     for (const lod of [g.lod0, g.lod1, g.lod2]) for (const gr of lod.groups) expect(wears(lod, gr.start, g.surfaces[gr.materialIndex!]!)).toBe(true);
   });
 
-  it.each([['forgewall', 19], ['vesperveil', 26], ['ash_route', 9]] as const)('%s: no draw group in the zone wears another surface; %i materials, as before', async (id, count) => {
+  it.each([['forgewall', 19], ['vesperveil', 25], ['ash_route', 9]] as const)('%s: no draw group in the zone wears another surface; %i materials, as before', async (id, count) => {
     const lib = await mockLibrary();
     const h = buildZone(realSpec(id), { materials: lib, lighting: null, scene: new Scene() });
     const mats = new Set<Material>(); const wrong: string[] = [];

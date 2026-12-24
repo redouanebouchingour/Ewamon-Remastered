@@ -40,9 +40,9 @@ export interface TreeShape {
 }
 
 export const TREE_SHAPES = {
-  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, midClumps: 3, midFrom: 0.42, cards: [72, 34, 18], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
-  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, midClumps: 4, midFrom: 0.34, cards: [58, 28, 16], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
-  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, midClumps: 2, midFrom: 0.45, cards: [60, 28, 15], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
+  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, midClumps: 2, midFrom: 0.56, cards: [72, 34, 18], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
+  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, midClumps: 3, midFrom: 0.5, cards: [58, 28, 16], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
+  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, midClumps: 1, midFrom: 0.55, cards: [60, 28, 15], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
   pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [56, 30, 16], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
   dead: { height: 0.9, girth: 0.9, lean: 0.5, branches: [3, 5], branchHeight: [0.45, 0.75], branchPitch: [0.6, 1.0], branchLength: [1.2, 2.2], clumpRadius: [0, 0], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [0, 0, 0], cardSize: [1, 1], droop: false, conifer: false, roots: 5 },
 } as const satisfies Readonly<Record<string, TreeShape>>;
@@ -71,6 +71,28 @@ export function rootArm(parts: Parts, bark: SurfaceId, origin: readonly [number,
 function orient(origin: readonly [number, number, number], dir: Vector3): Matrix4 {
   _q.setFromUnitVectors(_up, _v.copy(dir).normalize());
   return new Matrix4().compose(new Vector3(origin[0], origin[1], origin[2]), _q, _s);
+}
+
+/**
+ * A conifer's crown: skirts of boughs, each card hung from the axis with its tips out and down, so the crown is a cone from
+ * every side (cards lying flat, as they did, are shelves on a pole at eye level).
+ */
+function boughs(parts: Parts, leaf: SurfaceId, cp: Prng, o: { readonly y0: number; readonly y1: number; readonly r0: number; readonly r1: number; readonly whorls: number; readonly per: number; readonly overlap: number; readonly axis: (y: number) => readonly [number, number] }): void {
+  for (let wv = 0; wv < o.whorls; wv++) {
+    const f = wv / (o.whorls - 1);
+    const y = o.y0 + (o.y1 - o.y0) * f;
+    const rad = (o.r0 + (o.r1 - o.r0) * f) * (0.92 + 0.16 * cp.next());
+    const drop = ((o.y1 - o.y0) / (o.whorls - 1)) * o.overlap + rad * 0.3;
+    const [cx, cz] = o.axis(y);
+    const slant = Math.hypot(rad, drop); const tilt = -Math.atan2(rad, drop);
+    const w = Math.min(rad * 2.1, ((TAU * rad) / o.per) * 1.75);
+    for (let k = 0; k < o.per; k++) {
+      const a = (k / o.per) * TAU + wv * 1.1 + cp.next() * 0.35;
+      const dx = Math.sin(a); const dz = Math.cos(a);
+      const jig = 0.88 + cp.next() * 0.24;
+      card(parts, leaf, cx + dx * rad * jig, y - drop * jig, cz + dz * rad * jig, w, slant * jig, a, tilt, [cx, y - drop * 1.4, cz], 0.5, [0, 1, 1, 0]);
+    }
+  }
 }
 
 /**
@@ -134,7 +156,9 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     const br = rAt(hb) * 0.55;
     const bprof: [number, number][] = [[br, 0], [br * 0.7, len * 0.45], [br * 0.4, len * 0.85], [0.015, len]];
     lathe(tiers[0]!, bark, bprof, { segments: 8, phase: yaw }, orient(o, dir));
-    if (k < 2) lathe(tiers[1]!, bark, [[br, 0], [0.02, len]], { segments: 5, phase: yaw }, orient(o, dir));
+    const bare = shape.cards[0] === 0;   // no leaves to hide it: a dead tree keeps its arms at every tier
+    if (k < 2 || bare) lathe(tiers[1]!, bark, [[br, 0], [0.02, len]], { segments: 5, phase: yaw }, orient(o, dir));
+    if (bare && k < 3) lathe(tiers[2]!, bark, [[br * 1.2, 0], [0.03, len]], { segments: 3, phase: yaw }, orient(o, dir));
     const tip: [number, number, number] = [o[0] + dir.x * len, o[1] + dir.y * len + 0.25, o[2] + dir.z * len];
     clumps.push([tip[0], tip[1], tip[2], s * (shape.clumpRadius[0] + p.next() * (shape.clumpRadius[1] - shape.clumpRadius[0]))]);
   }
@@ -148,7 +172,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
   for (let k = 0; k < shape.midClumps; k++) {
     const f = shape.midFrom + ((k + 0.5) / shape.midClumps) * (0.78 - shape.midFrom);
     const y = H * f; const [ax, az] = axis(y);
-    const a = ba + 1.3 + k * 2.399963; const d = s * (0.35 + 0.55 * p.next());
+    const a = ba + 1.3 + k * 2.399963; const d = s * (0.35 + 0.55 * p.next());   // over the heads and the lens of the adventure view
     clumps.push([ax + Math.cos(a) * d, y, az + Math.sin(a) * d, s * (shape.clumpRadius[0] + p.next() * (shape.clumpRadius[1] - shape.clumpRadius[0])) * (0.72 + 0.2 * Math.sin(Math.PI * (k + 1) / (shape.midClumps + 1)))]);
   }
 
@@ -157,25 +181,8 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     if (count === 0) return;
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
-      // skirts of boughs, each card hung from the trunk with its tips out and down: a cone from every side (cards lying
-      // flat, as they did, are shelves on a pole at eye level)
       const whorls = t === 0 ? 8 : t === 1 ? 6 : 4;
-      const per = Math.max(3, Math.round(count / whorls));
-      for (let wv = 0; wv < whorls; wv++) {
-        const f = wv / (whorls - 1);
-        const y = H * (0.3 + 0.68 * f);
-        const rad = s * (1.95 - 1.62 * f) * (0.92 + 0.16 * cp.next());
-        const drop = (H * 0.68) / (whorls - 1) * (t === 2 ? 1.25 : 1.05) + rad * 0.3;
-        const [cx, cz] = axis(Math.min(y, trunkTop));
-        const slant = Math.hypot(rad, drop); const tilt = -Math.atan2(rad, drop);
-        const w = Math.min(rad * 2.1, ((TAU * rad) / per) * 1.75) * sizeMul ** 0.5;
-        for (let k = 0; k < per; k++) {
-          const a = (k / per) * TAU + wv * 1.1 + cp.next() * 0.35;
-          const dx = Math.sin(a); const dz = Math.cos(a);
-          const jig = 0.88 + cp.next() * 0.24;
-          card(tiers[t]!, leaf, cx + dx * rad * jig, y - drop * jig, cz + dz * rad * jig, w, slant * jig, a, tilt, [cx, y - drop * 1.4, cz], 0.5, [0, 1, 1, 0]);
-        }
-      }
+      boughs(tiers[t]!, leaf, cp, { y0: H * 0.3, y1: H * 0.98, r0: s * 1.95, r1: s * 0.33, whorls, per: Math.max(3, Math.round(count / whorls)), overlap: t === 2 ? 1.25 : 1.05, axis: (y) => axis(Math.min(y, trunkTop)) });
       return;
     }
     if (clumps.length === 0) return;
@@ -465,6 +472,17 @@ export function buildGroundTuft(surface: SurfaceId, seed: number, shape: GrassSh
 export function buildBush(leaf: SurfaceId, seed: number, size = 1): PropGeo {
   const p = createPrng(seed);
   const R = size * (0.75 + p.next() * 0.45);
+  if (leaf === 'pine_needle') {   // a needle card is a whole bough: a mountain pine, two low cones grown together
+    const cones = [new Parts(), new Parts(), new Parts()];
+    const a = p.next() * TAU;
+    for (let t = 0; t < 3; t++) {
+      const cp = createPrng(seed ^ (t * 104729 + 17));
+      const at = (x: number, z: number, r: number, h: number): void => boughs(cones[t]!, leaf, cp, { y0: h * 0.34, y1: h, r0: r, r1: r * 0.22, whorls: [4, 3, 3][t]!, per: [6, 5, 3][t]!, overlap: 1.1, axis: () => [x, z] });
+      at(0, 0, R * 1.05, R * 1.35);
+      if (t < 2) at(Math.cos(a) * R * 0.75, Math.sin(a) * R * 0.75, R * 0.7, R * 0.85);
+    }
+    return propGeo(cones[0]!, cones[1]!, cones[2]!, null, [leaf]);
+  }
   const lobes: [number, number, number, number][] = [[0, R * 0.42, 0, R]];
   const la = p.next() * TAU;
   for (let k = 0; k < 2; k++) { const a = la + k * (2 + p.next()); const d = R * (0.55 + p.next() * 0.25); lobes.push([Math.cos(a) * d, R * (0.28 + p.next() * 0.1), Math.sin(a) * d, R * (0.6 + p.next() * 0.2)]); }

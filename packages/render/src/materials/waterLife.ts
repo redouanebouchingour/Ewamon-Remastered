@@ -8,15 +8,17 @@
  * none) as per-material uniforms: no program is added.
  */
 import type { Node, UniformNode } from 'three/webgpu';
-import { abs, float, max, mx_noise_float, oneMinus, positionWorld, pow, sin, smoothstep, vec3 } from 'three/tsl';
+import { abs, cameraPosition, distance, float, max, mx_noise_float, oneMinus, positionWorld, pow, sin, smoothstep, vec3 } from 'three/tsl';
 
 export const WATER_LIFE = Object.freeze({
   /** foam: band depth (m), breathing amplitude (m) and rate, noise scale, colour (linear) */
-  foamDepthM: 0.28, foamBreathM: 0.05, foamHz: 0.2, foamScale: 2.2, foamColor: [0.86, 0.9, 0.92] as const,
+  foamDepthM: 0.17, foamBreathM: 0.035, foamHz: 0.2, foamScale: 3.4, foamColor: [0.72, 0.79, 0.81] as const,
   /** foam lines washing in parallel to the shore: spacing in depth (m), speed (m of depth / s) */
-  lineDepthM: 0.09, lineSpeed: 0.05,
+  lineDepthM: 0.07, lineSpeed: 0.04,
   /** caustics: shallow band (m), net scale, sharpness, brightness */
-  causticsDeepM: 1.8, causticsScale: 0.62, causticsPower: 10, causticsGain: 0.16,
+  causticsDeepM: 1.8, causticsScale: 1.25, causticsPower: 9, causticsGain: 0.12,
+  /** the net is seen through the surface close by only (m): along the water the sky covers it */
+  causticsNear: [5, 15] as const,
 });
 
 export interface WaterLife {
@@ -36,12 +38,12 @@ export function waterLife(depth: Node<'float'>, t: Node<'float'>, foamK: Uniform
   // the lip at the bank, then thin lines washing in, all broken by the noise
   const lines = smoothstep(0.55, 0.95, sin(depth.div(W.lineDepthM).sub(t.mul(W.lineSpeed / W.lineDepthM)).mul(6.2832)).mul(0.5).add(0.5));
   const lip = smoothstep(0.6, 0.9, band);
-  const foam = max(lip, lines.mul(band)).mul(smoothstep(0.4, 0.75, n.add(band.mul(0.25)))).mul(foamK).mul(oneMinus(h));
+  const foam = max(lip, lines.mul(band)).mul(smoothstep(0.42, 0.72, n.add(lip.mul(0.16)))).mul(foamK).mul(oneMinus(h));
   // two drifting ridge nets, the brighter wins: the classic caustic web
   const q = p.mul(W.causticsScale);
   const r1 = pow(oneMinus(abs(mx_noise_float(vec3(q, t.mul(0.4))))), float(W.causticsPower));
   const r2 = pow(oneMinus(abs(mx_noise_float(vec3(q.mul(1.37).add(3.1), t.mul(0.31).add(7))))), float(W.causticsPower));
   const shallow = smoothstep(W.causticsDeepM, 0.3, depth).mul(smoothstep(0, 0.2, depth));
-  const caustics = max(r1, r2).mul(shallow).mul(causticsK).mul(W.causticsGain).mul(oneMinus(h)).mul(oneMinus(foam));
+  const caustics = max(r1, r2).mul(shallow).mul(causticsK).mul(W.causticsGain).mul(smoothstep(W.causticsNear[1], W.causticsNear[0], distance(positionWorld, cameraPosition))).mul(oneMinus(h)).mul(oneMinus(foam));
   return { foam: foam as Node<'float'>, foamColor: vec3(...W.foamColor), caustics: caustics as Node<'float'> };
 }

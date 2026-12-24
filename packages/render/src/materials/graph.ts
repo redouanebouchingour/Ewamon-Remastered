@@ -292,12 +292,19 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   const h = harvestBlend(u) as Node<'float'>;
   const t = u.windTime;
   const uv0 = uv().mul(p.tileScale);
-  const n1 = texture(maps.normal, uv0.add(vec2(t.mul(0.012), t.mul(0.007))));
-  const n2 = texture(maps.normal, uv0.mul(0.7).sub(vec2(t.mul(0.009), t.mul(0.011))));
+  // each set of ripples lies at its own angle: the baked map runs along its axes, and two sets on the same axes weave a cloth
+  const ripples = (scale: number, angle: number, drift: Node<'vec2'>): Node<'vec3'> => {
+    const c = Math.cos(angle); const s = Math.sin(angle);
+    const p2 = uv0.mul(scale);
+    const n = texture(maps.normal, vec2(p2.x.mul(c).add(p2.y.mul(s)), p2.y.mul(c).sub(p2.x.mul(s))).add(drift)).rgb.sub(0.5);
+    return vec3(n.x.mul(c).sub(n.y.mul(s)), n.x.mul(s).add(n.y.mul(c)), n.z) as Node<'vec3'>;
+  };
+  const n1 = ripples(1, 0.45, vec2(t.mul(0.012), t.mul(0.007)));
+  const n2 = ripples(0.63, -0.95, vec2(t.mul(-0.009), t.mul(-0.011)));
   // a third, finer set runs with the wind; the gusts that cross the meadow (`gustField`) roughen the water in bands, and the
   // ripples lie down with distance, where they would only shimmer
-  const n3 = texture(maps.normal, uv0.mul(2.3).sub(vec2(u.windDir.x, u.windDir.y).mul(t.mul(0.05))));
-  const nrm = n1.rgb.mul(0.4).add(n2.rgb.mul(0.35)).add(n3.rgb.mul(0.25));
+  const n3 = ripples(2.1, 2.05, vec2(u.windDir.x, u.windDir.y).mul(t.mul(-0.05)) as Node<'vec2'>);
+  const nrm = n1.mul(0.42).add(n2.mul(0.36)).add(n3.mul(0.22)).mul(vec3(1.35, 1.35, 1)).add(0.5);
   const away = smoothstep(10, 70, distance(positionWorld, cameraPosition));
   const ripple = mix(float(WATER_LOOK.rippleCalm), float(WATER_LOOK.rippleGust), gustField(positionWorld.xz as Node<'vec2'>, u)).mul(mix(float(1), float(WATER_LOOK.rippleFar), away));
   const alb = texture(maps.albedo, uv0);

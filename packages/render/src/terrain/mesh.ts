@@ -96,7 +96,7 @@ function processPoly(bufs: readonly LayerBuf[], poly: readonly V[], level: numbe
 }
 
 /** How far (m) the noise moves the rim of a path, and of the worn earth beside it. */
-const RIM = Object.freeze({ path: 0.3, detail: 0.9 });
+const RIM = Object.freeze({ path: 0.16, detail: 0.4 });
 
 /** Plaza layer UV scale: 0.62 → stones 1.6× the baked size. */
 export const PLAZA_UV_SCALE = 0.62;
@@ -173,8 +173,8 @@ export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: S
       const i = r * res + c;
       F0[i] = f.plaza; F1[i] = f.path; F2[i] = f.detail;
       // the rims of a path and its worn verge: they wander by a hand or two, so neither runs as a drawn line
-      if (f.path > -0.6 && f.path < 0.6) F1[i] = f.path + (valueNoise(x * 0.8, z * 0.8, splat.salt + 51) - 0.4) * RIM.path;
-      if (f.detail > -0.8 && f.detail < 0.8) F2[i] = f.detail + (valueNoise(x * 0.75, z * 0.75, splat.salt + 52) - 0.5) * RIM.detail;
+      if (f.path > -0.6 && f.path < 0.6) F1[i] = f.path + (valueNoise(x * 0.8, z * 0.8, splat.salt + 51) + 0.15) * RIM.path;
+      if (f.detail > -0.8 && f.detail < 0.8) F2[i] = f.detail + valueNoise(x * 0.75, z * 0.75, splat.salt + 52) * RIM.detail;
     }
     if ((r & 7) === 7) yield 'terrain:fields';
   }

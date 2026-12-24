@@ -3,13 +3,14 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ZoneId } from '@ewa/content';
-import { DataUtils, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { DataUtils, PerspectiveCamera, Vector3, type BufferGeometry } from 'three/webgpu';
 import { createSharedUniforms } from '../src/materials/harvest.js';
 import { MEADOW, Meadow, meadowGeometries } from '../src/worldfx/meadow.js';
 import { roadDistance, footprintDistance, inPocket } from '../src/zone/layout.js';
 import { setMeadowShare } from '../src/zone/detail.js';
 import { MEADOW_RES, MEADOW_STYLES, meadowStyleOf, type MeadowMap } from '../src/zone/meadow.js';
 import { COVER, SCATTER_MASK_SLOTS, ScatterMask, scatterMaskFor } from '../src/zone/scatter.js';
+import { TREE_SHAPES, buildTree, buildTussock, grassShapeOf } from '../src/zone/generators/nature.js';
 import { waterAt } from '../src/terrain/field.js';
 import { buildZone, type ZoneHandleImpl } from '../src/zone/builder.js';
 import { mockLibrary, realSpec } from './zone-helpers.js';
@@ -69,7 +70,7 @@ describe('the carpet', () => {
   it('costs what the budget says, all three layers in one vertex layout (one program)', () => {
     const g = meadowGeometries();
     const verts = [g.near, g.far, g.flowers].reduce((a, x) => a + x.getAttribute('position').count * x.instanceCount, 0);
-    expect(verts).toBeLessThan(480_000);
+    expect(verts).toBeLessThan(620_000);
     const layout = (x: typeof g.near): string => Object.entries(x.attributes).map(([k, a]) => `${k}${a.itemSize}`).sort().join();
     expect(layout(g.far)).toBe(layout(g.near));
     expect(layout(g.flowers)).toBe(layout(g.near));
@@ -113,5 +114,39 @@ describe('the carpet', () => {
       expect(Math.abs(out[r * n + c]! / 255 - f)).toBeLessThan(0.01);
     }
     expect(scatterMaskFor).toBeTypeOf('function');
+  });
+});
+
+describe('trees and bushes at eye level', () => {
+  const box = (g: BufferGeometry, group: number): { min: number; max: number; wide: number } => {
+    const p = g.getAttribute('position'); const gr = g.groups.find((x) => x.materialIndex === group)!;
+    let min = Infinity; let max = -Infinity; let wide = 0;
+    for (let i = gr.start; i < gr.start + gr.count; i++) {
+      const v = g.index ? g.index.getX(i) : i;
+      min = Math.min(min, p.getY(v)); max = Math.max(max, p.getY(v)); wide = Math.max(wide, Math.hypot(p.getX(v), p.getZ(v)));
+    }
+    return { min, max, wide };
+  };
+
+  it.each(['oak', 'birch', 'pine'] as const)('%s: the crown reaches down the trunk at every tier (no ball or shelf on a bare pole)', (k) => {
+    for (const seed of [3, 77, 1204]) {
+      const t = buildTree('grove_bark', 'grove_leaf_canopy', TREE_SHAPES[k], seed);
+      for (const g of [t.lod0, t.lod1, t.lod2]) {
+        const leaf = box(g, t.surfaces.indexOf('grove_leaf_canopy'));
+        const trunk = box(g, t.surfaces.indexOf('grove_bark'));
+        expect(leaf.min).toBeLessThan(trunk.max * 0.68);
+        expect(leaf.max - leaf.min).toBeGreaterThan(leaf.wide * 0.7);
+      }
+    }
+  });
+
+  it('a grass biome grows tussocks of blades, not sheaves of cards', () => {
+    const t = buildTussock('tall_grass', 5, grassShapeOf('salt'));
+    const n = (g: BufferGeometry): number => g.getAttribute('position').count;
+    expect(n(t.lod0)).toBeGreaterThan(n(t.lod1));
+    expect(n(t.lod1)).toBeGreaterThan(n(t.lod2));
+    const b = box(t.lod0, 0);
+    expect(b.max).toBeGreaterThan(0.6);
+    expect(b.max).toBeLessThan(1.2);
   });
 });

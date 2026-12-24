@@ -25,6 +25,8 @@ export interface MeadowStyle {
   readonly tips: readonly [string, string];
   /** Blade height (m) before the drift noise. */
   readonly height: number;
+  /** Blade width, as a share of the lawn's (wire grass and sedge are thin). */
+  readonly width: number;
   /** Share of the open ground that grows (1 = a closed carpet, less = patches). */
   readonly cover: number;
   /** Patch size (1 / m) of a broken cover. */
@@ -43,22 +45,22 @@ const MEADOW_PETALS = ['#f7f3ea', '#ffd75a', '#f08fb0', '#b79af0'] as const;
 const HEATH_PETALS = ['#c9a3dd', '#e9dff0', '#a98ad0', '#d9c9a0'] as const;
 
 export const MEADOW_STYLES: Readonly<Record<Biome, MeadowStyle>> = {
-  grove: { tips: ['#557d35', '#71903f'], height: 0.25, cover: 1, patch: 0.05, frost: 0, flowers: 0.75, petals: MEADOW_PETALS, glow: null },
-  capital: { tips: ['#5a8238', '#6f9244'], height: 0.16, cover: 1, patch: 0.05, frost: 0, flowers: 0.6, petals: ['#fff8ec', '#ffd75a', '#f3a0b4', '#8fb4f0'], glow: null },
+  grove: { tips: ['#557d35', '#71903f'], height: 0.25, width: 1, cover: 1, patch: 0.05, frost: 0, flowers: 0.75, petals: MEADOW_PETALS, glow: null },
+  capital: { tips: ['#5a8238', '#6f9244'], height: 0.16, width: 0.9, cover: 1, patch: 0.05, frost: 0, flowers: 0.6, petals: ['#fff8ec', '#ffd75a', '#f3a0b4', '#8fb4f0'], glow: null },
   // dune grass: islands of pale marram on open sand
-  salt: { tips: ['#a39c6c', '#8a9464'], height: 0.36, cover: 0.45, patch: 0.085, frost: 0, flowers: 0.12, petals: ['#f3e6f0', '#e8b7d0', '#fff6dc', '#c7b0e0'], glow: null },
+  salt: { tips: ['#a39c6c', '#8a9464'], height: 0.36, width: 0.62, cover: 0.45, patch: 0.085, frost: 0, flowers: 0.12, petals: ['#f3e6f0', '#e8b7d0', '#fff6dc', '#c7b0e0'], glow: null },
   // moor: dark sedge with heather
-  storm: { tips: ['#5c7048', '#7c7c50'], height: 0.24, cover: 0.86, patch: 0.06, frost: 0, flowers: 0.4, petals: HEATH_PETALS, glow: null },
-  vesper: { tips: ['#566c44', '#6f7a58'], height: 0.22, cover: 0.84, patch: 0.06, frost: 0, flowers: 0.3, petals: ['#cfd6ea', '#a9b6e6', '#e8e6f4', '#b99ad6'], glow: null },
+  storm: { tips: ['#5c7048', '#7c7c50'], height: 0.24, width: 0.8, cover: 0.86, patch: 0.06, frost: 0, flowers: 0.4, petals: HEATH_PETALS, glow: null },
+  vesper: { tips: ['#566c44', '#6f7a58'], height: 0.22, width: 0.95, cover: 0.84, patch: 0.06, frost: 0, flowers: 0.3, petals: ['#cfd6ea', '#a9b6e6', '#e8e6f4', '#b99ad6'], glow: null },
   // wire grass on ash: thin, scorched
-  cinder: { tips: ['#7d6a50', '#94714a'], height: 0.19, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.1, petals: ['#ff9d4a', '#ff7436', '#ffc36a', '#e8583a'], glow: null },
-  marrow: { tips: ['#bb9f66', '#a08a55'], height: 0.24, cover: 0.38, patch: 0.09, frost: 0, flowers: 0.16, petals: ['#ffd98a', '#ff9f6b', '#fff0cc', '#e8785a'], glow: null },
-  forge: { tips: ['#7c7a50', '#8f8352'], height: 0.18, cover: 0.55, patch: 0.075, frost: 0, flowers: 0.14, petals: ['#ffe08a', '#f4efe2', '#e07a4a', '#ffd05a'], glow: null },
+  cinder: { tips: ['#63543f', '#7a5c3a'], height: 0.19, width: 0.55, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.1, petals: ['#ff9d4a', '#ff7436', '#ffc36a', '#e8583a'], glow: null },
+  marrow: { tips: ['#bb9f66', '#a08a55'], height: 0.24, width: 0.65, cover: 0.38, patch: 0.09, frost: 0, flowers: 0.16, petals: ['#ffd98a', '#ff9f6b', '#fff0cc', '#e8785a'], glow: null },
+  forge: { tips: ['#7c7a50', '#8f8352'], height: 0.18, width: 0.8, cover: 0.55, patch: 0.075, frost: 0, flowers: 0.14, petals: ['#ffe08a', '#f4efe2', '#e07a4a', '#ffd05a'], glow: null },
   // tussocks through the snow
-  sky: { tips: ['#7f9480', '#93a08c'], height: 0.2, cover: 0.34, patch: 0.095, frost: 0.85, flowers: 0.1, petals: ['#dfe9ff', '#a9c4ff', '#ffffff', '#c8b8f4'], glow: null },
+  sky: { tips: ['#7f9480', '#93a08c'], height: 0.2, width: 0.75, cover: 0.34, patch: 0.095, frost: 0.85, flowers: 0.1, petals: ['#dfe9ff', '#a9c4ff', '#ffffff', '#c8b8f4'], glow: null },
   // star sedge and void grass: few, and lit from inside at night
-  shrine: { tips: ['#3f7180', '#5a86a0'], height: 0.2, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.14, petals: ['#9fe8ff', '#c9f4ff', '#8fb8ff', '#d8c8ff'], glow: '#3fd0e8' },
-  rift: { tips: ['#6a4f8e', '#8a5aa0'], height: 0.22, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.12, petals: ['#e08cff', '#b48cff', '#ff8ce0', '#d8c8ff'], glow: '#a050f0' },
+  shrine: { tips: ['#3f7180', '#5a86a0'], height: 0.2, width: 0.6, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.14, petals: ['#9fe8ff', '#c9f4ff', '#8fb8ff', '#d8c8ff'], glow: '#3fd0e8' },
+  rift: { tips: ['#6a4f8e', '#8a5aa0'], height: 0.22, width: 0.65, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.12, petals: ['#e08cff', '#b48cff', '#ff8ce0', '#d8c8ff'], glow: '#a050f0' },
 };
 
 /** Zones and region looks that grow their own way over their biome's style. */
@@ -118,6 +120,9 @@ function hexBytes(hex: string, out: number[]): void {
   const v = Number.parseInt(s.slice(1), 16);
   out[0] = (v >> 16) & 255; out[1] = (v >> 8) & 255; out[2] = v & 255;
 }
+
+/** `valueNoise` (-1..1) as 0..1; half of it lies between 0.37 and 0.6. */
+const noise01 = (x: number, z: number, salt: number): number => valueNoise(x, z, salt) * 0.5 + 0.5;
 
 /** The bake as resumable steps: a yield every 4 rows. */
 export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
@@ -193,19 +198,19 @@ export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
       }
       if (slope > SLOPE_FULL) cover = Math.min(cover, ((SLOPE_NONE - slope) / (SLOPE_NONE - SLOPE_FULL)) * 0.6);
       const bare = cover < -0.4;   // nothing near enough to blend with: no noise needed
-      const drift = bare ? 0.5 : valueNoise(x * 0.045, z * 0.045, i.salt + 3) * 0.6 + valueNoise(x * 0.16, z * 0.16, i.salt + 5) * 0.4;
+      const drift = bare ? 0.5 : noise01(x * 0.045, z * 0.045, i.salt + 3) * 0.6 + noise01(x * 0.16, z * 0.16, i.salt + 5) * 0.4;
       if (style.cover < 1 && cover > 0) {
-        const p = valueNoise(x * style.patch, z * style.patch, i.salt + 11) * 0.62 + valueNoise(x * style.patch * 3.1, z * style.patch * 3.1, i.salt + 12) * 0.38;
-        // the noise sits round a half: `cover` picks the share over the threshold
-        const t = 0.44 + (0.5 - style.cover) * 0.55;
-        cover = Math.min(cover, (p - t) * 5);
+        const p = noise01(x * style.patch, z * style.patch, i.salt + 11) * 0.62 + noise01(x * style.patch * 3.1, z * style.patch * 3.1, i.salt + 12) * 0.38;
+        // the threshold that leaves `cover` of this noise above it (its quantiles, measured)
+        const t = 0.48 + (0.5 - style.cover) * 0.47;
+        cover = Math.min(cover, (p - t) * 7);
       }
       if (cover > 0) grows = true;
       let flower = 0;
       if (cover > 0.1) {
         if (style.flowers > 0) {
-          const f = valueNoise(x * 0.075, z * 0.075, i.salt + 21) * 0.65 + valueNoise(x * 0.23, z * 0.23, i.salt + 22) * 0.35;
-          flower = Math.min(1, Math.max(0, (f - (0.7 - style.flowers * 0.26)) * 4)) * Math.min(1, 0.35 + style.flowers);
+          const f = noise01(x * 0.075, z * 0.075, i.salt + 21) * 0.65 + noise01(x * 0.23, z * 0.23, i.salt + 22) * 0.35;
+          flower = Math.min(1, Math.max(0, (f - (0.7 - style.flowers * 0.26)) * 6)) * Math.min(1, 0.35 + style.flowers);
         }
         for (const p of discs) {
           const d = Math.hypot(p.x - x, p.z - z) / p.r;
@@ -217,7 +222,7 @@ export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
       ground[o + 2] = half16(style.height * (0.62 + 0.76 * drift));
       ground[o + 3] = half16(flower);
       const col = colorsOf(style);
-      const m = bare ? 0.5 : Math.min(1, Math.max(0, (valueNoise(x * 0.06, z * 0.06, i.salt + 31) * 0.7 + valueNoise(x * 0.4, z * 0.4, i.salt + 32) * 0.3 - 0.28) * 2));
+      const m = bare ? 0.5 : Math.min(1, Math.max(0, (noise01(x * 0.06, z * 0.06, i.salt + 31) * 0.7 + noise01(x * 0.4, z * 0.4, i.salt + 32) * 0.3 - 0.28) * 2));
       _rgb[0] = col.a[0]! + (col.b[0]! - col.a[0]!) * m; _rgb[1] = col.a[1]! + (col.b[1]! - col.a[1]!) * m; _rgb[2] = col.a[2]! + (col.b[2]! - col.a[2]!) * m;
       tint[o] = _rgb[0]; tint[o + 1] = _rgb[1]; tint[o + 2] = _rgb[2]; tint[o + 3] = Math.round(style.frost * 255);
     }

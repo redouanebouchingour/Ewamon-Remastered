@@ -43,7 +43,7 @@ import {
 } from './layout.js';
 import { BUILDING_LOD_LEVELS, CHUNK_SIZE, chunkGrid, type ChunkGrid } from './lod.js';
 import { detailState } from './detail.js';
-import { meadowSteps, meadowStyleOf, type MeadowMap } from './meadow.js';
+import { MEADOW_STYLES, meadowSteps, meadowStyleOf, type MeadowMap } from './meadow.js';
 import { paletteFor } from './palettes.js';
 import { createPrng, fbm2, hash2, valueNoise } from './prng.js';
 import { ChunkSet, ScatterField, jitteredPointSteps, jitteredPoints, type ChunkRec, type Instance, type ScatterKind } from './scatter.js';
@@ -516,7 +516,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   }
 
   // 7. scatter
-  const tints = [...palette.scatterTints, ...FLOWER_TINTS, ...dressing.grassTints].map((hex) => new Color(hex));
+  const tints = [...palette.scatterTints, ...FLOWER_TINTS, ...dressing.grassTints, ...TALL_GRASS_TINTS].map((hex) => new Color(hex));
   const flowerTint0 = palette.scatterTints.length;
   const scatterSeed = (scatterRng.next() * 4294967296) >>> 0;
   const scatterKinds: ScatterOut[] = [];
@@ -860,6 +860,9 @@ function* buildCampSteps(
 
 /** Set-pieces the movement solver treats as solid (towers, huts, gates…); the rest are walkable or open. */
 const SOLID_SET_PIECES = new Set<string>(['cinder_caldera', 'salt_lighthouse', 'storm_coil_tower', 'marrow_mineshaft', 'vesper_witch_hut', 'siege_trebuchet', 'sky_shrine', 'solenne_cathedral', 'eclipse_engine', 'umbral_dome', 'celestial_spire', 'rift_maw', 'tide_wreck']);
+
+/** The encounter grass, over the baked blade: cooler and deeper than the meadow round it, so a patch shows as one from afar. */
+const TALL_GRASS_TINTS = ['#a9cdb0', '#98bfa6', '#b7d6b0'];
 
 const FLOWER_TINTS = ['#ffb3c8', '#ffe07a', '#fff6ea', '#c6adff', '#ffbd7a', '#ff9aa8'];
 /* Ground-clump tints are per biome since Phase E1 (`DressingStyle.grassTints`; the grove keeps #c9d49c / #b9c78c /
@@ -1366,6 +1369,8 @@ function regionWaterSurface(r: ZoneRegion, rs: BiomeSet): SurfaceId {
 /** A flower patch of the meadow map: where, and how far it reaches (m). */
 interface FlowerPatch { readonly x: number; readonly z: number; readonly r: number }
 const FLOWER_PATCH_M = 1.25;
+/** A meadow that covers this share of the ground needs no loose tufts. */
+const CLOSED_CARPET = 0.8;
 
 /** The forest on the skirt: how far it reaches (m), its closed first rank, the density of the last rank, and how much taller that stands. */
 const TREELINE = Object.freeze({ reachM: 46, rankM: 12, back: 0.38, taller: 0.45 });
@@ -1622,8 +1627,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     yield 'scatter:flowers';
   }
 
-  // ground tufts (short grass on the ground layer) -----------------------------------------------------------
-  if (set.tuft) {
+  // ground tufts, where the meadow grows in patches; under a closed carpet nobody would see them ---------------------------
+  if (set.tuft && MEADOW_STYLES[set.biome].cover < CLOSED_CARPET) {
     const tuft = buildGroundTuft(set.tuft, spec.seed ^ 0x70f7, grassShapeOf(set.biome));
     const inst: Instance[] = [];
     for (const p of yield* jps(-half + 1, half - 1, -half + 1, half - 1, set.density.tuft, salt + 601, (x, z) => {
@@ -1662,7 +1667,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
         return edge > 0.85 + valueNoise(x, z, salt) * 0.1 ? 0.6 : 1;
       })) {
         if (!free(p.x, p.z)) continue;
-        inst.push({ x: p.x, y: yAt(p.x, p.z) - 0.03, z: p.z, yaw: p.h * 61, scale: 0.85 + p.h * 0.5, tint: foliageTint(p.h) });
+        inst.push({ x: p.x, y: yAt(p.x, p.z) - 0.03, z: p.z, yaw: p.h * 61, scale: 0.85 + p.h * 0.5, tint: flower0 + flowerN + 4 + (Math.floor(p.h * 131) % TALL_GRASS_TINTS.length) });
       }
       yield 'scatter:tall-grass';
     }
