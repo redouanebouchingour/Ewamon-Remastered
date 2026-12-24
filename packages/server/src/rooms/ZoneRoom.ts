@@ -106,12 +106,12 @@ import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesH
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
-import { GENTLE_WINS, gentleWild, hasQuestSpecies, wantedWild } from '../game/kindEncounter';
+import { GENTLE_WINS, gentleWild, guestWild, hasQuestSpecies } from '../game/kindEncounter';
 import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { NIGHT_EGG, TRACE, WANTED_GHOST_CHANCE, fireOwner, nightEggFlag } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { LAMP_GUEST_ONE_IN, ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk } from '@ewa/content';
+import { ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk } from '@ewa/content';
 import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../game/windRound';
 import type { RoundFlight } from '../game/windRound';
 import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
@@ -2693,11 +2693,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const guests = lampGuests(this.zone.id, ud.flags);
     if (table === null || ud.wins < GENTLE_WINS || (guests.length === 0 && !hasQuestSpecies(table))) return rec;
     const wanted = await this.deps.repos.db.transaction((tx) => wantedSpecies(tx, this.deps.repos, ud.playerId));
-    if (guests.length === 0) return wantedWild(rec, table, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
-    const more = { ...table, slots: [...table.slots, ...guests] };
-    const asked = wantedWild(rec, more, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
-    if (asked !== rec || this.kindRng!.int(LAMP_GUEST_ONE_IN) !== 0) return asked;
-    return wantedWild(rec, more, new Set(guests.map((g) => g.species)), this.state.timeOfDay, this.deps.content, this.kindRng!, 1);
+    return guestWild(rec, table, guests, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
   }
 
   /** Phase D9: the first open-water (non-lava) sample along `angle` from (x, z), within FISH_REACH_M; null when none. */
@@ -3816,7 +3812,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.sendMsg(client, { type: 'updraft', id: u.id, ms });
   }
 
-  // ─── the bells of Skyrend (SPEC §3.26) ──────────────────────────────────────
+  // ─── the bells of Skyrend (SPEC §3.28) ──────────────────────────────────────
 
   /** A flight ends on ground the town reaches, so nobody is left on a ledge. */
   private readonly mayLand = (x: number, z: number): boolean => {

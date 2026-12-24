@@ -5,7 +5,7 @@
  */
 import { typeMultiplier } from '@ewa/core';
 import type { ContentIndex, CreatureInstance, MoveDef, Rng } from '@ewa/core';
-import { QUESTS } from '@ewa/content';
+import { LAMP_GUEST_ONE_IN, QUESTS } from '@ewa/content';
 import type { EncounterSlot, EncounterTable } from '@ewa/content';
 import { slotEligible } from '../rooms/spawnDirector';
 import type { SpawnRecord } from '../rooms/spawnDirector';
@@ -75,4 +75,15 @@ export function wantedWild(rec: SpawnRecord, table: EncounterTable, wanted: Read
   const slot = slots[rng.int(slots.length)]!;
   const abilities = content.species(slot.species).abilities;
   return { ...rec, speciesId: slot.species, level: slot.levelMin + rng.int(slot.levelMax - slot.levelMin + 1), ability: abilities[rng.int(abilities.length)]! };
+}
+
+/**
+ * `wantedWild` in a place where this trainer meets somebody its table does not know (content `lampGuests`: a serpyre at Skyrend's lamps). One in
+ * `LAMP_GUEST_ONE_IN` is one of them unasked; a quest that wants one meets it as often as anything else it wants. In the grass only.
+ */
+export function guestWild(rec: SpawnRecord, table: EncounterTable, guests: readonly EncounterSlot[], wanted: ReadonlySet<string>, timeOfDay: number, content: ContentIndex, rng: Rng): SpawnRecord {
+  if (guests.length === 0) return wantedWild(rec, table, wanted, timeOfDay, content, rng);
+  const more = { ...table, slots: [...table.slots, ...guests] };
+  const asked = wantedWild(rec, more, wanted, timeOfDay, content, rng);
+  return asked === rec && rng.int(LAMP_GUEST_ONE_IN) === 0 ? wantedWild(rec, more, new Set(guests.map((g) => g.species)), timeOfDay, content, rng, 1) : asked;
 }

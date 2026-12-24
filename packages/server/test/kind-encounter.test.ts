@@ -3,10 +3,10 @@
  * first one with every starter, by day and by night. Shares: `pnpm --filter @ewa/server sim:first-battles`.
  */
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTER_TABLES, encounterTableFor } from '@ewa/content';
+import { ENCOUNTER_TABLES, ROUND_FLAGS, encounterTableFor, lampGuests } from '@ewa/content';
 import { createRng, typeMultiplier } from '@ewa/core';
 import { newCreature } from '../src/game/creatures';
-import { GENTLE_WINS, WANTED_CHANCE, gentleWild, hasQuestSpecies, wantedWild } from '../src/game/kindEncounter';
+import { GENTLE_WINS, WANTED_CHANCE, gentleWild, guestWild, hasQuestSpecies, wantedWild } from '../src/game/kindEncounter';
 import { rollWild } from '../src/rooms/spawnDirector';
 import { STARTERS, firstBattles } from '../scripts/first-battles';
 import { content } from './helpers';
@@ -42,6 +42,26 @@ describe('what a quest asks for (.design/third-hour.md)', () => {
         expect(wantedWild(rare, siege, new Set(['acier']), 0.5, content, createRng(`l:${i}`))).toBe(rare);
       }
     }
+  });
+
+  it('a serpyre comes to the lamps of Skyrend: now and then unasked, often when asked for, never to the tarn or to whoever lit nothing', () => {
+    const town = encounterTableFor('skyrend')!;
+    const lit = lampGuests('skyrend', new Set([ROUND_FLAGS.lamps]));
+    const meet = (guests: typeof lit, wanted: string[], medium: 'land' | 'water' = 'land'): number => {
+      let n = 0;
+      for (let i = 0; i < 3000; i++) {
+        const r = guestWild(roll(town, i, medium, 0.5), town, guests, new Set(wanted), 0.5, content, createRng(`s:${i}`));
+        if (r.speciesId !== 'serpyre') continue;
+        n++;
+        expect(r.level >= 39 && r.level <= 42).toBe(true);
+      }
+      return n / 3000;
+    };
+    expect(meet([], ['serpyre'])).toBe(0);
+    expect(meet(lit, [])).toBeGreaterThan(0.05);
+    expect(meet(lit, [])).toBeLessThan(0.12);
+    expect(meet(lit, ['serpyre'])).toBeGreaterThan(WANTED_CHANCE * 0.9);
+    expect(meet(lit, ['serpyre'], 'water')).toBe(0);
   });
 
   it('a place no quest looks at asks the database nothing', () => {
