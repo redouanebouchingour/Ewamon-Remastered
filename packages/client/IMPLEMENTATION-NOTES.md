@@ -3652,3 +3652,14 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - Labels that differ from the SPEC's wording: the retry button says "Try again" (§20.9.13), the box says "Move to box" and "Move to party", the
   settings say "Ewamon in the world" and "Ewamon in battle" (the SPEC and comments still say "Ewamons overworld"), registering ends on "Create account".
 - `RouteError` still shows a bare status number and an exception's own message, as §20.9.13 asks.
+
+## A leader's fight (2026-12-24, SPEC §20.5.13)
+
+- `HallGauge` keeps the last state it showed while a turn plays: `battle.authoritative` is already the next turn's when the events arrive, and a
+  gauge read from it told you the coil had fired before the bolt did.
+- `useBeatKeys` listens in the capture phase and uses a press up only when a staged moment was there to pass over. Otherwise Space, Enter and a
+  click are the battle menu's, as always.
+- Kirei's next move is no message from the server: the client holds the same state and the same random stream, so it asks the same policy
+  (`readAloud`). Copying the stream is the point: reading must not draw from it.
+- `gym`, `elite` and `champion` were already composed and played in the entrances; the fight then cut to the general battle theme. Now the
+  music they are met with goes on, held back a little until the turning point.

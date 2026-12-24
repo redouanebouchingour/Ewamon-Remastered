@@ -7,6 +7,8 @@ import { abilityHooks, hooksOfKind, stageLowerImmune, statusImmune } from './abi
 import { DEFAULT_VOLATILE, ZERO_STAGES } from './battler';
 import { applyExp, expGain, teamExpGain } from './exp';
 import { bandForms, formBase, formsOf, formTypes, transformForm } from './forms';
+import { announceHold, cloneHall, hallEntered, hallHolds } from './hall';
+import type { MHallState } from './hall';
 import { GIANT_TURNS, carryHp, giantMaxHp } from './giant';
 import { HONOR_DELTAS, clampHonor, tracksHonor } from './honor';
 import { otherSide } from './side';
@@ -95,6 +97,8 @@ export interface MState {
   catchBonus?: Readonly<Record<string, number>>;
   /** the team learns together (types.ts `TeamExp`); absent = participants only (never mutated, shared by clones) */
   teamExp?: TeamExp;
+  /** a leader's hall rule (hall.ts); absent = none */
+  hall?: MHallState;
 }
 
 export interface Ctx {
@@ -161,6 +165,7 @@ export function cloneState(s: BattleState): MState {
   if (s.noExp === true) out.noExp = true;
   if (s.catchBonus !== undefined) out.catchBonus = s.catchBonus;
   if (s.teamExp !== undefined) out.teamExp = s.teamExp;
+  if (s.hall !== undefined) out.hall = cloneHall(s.hall);
   return out;
 }
 
@@ -231,7 +236,8 @@ export function dealDamage(
   meta: DamageMeta = PLAIN,
 ): number {
   const b = ctx.st.sides[target.side].party[target.slot]!;
-  const dealt = Math.max(0, Math.min(b.creature.hp, Math.floor(amount)));
+  const taken = Math.max(0, Math.min(b.creature.hp, Math.floor(amount)));
+  const dealt = hallHolds(ctx, target, taken);
   b.creature.hp -= dealt;
   emit(ctx, {
     t: 'damage',
@@ -247,6 +253,7 @@ export function dealDamage(
     move,
     ...(meta.hit !== undefined ? { hit: meta.hit } : {}),
   });
+  if (dealt < taken) announceHold(ctx, target);
   if (dealt > 0) checkBattleForm(ctx, target);
   if (dealt > 0 && cause === 'move' && source !== null && move !== null && keepsHonor(ctx, source) && ctx.content.move(move).type === 'Dark') {
     adjustHonor(ctx, source, 'dirtyTrick');
@@ -325,7 +332,7 @@ export function changeStage(
   stat: StatKey,
   delta: number,
   source: Ref | null,
-  cause: 'move' | 'ability' | 'item',
+  cause: 'move' | 'ability' | 'item' | 'hall',
 ): void {
   const b = ctx.st.sides[target.side].party[target.slot]!;
   const hooks = abilityHooks(b, ctx.content);
@@ -708,6 +715,7 @@ export function placeActive(ctx: Ctx, side: 0 | 1, to: number): void {
   s.active = to;
   b.participated = true;
   emit(ctx, { t: 'switchIn', who: ref(side, to) });
+  hallEntered(ctx, side, to);
 }
 
 /** placeActive + onSwitchIn hooks (Intimidate). */
@@ -770,6 +778,7 @@ export function placeAt(ctx: Ctx, side: 0 | 1, pos: 0 | 1, to: number): void {
   if (pos === 0) s.active = to;
   b.participated = true;
   emit(ctx, { t: 'switchIn', who: ref(side, to), pos });
+  hallEntered(ctx, side, to);
 }
 
 /** First party index with hp > 0 other than `except`, or -1. */

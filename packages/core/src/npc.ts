@@ -7,6 +7,7 @@
  */
 import { damageAmount, damageStop } from './damage';
 import { formMove, transformError } from './forms';
+import { hallScore } from './hall';
 import { benchOf, requiredPositions } from './doubles';
 import { blocksStatusMoves, heldHooks } from './items';
 import { otherSide } from './side';
@@ -61,6 +62,11 @@ export function expectedDamage(state: BattleState, side: 0 | 1, move: MoveDef, c
   const defender = defSide.party[defSide.active];
   if (attacker === undefined || defender === undefined) return 0;
   return expectedDamageVs(attacker, defender, state.field.weather.kind, move, content);
+}
+
+/** `e` as the hall's rule weighs it (hall.ts `hallScore`; no hall: `e`). */
+function inHall(state: BattleState, side: 0 | 1, b: Battler, slotMove: string, md: MoveDef, e: number, content: ContentIndex): number {
+  return state.hall === undefined ? e : Math.floor((e * hallScore(state, side, b, slotMove, md, content)) / 100);
 }
 
 /** expectedDamage between two given battlers (Phase D6: doubles scores every attacker × target pair). */
@@ -142,10 +148,10 @@ export function chooseNpcDoubles(state: BattleState, side: 0 | 1, content: Conte
           hurt = expectedDamageVs(b, ally, weather, md, content);
         }
         const k = n >= 2 ? 0.75 : 1;
-        consider(id, null, Math.floor(e * k) - Math.floor(hurt * k));
+        consider(id, null, inHall(state, side, b, id, md, Math.floor(e * k) - Math.floor(hurt * k), content));
       } else if (md.power > 0 || md.target === 'foe') {
         if (standingFoes.length === 0) consider(id, null, 0);
-        for (const q of standingFoes) consider(id, { side: foeSide, pos: q }, expectedDamageVs(b, foes.party[fa[q]]!, weather, md, content));
+        for (const q of standingFoes) consider(id, { side: foeSide, pos: q }, inHall(state, side, b, id, md, expectedDamageVs(b, foes.party[fa[q]]!, weather, md, content), content));
       } else consider(id, null, 0);
     }
     if (bests.length === 0) {
@@ -201,7 +207,7 @@ export function chooseNpcAction(state: BattleState, side: 0 | 1, content: Conten
     } catch (_e) {
       continue;
     }
-    const e = expectedDamage(state, side, md, content);
+    const e = inHall(state, side, b, id, md, expectedDamage(state, side, md, content), content);
     if (e > best) {
       best = e;
       bestMoves.length = 0;

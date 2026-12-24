@@ -7,7 +7,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
-import { HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
+import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
 import { objectivesOf, questStatus, storyQuests } from '../data/quests';
@@ -122,6 +122,19 @@ export function trainerPlan(zoneId: ZoneId, trainerId: string, flags: ReadonlySe
   return { dialogue: { speaker: beatSpeaker(beat), lines: beat.lines, beatId: beat.id }, sendOnFinish: true };
 }
 
+/** The leader tells you the rule of their hall before the fight (content `data/halls.ts`). */
+function hallSaid(leagueId: string): readonly string[] {
+  const h = leagueHall(leagueId);
+  return h === null ? [] : [h.say];
+}
+
+/** Whether this league trainer has been beaten: a gym leader's badge held, a Warden's or the Champion's flags set. */
+export function leagueBeaten(leagueId: string, flags: ReadonlySet<string>, badges: readonly BadgeId[]): boolean {
+  const lt = LEAGUE.find((l) => l.id === leagueId);
+  if (lt === undefined) return false;
+  return lt.badge !== null ? badges.includes(lt.badge) : lt.setsFlags.length > 0 && lt.setsFlags.every((f) => flags.has(f));
+}
+
 /**
  * A league trainer, challenged where it waits in its hall (Phase A: the gym leader at its `leaderAt`, the Wardens and
  * the Champion in Solenne's league chambers). A beat the trainer speaks (grove_stone, bloom_after) runs first, exactly
@@ -160,7 +173,7 @@ export function gymPlan(zoneId: ZoneId, leagueId: string, flags: ReadonlySet<str
       if (prev !== undefined && !beaten(prev)) return SEND_NOW;
     } else if (elites.some((l) => !beaten(l))) return SEND_NOW;
   }
-  return { dialogue: { speaker: leagueSpeaker(lt.id), lines: lt.pre, beatId: null }, sendOnFinish: true };
+  return { dialogue: { speaker: leagueSpeaker(lt.id), lines: [...lt.pre, ...hallSaid(lt.id)], beatId: null }, sendOnFinish: true };
 }
 
 /**

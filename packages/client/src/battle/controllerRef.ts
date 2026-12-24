@@ -11,6 +11,8 @@ export interface BattleActions {
   dismissResult(): void;
   /** Phase D6: doubles — back to the previous position's choice (nothing is sent until every position has picked) */
   undoPick?(): void;
+  /** Passes over a staged moment of a leader's fight; false when none plays. */
+  skipBeat?(): boolean;
 }
 
 let current: BattleActions | null = null;

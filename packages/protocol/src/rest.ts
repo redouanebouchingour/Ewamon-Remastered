@@ -23,7 +23,7 @@ import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema } from '.
 import { RivalRes, RivalWordsReq } from './rival';
 import { RumourParams, RumoursRes } from './rumours';
 import { JournalDayParams, JournalDaySchema, JournalEntryViewSchema, JournalRes, JournalWriteReq } from './journal';
-import { SeatReservationSchema, TeamExpSchema } from './messages/common';
+import { HallPhasesSchema, HallRuleSchema, SeatReservationSchema, TeamExpSchema } from './messages/common';
 import {
   ArenaInfoRes,
   ArenaKindSchema,
@@ -729,6 +729,8 @@ export const ReplayStartSchema = z.object({
   catchBonus: z.record(z.string().max(32), z.number().positive().max(10)).optional(),
   /** the team learns together (createBattle `teamExp`); absent = participants only */
   teamExp: TeamExpSchema.optional(),
+  /** a leader's hall rule (createBattle `hall`); absent = none */
+  hall: z.object({ rule: HallRuleSchema, phases: HallPhasesSchema.optional() }).optional(),
 });
 export const ReplayRes = z.object({
   token: ShareToken,

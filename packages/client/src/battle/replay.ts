@@ -69,6 +69,7 @@ export function planReplay(data: ReplaySource, content: ContentIndex, live = fal
     ...(s.noExp !== undefined ? { noExp: s.noExp } : {}),
     ...(s.catchBonus !== undefined ? { catchBonus: s.catchBonus } : {}),
     ...(s.teamExp !== undefined ? { teamExp: s.teamExp } : {}),
+    ...(s.hall !== undefined ? { hall: s.hall as unknown as NonNullable<CreateBattleOpts['hall']> } : {}),
   };
   let run: ReturnType<typeof replayBattle>;
   try {

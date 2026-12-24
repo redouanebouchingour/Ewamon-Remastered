@@ -22,10 +22,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACHIEVEMENTS, FIRSTS, FIRST_DAY, createContentIndex, encounterTableFor, interiorTrainers, league, quest, zone } from '@ewa/content';
+import { ACHIEVEMENTS, FIRSTS, FIRST_DAY, createContentIndex, encounterTableFor, interiorTrainers, league, leagueHall, quest, zone } from '@ewa/content';
 import type { EncounterTable, LeagueTrainer, TrainerDef, ZoneDef } from '@ewa/content';
 import { TRAINER_EXP, applyExp, calcMaxHp, chooseNpcAction, chooseNpcDoubles, createBattle, createRng, evolve, projectBattler, requiredPositions, resolveTurn, trainerLevelFor, typeMultiplier } from '@ewa/core';
-import type { Action, BandKind, BattleEvent, BattleState, Battler, ConsumableDef, CreatureInstance, Rng, SideChoice, SpeciesDef, TeamExp, Terrain, WeatherKind } from '@ewa/core';
+import type { Action, BandKind, BattleEvent, BattleState, Battler, ConsumableDef, CreatureInstance, HallOpts, Rng, SideChoice, SpeciesDef, TeamExp, Terrain, WeatherKind } from '@ewa/core';
 import { MOVEMENT } from '@ewa/protocol';
 import type { StarterId } from '@ewa/protocol';
 import { healed, newCreature, persistableAfterBattle, withSyntheticId } from '../src/game/creatures';
@@ -354,6 +354,8 @@ const POTIONS = ['potion', 'superpotion', 'hyper_potion', 'max_potion'] as const
 export interface FoeSide {
   readonly doubles?: boolean;
   readonly bands?: readonly BandKind[];
+  /** a leader's hall rule (content data/halls.ts) */
+  readonly hall?: HallOpts;
 }
 
 /** One simulated player. `scripts/climb-sim.ts` carries it on past the second badge. */
@@ -597,6 +599,7 @@ export class FirstHour {
       ...(doubles ? { slots: 2 as const } : {}),
       ...(weather === 'none' ? {} : { weather }),
       ...(bonus === 1 ? {} : { catchBonus: { [foeSpecies]: bonus } }),
+      ...(o.hall === undefined ? {} : { hall: o.hall }),
     }, content).state;
     const ctx = { wants, throws: 0, potions: 0, wild };
     const learn: { id: string; move: string }[] = [];
@@ -970,7 +973,9 @@ export class FirstHour {
     if (done < trainers.length) return { wonAt: null, hallLosses, atLeader: null, log };
     const atLeader = this.standing();
     const key = keys[trainers.length]!;
-    const side: FoeSide = { doubles: leader.doubles === true, ...(leader.bands === undefined ? {} : { bands: leader.bands }) };
+    // `HALLS=off`: the climb as it was before the halls had rules of their own (to compare)
+    const twist = process.env['HALLS'] === 'off' ? null : leagueHall(leader.id);
+    const side: FoeSide = { doubles: leader.doubles === true, ...(leader.bands === undefined ? {} : { bands: leader.bands }), ...(twist === null ? {} : { hall: twist.hall }) };
     for (let k = 1; k <= maxTries; k++) {
       this.readyFor(team[0]!, key);
       const lead = this.leadLevel;

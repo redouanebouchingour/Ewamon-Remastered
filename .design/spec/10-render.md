@@ -1294,6 +1294,15 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 ---
 
+### 10.7.12 Leaders' halls <!-- added 2026-12-24: leaders' halls -->
+
+`Stage.boss: BossStage` (`stage/boss/`). One set piece per hall rule (`sets/<kind>.ts`, a `HallFactory`), built from the material library's surfaces and a few materials of its own, standing outside `RING.clearM` in the quarter the battle camera looks into; **the set is the gauge**: what the rule counts is something in the arena that lights, rises, breaks or turns. No new light: a set moves the two reserved beacons and the exposure and vignette, borrowed and given back exactly.
+
+- `prepare(kinds)` builds and compiles sets off the frame loop (`precompileObjects`) and disposes the others; `Stage.setHall(kind, now)` raises a set as the state has it; `boss.beat(kind, beat)` plays one cue; changing kind mid-fight sinks one set while the next rises. A set not compiled yet comes up when it is.
+- `half()`: the hall stirs. `turn(shot, clock)`: the turning point (`power` 0 to 1: every set has a second half that only shows from here on). `finish(shot, clock)`: everybody on their feet. `cut()` ends a shot at once. The shots (`bossShots.ts` `BOSS_SHOTS`) equal the client's `battle/boss.ts` (test).
+- Reduced effects (`effects.shake` off): no shake, no flicker, no sweeping light; the shots do not play (the client leaves them out) and the hall still turns.
+- With a hall set up, nobody stands round the ring; the benches are full.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)

@@ -16,7 +16,8 @@
  * state's `actives` and moved by a switch-in's `enter` pose frame (`pos`), and addresses every pose / hurt / VFX / sfx
  * at the battler's position. Singles keeps the one-battler-per-side mapping (stage slot 0).
  */
-import type { BandKind, Ref } from '@ewa/core';
+import type { BandKind, HallCue, HallRuleKind, Ref } from '@ewa/core';
+import type { BossBeat } from './boss';
 import type { CalloutKind, Keyframe, LogTone, Timeline } from './timeline';
 
 type BattlerRef = { readonly side: 0 | 1; readonly slot: number };
@@ -61,6 +62,10 @@ export interface TimelineTargets {
   faceoff?(): void;
   /** A trainer throws an orb at stage position `to`; it lands in `ms`. Optional: recorders skip it. */
   sendOut?(to: BattlerRef, ms: number): void;
+  /** A leader's hall rule moves (hallRule.ts): `side` is the stage's (0 = the viewer's), `at` the battler it touched. Optional: recorders skip it. */
+  hall?(rule: HallRuleKind, cue: HallCue, n: number, side: 0 | 1 | null, at: BattlerRef | null, ms: number, type: string | null): void;
+  /** A staged moment of a leader's fight (boss.ts) starts, or ends early. Optional: recorders skip it. */
+  boss?(beat: BossBeat | 'clear', ms: number): void;
   /** Whether the battler at `ref` can be drawn (its sprite or body is loaded and compiled). Optional: recorders are always ready. */
   arrived?(ref: BattlerRef): boolean;
   /** a battler (re)enters: the controller swaps the displayed creature when the party slot changed */
@@ -112,6 +117,8 @@ export class TimelinePlayer {
   private gen = 0;
   /** a cinematic overlay is up (cleared when the timeline is cut short) */
   private cinematicUp = false;
+  /** the staged moment playing now ends here on the cursor (0: none plays) */
+  private beatEnd = 0;
   /** the viewer's core side: core refs map to stage positions through it */
   private seat: 0 | 1 = 0;
   /** Phase D6: true while a doubles timeline plays; `posOf[side][partyIndex]` = its field position, -1 = off the field */
@@ -173,6 +180,7 @@ export class TimelinePlayer {
     this.cursor = 0;
     this.freezeLeft = 0;
     this.waitLeft = ENTRANCE_WAIT_MS;
+    this.beatEnd = 0;
     this.slowLeft = 0;
     this.playing = true;
   }
@@ -246,6 +254,20 @@ export class TimelinePlayer {
     this.cursor += dtMs * s;
   }
 
+  /** Whether a staged moment plays that `skipBeat` can pass over. */
+  get inBeat(): boolean {
+    return this.playing && this.cursor < this.beatEnd;
+  }
+
+  /** Passes over the staged moment that plays now; the frames after it come as they would have. False when none does. */
+  skipBeat(): boolean {
+    if (!this.inBeat) return false;
+    this.cursor = this.beatEnd;
+    this.beatEnd = 0;
+    this.t.boss?.('clear', 0);
+    return true;
+  }
+
   /** Whether `f` brings in a battler that cannot be drawn yet (one swapped in at its own frame waits on the stage instead). */
   private awaits(f: Keyframe): boolean {
     if (this.t.arrived === undefined) return false;
@@ -262,7 +284,7 @@ export class TimelinePlayer {
     while (this.index < frames.length) {
       const f = frames[this.index]!;
       this.index++;
-      if (f.k === 'hp' || f.k === 'status' || f.k === 'stage' || f.k === 'form' || f.k === 'log' || f.k === 'weather' || f.k === 'orb' || f.k === 'inputLock' || f.k === 'end') this.apply(f);
+      if (f.k === 'hp' || f.k === 'status' || f.k === 'stage' || f.k === 'form' || f.k === 'log' || f.k === 'weather' || f.k === 'hall' || f.k === 'orb' || f.k === 'inputLock' || f.k === 'end') this.apply(f);
       else if (f.k === 'pose' && (f.pose === 'faint' || f.pose === 'enter' || f.pose === 'exit')) this.apply(f);
     }
     this.t.commit();
@@ -282,6 +304,7 @@ export class TimelinePlayer {
     if (!this.cinematicUp) return;
     this.cinematicUp = false;
     this.t.cinematic?.('clear', '', null, null, 'full');
+    this.t.boss?.('clear', 0);
   }
 
   private stopClock(): void {
@@ -383,6 +406,14 @@ export class TimelinePlayer {
         t.sendOut?.(this.doubles ? STAGE_POS2[side]![f.pos] : STAGE_POS[side], f.ms);
         return;
       }
+      case 'hall':
+        t.hall?.(f.rule, f.cue, f.n, f.side === null ? null : ((f.side ^ this.seat) as 0 | 1), this.refOrNull(f.who), f.ms, f.type);
+        return;
+      case 'boss':
+        this.cinematicUp = true;
+        this.beatEnd = f.at + f.ms;
+        t.boss?.(f.beat, f.ms);
+        return;
       case 'end':
         this.playing = false;
         this.stopClock();

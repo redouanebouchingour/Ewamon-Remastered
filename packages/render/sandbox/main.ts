@@ -393,11 +393,11 @@ async function main(): Promise<void> {
       ? { ...spec1, regions: { ...spec1.regions, list: spec1.regions.list.map(({ look: _look, ...r }) => r) } }
       : spec1;
     // Phase A: `&interior=<pocket id>` (e.g. mirevale.gym) shows that pocket's hall (setActive), turns the camera to the
-    // hall axis (setYawBase) and frames the hall (`&at=arena` frames the first battle room's arena instead)
+    // hall axis (setYawBase) and frames the hall (`&at=arena` frames a battle room's arena instead: the first, or `&room=`)
     const interior = spec.interiors?.find((p) => p.id === params.get('interior')) ?? null;
     let ix = def.spawn.x; let iz = def.spawn.z;
     if (interior) {
-      const room = interior.rooms[0];
+      const room = interior.rooms[Number(params.get('room') ?? 0)];
       const lx = params.get('at') === 'arena' && room ? room.arena.lx : 0; const lz = params.get('at') === 'arena' && room ? room.arena.lz : 0;
       const c = Math.cos(interior.yaw); const sn = Math.sin(interior.yaw);
       ix = interior.x + c * lx + sn * lz; iz = interior.z - sn * lx + c * lz;

@@ -1,0 +1,141 @@
+/**
+ * Leaders' halls (node, no GPU; stage/boss): every rule's set builds, stands where the lens and the trainers do not, follows its
+ * beats without adding a light or a material mid-fight, and gives the hall's light back exactly; the staged moments start, turn the
+ * hall and end, cut short or not; the Champion's room changes sets in the middle of a fight.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { Box3, Mesh, PerspectiveCamera, Scene, SpotLight, PointLight, Texture, Vector3 } from 'three/webgpu';
+import type { Material, Object3D } from 'three/webgpu';
+import { uniform } from 'three/tsl';
+import { ALL_EFFECTS } from '../src/descriptors.js';
+import type { EffectsFlags } from '../src/descriptors.js';
+import { createMaterialLibraryWith } from '../src/materials/library.js';
+import { DioramaRig } from '../src/camera/rig.js';
+import { trainerSlot } from '../src/camera/battle.js';
+import { BillboardPool } from '../src/sprites/billboard.js';
+import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
+import { VfxSystem } from '../src/stage/vfx.js';
+import { CharacterPool } from '../src/stage/actors.js';
+import { Stage } from '../src/stage/battleStage.js';
+import { BOSS_SHOTS } from '../src/stage/boss/bossShots.js';
+import { HALL_KINDS } from '../src/stage/boss/hallSet.js';
+import type { HallBeat, HallCueKind, HallKind } from '../src/stage/boss/hallSet.js';
+import type { SpriteDescriptor } from '../src/contracts.js';
+import { HALL_SETS } from '../src/stage/boss/sets/index.js';
+
+const KINDS = HALL_KINDS.filter((k) => HALL_SETS[k] !== undefined);
+function fakeDecoder(): AtlasDecoder { return { decode: async (_url, crop) => ({ width: crop ? crop[2] : 2048, height: crop ? crop[3] : 2048, close: () => {} }) }; }
+function fakeSet(id: string): AtlasSet {
+  const m = (k: string) => ({ url: `/c/${id}.${k}.webp`, mips: ['1', '2', '3'].map((i) => `/c/${id}.${k}.m${i}.webp`) });
+  return { id, albedo: m('albedo'), normal: m('normal'), emissive: m('emissive'), size: 2048, normalScale: 0.5 };
+}
+function desc(id: string, x: number): SpriteDescriptor {
+  const f = (u: number) => ({ atlas: 'a-001', rect: [u, 0.5, u + 0.5, 1] as const, px: [u * 2048, 0, 1024, 1024] as const, footV: 0.08, aspect: 1 });
+  return { id, front: f(x), back: f(0), heightM: 1.4, types: ['Psychic'], isAlpha: false };
+}
+async function hall(effects: EffectsFlags = ALL_EFFECTS) {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { throw new Error('none'); } });
+  await lib.ready;
+  const scene = new Scene(); const cam = new PerspectiveCamera(28, 16 / 9, 0.5, 220);
+  const sprites = new BillboardPool({ decoder: fakeDecoder(), camera: cam }); await sprites.bindAtlas(fakeSet('a-001'));
+  const vfx = new VfxSystem(); const actors = new CharacterPool({ harvestLevel: lib.uniforms.harvestLevel, camera: cam, viewport: () => ({ w: 1280, h: 720 }) });
+  const rig = new DioramaRig(cam, { effects: () => effects, feet: (id, out) => actors.feetOf(id, out) });
+  const post = { exposure: uniform(1.1), vignette: uniform(0.2) };
+  const stage = new Stage({ parent: scene, sprites, vfx, rig, actors, materials: lib, effects: () => effects, harvestLevel: () => 0, camera: cam, viewport: () => ({ w: 1280, h: 720 }), post });
+  stage.dress({ x: 30, z: -12 }, 'forge', ['somebody']);
+  stage.setBattler({ side: 0, slot: 0 }, desc('toxshade', 0.5)); stage.setBattler({ side: 1, slot: 0 }, desc('snapling', 0));
+  const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) { stage.update(16, 16); rig.update(16); } };
+  run(600);
+  return { stage, scene, rig, post, run, boss: stage.boss };
+}
+const beat = (cue: HallCueKind, n = 1, side: 0 | 1 | null = 0): HallBeat => ({ cue, n, side, slot: 0, touched: side, ms: 500, color: '#ee6f4a' });
+function census(root: Object3D): { lights: number; materials: Set<Material>; draws: number; tris: number } {
+  let lights = 0; let draws = 0; let tris = 0; const materials = new Set<Material>();
+  root.traverse((o) => { if (o instanceof SpotLight || o instanceof PointLight) lights++; if (o instanceof Mesh) { const l = Array.isArray(o.material) ? o.material : [o.material]; for (const m of l) materials.add(m); draws += l.length; const g = o.geometry; tris += ((g.index?.count ?? g.getAttribute('position')?.count ?? 0) / 3) * ((g as { instanceCount?: number }).instanceCount ?? 1); } });
+  return { lights, materials, draws, tris };
+}
+const setOf = (scene: Scene, k: HallKind): Object3D => scene.getObjectByName(`ewa:hall:${k}`)!;
+
+describe('leaders\' halls', () => {
+  it.each(KINDS)('%s: rises, plays its beats, and gives the hall back', async (k) => {
+    const { stage, scene, post, run, boss } = await hall();
+    const e0 = post.exposure.value; const v0 = post.vignette.value;
+    await boss.prepare([k]);
+    expect(boss.ready(k)).toBe(true);
+    stage.setHall(k, { clock: 0, marks: k === 'wall' ? [4, 4] : [0, 0], hot: false });
+    expect(stage.spectatorIds).toHaveLength(0);
+    run(2400);
+    expect(boss.kind).toBe(k);
+    const before = census(scene);
+    for (const cue of ['open', 'step', 'on', 'hit', 'off'] as const) for (const side of [0, 1, null] as const) { boss.beat(k, beat(cue, 1, side)); run(200); }
+    boss.half(); run(300); boss.turn(false, null); run(3000);
+    const after = census(scene);
+    expect(after.lights).toBe(before.lights);
+    expect([...after.materials].filter((m) => !before.materials.has(m))).toEqual([]);
+    expect(post.exposure.value).toBeGreaterThan(e0 * 0.25); expect(post.exposure.value).toBeLessThan(e0 * 1.6);
+    expect(Number.isFinite(post.exposure.value + post.vignette.value)).toBe(true);
+    // within what one battle may cost on `low`
+    const own = census(setOf(scene, k));
+    expect(own.draws, 'draws').toBeLessThanOrEqual(40);
+    expect(own.tris, 'triangles').toBeLessThanOrEqual(75_000);
+    stage.undress(300); run(2000);
+    expect(post.exposure.value).toBe(e0); expect(post.vignette.value).toBe(v0);
+    expect(setOf(scene, k).visible).toBe(false);
+    stage.dispose();
+  });
+
+  it.each(KINDS)('%s: nothing solid of it stands where the trainers do', async (k) => {
+    const { stage, scene, run, boss, rig } = await hall();
+    await boss.prepare([k]); stage.setHall(k, { clock: 0, marks: k === 'wall' ? [4, 4] : [0, 0], hot: false }); run(2400);
+    const set = setOf(scene, k); set.updateMatrixWorld(true);
+    const c = stage.arenaCenter; const f = new Vector3(-Math.sin(rig.dioramaYaw), 0, -Math.cos(rig.dioramaYaw));
+    const spots = ([0, 1] as const).map((s) => trainerSlot(c.x, c.z, f.x, f.z, s, [0, 0]));
+    const v = new Vector3();
+    set.traverseVisible((o) => {
+      // the library's own solids: what a person can stand in (water, mist, light and what grows low may wash round them)
+      if (!(o instanceof Mesh) || !o.castShadow || o.geometry.getAttribute('uv') === undefined) return;
+      const p = o.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        if (v.y - c.y < 0.35 || v.y - c.y > 1.8) continue;
+        for (const [x, z] of spots) expect(Math.hypot(v.x - x, v.z - z), `${o.name} at a trainer's place`).toBeGreaterThan(0.45);
+      }
+    });
+    expect(new Box3().setFromObject(set).isEmpty()).toBe(false);
+    stage.dispose();
+  });
+
+  it('the turning point: the leader first, then the hall turns; the lens comes home', async () => {
+    const { stage, rig, run, boss } = await hall();
+    const k = KINDS[0]!; await boss.prepare([k]); stage.setHall(k); run(1800);
+    let t = 0; boss.turn(true, () => t);
+    expect(boss.playing).toBe('turn');
+    t = 600; run(32); expect(rig.cine.k).toBe(1); const face = rig.cine.pos.clone();
+    t = BOSS_SHOTS.turn.hallMs + 200; run(32); expect(rig.cine.pos.distanceTo(face)).toBeGreaterThan(1.5);
+    t = BOSS_SHOTS.turn.totalMs + BOSS_SHOTS.homeMs + 1; run(32);
+    expect(boss.playing).toBeNull(); expect(rig.cine.k).toBe(0);
+    // cut short on the face: the hall turns all the same
+    boss.close(); run(1500); stage.setHall(k); run(1800); t = 300; boss.turn(true, () => t); run(32); stage.stopSignature(); expect(rig.cine.k).toBe(0); expect(boss.playing).toBeNull();
+    stage.dispose();
+  });
+
+  it('a room that changes: the set that goes sinks while the next one rises', async () => {
+    const { stage, scene, run, boss } = await hall();
+    const [a, b] = [KINDS[0]!, KINDS[1]!]; await boss.prepare([a, b]); stage.setHall(a); run(1800);
+    boss.beat(b, beat('open', 0, null)); run(500);
+    expect(setOf(scene, a).visible && setOf(scene, b).visible).toBe(true);
+    run(2000);
+    expect(setOf(scene, a).visible).toBe(false); expect(boss.kind).toBe(b);
+    stage.dispose();
+  });
+
+  it('a set still compiling comes up when it is done; a hall no longer wanted is let go', async () => {
+    const { stage, scene, run, boss } = await hall();
+    const k = KINDS[0]!; stage.setHall(k); expect(boss.kind).toBeNull(); expect(boss.open).toBe(true);
+    await new Promise((r) => setTimeout(r, 0)); run(1800); expect(boss.kind).toBe(k);
+    stage.undress(200); run(2000); await boss.prepare([KINDS[1]!]);
+    expect(scene.getObjectByName(`ewa:hall:${k}`)).toBeUndefined();
+    stage.dispose();
+  });
+});

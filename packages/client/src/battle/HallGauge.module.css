@@ -1,0 +1,111 @@
+/* A leader's hall rule (HallGauge.tsx), Broadcast UI: one carbon strip high over the arena, the rule's name a paper label, the pips in
+   the one orange. The leader's own lines (BattleBanner) take the row below. */
+.layer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--topbar-h) + var(--s-3));
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.gauge {
+  display: flex;
+  align-items: stretch;
+  max-inline-size: min(620px, calc(100% - 520px));
+  min-inline-size: 260px;
+  padding: 0;
+  border: 0;
+  background: var(--bg-0);
+  color: var(--text-hi);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.gauge:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 2px;
+}
+
+.name {
+  display: flex;
+  flex: none;
+  align-items: center;
+  max-inline-size: 60%;
+  padding: var(--s-2) var(--s-5) var(--s-2) var(--s-4);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  font-style: italic;
+  font-weight: 800;
+  line-height: var(--lh-body);
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.pips {
+  display: flex;
+  gap: var(--s-1);
+  align-items: center;
+  padding-inline-start: var(--s-3);
+}
+
+.pip {
+  inline-size: 18px;
+  block-size: 9px;
+  background: var(--bg-3);
+  transform: skewX(-14deg);
+}
+
+.on {
+  background: var(--accent);
+}
+
+.now {
+  align-self: center;
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.hot .now {
+  color: var(--accent);
+}
+
+.rule {
+  max-inline-size: min(560px, calc(100% - 48px));
+  margin: 0;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.told,
+.gauge:hover + .rule {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .gauge {
+    max-inline-size: calc(100% - 32px);
+    min-inline-size: 0;
+  }
+
+  .name {
+    padding: var(--s-1) var(--s-4) var(--s-1) var(--s-3);
+  }
+}

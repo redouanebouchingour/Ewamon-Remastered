@@ -445,7 +445,40 @@ export interface BattleState {
    * participants only, at the plain rate (state shape byte-identical to before).
    */
   readonly teamExp?: TeamExp;
+  /** The hall's own rule and where it stands (`hall.ts`): present only in a leader's hall. Absent = none (state shape byte-identical to before). */
+  readonly hall?: HallState;
 }
+
+// ─── hall rules (hall.ts) ────────────────────────────────────────────────────
+
+/** One leader's twist with its numbers. Percentages are whole; turns and dens count from 1. */
+export type HallRule =
+  | { readonly kind: 'roots'; readonly after: number; readonly den: number }      // from its `after`-th turn standing: 1/den of max hp a turn
+  | { readonly kind: 'forge'; readonly heat: number; readonly turns: number }     // Fire hits to a flare; the flare's turns of harsh sun
+  | { readonly kind: 'tide'; readonly ebb: number; readonly flood: number }       // turns out, turns in (rain)
+  | { readonly kind: 'coils'; readonly every: number; readonly pct: number }      // the charged turn; the first hit's damage in percent
+  | { readonly kind: 'wall'; readonly courses: number; readonly pct: number }     // hits it stands; the share of a hit it takes
+  | { readonly kind: 'dark'; readonly lit: number; readonly dark: number; readonly pct: number } // turns of each; accuracy in the dark
+  | { readonly kind: 'anvil'; readonly cap: number }                              // the Defense stage tempering stops at
+  | { readonly kind: 'wind'; readonly every: number; readonly pct: number }       // turns between swings; the favoured side's speed
+  | { readonly kind: 'ledger'; readonly pct: number }                             // a repeated move's damage
+  | { readonly kind: 'count'; readonly den: number }                              // 1/den of max hp a turn for the side that lost more
+  | { readonly kind: 'echo'; readonly pct: number }                               // damage of a hit in the type that rang last
+  | { readonly kind: 'hold' };
+export type HallRuleKind = HallRule['kind'];
+/** The rule a hall takes on while the leader's creature of this species stands. */
+export interface HallPhase { readonly species: string; readonly rule: HallRule }
+export interface HallOpts { readonly rule: HallRule; readonly phases?: readonly HallPhase[] }
+/** The rule in force and its counters; what `clock`, `marks` and `last` count is the rule's own (hall.ts). */
+export interface HallState {
+  readonly rule: HallRule;
+  readonly phases?: readonly HallPhase[];
+  readonly clock: number;
+  readonly marks: readonly [number, number];
+  readonly last: readonly [string | null, string | null];
+}
+/** open: the rule takes force. step: its gauge moved to `n`. on / off: its turn comes / ends. hit: it touched `who` or `side`. */
+export type HallCue = 'open' | 'step' | 'on' | 'off' | 'hit';
 
 /**
  * How a won fight teaches the whole team. The numbers ride the state, so a stored battle replays with the rule it was
@@ -485,6 +518,8 @@ export interface CreateBattleOpts {
   readonly catchBonus?: Readonly<Record<string, number>>;
   /** `BattleState.teamExp`. Absent = byte-identical to before. */
   readonly teamExp?: TeamExp;
+  /** `BattleState.hall`: a leader's hall rule. Absent = byte-identical to before. */
+  readonly hall?: HallOpts;
 }
 
 // ─── §2.10 Actions ───────────────────────────────────────────────────────────
@@ -583,7 +618,7 @@ export type BattleEvent =
   // a multi-hit move landed `count` hits on `target` (after its last damage event)
   | { readonly t: 'multiHit'; readonly who: Ref; readonly target: Ref; readonly count: number }
   | { readonly t: 'heal'; readonly target: Ref; readonly amount: number; readonly hpAfter: number;
-      readonly cause: 'drain' | 'move' | 'berry' | 'absorb' | 'regenerator' | 'item' | 'form'; readonly item: string | null }
+      readonly cause: 'drain' | 'move' | 'berry' | 'absorb' | 'regenerator' | 'item' | 'form' | 'hall'; readonly item: string | null }
   | { readonly t: 'statusApplied'; readonly target: Ref; readonly status: StatusId; readonly source: Ref | null; readonly turns: number | null }
   | { readonly t: 'statusBlocked'; readonly target: Ref; readonly status: StatusId; readonly reason: 'type' | 'ability' | 'alreadyStatused' }
   | { readonly t: 'statusTick'; readonly target: Ref; readonly status: StatusId; readonly detail: 'asleep' | 'frozen' | 'paralyzed' | 'confused' }
@@ -595,10 +630,12 @@ export type BattleEvent =
   | { readonly t: 'giantStart'; readonly who: Ref; readonly hp: number; readonly maxHp: number; readonly turns: number }
   | { readonly t: 'giantEnd'; readonly who: Ref; readonly hp: number; readonly maxHp: number }
   | { readonly t: 'statStage'; readonly target: Ref; readonly stat: StatKey; readonly delta: number; readonly after: StatStage;
-      readonly clamped: boolean; readonly source: Ref | null; readonly cause: 'move' | 'ability' | 'item' }
+      readonly clamped: boolean; readonly source: Ref | null; readonly cause: 'move' | 'ability' | 'item' | 'hall' }
   | { readonly t: 'weatherSet'; readonly kind: WeatherKind; readonly turns: number; readonly source: Ref | null }
   | { readonly t: 'weatherTick'; readonly kind: WeatherKind; readonly turnsLeft: number }
   | { readonly t: 'weatherEnd'; readonly kind: WeatherKind }
+  // a leader's hall rule (hall.ts): its gauge, its turn, whom it touched
+  | { readonly t: 'hall'; readonly rule: HallRuleKind; readonly cue: HallCue; readonly n: number; readonly side: 0 | 1 | null; readonly who: Ref | null }
   | { readonly t: 'trapped'; readonly target: Ref; readonly turns: number; readonly source: Ref }
   | { readonly t: 'trapEnd'; readonly target: Ref }
   | { readonly t: 'itemUsed'; readonly who: Ref; readonly item: string; readonly target: Ref; readonly consumedHeld: boolean }

@@ -97,7 +97,7 @@ import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
-import { beatDialogue, gymPlan, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
+import { beatDialogue, gymPlan, leagueBeaten, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
 import type { DialogueLines, InteractPlan } from './dialogue';
 import { HudWriter, partyStrip } from './HudWriter';
 import type { HudNameplates } from './HudWriter';
@@ -156,7 +156,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
-import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
+import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -587,6 +587,7 @@ class World implements World3D {
       check: (a) => this.battle.check(a),
       dismissResult: () => this.battle.dismissResult(),
       undoPick: () => this.battle.undoPick(),
+      skipBeat: () => this.battle.skipBeat(),
     });
     this.subscribe();
     // dev builds / ?dev=1 only: the console + harness handle (debug(), walkTo(), lastSecond)
@@ -2551,6 +2552,7 @@ class World implements World3D {
         return;
       }
       case 'gym': {
+        this.prepareHall(t.id);
         const p = useSessionStore.getState().progression;
         const badges = (p?.badges ?? []) as readonly BadgeId[];
         const plan = gymPlan(z.id, t.id, this.flags(), badges);
@@ -3112,6 +3114,28 @@ class World implements World3D {
 
   // ---- battle view --------------------------------------------------------------------------------------------
 
+  /** the hall whose leader's set was last asked for (`prepareHallAhead`) */
+  private hallAhead: string | null = null;
+
+  /** In a leader's hall: the set of the fight that is ahead of the player builds and compiles while they walk to it. */
+  private prepareHallAhead(): void {
+    const pocket = this.director.pocket;
+    const id = pocket?.def.id ?? null;
+    if (id === this.hallAhead) return;
+    this.hallAhead = id;
+    const leaders = pocket?.def.rooms.flatMap((r) => (r.leader === null ? [] : [r.leader])) ?? [];
+    if (leaders.length === 0) return;
+    const next = leaders.find((l) => !leagueBeaten(l, this.flags(), (useSessionStore.getState().progression?.badges ?? []) as readonly BadgeId[]));
+    this.prepareHall(next ?? leaders[0]!);
+  }
+
+  /** The sets of the rules `leagueId` fights under (the Champion's room has one per creature he sends out), in their order. */
+  private prepareHall(leagueId: string): void {
+    const hall = leagueHall(leagueId)?.hall;
+    if (hall === undefined || !this.ready) return;
+    void part3Of(this.renderer)?.stage.boss.prepare([...new Set((hall.phases?.map((p) => p.rule.kind) ?? [hall.rule.kind]))]);
+  }
+
   /**
    * Both teams' looks for the battle's life, so a switch-in never waits: their static atlases, and with "Ewamons in
    * battle" on 3D their bodies (the two on the field first, then the benches, the battle forms last).
@@ -3132,6 +3156,7 @@ class World implements World3D {
     const p3 = part3Of(r);
     const cat = this.catalog;
     const flags = (): { hitstop: boolean; slowmo: boolean } => getEffectiveSettings().effects;
+    const typeHex = (t: string | null): string | null => { const cb = getEffectiveSettings().colorblind; return t === null ? null : (TYPE_COLORS[cb === 'none' ? 'default' : cb] as Readonly<Record<string, string>>)[t] ?? null; };
     return {
       enterBattle: (s) => {
         this.traceArena(`enterBattle ${s.format} inArena=${this.inArena}`);
@@ -3157,7 +3182,9 @@ class World implements World3D {
         // render §10.7.8: a wild battle bursts the tall grass (or sprays the water) round the player as the push-in starts
         const feet = s.format === 'wild' && !this.inArena ? r.actors.feetOf(this.ws.selfId, new Vector3()) : null;
         if (feet !== null) p3?.worldFx.encounterAt(feet.x, feet.y, feet.z);
-        this.audio.setTheme(s.format === 'raid' ? 'raid' : 'battle', 400);
+        // a leader's fight goes on with the music they were met with
+        const stage = s.format === 'league' ? foeIdentity(s.foeNpc ?? '').league?.stage : undefined;
+        this.audio.setTheme(s.format === 'raid' ? 'raid' : (stage ?? 'battle'), 400);
       },
       ended: (foeWon) => {
         // Phase B7: the winner cheers, the loser bows (the player's own avatar too)
@@ -3241,6 +3268,19 @@ class World implements World3D {
       faceoff: (own, foe, clock) => { p3?.stage.faceoff(own, foe, clock); },
       sendOut: (ref, ms) => p3?.stage.sendOut(ref.side, ref.slot, ms),
       arrived: (ref) => p3?.stage.battler(ref)?.arrived ?? true,
+      // a leader's hall (render stage/boss): the set the rule moves, the turning point, the finish
+      hallState: (h, hot, lost, of) => p3?.stage.setHall(h.rule.kind, { clock: h.clock, marks: h.marks, hot, lost, of, color: h.rule.kind === 'echo' ? typeHex(h.last[0]) : null }),
+      hallBeat: (rule, cue, n, side, at, ms, type) => p3?.stage.boss.beat(rule, { cue, n, side, slot: (at?.slot ?? 0) as 0 | 1, touched: (at?.side ?? null) as 0 | 1 | null, ms, color: typeHex(type) }),
+      bossBeat: (beat, clock) => {
+        const boss = p3?.stage.boss;
+        if (beat === 'half') boss?.half();
+        else if (beat === 'clear') boss?.cut();
+        else if (beat === 'turn') boss?.turn(clock !== null, clock);
+        else {
+          boss?.finish(clock !== null, clock);
+          this.audio.setTheme('victory', 300);
+        }
+      },
       playerName: (id) => this.arenaFoeLook(id)?.name ?? this.remotes.nameOf(id),
     };
   }
@@ -3355,7 +3395,10 @@ class World implements World3D {
     if (this.ready && this.zoneLoaded) this.stepWorldSystems();
     this.input.step(STEP_MS);
     // Phase A: pockets are reached only by warps / switch teleports / corrections; the floor test is allocation-free
-    if (this.ready && this.zoneLoaded) this.director.updatePocket(this.input.pose.x, this.input.pose.z);
+    if (this.ready && this.zoneLoaded) {
+      this.director.updatePocket(this.input.pose.x, this.input.pose.z);
+      this.prepareHallAhead();
+    }
     if (this.ready && this.zoneLoaded) this.prepareNearEdge();
     this.remotes.step(STEP_MS, this.input.pose.x, this.input.pose.z);
     if (this.playerTargets.size > 0) this.remotes.forEach(this.movePlayerTarget);

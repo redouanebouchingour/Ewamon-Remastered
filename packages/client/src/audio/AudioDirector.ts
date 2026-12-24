@@ -133,6 +133,8 @@ export function stemLevel(name: (typeof STEMS)[number], s: { readonly threat: bo
     if (name === 'threat') g *= bm.critical.threat;
   }
   if (m.form === 'majin' && name === 'threat') g *= bm.majin.threat;
+  if (m.hall === 'held' && name === 'threat') g *= bm.held.threat;
+  if (m.hall === 'turned' && (name === 'threat' || name === 'base')) g *= bm.turned[name];
   if (m.form === 'tenjin' && name === 'biome' && m.hp !== 'critical') g *= bm.tenjin.biome;
   return g;
 }

@@ -958,6 +958,14 @@ leaves nothing behind: the next login opens it again.
 
 ---
 
+### 20.5.13 A leader's fight <!-- added 2026-12-24: leaders' halls -->
+
+- **Read** (`battle/hallRule.ts`, `HallGauge.tsx`): a strip high over the arena with the rule's name, pips and where it stands now ("Charged in 2 turns"), for every rule; the rule in plain words stands under it until the first command, and on hover or press. It follows the picture: a playing turn does not give its outcome away. Kirei's next move is read off the battle itself (`chooseNpcAction` on a copy of the stream) and is always the one she makes.
+- **Timeline**: `hall` events become `hall` frames (stage, sound, log line); a charge, an echo or a strike-through (`HALL_LEADS`) plays before the attacker moves, not on the hit.
+- **The turning point and the finish** (`battle/boss.ts`): `boss { beat: 'turn' }` before the foe's last reserve comes out (`BOSS_TURN`, 2.9 s: the leader's face and `mid.lastStand`, then the hall), `boss { beat: 'finish' }` after a win (3.4 s). Space, Enter, Escape or a click passes over either (`TimelinePlayer.skipBeat`). Under reduced effects neither plays; the line and the hall's change stay.
+- **Music**: a league fight keeps its stage's theme (`gym`, `elite`, `champion`), its threat stem held back until the turning point (`BattleMood.hall`), and ends on `victory`.
+- The hall's set compiles while the player walks through the hall (`World.prepareHallAhead`), and again as they speak to the leader.
+
 ## §20.6 IN-WORLD HUD
 
 `HudLayer` (render) draws in-canvas at the end of the frame with the token fonts. The client owns `HudWriter`, which keeps a `HudModel` and calls `renderer.hud.set(partial)` with **only the fields that changed since the last flush** (a per-field dirty bitmask; `flush()` is a no-op when the mask is 0 — this is the "HUD dirty-flag" rule of §20.10).

@@ -1010,6 +1010,27 @@ export function replayBattle(opts: CreateBattleOpts, choices: readonly (readonly
 
 ---
 
+### 2.22 Hall rules <!-- added 2026-12-24: leaders' halls -->
+
+One twist a battle can have, that of the hall it is fought in (`packages/core/src/hall.ts`). `CreateBattleOpts.hall?: HallOpts` (`{ rule: HallRule; phases?: { species, rule }[] }`) becomes `BattleState.hall?: HallState` (`{ rule, phases?, clock, marks: [n, n], last: [s | null, s | null] }`). **Absent, the state's shape, its events and its random stream are byte-identical to a battle without the field** (`fuzz-digests.json`, `doubles-fuzz-digests.json`). A rule is data with its own numbers, binds both sides alike and draws no random number of its own; it works in singles and doubles. The state carries the rule, so a stored battle replays with the rule it was fought under.
+
+| `kind` | numbers | the rule |
+|---|---|---|
+| `roots` | `after`, `den` | from its `after`-th turn on the field without a change, a side's standing battlers mend 1/`den` of max hp at the end of each turn; a damaging Fire hit resets it |
+| `forge` | `heat`, `turns` | a damaging Fire hit +1, a Water hit -1; at `heat` the end of the turn sets harsh sun for `turns` turns; a Water hit in the sun ends it |
+| `tide` | `ebb`, `flood` | `ebb` turns out, then `flood` turns of rain (`turns: 0`), and round again |
+| `coils` | `every`, `pct` | on every `every`-th turn the first damaging move to land does `pct` % |
+| `wall` | `courses`, `pct` | each side has `courses`; while any is left a hit on that side does `pct` % less and costs one, a super effective one two |
+| `dark` | `lit`, `dark`, `pct` | `lit` turns of light, `dark` of dark: foe-targeted moves have `pct` % of their accuracy unless the user is Ghost or Dark; a damaging Fire, Electric, Fairy or Cosmic hit ends the dark |
+| `anvil` | `cap` | a battler that takes a damaging move of the foe's and stands gains +1 Defense, up to stage `cap` |
+| `wind` | `every`, `pct` | the wind stands behind side 0 first, whose effective speed is `pct` %; it changes sides every `every` turns |
+| `ledger` | `pct` | a side that uses the same move twice running does `pct` % with it |
+| `count` | `den` | at the end of the turn the side that has lost more battlers mends 1/`den` of max hp |
+| `echo` | `pct` | a hit of the same type as the last damaging hit in the battle does `pct` % |
+| `hold` | none | each side's last standing battler survives one lethal damage at 1 hp, once |
+
+`phases`: when side 1's battler of that `species` comes in, its rule takes force with fresh counters and a clear sky. Hall percentages apply after the whole §2.14 pipeline (and a spread move's x0.75), `floor`, minimum 1. The end-of-turn step runs after the weather countdown and before the faint checks. The NPC policy weighs `ledger`, `echo` and `dark` into its expected damage (`hallScore`). Events: `{ t: 'hall', rule, cue: 'open' | 'step' | 'on' | 'off' | 'hit', n, side, who }` beside the ordinary `heal` (cause `hall`), `statStage` (cause `hall`) and weather events it causes.
+
 ## §3 @ewa/content SCHEMA
 
 `packages/content/src/` holds typed data files plus `schema.ts` (zod v4 schemas mirroring every interface in §2 and this section) and `validate.ts`. `pnpm --filter @ewa/content build` runs `validate.ts`; any failure fails the build. Content exports `createContentIndex(): ContentIndex` and the raw typed tables. Nothing in content is loaded at runtime from disk or network — it is a compiled module.
@@ -1899,6 +1920,36 @@ reshuffled zone moves the scene with it. A creature of the cast does not fidget 
 - **Creatures** play only the clips every rig has (`CREATURE_CLIPS`); the gate refuses another name.
 - **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
   `OPENING_EXIT`.
+
+### 3.24 Traces of other trainers <!-- added 2026-12-24 -->
+
+What somebody leaves in the world without having to be there (content `data/traces.ts`, `TRACE`). Only in zones with an encounter table.
+
+- **Fires.** Whoever leaves the world makes camp where they stand (`ghosts.x`, `ghosts.z`): a small fire, as long as their ghost walks (`GHOST_DAYS`).
+  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, on walkable ground outside every hall, and none whose owner is in the
+  world. `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
+  (`fire_guests`), and the owner hears who came by.
+- **Flowers.** Where a creature falls for good in a challenge run stands a flower for `flowerDays` 30 (`flowers`): its species, its level and whose it
+  was, never a nickname.
+- **Beside others.** A ghost that stood in a raid that was won (§30.4.7) is told on its owner's return and leaves `HELP_GIFT` 200 money each, five at
+  most; it is no fight of the ghost's and counts for no bounty.
+- **Privacy.** Only the name a ghost shows already; nobody sees the traces of somebody they blocked or were blocked by, nor their own. No free text.
+
+### 3.25 The egg by the fire <!-- added 2026-12-24 -->
+
+The one small thing to come back for (content `data/nightEgg.ts`, `NIGHT_EGG`). The first fight a trainer wins on a UTC day (from their third win
+on) finds an egg, when none rests already. It hatches `restMs` 8 hours later, whether they play or not, and waits for as long as they like: no
+streak, no counter, nothing lost by staying away. Inside: the first stage of something that lives where they have been or one zone further, six times
+sooner one they have not caught, never a legendary, the usual shiny odds; it hatches five levels under their best (at least level 5). It is a row
+of `eggs` without parents in the `box`, so no step counts for it. A challenge run finds none.
+
+The login reward counts the days a trainer came by, not the days in a row (`streak:<n>`): a day away takes nothing back.
+
+### 3.26 Leaders' halls <!-- added 2026-12-24: leaders' halls -->
+
+`LEAGUE_HALLS: LeagueHall[]` (`data/halls.ts`), one per `LEAGUE` row, `leagueHall(id)`: `{ leagueId, hall: HallOpts, name, rule, say }`. The twist belongs to who the trainer is and where they stand; it holds in the first fight and the rematch, never for the hall's own trainers. `rule` is the rule in plain words, exact in its numbers; `say` (at most 140 characters) is the trainer telling you, in the entrance scene after their first line and in the dialogue before a second try (a rematch only has its own line).
+
+Mira `roots`, Karn `forge`, Maren `tide`, Zia `coils`, Petra `wall`, Nyx `dark`, Rell `anvil`, Sylvane `wind`, Veil `ledger`, Aurelia `count`, Kirei `echo`. The Champion's room has no rule of its own: `phases` gives it the rule of a hall already climbed for each creature he sends out, and `hold` with his last. The numbers keep every fight inside the bands of `climb-sim.test.ts` and `first-hour-sim.test.ts`; the server passes the rule to `createBattle` and into the start snapshot (`BattleStartSnapshot.hall`).
 
 ## §4 @ewa/protocol WIRE
 

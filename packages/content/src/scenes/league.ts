@@ -2,6 +2,7 @@
  * The league (SPEC §3.23): how each of the twelve is met in their own hall, and what they say when it is over. Cut from one
  * pattern (the hall, the face, the partner), told apart by what they are doing when you walk in.
  */
+import { LEAGUE_HALLS } from '../data/halls';
 import { LEAGUE } from '../data/league';
 import { SPECIES } from '../data/species';
 import type { LeagueTrainer } from '../types';
@@ -64,6 +65,7 @@ function entrance(l: LeagueTrainer): SceneDef {
   const s = e.side;
   const light = e.light ?? 0.96;
   const big = l.stage !== 'gym';
+  const say = LEAGUE_HALLS.find((h) => h.leagueId === l.id)?.say;
   // the partner stands on the far side of the line: a big one half a step back, a small one well in front
   const tall = SPECIES.find((x) => x.id === ace(l))?.heightM ?? 1;
   const at = [s * (tall > 2 ? -2.5 : tall > 1 ? -1.6 : -1.15), 0, tall > 2 ? -1.0 : tall > 1 ? -0.2 : 0.9] as const;
@@ -78,7 +80,7 @@ function entrance(l: LeagueTrainer): SceneDef {
   };
   const shots: SceneShot[] = [
     {
-      ms: wait + (big ? 2800 : 2100), open: 'fade', fadeMs: 500,
+      ms: wait + (big ? 2300 : 2100), open: 'fade', fadeMs: 500,
       // the name stands over the hall with somebody small under it; then the lens comes down to who it is
       cam: { from: { pos: [s * 1.9, 1.15, 6.6], look: [s * -0.6, 2.4, 0], fov: 46 }, via: [{ pos: [s * 1.8, 1.1, 6.3], look: [s * -0.6, 2.3, 0], fov: 46 }], to: { pos: [s * 1.1, 0.6, 3.8 + pair.back], look: pair.look, fov: pair.fov }, ease: 'linear' },
       do: [
@@ -92,6 +94,8 @@ function entrance(l: LeagueTrainer): SceneDef {
       ],
     },
     { cam: e.roomy === true ? ROOMY(s) : face('leader', s), lead: 200, say: [{ who: 'leader', text: l.pre[0]!, mood: e.moods[0] }], do: [{ a: 'show', who: 'you', on: true }, { a: 'clip', who: 'leader', clip: e.clip, line: 0, t: 200 }] },
+    // the rule of their hall, said with the whole of them in the picture
+    ...(say === undefined ? [] : [{ cam: twoShot(s), lead: 150, say: [{ who: 'leader' as const, text: say, mood: 'neutral' as const }], do: [{ a: 'show' as const, who: 'you', on: true }, { a: 'clip' as const, who: 'leader', clip: 'talk_a' as const, line: 0, t: 150 }] }]),
     {
       // from the floor, both of them over you
       lead: 250,

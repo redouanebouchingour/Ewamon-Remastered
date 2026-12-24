@@ -21,7 +21,7 @@
  *   celebrate address every standing position, a drain VFX points at the battler the drainer last hit, a spread
  *   move draws its VFX to each target, a per-target `moveFailed` names the target. Singles output is unchanged.
  */
-import type { BandKind, BattleEvent, ContentIndex, HonorReason, MoveDef, Ref, StatKey, StatusId, TypeName, WeatherKind } from '@ewa/core';
+import type { BandKind, BattleEvent, ContentIndex, HallCue, HallRuleKind, HonorReason, MoveDef, Ref, StatKey, StatusId, TypeName, WeatherKind } from '@ewa/core';
 import {
   CHROMA_SUPER, CLOSE_UP, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_OF, HIT_FORCE, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, LUNGE_BACK_MS, ORB_GAP, ORB_PULL, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
   SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SUPER_HOLD, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
@@ -30,6 +30,9 @@ import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
 import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_SWAP_MS, BOND_TOTAL_MS } from './bond';
 import { FACEOFF_CLASH_MS, FACEOFF_LAND_MS, FACEOFF_OWN_MS, FACEOFF_THROW_MS, SEND_OUT_MS, SEND_OUT_RELEASE_MS } from './faceoff';
 import { leadMs as sigLead, signatureOf } from './signatures';
+import { BOSS_TURN, bossMs } from './boss';
+import type { BossBeat } from './boss';
+import { HALL_LEADS, HALL_MS, HALL_SFX, hallLine, hallSfx } from './hallRule';
 
 export type KeyPose = 'idle' | 'windup' | 'lunge' | 'recoil' | 'hurt' | 'faint' | 'enter' | 'exit' | 'celebrate';
 export type CameraShot = 'wide' | 'attacker' | 'defender' | 'impact' | 'ko' | 'throw' | 'close' | 'target';
@@ -82,6 +85,10 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'faceoff' }
   // a trainer throws a creature's orb; it lands `ms` later, where the switch-in's `enter` plays (`pos`: doubles)
   | { readonly at: number; readonly k: 'sendOut'; readonly who: Ref; readonly pos: 0 | 1; readonly ms: number }
+  // a leader's hall rule touches the hall (hallRule.ts): `ms` what the timeline gives it
+  | { readonly at: number; readonly k: 'hall'; readonly rule: HallRuleKind; readonly cue: HallCue; readonly n: number; readonly side: 0 | 1 | null; readonly who: Ref | null; readonly ms: number; readonly type: TypeName | null }
+  // a staged moment of a leader's fight (boss.ts): skippable for its `ms`
+  | { readonly at: number; readonly k: 'boss'; readonly beat: BossBeat; readonly ms: number }
   | { readonly at: number; readonly k: 'end' };
 
 export type KeyframeKind = Keyframe['k'];
@@ -125,6 +132,8 @@ export interface TimelineCtx {
   readonly faceoff?: boolean;
   /** Whether a trainer throws this battler's orb as it switches in (never a wild one or a raid's). Default: no. */
   readonly sendOutOf?: (r: Ref) => boolean;
+  /** A leader's fight: its turning point is still to come (the foe's last reserve comes out), its win is staged. Default: neither. */
+  readonly boss?: { readonly turn: boolean; readonly partySize: number };
   /** Spectator mode: a side's player name; the end then names the winner instead of "You won / lost". Absent: a player's view. */
   readonly playerName?: (side: 0 | 1) => string;
 }
@@ -141,6 +150,7 @@ export const TIMELINE_SFX: readonly string[] = [
   'status_burn', 'status_poison', 'status_paralyze', 'status_sleep', 'status_freeze', 'status_confuse', 'status_heal',
   'stage_up', 'stage_down', 'weather_sun', 'weather_rain', 'weather_sand', 'weather_hail', 'ui_levelup',
   ...BOND_SFX,
+  ...HALL_SFX,
 ];
 
 const STATUS_WORD: Readonly<Record<StatusId, { applied: string; tick: string; cured: string; vfx: string; color: string; glyph: string }>> = {
@@ -246,6 +256,8 @@ export function healText(cause: Extract<BattleEvent, { t: 'heal' }>['cause'], it
       return `restored HP${item !== null ? ` with its ${item}` : ''}.`;
     case 'form':
       return 'is steadied and restored its HP!';
+    case 'hall':
+      return 'mends.';
     case 'move':
     case 'absorb':
     case 'regenerator':
@@ -419,6 +431,31 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     }
   };
 
+  /** the type of the move being made (a hall that listens takes its colour) */
+  let moveType: TypeName | null = null;
+  /** A hall cue: the frame the stage plays, its sound, its line and the time it takes. */
+  const hall = (e: Extract<BattleEvent, { t: 'hall' }>): void => {
+    // the rule is told once by the leader and once by the gauge: as the battle opens it costs no time
+    const ms = e.cue === 'hit' && e.rule === 'wall' && e.n > 0 ? 0 : e.cue === 'open' && ctx.faceoff === true ? 0 : HALL_MS[e.cue];
+    push({ at: t, k: 'hall', rule: e.rule, cue: e.cue, n: e.n, side: e.side, who: e.who, ms, type: moveType });
+    const id = hallSfx(e);
+    if (id !== null) push({ at: t, k: 'sfx', id, at3d: e.who });
+    const line = hallLine(e, e.who === null ? '' : cap(name(e.who)), e.side === seat);
+    if (line !== null) log(line, e.side === null ? 'neutral' : e.side === seat ? 'good' : 'bad');
+    if (ms > 0 && (e.cue === 'on' || e.cue === 'off') && !(e.rule === 'roots')) push({ at: t, k: 'camera', shot: 'wide', ms });
+    advance(ms, 'other');
+  };
+  /** Whether `who`, coming in for the foe, is the last on their bench (doubles: the other position may still stand). */
+  const lastReserve = (who: Ref): boolean => {
+    if (ctx.boss?.turn !== true || who.side === seat || ctx.boss.partySize < 2) return false;
+    for (let slot = 0; slot < ctx.boss.partySize; slot++) {
+      const r: Ref = { side: who.side, slot };
+      if (slot !== who.slot && !standsOn(r) && ctx.standing?.(r) !== false && !down.has(key(r))) return false;
+    }
+    return true;
+  };
+  let turned = false;
+
   push({ at: 0, k: 'inputLock', locked: true });
 
   // the face-off: both orbs are in the air as it ends, so the leads it throws come out together
@@ -457,6 +494,12 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         break;
       case 'switchIn': {
         flush();
+        if (!turned && !reduced && lastReserve(e.who)) {
+          turned = true;
+          push({ at: t, k: 'boss', beat: 'turn', ms: bossMs('turn') });
+          push({ at: t + BOSS_TURN.hallMs, k: 'sfx', id: 'raid_phase', at3d: null });
+          advance(bossMs('turn'), 'fixed');
+        }
         active[e.who.side] = e.who.slot;
         down.delete(key(e.who));
         // a face-off's leads land together: their lines queue up behind each other, the creatures do not
@@ -492,6 +535,13 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
       case 'moveUsed': {
         flush();
         const mv = moveDef(e.move);
+        moveType = mv?.type ?? null;
+        // the hall's charge, echo or strike-through runs into the attacker before it strikes
+        for (let i = n + 1; i < events.length; i++) {
+          const x = events[i]!;
+          if (x.t === 'moveUsed' || x.t === 'turnEnd' || x.t === 'damage') break;
+          if (x.t === 'hall' && x.cue === 'hit' && HALL_LEADS.has(x.rule)) { hall(x); break; }
+        }
         const def = mv !== null ? ctx.registry.get(e.move, mv) : null;
         const type: TypeName = mv?.type ?? 'Normal';
         log(`${cap(name(e.who))} used ${e.move}!`, 'neutral');
@@ -713,6 +763,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         }
         advance(WEATHER_MS, 'other');
         break;
+      case 'hall':
+        if (e.cue === 'hit' && HALL_LEADS.has(e.rule)) break;       // it played with the move
+        hall(e);
+        break;
       case 'weatherTick':
         if (e.kind !== 'none') {
           push({ at: t, k: 'vfx', id: `weather_${e.kind}`, from: null, to: null, ms: WEATHER_MS, type: 'Normal' });
@@ -861,6 +915,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           else push({ at: t, k: 'pose', who: { side: o.winner, slot: active[o.winner] }, pose: 'celebrate' });
           if (ctx.playerName !== undefined) log(`${ctx.playerName(o.winner)} won the battle!`);
           else log(o.winner === seat ? 'You won the battle!' : 'You lost the battle…', o.winner === seat ? 'good' : 'bad');
+          if (ctx.boss !== undefined && !reduced && o.winner === seat) {
+            push({ at: t, k: 'boss', beat: 'finish', ms: bossMs('finish') });
+            advance(bossMs('finish'), 'fixed');
+          }
         }
         break;
       }
@@ -891,7 +949,7 @@ export function buildTimeline(events: readonly BattleEvent[], ctx: TimelineCtx):
   let tl = build(events, ctx, 1, 1);
   // a staged sequence is time the turn's own beats do not pay for
   let budget = TURN_BUDGET;
-  for (const f of tl.frames) budget += f.k === 'faceoff' ? FACEOFF_LAND_MS : f.k === 'bond' ? BOND_TOTAL_MS - BOND_BURST_MS : f.k === 'sendOut' ? f.ms : 0;
+  for (const f of tl.frames) budget += f.k === 'faceoff' ? FACEOFF_LAND_MS : f.k === 'bond' ? BOND_TOTAL_MS - BOND_BURST_MS : f.k === 'sendOut' || f.k === 'boss' ? f.ms : f.k === 'hall' ? Math.min(f.ms, 700) : 0;
   if (tl.durationMs <= budget) return tl;
   let fSpec = 1;
   for (let i = 0; i < 6 && tl.durationMs > budget && fSpec > COMPRESS_FLOOR; i++) {

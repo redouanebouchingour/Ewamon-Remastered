@@ -48,7 +48,14 @@ export type {
   BattleState,
   CreateBattleOpts,
   TeamExp,
+  HallCue,
+  HallOpts,
+  HallPhase,
+  HallRule,
+  HallRuleKind,
+  HallState,
 } from './types';
+export { hallScore, rootedAt } from './hall';
 export { atLevel, capLevel, projectBattler } from './battler';
 export { createBattle } from './turn';
 

@@ -10,12 +10,14 @@ import { MIXER } from '../audio/mixer';
 export interface BattleMood {
   readonly hp: 'steady' | 'low' | 'critical';
   readonly form: 'none' | 'majin' | 'tenjin';
+  /** a leader's fight holds its last layer back until the turning point (`boss.ts`); absent in every other battle */
+  readonly hall?: 'held' | 'turned';
 }
 
 export const STEADY_MOOD: BattleMood = { hp: 'steady', form: 'none' };
 
 export function sameMood(a: BattleMood | null, b: BattleMood | null): boolean {
-  return a === b || (a !== null && b !== null && a.hp === b.hp && a.form === b.form);
+  return a === b || (a !== null && b !== null && a.hp === b.hp && a.form === b.form && a.hall === b.hall);
 }
 
 /** The hp band of a fraction (MIXER.battleMood thresholds; a fainted battler is not counted). */

@@ -175,6 +175,10 @@ export { BROOM_M, Broom } from './stage/broom.js';
 export { FACEOFF } from './stage/faceoff.js';
 export { SEND_OUT, SendOut } from './stage/sendOut.js';
 export { TRANSFORMATION } from './stage/transformation.js';
+export { BossStage } from './stage/boss/bossStage.js';
+export { BOSS_SHOTS } from './stage/boss/bossShots.js';
+export { HALL_KINDS } from './stage/boss/hallSet.js';
+export type { HallBeat, HallKind, HallNow } from './stage/boss/hallSet.js';
 export { STAGE, Stage, TERRAIN_ACCENT, TERRAIN_SURFACE, fitCentre, inHall } from './stage/battleStage.js';
 export {
   ARENA_BACKDROP, ARENA_CAMERA_MAX_DISTANCE, ARENA_COLORS, ARENA_GRADE, ARENA_LIGHTING, createArenaBackdrop, crowdSeats, tierFront, tierY,

@@ -1264,3 +1264,18 @@ under their evolution (Glimfin's is 18, not 16), and the reward's Rare Candy is 
 - Texts that promised something the rules do not do, now true: the Lure doubles encounters (it said three times), a Repel only keeps weaker
   Ewamon away, HM Cut and HM Strength name every type that can do the work, the Mythos Orb is worth six Spark Orbs on an alpha, the
   Escape Rope also works on the road.
+
+## Leaders' halls (2026-12-24, SPEC §3.26)
+
+`data/halls.ts` holds the twelve rules, their words and what each leader says about theirs. The words are tested against the numbers
+(`halls.test.ts`), so a change to one without the other fails.
+
+Balance, 120 simulated climbs a player (`hall-rates`, the climb simulation with the rules off and on; newcomer within two tries, careful at the
+first): Mira 86 / 73 to 86 / 72, Karn 79 / 93 to 76 / 92, Maren 96 / 91 to 93 / 80, Zia 75 / 93 to 73 / 94, Petra 84 / 91 to 86 / 89, Nyx 69 / 83 to
+66 / 70, Rell 76 / 89 to 78 / 85, Sylvane 92 / 93 to 89 / 89, Veil 66 / 90 to 73 / 98, Aurelia 92 / 89 to 83 / 87, Kirei 94 / 85 to 85 / 75, Zeon 68 / 47
+to 65 / 60. All inside the bands of `climb-sim.test.ts`, so no team and no level was touched. The simulated player knows the rules as well as the
+leaders' own policy does and no better: it never switches to dodge the tide or saves a move for the third coil. A real player who does has it
+easier than these numbers.
+
+A rule belongs to a person, so the leaders' halls keep it for the rematch. The hall's own trainers fight without it: they are the quiet
+before it, and the climb's arrival levels stay what they were.

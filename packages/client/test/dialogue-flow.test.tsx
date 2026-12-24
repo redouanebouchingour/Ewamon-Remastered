@@ -10,7 +10,7 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LEAGUE, STORY, beatDoneFlag, leagueRematch, zone } from '@ewa/content';
+import { LEAGUE, STORY, beatDoneFlag, leagueHall, leagueRematch, zone } from '@ewa/content';
 import type { BadgeId } from '@ewa/content';
 import { gymPlan, leaguePostDialogue, leagueSpeaker, npcPlan, storyFlagSet, storyHint, trainerPlan } from '../src/scene/dialogue';
 import { useSessionStore } from '../src/state/session';
@@ -73,7 +73,7 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
     expect(stone).toEqual({ dialogue: { speaker: 'Mira Thornwell, Grove-Keeper of Mirevale', lines: beat('grove_stone').lines, beatId: 'grove_stone' }, sendOnFinish: false });
     // the fight: her pre lines, the interact after the last page
     const fight = gymPlan('mirevale', 'verdant_gym', flags(done('first_witness', 'mire_rival', 'grove_stone')), []);
-    expect(fight).toEqual({ dialogue: { speaker: 'Mira Thornwell, Grove-Keeper of Mirevale', lines: mira.pre, beatId: null }, sendOnFinish: true });
+    expect(fight).toEqual({ dialogue: { speaker: 'Mira Thornwell, Grove-Keeper of Mirevale', lines: [...mira.pre, leagueHall('verdant_gym')!.say], beatId: null }, sendOnFinish: true });
     // badge held: her badge talk (bloom_after) first, then the server's "already hold this badge"
     const f4 = done('first_witness', 'mire_rival', 'grove_stone');
     expect(gymPlan('mirevale', 'verdant_gym', flags(f4, ['bloom']), ['bloom']).dialogue?.beatId).toBe('bloom_after');
@@ -86,7 +86,7 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
   it("Solenne's chambers (Phase A): a Warden's / the Champion's pre lines only when the server will accept the fight", () => {
     const SEND = { dialogue: null, sendOnFinish: false };
     const eight = LEAGUE.filter((l) => l.stage === 'gym').map((l) => l.badge!) as BadgeId[];
-    const pre = (id: string) => ({ dialogue: { speaker: leagueSpeaker(id), lines: LEAGUE.find((l) => l.id === id)!.pre, beatId: null }, sendOnFinish: true });
+    const pre = (id: string) => ({ dialogue: { speaker: leagueSpeaker(id), lines: [...LEAGUE.find((l) => l.id === id)!.pre, leagueHall(id)!.say], beatId: null }, sendOnFinish: true });
     const beaten = (...ids: string[]) => ['wardens_met', ...ids.flatMap((id) => LEAGUE.find((l) => l.id === id)!.setsFlags)];
     // fewer than eight badges: the server's toast
     expect(gymPlan('solenne', 'veil', flags([], eight.slice(0, 7)), eight.slice(0, 7))).toEqual(SEND);

@@ -45,7 +45,7 @@
  * Store writes happen at message time or are deferred off the tick (setTimeout 0) — never from inside World3D.tick.
  */
 import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
-import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, Ref, StatusId, TypeName } from '@ewa/core';
+import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, HallCue, HallRuleKind, HallState, Ref, StatusId, TypeName } from '@ewa/core';
 import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
 import { OPEN_MENU, evolutionPutOff, useUiStore } from '../state/ui';
 import { primaryType } from '../data/content';
@@ -56,6 +56,7 @@ import { BattleHud, STAGE_REFS, STAGE_REFS_DOUBLES } from './BattleHud';
 import type { BattleHudModel } from './BattleHud';
 import { LOG_DWELL_MIN } from './constants';
 import { actionErrorLabel } from './labels';
+import type { BossBeat } from './boss';
 import { foeIdentity, foeOfState } from './foe';
 import { encounterFxOf } from './encounter';
 import { hasFaceoff } from './faceoff';
@@ -149,6 +150,14 @@ export interface BattleView {
   arrived?(ref: StageRef): boolean;
   /** A trainer throws an orb at stage position `ref`; it lands in `ms`. Optional: recorders skip it. */
   sendOut?(ref: StageRef, ms: number): void;
+  /**
+   * A leader's hall (render `stage/boss`): `hallState` puts the set of the rule in force round the ring as the state has it, `hallBeat`
+   * plays one cue of it (`side` and `at` in stage terms), `bossBeat` one of the two staged moments on the timeline's clock (null: the
+   * hall turns without a shot; 'half': half their team is gone; 'clear': cut short). Optional: recorders skip them.
+   */
+  hallState?(h: HallState, hot: boolean, lost: readonly [number, number], of: readonly [number, number]): void;
+  hallBeat?(rule: HallRuleKind, cue: HallCue, n: number, side: 0 | 1 | null, at: StageRef | null, ms: number, type: string | null): void;
+  bossBeat?(beat: BossBeat | 'half' | 'clear', clock: (() => number) | null): void;
   /** A player opponent's name (the arena, the room), null when unknown. */
   playerName?(id: string): string | null;
   /**
@@ -201,6 +210,8 @@ export interface BattleController {
   check(action: Action): string | null;
   /** Phase D6: the menu's Back in doubles — re-opens the previous position's choice (nothing was sent yet). */
   undoPick(): void;
+  /** Passes over a staged moment of a leader's fight that plays now; false when none does. */
+  skipBeat(): boolean;
   /** Called at LOG_DWELL_MIN by an interval while a battle is open (off the tick). */
   flushLog(): void;
   /** Tear down (world disposed). */
@@ -504,7 +515,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       ...st,
       sides: st.sides.map((sd, i) => (i !== seat ? sd : { ...sd, party: sd.party.map((b, slot) => (formNow.has(slot) ? { ...b, form: formNow.get(slot)! } : b)) })) as unknown as BattleState['sides'],
     };
-    const next = battleMood(formed, seat, (slot) => hpNow[seat]?.[slot] ?? side.party[slot]?.creature.hp ?? 0, deps.content);
+    const heard = battleMood(formed, seat, (slot) => hpNow[seat]?.[slot] ?? side.party[slot]?.creature.hp ?? 0, deps.content);
+    const next: BattleMood = foe?.league == null ? heard : { ...heard, hall: turnedDone || midLastDone ? 'turned' : 'held' };
     if (sameMood(mood, next)) return;
     mood = next;
     view?.setMood?.(next);
@@ -515,6 +527,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   let foe: FoeIdentity | null = null;
   let midHalfDone = false;
   let midLastDone = false;
+  /** a leader's fight: its turning point has been staged */
+  let turnedDone = false;
   let bannerId = 0;
   let raid: RaidRun | null = null;
   /** `side:slot:move` of every signature move a battler used this battle: a later use plays the short cinematic */
@@ -553,6 +567,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     if (max <= 0 || hp * 2 > max) return;
     midHalfDone = true;
     pushBanner(mid.halfHp);
+    view?.bossBeat?.('half', null);
   };
 
   /** `lastStand`: the creature entering is the foe's only one still standing (a team of two or more). */
@@ -570,6 +585,9 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     midLastDone = true;
     midHalfDone = true; // the last stand says more; a late half-HP line would only repeat it
     pushBanner(mid.lastStand);
+    // no shot of it (reduced effects): the hall still turns
+    view?.bossBeat?.('turn', null);
+    updateMood();
   };
 
   const creatureAt = (st: BattleState, side: 0 | 1, slot: number): CreatureInstance | null => st.sides[side]?.party[slot]?.creature ?? null;
@@ -670,6 +688,15 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   /** A trainer's side sends its creatures out with an orb; a wild creature and a raid's row are simply there. */
   const throwsOrbs = (st: BattleState, side: 0 | 1): boolean => st.format !== 'raid' && st.sides[side].kind !== 'wild';
 
+  /** The hall as `st` has it, on the stage. */
+  const showHall = (st: BattleState): void => {
+    const h = st.hall;
+    if (h === undefined) return;
+    const near = st.sides[seat].party; const far = st.sides[seat === 0 ? 1 : 0].party;
+    const lost = (p: typeof near): number => p.filter((b) => b.creature.hp <= 0).length;
+    view?.hallState?.(h, h.rule.kind === 'forge' ? st.field.weather.kind === 'sun' : h.marks[0] === 1, [lost(near), lost(far)], [near.length, far.length]);
+  };
+
   const ctxFor = (st: BattleState): TimelineCtx => ({
     content: deps.content,
     registry,
@@ -684,6 +711,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     signatureSeen: (r, move) => sigUsed.has(`${r.side}:${r.slot}:${move}`),
     bondOf: (r, form) => bandOf(st, r, deps.content, form),
     sendOutOf: (r) => throwsOrbs(st, r.side),
+    ...(foe?.league != null ? { boss: { turn: !turnedDone && st.turn > 0, partySize: st.sides[seat === 0 ? 1 : 0].party.length } } : {}),
     seat,
     instantText: deps.instantText(),
     ...spectatorCtx(),
@@ -860,6 +888,17 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       });
     },
     sendOut: (to, ms) => view?.sendOut?.(to, ms),
+    hall: (rule, cue, n, side, at, ms, type) => view?.hallBeat?.(rule, cue, n, side, at, ms, type),
+    boss: (beat) => {
+      if (beat === 'clear') { view?.bossBeat?.('clear', null); return; }
+      if (beat === 'turn') {
+        turnedDone = true; midLastDone = true; midHalfDone = true;
+        const mid = foe?.league?.mid;
+        if (mid !== undefined) pushBanner(mid.lastStand);
+        updateMood();
+      }
+      view?.bossBeat?.(beat, player.clock());
+    },
     arrived: (r) => view?.arrived?.(r) ?? true,
     commit: () => hud.commit(),
     ended: () => defer(onTimelineEnd),
@@ -896,6 +935,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     // align the bars with the authoritative state (levels after a level-up, the true active / actives)
     if (st.slots === 2) player.seedPositions([st.sides[0].actives, st.sides[1].actives]);
     showField(st, true, true);
+    showHall(st);
     const label = labelFor(st);
     hud.setTurnLabel(label);
     hud.commit();
@@ -1045,6 +1085,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     foe = foeOfState(m.state, m.seat);
     midHalfDone = false;
     midLastDone = false;
+    turnedDone = false;
     deps.commentary?.begin({
       battleId: m.battleId, seat: m.seat, format: m.format, state: m.state, foe, replay: isReplayBattle(m.battleId), spectator: spectatorNames(m.battleId) !== null,
       fresh: m.events !== undefined,
@@ -1062,6 +1103,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     view?.enterBattle({ battleId: m.battleId, x: at.x, z: at.z, format: m.format, foeId: foeOf(m.state, m.seat), foeNpc: foeNpcOf(m.state, m.seat), yaw: at.yaw });
     view?.setThreat(true);
     showField(m.events !== undefined ? beforeFormChanges(m.state, m.events) : m.state, true, false);
+    showHall(m.state);
     hud.setTurnLabel(labelFor(m.state));
     hud.setShakes(0);
     hud.commit();
@@ -1085,6 +1127,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       v.enterBattle({ battleId, x: at.x, z: at.z, format, foeId: foeOf(state, seat), foeNpc: foeNpcOf(state, seat), yaw: at.yaw });
       v.setThreat(true);
       showField(state, false, false);
+      showHall(state);
       hud.commit();
       v.setBattleHud(hud.current() as BattleHudModel | null);
     },
@@ -1310,6 +1353,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       for (const p of queued) ui().enqueuePrompt(p);
     },
 
+    skipBeat: () => player.skipBeat(),
+
     flushLog,
 
     reset() {
@@ -1328,6 +1373,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     resetHpTable(st);
     if (st.slots === 2) player.seedPositions([st.sides[0].actives, st.sides[1].actives]);
     showField(st, true, false);
+    showHall(st);
     view?.syncFrom(
       ([0, 1] as const).flatMap((side) =>
         fieldOf(st, side).map((slot, pos) => {
@@ -1470,6 +1516,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     foe = null;
     midHalfDone = false;
     midLastDone = false;
+    turnedDone = false;
     raid = null;
     if (ui().battleIntro !== null) ui().setBattleIntro(null);
     if (ui().encounterFx !== null) ui().setEncounterFx(null);

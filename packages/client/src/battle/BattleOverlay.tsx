@@ -16,6 +16,7 @@ import { useUiStore } from '../state/ui';
 import { cx } from '../ui/cx';
 import s from './BattleOverlay.module.css';
 import { BattleBanner } from './BattleBanner';
+import { HallGauge } from './HallGauge';
 import { BattleIntroCard } from './BattleIntroCard';
 import { NemesisTaunt } from './NemesisTaunt';
 import { EncounterWipe } from './EncounterWipe';
@@ -81,6 +82,7 @@ export function BattleOverlay() {
       <BattleIntroCard />
       <NemesisTaunt />
       <BattleBanner />
+      <HallGauge />
       <BattleCallout />
       <BattleCommentary />
       <RaidPanel />

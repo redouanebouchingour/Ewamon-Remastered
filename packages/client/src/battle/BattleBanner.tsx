@@ -5,12 +5,14 @@
  */
 import { useEffect } from 'react';
 import { useUiStore } from '../state/ui';
+import { cx } from '../ui/cx';
 import s from './BattleBanner.module.css';
 
 export const BATTLE_BANNER_MS = 3000;
 
 export function BattleBanner() {
   const banner = useUiStore((st) => st.battleBanner);
+  const hall = useUiStore((st) => st.battle?.authoritative.hall !== undefined);
   useEffect(() => {
     if (banner === null) return;
     const t = setTimeout(() => useUiStore.getState().dismissBattleBanner(banner.id), BATTLE_BANNER_MS);
@@ -18,7 +20,7 @@ export function BattleBanner() {
   }, [banner]);
   if (banner === null) return null;
   return (
-    <div className={s.layer} role="status" aria-live="polite">
+    <div className={cx(s.layer, hall && s.under)} role="status" aria-live="polite">
       <p key={banner.id} className={s.banner} data-testid="battlebanner">
         {banner.speaker.length > 0 && <span className={s.speaker}>{banner.speaker}</span>}
         <span className={s.text}>“{banner.text}”</span>

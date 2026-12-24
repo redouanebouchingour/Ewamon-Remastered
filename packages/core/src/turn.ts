@@ -45,6 +45,7 @@ import { blocksStatusMoves, consumableFor, hasChoiceLock, heldHooks, heldHooksOf
 import { chooseNpcAction } from './npc';
 import { createRng } from './rng';
 import { otherSide } from './side';
+import { announceHall, hallAfterHit, hallAfterMove, hallAim, hallEndOfTurn, hallHit, hallPower, hallSpeed, hallWrites, openHall } from './hall';
 import { createDoubles, resolveDoublesTurn, validateDoublesAction } from './doubles';
 import { effectiveSpeed } from './speed';
 import { formBase, formMove, formMoveId, formTypes, transformError } from './forms';
@@ -133,10 +134,12 @@ export function createBattle(o: CreateBattleOpts, content: ContentIndex): TurnRe
     ...(o.noExp === true ? { noExp: true as const } : {}),
     ...(o.catchBonus !== undefined && Object.keys(o.catchBonus).length > 0 ? { catchBonus: { ...o.catchBonus } } : {}),
     ...(o.teamExp !== undefined ? { teamExp: { ...o.teamExp } } : {}),
+    ...(o.hall !== undefined ? { hall: openHall(o.hall, o.sides[1].party[o.sides[1].active]!.creature.speciesId) } : {}),
   };
   const ctx = makeCtx(state, content);
   // Phase D7: ambient zone weather (turns 0 = no countdown); announced before the leads' switch-in hooks
   if (ambient !== 'none') emit(ctx, { t: 'weatherSet', kind: ambient, turns: 0, source: null });
+  announceHall(ctx);
   for (let i = 0; i < SIDES.length; i++) placeActive(ctx, SIDES[i]!, ctx.st.sides[SIDES[i]!].active);
   for (let i = 0; i < SIDES.length; i++) fireSwitchInHooks(ctx, SIDES[i]!);
   return finish(ctx);
@@ -289,8 +292,8 @@ function order(ctx: Ctx, actors: readonly Actor[]): readonly Actor[] {
   const b = actors[1]!;
   if (a.priority !== b.priority) return a.priority > b.priority ? [a, b] : [b, a];
   const w = ctx.st.field.weather.kind;
-  const sa = effectiveSpeed(active(ctx, a.side), w, ctx.content);
-  const sb = effectiveSpeed(active(ctx, b.side), w, ctx.content);
+  const sa = Math.floor((effectiveSpeed(active(ctx, a.side), w, ctx.content) * hallSpeed(ctx.st, a.side)) / 100);
+  const sb = Math.floor((effectiveSpeed(active(ctx, b.side), w, ctx.content) * hallSpeed(ctx.st, b.side)) / 100);
   if (sa !== sb) return sa > sb ? [a, b] : [b, a];
   return ctx.rng.int(2) === 0 ? [a, b] : [b, a];
 }
@@ -436,6 +439,7 @@ export function executeMoveAt(ctx: Ctx, who: Ref, slotMoveId: string, foeRef: Re
     }
   }
   emit(ctx, { t: 'moveUsed', who, move: moveId, target: targetRef, ppLeft });
+  const again = hallWrites(ctx, who, slotMoveId);
   b.volatile.lastMove = slotMoveId;
   b.volatile.movedThisTurn = true;
   if (b.volatile.choiceLockedMove === null && hasChoiceLock(heldHooks(b, ctx.content))) {
@@ -450,7 +454,7 @@ export function executeMoveAt(ctx: Ctx, who: Ref, slotMoveId: string, foeRef: Re
   // Accuracy: exactly one draw.
   const weather = ctx.st.field.weather.kind;
   const defenderForAcc = hitsFoe ? foe : null;
-  if (!accuracyCheck(b, defenderForAcc, move, weather, ctx.content, ctx.rng)) {
+  if (!accuracyCheck(b, defenderForAcc, hallAim(ctx.st.hall, b, move, ctx.content), weather, ctx.content, ctx.rng)) {
     emit(ctx, { t: 'moveMissed', who, move: moveId, target: targetRef });
     return;
   }
@@ -494,19 +498,21 @@ export function executeMoveAt(ctx: Ctx, who: Ref, slotMoveId: string, foeRef: Re
     // a multi-hit move (MoveDef.hits) strikes up to `hits` times, each hit with its own crit and random draws, and
     // stops once the target is down; every other move is the single pass below (no extra draws, no `hit` field)
     const hits = move.hits !== undefined && move.hits > 1 ? move.hits : 1;
+    const pct = hallPower(ctx, who, move, again);
     let landed = 0;
     for (let h = 1; h <= hits; h++) {
       if (h > 1) {
         if (!isAlive(foe)) break;
         res = calcDamageFor(inp, move, ctx.rng, ctx.content);
       }
-      dealt += dealDamage(ctx, foeRef, res.amount, 'move', who, moveId, {
+      dealt += dealDamage(ctx, foeRef, hallHit(ctx, foeRef, res.amount, pct), 'move', who, moveId, {
         effectiveness: res.effectiveness,
         crit: res.crit,
         stab: res.stab,
         ...(hits > 1 ? { hit: h } : {}),
       });
       landed = h;
+      hallAfterHit(ctx, foeRef, res.effectiveness);
       if (move.type === 'Fire' && hasStatus(foe.creature.status, 'freeze')) cureStatus(ctx, foeRef, 'freeze', 'fireHit');
     }
     if (hits > 1) emit(ctx, { t: 'multiHit', who, target: foeRef, count: landed });
@@ -516,6 +522,7 @@ export function executeMoveAt(ctx: Ctx, who: Ref, slotMoveId: string, foeRef: Re
   applyEffect(ctx, who, foeRef, move, dealt);
   // the user's own ability answers its hit (Stance Change)
   fireAfterMoveHooks(ctx, who, move, dealt);
+  hallAfterMove(ctx, who, foeRef, move, dealt);
 
   // Contact hooks (defender's ability reacts to the attacker's touch)
   if (move.power > 0 && move.contact && isAlive(b)) {
@@ -659,6 +666,7 @@ export function endOfTurnAt(ctx: Ctx, field: readonly Ref[]): void {
       emit(ctx, { t: 'weatherTick', kind, turnsLeft: left });
     }
   }
+  hallEndOfTurn(ctx, field);
   // faint checks
   for (let i = 0; i < field.length; i++) checkFaint(ctx, field[i]!);
   // mustSwitch

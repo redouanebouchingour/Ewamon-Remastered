@@ -53,6 +53,9 @@ export const MIXER = {
     critical: { base: 0.55, biome: 0, threat: 1.2 },
     majin: { threat: 1.3, lowpassHz: 1400 },
     tenjin: { biome: 1.25 },
+    /** a leader's hall: the threat stem half back until the turning point, then all of it */
+    held: { threat: 0.45 },
+    turned: { threat: 1.35, base: 1.1 },
   },
   panner: { panningModel: 'HRTF' as PanningModelType, distanceModel: 'inverse' as DistanceModelType, refDistance: 4, maxDistance: 60, rolloffFactor: 1.5 },
   reverbSend: { outdoor: 0.12, plaza: 0.18, interior: 0.35, cave: 0.5 },

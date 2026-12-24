@@ -1,0 +1,156 @@
+/**
+ * A leader's hall rule as the player reads it (core `hall.ts`, content `data/halls.ts`): the gauge over the arena and the
+ * lines of the battle log. Pure: from the battle state and its events; nothing here decides a number.
+ */
+import { HALL_RULE_TEXT, leagueHall } from '@ewa/content';
+import { chooseNpcAction, createRng } from '@ewa/core';
+import type { BattleEvent, BattleState, ContentIndex } from '@ewa/core';
+
+/** How long the timeline gives a hall's cue before the next beat (ms). */
+export const HALL_MS = { open: 700, on: 1000, off: 700, step: 0, hit: 420 } as const;
+/** The rules whose cue comes before the hit it changes: the charge runs into the one who strikes. */
+export const HALL_LEADS: ReadonlySet<string> = new Set(['coils', 'ledger', 'echo']);
+
+export interface HallGaugeView {
+  /** the rule's name and the rule in plain words */
+  readonly name: string;
+  readonly rule: string;
+  /** a row of `pips`, `lit` of them on; 0 pips: words only */
+  readonly pips: number;
+  readonly lit: number;
+  /** where it stands now, in a few words */
+  readonly now: string;
+  /** the hall's turn is on: charged, flooded, dark, flaring, struck */
+  readonly hot: boolean;
+}
+
+const turns = (n: number): string => `${n} turn${n === 1 ? '' : 's'}`;
+
+/** What the foe is about to do, read off the battle itself (Kirei says hers aloud). Null when it is not theirs to choose. */
+export function readAloud(st: BattleState, seat: 0 | 1, content: ContentIndex): string | null {
+  const side = (seat === 0 ? 1 : 0) as 0 | 1;
+  if (st.ended !== null || st.slots === 2 || st.sides[side].kind !== 'npc' || st.sides[0].mustSwitch || st.sides[1].mustSwitch) return null;
+  const a = chooseNpcAction(st, side, content, createRng(st.rng));
+  return a.kind === 'move' ? a.move : null;
+}
+
+/** The gauge of the hall `st` is fought in; null where there is none. */
+export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): HallGaugeView | null {
+  const h = st.hall;
+  if (h === undefined) return null;
+  const r = h.rule;
+  const text = HALL_RULE_TEXT[r.kind];
+  const far = (seat === 0 ? 1 : 0) as 0 | 1;
+  const out = (pips: number, lit: number, now: string, hot = false): HallGaugeView => ({ name: text.name, rule: text.rule, pips, lit, now, hot });
+  switch (r.kind) {
+    case 'roots': {
+      const mine = h.marks[seat];
+      const theirs = h.marks[far] >= r.after;
+      const you = mine >= r.after ? 'You are rooted' : `Rooted in ${turns(r.after - mine)}`;
+      return out(r.after, mine, theirs ? `${you}, and so are they` : you, mine >= r.after);
+    }
+    case 'forge': {
+      const sun = st.field.weather.kind === 'sun';
+      return sun ? out(r.heat, r.heat, `Flaring: ${turns(st.field.weather.turns)} left`, true) : out(r.heat, h.clock, h.clock === 0 ? 'Cold' : `Heat ${h.clock} of ${r.heat}`);
+    }
+    case 'tide': {
+      const high = h.marks[0] === 1;
+      const span = high ? r.flood : r.ebb;
+      return out(span, h.clock, high ? `High water: ${turns(span - h.clock)} left` : `Comes in after ${turns(span - h.clock)}`, high);
+    }
+    case 'coils': {
+      const on = h.marks[0] === 1;
+      return out(r.every, on ? r.every : h.clock + 1, on ? 'Charged: the first hit takes it' : `Charged in ${turns(r.every - 1 - h.clock)}`, on);
+    }
+    case 'wall':
+      return out(r.courses, h.marks[seat], `Your wall ${h.marks[seat]}, theirs ${h.marks[far]}`, h.marks[0] === 0 || h.marks[1] === 0);
+    case 'dark': {
+      const on = h.marks[0] === 1;
+      const span = on ? r.dark : r.lit;
+      return out(span, Math.max(0, h.clock), on ? `Dark: ${turns(span - h.clock)} left` : `Light for ${turns(span - h.clock)}`, on);
+    }
+    case 'anvil': {
+      const def = (side: 0 | 1): number => Math.max(0, Math.min(r.cap, st.sides[side].party[st.sides[side].active]?.stages.def ?? 0));
+      return out(r.cap, def(seat), `Your temper +${def(seat)}, theirs +${def(far)}`, def(seat) >= r.cap);
+    }
+    case 'wind': {
+      const mine = h.marks[0] === seat;
+      return out(r.every, r.every - h.clock, `Behind ${mine ? 'you' : 'them'} for ${turns(r.every - h.clock)}`, mine);
+    }
+    case 'ledger': {
+      const line = h.last[seat];
+      return out(0, 0, line === null ? 'Nothing written yet' : `Your last line: ${line}`);
+    }
+    case 'count': {
+      const lost = (side: 0 | 1): number => st.sides[side].party.filter((b) => b.creature.hp <= 0).length;
+      const [m, t] = [lost(seat), lost(far)];
+      return out(0, 0, m === t ? `Even: ${m} lost each` : m > t ? `You lost ${m}, they lost ${t}: yours mend` : `They lost ${t}, you lost ${m}: theirs mend`, m > t);
+    }
+    case 'echo': {
+      const next = readAloud(st, seat, content);
+      const ring = h.last[0] === null ? 'Silent' : `Rings ${h.last[0]}`;
+      return out(0, 0, next === null ? ring : `${ring}. Her next: ${next}`);
+    }
+    case 'hold':
+      return out(0, 0, `${h.marks[seat] === 1 ? 'You have held' : 'You can still hold'}, ${h.marks[far] === 1 ? 'he has held' : 'so can he'}`, h.marks[seat] === 0);
+  }
+}
+
+/** The leader's own words for the rule, before a first fight (null: no league trainer). */
+export function hallSay(leagueId: string): string | null {
+  return leagueHall(leagueId)?.say ?? null;
+}
+
+type HallEvent = Extract<BattleEvent, { t: 'hall' }>;
+
+/** The log line of a hall cue (null: the gauge and the picture say it). `who`: the creature's name, capitalised; `mine`: `e.side` is the viewer's. */
+export function hallLine(e: HallEvent, who: string, mine: boolean): string | null {
+  switch (e.rule) {
+    case 'roots':
+      return e.cue === 'open' ? 'The grove stirs under the ring.' : e.cue === 'on' ? `${who} is rooted: it mends while it stays.` : e.cue === 'off' ? `${who}’s roots burned away!` : null;
+    case 'forge':
+      return e.cue === 'open' ? 'The forge is waiting for fire.' : e.cue === 'on' ? 'The forge flares!' : e.cue === 'off' ? `${who} put the forge out!` : e.cue === 'step' && e.n > 0 ? `The forge runs hotter: ${e.n}.` : null;
+    case 'tide':
+      return e.cue === 'open' ? 'The tide is out.' : e.cue === 'on' ? 'The tide comes in!' : e.cue === 'off' ? 'The tide goes out.' : e.n === 1 ? 'The water is turning.' : null;
+    case 'coils':
+      return e.cue === 'open' ? 'The first coil lights.' : e.cue === 'on' ? 'All three coils are charged! The first to land a hit takes it.' : e.cue === 'hit' ? `The whole grid goes to ${who}!` : null;
+    case 'wall':
+      return e.cue === 'open' ? 'A wall stands before each side.' : e.cue === 'hit' && e.n === 0 ? `${mine ? 'Your' : 'Their'} wall comes down!` : null;
+    case 'dark':
+      return e.cue === 'on' ? 'The lights go out!' : e.cue === 'off' ? (e.who === null ? 'The candles light again.' : `${who} lit the candles!`) : null;
+    case 'anvil':
+      return e.cue === 'open' ? 'The anvil is hot.' : e.cue === 'hit' ? `${who} took it and stood!` : null;
+    case 'wind':
+      return e.cue === 'open' ? 'The wind stands behind the challenger.' : e.cue === 'on' ? `The wind swings round behind ${mine ? 'you' : 'them'}!` : null;
+    case 'ledger':
+      return e.cue === 'open' ? 'The ledger lies open.' : e.cue === 'hit' ? 'Written before: struck through!' : null;
+    case 'count':
+      return e.cue === 'open' ? 'The count begins.' : e.cue === 'hit' ? `${mine ? 'Yours' : 'Theirs'} are fewer, and mend.` : null;
+    case 'echo':
+      return e.cue === 'open' ? 'The room is listening.' : e.cue === 'hit' ? 'Said twice, it rings louder!' : null;
+    case 'hold':
+      return e.cue === 'open' ? 'Only what is held is left.' : e.cue === 'hit' ? `${who} holds on!` : null;
+  }
+}
+
+/** The sound of a hall cue (null: silent). */
+export function hallSfx(e: Pick<HallEvent, 'rule' | 'cue' | 'n'>): string | null {
+  const on = (id: string | null, off: string | null, hit: string | null, step: string | null = null): string | null => (e.cue === 'on' ? id : e.cue === 'off' ? off : e.cue === 'hit' ? hit : e.cue === 'step' ? step : null);
+  switch (e.rule) {
+    case 'roots': return on('move_grass', 'move_fire', null);
+    case 'forge': return on('impact_fire', 'splash', null, e.n > 0 ? 'move_fire' : null);
+    case 'tide': return on('move_water', 'splash', null);
+    case 'coils': return on('thunder', null, 'impact_electric', e.n > 0 ? 'pylon_crackle' : null);
+    case 'wall': return on(null, null, e.n === 0 ? 'impact_ground' : 'impact_rock');
+    case 'dark': return on('bell_toll', 'move_fire', null);
+    case 'anvil': return on(null, null, 'anvil_strike');
+    case 'wind': return on('wind_gust', null, null);
+    case 'ledger': return on(null, null, 'stage_down');
+    case 'count': return null;       // the mending has its own
+    case 'echo': return on(null, null, 'bell_toll');
+    case 'hold': return on(null, null, 'bell_toll');
+  }
+}
+
+/** Every sound a hall can ask for (the boot check against the audio manifest). */
+export const HALL_SFX: readonly string[] = ['move_grass', 'move_fire', 'impact_fire', 'splash', 'move_water', 'thunder', 'impact_electric', 'pylon_crackle', 'impact_ground', 'impact_rock', 'bell_toll', 'anvil_strike', 'wind_gust', 'stage_down', 'raid_phase'];

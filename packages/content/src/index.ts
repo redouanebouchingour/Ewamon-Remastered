@@ -3,7 +3,7 @@
  * Nothing here is loaded at runtime from disk or network: it is a compiled module.
  */
 import type { AbilityDef, ConsumableDef, ContentIndex, ItemDef, MoveDef, OrbDef, SpeciesDef } from '@ewa/core';
-import type { EncounterTable, LeagueRematch, LeagueTrainer, LegendaryStatic, QuestDef, StoryBeat, ZoneDef, ZoneId } from './types';
+import type { EncounterTable, LeagueHall, LeagueRematch, LeagueTrainer, LegendaryStatic, QuestDef, StoryBeat, ZoneDef, ZoneId } from './types';
 import { SPECIES } from './data/species';
 import { MOVES } from './data/spreadMoves';
 import { ABILITIES } from './data/abilities';
@@ -24,6 +24,7 @@ import { UTOPIA_TABLE } from './data/utopia';
 import { LEGENDARY_STATICS } from './data/statics';
 import { localToWorld } from './interiors';
 import { interiorsFor } from './interiorIndex';
+import { LEAGUE_HALLS } from './data/halls';
 import { LEAGUE, LEAGUE_REMATCH } from './data/league';
 import { QUESTS } from './data/quests';
 import { STORY } from './data/story';
@@ -64,6 +65,7 @@ export type {
   LocalPoint,
   LocalRect,
   LeagueStage,
+  LeagueHall,
   LeagueRematch,
   LeagueTeamMember,
   LeagueTrainer,
@@ -139,6 +141,7 @@ export { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS }
 export { BADGERMOLE_GEM, RELICS, SKY_BISON_WHISTLE, SPIRIT_KOI_SCALE, SPIRIT_WATER_VIAL, SUN_DRAGON_EMBER } from './data/relics';
 export { SHRINES, shrineGuardianId, shrineRelicFlag } from './data/shrines';
 export type { ShrineDef } from './data/shrines';
+export { HALL_RULE_TEXT, LEAGUE_HALLS } from './data/halls';
 export {
   BADGES,
   LEAGUE,
@@ -561,6 +564,11 @@ export function league(id: string): LeagueTrainer {
   return must(leagueById, 'league trainer', id);
 }
 const rematchById: ReadonlyMap<string, LeagueRematch> = new Map(LEAGUE_REMATCH.map((r) => [r.leagueId, r]));
+const hallsById: ReadonlyMap<string, LeagueHall> = new Map(LEAGUE_HALLS.map((x) => [x.leagueId, x]));
+/** The hall rule a league trainer fights under (null: not a league trainer's id). */
+export function leagueHall(leagueId: string): LeagueHall | null {
+  return hallsById.get(leagueId) ?? null;
+}
 /** Phase D14: the league trainer's post-game rematch (throws RangeError on an unknown id). */
 export function leagueRematch(leagueId: string): LeagueRematch {
   return must(rematchById, 'league rematch', leagueId);

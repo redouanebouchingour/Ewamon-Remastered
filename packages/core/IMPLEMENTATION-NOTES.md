@@ -332,3 +332,17 @@ fuzz digests are unchanged. `repairs.test` now expects exactly `['CATCH_B', 'cat
 `TeamExp` is an optional battle input like the others: absent means participants only, byte for byte, so the fuzz digests stand. It rides
 `BattleState`, because the client's preview must pay the same exp as the server. Whole percentages and one floor per step: no fractions
 to disagree about. The level gap is read once, when the foe falls.
+
+## Hall rules (2026-12-24, SPEC §2.22)
+
+`hall.ts` is the twist a leader's hall adds: an optional battle input like `teamExp`, absent = the same bytes (the fuzz digests stand). Three
+decisions worth knowing before a thirteenth rule is added:
+
+- **No random number of its own.** A rule that rolled would shift every later draw of the battle, and the same seed would play another
+  fight with the rule on. Whatever feels random (whose wall goes first) belongs to the renderer.
+- **The percentage goes on last**, after the whole damage pipeline. Inside it, a rule would have to say how it stacks with STAB, weather and
+  abilities; after it, "33 % of every hit" is true to the point, and the text on the HUD can promise it.
+- **The rule rides the state**, numbers and all. A battle stored today replays under today's numbers when the content has moved on.
+
+The NPC policy weighs the rules that make one move better than another (`ledger`, `echo`, `dark`), or a leader would be the one player in the
+hall who has not read the sign. It does not wait for the coils or hold back for the wall: those are the same for all its moves.

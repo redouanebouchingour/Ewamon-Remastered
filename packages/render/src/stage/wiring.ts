@@ -125,6 +125,7 @@ function build(ctx: HostContext): Part3 {
     post: ctx.post.uniforms,
     dust: (x, y, z, k, dx, dz) => worldFx.kick(x, y, z, k, dx, dz),
     shadowsDue: () => ctx.lighting.refreshShadows(),
+    compile,
   });
   let sceneGround: StageGround | null = null;
   const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : ctx.sceneModelsUrl, uniforms: ctx.materials.uniforms, compile, warn: warnNpc });

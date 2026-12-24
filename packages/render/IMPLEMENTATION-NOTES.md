@@ -4039,3 +4039,21 @@ Render-only: no plan, heightfield, walkable mask, footprint or warp changed.
   4.71 to 4.99, Marrowdig 4.62 to 4.79, so 4 to 10 %. Draws in that view 158 to 168, 201 to 222, 144 to 186 (before the lines
   were merged into one chunk), 161 to 185; one program more in each, at most one material more.
 
+## Leaders' halls (2026-12-24, SPEC §10.7.12)
+
+`stage/boss/`: every hall was the same grey courtyard with the same benches. Each leader's rule (core `hall.ts`) now has a set piece that stands
+in it, and the rule moves the set: three coils that light one a turn, iron that runs further along the floor with every Fire hit, slabs that
+come apart course by course. Nothing about the rule has to be looked up while the arena is in the picture.
+
+- **Where a set may stand.** The battle camera looks from the front right to the back left, so that quarter is the stage; `RING.clearM` keeps
+  the trainers, the ropes and the lens free (`boss.test.ts` holds the solids against the trainers' places). What should be read in the
+  battle frame has to stand under about 2.8 m at the back wall: the first coils were 3.4 m and lost their heads.
+- **Exposure is borrowed, not owned.** Signatures and staged sequences save what they find and put it back; the hall writes its own only while
+  none of them plays (`BossStage.update` `busy`).
+- **One program a material.** Two node materials of one graph share the first one's uniforms in three's cache (`cinemaKit.ts` found it):
+  `veil` / `ownProgram` give each its own key. Forget it and the second band of script writes what the first one does.
+- **Growing things** (`hallKit.ts` `Growth`): a vertex holds the point on the line, its way out from it and when it comes out; the vertex
+  stage draws it. One uniform grows a tree, and there is no geometry to rebuild.
+- **The people round the ring go** while a hall is up. They stood exactly where the sets stand, and the benches are full anyway.
+- The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
+  battle's: trainers stand off the axis and the first try had every leader in profile.

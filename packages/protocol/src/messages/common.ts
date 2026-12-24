@@ -102,6 +102,18 @@ export const SideSchema = z.looseObject({
 /** core `TeamExp`: whole percentages */
 export const TeamExpSchema = z.object({ bench: z.number().int().min(0).max(100), catchUp: z.number().int().min(0).max(100), catchUpMax: z.number().int().min(0).max(1000) });
 
+/** core `HallRule`: its kind and its numbers (core reads them, and only for the kinds it knows) */
+export const HallRuleSchema = z.looseObject({ kind: z.enum(['roots', 'forge', 'tide', 'coils', 'wall', 'dark', 'anvil', 'wind', 'ledger', 'count', 'echo', 'hold']) });
+export const HallPhasesSchema = z.array(z.object({ species: z.string().max(64), rule: HallRuleSchema })).max(6);
+/** core `HallState`: a leader's hall rule and its counters */
+export const HallStateSchema = z.object({
+  rule: HallRuleSchema,
+  phases: HallPhasesSchema.optional(),
+  clock: z.number().int().min(-1),
+  marks: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+  last: z.tuple([z.string().max(64).nullable(), z.string().max(64).nullable()]),
+});
+
 /** §2.9 BattleState — the full state (battleStart / battleResync). */
 export const BattleStateSchema = z.looseObject({
   id: z.string().min(1),
@@ -123,6 +135,8 @@ export const BattleStateSchema = z.looseObject({
   catchBonus: z.record(z.string(), z.number().positive()).optional(),
   /** the team learns together (core `TeamExp`); absent = participants only */
   teamExp: TeamExpSchema.optional(),
+  /** a leader's hall rule (core `hall.ts`); absent = none */
+  hall: HallStateSchema.optional(),
 });
 
 /** §4.4 RewardsSummary */

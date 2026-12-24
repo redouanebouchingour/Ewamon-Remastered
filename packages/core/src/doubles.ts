@@ -50,6 +50,7 @@ import {
   tryApplyStatus,
 } from './engine';
 import type { Ctx, MSide } from './engine';
+import { announceHall, hallAfterHit, hallAfterMove, hallAim, hallHit, hallPower, hallSpeed, hallWrites, openHall } from './hall';
 import { consumableFor, hasChoiceLock, heldHooks, heldHooksOfKind } from './items';
 import { chooseNpcDoubles } from './npc';
 import { createRng } from './rng';
@@ -185,9 +186,11 @@ export function createDoubles(o: CreateBattleOpts, content: ContentIndex): TurnR
     slots: 2,
     ...(o.noExp === true ? { noExp: true as const } : {}),
     ...(o.teamExp !== undefined ? { teamExp: { ...o.teamExp } } : {}),
+    ...(o.hall !== undefined ? { hall: openHall(o.hall, o.sides[1].party[a1[0]]!.creature.speciesId) } : {}),
   };
   const ctx = makeCtx(state, content);
   if (ambient !== 'none') emit(ctx, { t: 'weatherSet', kind: ambient, turns: 0, source: null });
+  announceHall(ctx);
   for (const side of SIDES) for (const p of POSITIONS) placeAt(ctx, side, p, actives(ctx.st.sides[side])[p]);
   for (const side of SIDES) for (const p of POSITIONS) fireSwitchInHooksAt(ctx, posRef(ctx, side, p), foeRefs(ctx, side));
   return finish(ctx);
@@ -294,7 +297,7 @@ interface Actor {
 function orderActors(ctx: Ctx, actors: readonly Actor[]): Actor[] {
   if (actors.length < 2) return actors.slice();
   const w = ctx.st.field.weather.kind;
-  const keyed = actors.map((a, i) => ({ a, i, spd: effectiveSpeed(at(ctx, posRef(ctx, a.side, a.pos)), w, ctx.content) }));
+  const keyed = actors.map((a, i) => ({ a, i, spd: Math.floor((effectiveSpeed(at(ctx, posRef(ctx, a.side, a.pos)), w, ctx.content) * hallSpeed(ctx.st, a.side)) / 100) }));
   keyed.sort((x, y) => (y.a.priority - x.a.priority) || (y.spd - x.spd) || (x.i - y.i));
   const out: Actor[] = [];
   for (let i = 0; i < keyed.length; ) {
@@ -350,6 +353,7 @@ function executeSpreadAt(ctx: Ctx, side: 0 | 1, pos: 0 | 1, move: MoveDef): void
   }
   const primary = targets[0] ?? posRef(ctx, otherSide(side), 0);
   emit(ctx, { t: 'moveUsed', who, move: move.id, target: primary, ppLeft, targets: targets.slice() });
+  const again = hallWrites(ctx, who, move.id);
   b.volatile.lastMove = move.id;
   b.volatile.movedThisTurn = true;
   if (b.volatile.choiceLockedMove === null && hasChoiceLock(heldHooks(b, content))) b.volatile.choiceLockedMove = move.id;
@@ -361,11 +365,13 @@ function executeSpreadAt(ctx: Ctx, side: 0 | 1, pos: 0 | 1, move: MoveDef): void
   const weather = ctx.st.field.weather.kind;
   let total = 0;
   let hitAny = false;
+  /** the hall's share of this move (percent), settled as its first hit lands */
+  let pct = -1;
   for (const t of targets) {
     if (!isAlive(b)) break; // the attacker fell to a contact hook mid-spread
     const foe = at(ctx, t);
     if (!isAlive(foe)) continue;
-    if (!accuracyCheck(b, foe, move, weather, content, ctx.rng)) {
+    if (!accuracyCheck(b, foe, hallAim(ctx.st.hall, b, move, content), weather, content, ctx.rng)) {
       emit(ctx, { t: 'moveMissed', who, move: move.id, target: t });
       continue;
     }
@@ -400,8 +406,11 @@ function executeSpreadAt(ctx: Ctx, side: 0 | 1, pos: 0 | 1, move: MoveDef): void
     let dealt = 0;
     if (move.power > 0) {
       const amount = spreadMul ? Math.max(1, Math.floor((res.amount * 3) / 4)) : res.amount;
-      dealt = dealDamage(ctx, t, amount, 'move', who, move.id, { effectiveness: res.effectiveness, crit: res.crit, stab: res.stab });
+      if (pct < 0) pct = hallPower(ctx, who, move, again);
+      dealt = dealDamage(ctx, t, hallHit(ctx, t, amount, pct), 'move', who, move.id, { effectiveness: res.effectiveness, crit: res.crit, stab: res.stab });
       if (move.type === 'Fire' && hasStatus(foe.creature.status, 'freeze')) cureStatus(ctx, t, 'freeze', 'fireHit');
+      hallAfterHit(ctx, t, res.effectiveness);
+      hallAfterMove(ctx, who, t, move, dealt);
     }
     total += dealt;
     if (move.effect !== null && effectTargetsDefender(move.effect)) applyEffect(ctx, who, t, move, dealt);

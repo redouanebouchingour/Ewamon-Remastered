@@ -2,7 +2,7 @@
  * @ewa/content types — .design/spec/00-spine.md §3, verbatim where the spine writes a shape.
  * The §2 definition types (SpeciesDef, MoveDef, …) come from @ewa/core; this file adds the world.
  */
-import type { BandKind, BattleFormat, Rarity, TypeName } from '@ewa/core';
+import type { BandKind, BattleFormat, HallOpts, Rarity, TypeName } from '@ewa/core';
 
 // ─── §3.1 Zone record ────────────────────────────────────────────────────────
 
@@ -477,6 +477,18 @@ export interface LeagueTrainer {
   readonly doubles?: true;
   /** Majin / Tenjin: the bands this league trainer fights with (see TrainerDef.bands). Absent = none. */
   readonly bands?: readonly BandKind[];
+}
+
+/** A league trainer's hall rule (`data/halls.ts`, core `hall.ts`): the twist, in numbers and in words. The rematch has it too. */
+export interface LeagueHall {
+  /** = LeagueTrainer.id */
+  readonly leagueId: string;
+  readonly hall: HallOpts;
+  /** the rule's name on the HUD, and the rule in plain words (one or two short sentences) */
+  readonly name: string;
+  readonly rule: string;
+  /** the trainer tells you, after their `pre` lines */
+  readonly say: string;
 }
 
 /**

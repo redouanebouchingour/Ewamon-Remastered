@@ -68,6 +68,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [2.19 BattleEvent — the animation contract](#2.19-battleevent-the-animation-contract)
     - [2.20 ContentIndex, digest, determinism](#2.20-contentindex-digest-determinism)
     - [2.21 Replays](#2.21-replays)
+    - [2.22 Hall rules](#2.22-hall-rules)
   - [§3 @ewa/content SCHEMA](#§3-ewacontent-schema)
     - [3.1 Zone record — the ~15-field authoring shape](#3.1-zone-record-the-15-field-authoring-shape)
     - [3.2 Encounter tables](#3.2-encounter-tables)
@@ -93,6 +94,9 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.21 The Giant Den: a crew down a den of giants](#3.21-the-giant-den-a-crew-down-a-den-of-giants)
     - [3.22 Ewa Utopia: the wild area](#3.22-ewa-utopia-the-wild-area)
     - [3.23 Cutscenes](#3.23-cutscenes)
+    - [3.24 Traces of other trainers](#3.24-traces-of-other-trainers)
+    - [3.25 The egg by the fire](#3.25-the-egg-by-the-fire)
+    - [3.26 Leaders' halls](#3.26-leaders-halls)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -169,6 +173,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.9 Followers](#10.7.9-followers)
     - [10.7.10 Camp bases](#10.7.10-camp-bases)
     - [10.7.11 Cutscenes in the world](#10.7.11-cutscenes-in-the-world)
+    - [10.7.12 Leaders' halls](#10.7.12-leaders-halls)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -231,6 +236,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.5.10 Cutscenes](#20.5.10-cutscenes)
     - [20.5.11 The opening](#20.5.11-the-opening)
     - [20.5.12 First meetings, Memories, welcome back, credits](#20.5.12-first-meetings-memories-welcome-back-credits)
+    - [20.5.13 A leader's fight](#20.5.13-a-leaders-fight)
   - [§20.6 IN-WORLD HUD](#§20.6-in-world-hud)
   - [§20.7 AUDIO](#§20.7-audio)
     - [20.7.1 Graph](#20.7.1-graph)
@@ -1416,6 +1422,27 @@ export function replayBattle(opts: CreateBattleOpts, choices: readonly (readonly
 
 ---
 
+### 2.22 Hall rules <!-- added 2026-12-24: leaders' halls -->
+
+One twist a battle can have, that of the hall it is fought in (`packages/core/src/hall.ts`). `CreateBattleOpts.hall?: HallOpts` (`{ rule: HallRule; phases?: { species, rule }[] }`) becomes `BattleState.hall?: HallState` (`{ rule, phases?, clock, marks: [n, n], last: [s | null, s | null] }`). **Absent, the state's shape, its events and its random stream are byte-identical to a battle without the field** (`fuzz-digests.json`, `doubles-fuzz-digests.json`). A rule is data with its own numbers, binds both sides alike and draws no random number of its own; it works in singles and doubles. The state carries the rule, so a stored battle replays with the rule it was fought under.
+
+| `kind` | numbers | the rule |
+|---|---|---|
+| `roots` | `after`, `den` | from its `after`-th turn on the field without a change, a side's standing battlers mend 1/`den` of max hp at the end of each turn; a damaging Fire hit resets it |
+| `forge` | `heat`, `turns` | a damaging Fire hit +1, a Water hit -1; at `heat` the end of the turn sets harsh sun for `turns` turns; a Water hit in the sun ends it |
+| `tide` | `ebb`, `flood` | `ebb` turns out, then `flood` turns of rain (`turns: 0`), and round again |
+| `coils` | `every`, `pct` | on every `every`-th turn the first damaging move to land does `pct` % |
+| `wall` | `courses`, `pct` | each side has `courses`; while any is left a hit on that side does `pct` % less and costs one, a super effective one two |
+| `dark` | `lit`, `dark`, `pct` | `lit` turns of light, `dark` of dark: foe-targeted moves have `pct` % of their accuracy unless the user is Ghost or Dark; a damaging Fire, Electric, Fairy or Cosmic hit ends the dark |
+| `anvil` | `cap` | a battler that takes a damaging move of the foe's and stands gains +1 Defense, up to stage `cap` |
+| `wind` | `every`, `pct` | the wind stands behind side 0 first, whose effective speed is `pct` %; it changes sides every `every` turns |
+| `ledger` | `pct` | a side that uses the same move twice running does `pct` % with it |
+| `count` | `den` | at the end of the turn the side that has lost more battlers mends 1/`den` of max hp |
+| `echo` | `pct` | a hit of the same type as the last damaging hit in the battle does `pct` % |
+| `hold` | none | each side's last standing battler survives one lethal damage at 1 hp, once |
+
+`phases`: when side 1's battler of that `species` comes in, its rule takes force with fresh counters and a clear sky. Hall percentages apply after the whole §2.14 pipeline (and a spread move's x0.75), `floor`, minimum 1. The end-of-turn step runs after the weather countdown and before the faint checks. The NPC policy weighs `ledger`, `echo` and `dark` into its expected damage (`hallScore`). Events: `{ t: 'hall', rule, cue: 'open' | 'step' | 'on' | 'off' | 'hit', n, side, who }` beside the ordinary `heal` (cause `hall`), `statStage` (cause `hall`) and weather events it causes.
+
 ## §3 @ewa/content SCHEMA
 
 `packages/content/src/` holds typed data files plus `schema.ts` (zod v4 schemas mirroring every interface in §2 and this section) and `validate.ts`. `pnpm --filter @ewa/content build` runs `validate.ts`; any failure fails the build. Content exports `createContentIndex(): ContentIndex` and the raw typed tables. Nothing in content is loaded at runtime from disk or network — it is a compiled module.
@@ -2305,6 +2332,36 @@ reshuffled zone moves the scene with it. A creature of the cast does not fidget 
 - **Creatures** play only the clips every rig has (`CREATURE_CLIPS`); the gate refuses another name.
 - **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
   `OPENING_EXIT`.
+
+### 3.24 Traces of other trainers <!-- added 2026-12-24 -->
+
+What somebody leaves in the world without having to be there (content `data/traces.ts`, `TRACE`). Only in zones with an encounter table.
+
+- **Fires.** Whoever leaves the world makes camp where they stand (`ghosts.x`, `ghosts.z`): a small fire, as long as their ghost walks (`GHOST_DAYS`).
+  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, on walkable ground outside every hall, and none whose owner is in the
+  world. `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
+  (`fire_guests`), and the owner hears who came by.
+- **Flowers.** Where a creature falls for good in a challenge run stands a flower for `flowerDays` 30 (`flowers`): its species, its level and whose it
+  was, never a nickname.
+- **Beside others.** A ghost that stood in a raid that was won (§30.4.7) is told on its owner's return and leaves `HELP_GIFT` 200 money each, five at
+  most; it is no fight of the ghost's and counts for no bounty.
+- **Privacy.** Only the name a ghost shows already; nobody sees the traces of somebody they blocked or were blocked by, nor their own. No free text.
+
+### 3.25 The egg by the fire <!-- added 2026-12-24 -->
+
+The one small thing to come back for (content `data/nightEgg.ts`, `NIGHT_EGG`). The first fight a trainer wins on a UTC day (from their third win
+on) finds an egg, when none rests already. It hatches `restMs` 8 hours later, whether they play or not, and waits for as long as they like: no
+streak, no counter, nothing lost by staying away. Inside: the first stage of something that lives where they have been or one zone further, six times
+sooner one they have not caught, never a legendary, the usual shiny odds; it hatches five levels under their best (at least level 5). It is a row
+of `eggs` without parents in the `box`, so no step counts for it. A challenge run finds none.
+
+The login reward counts the days a trainer came by, not the days in a row (`streak:<n>`): a day away takes nothing back.
+
+### 3.26 Leaders' halls <!-- added 2026-12-24: leaders' halls -->
+
+`LEAGUE_HALLS: LeagueHall[]` (`data/halls.ts`), one per `LEAGUE` row, `leagueHall(id)`: `{ leagueId, hall: HallOpts, name, rule, say }`. The twist belongs to who the trainer is and where they stand; it holds in the first fight and the rematch, never for the hall's own trainers. `rule` is the rule in plain words, exact in its numbers; `say` (at most 140 characters) is the trainer telling you, in the entrance scene after their first line and in the dialogue before a second try (a rematch only has its own line).
+
+Mira `roots`, Karn `forge`, Maren `tide`, Zia `coils`, Petra `wall`, Nyx `dark`, Rell `anvil`, Sylvane `wind`, Veil `ledger`, Aurelia `count`, Kirei `echo`. The Champion's room has no rule of its own: `phases` gives it the rule of a hall already climbed for each creature he sends out, and `hold` with his last. The numbers keep every fight inside the bands of `climb-sim.test.ts` and `first-hour-sim.test.ts`; the server passes the rule to `createBattle` and into the start snapshot (`BattleStartSnapshot.hall`).
 
 ## §4 @ewa/protocol WIRE
 
@@ -4632,6 +4689,15 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 ---
 
+### 10.7.12 Leaders' halls <!-- added 2026-12-24: leaders' halls -->
+
+`Stage.boss: BossStage` (`stage/boss/`). One set piece per hall rule (`sets/<kind>.ts`, a `HallFactory`), built from the material library's surfaces and a few materials of its own, standing outside `RING.clearM` in the quarter the battle camera looks into; **the set is the gauge**: what the rule counts is something in the arena that lights, rises, breaks or turns. No new light: a set moves the two reserved beacons and the exposure and vignette, borrowed and given back exactly.
+
+- `prepare(kinds)` builds and compiles sets off the frame loop (`precompileObjects`) and disposes the others; `Stage.setHall(kind, now)` raises a set as the state has it; `boss.beat(kind, beat)` plays one cue; changing kind mid-fight sinks one set while the next rises. A set not compiled yet comes up when it is.
+- `half()`: the hall stirs. `turn(shot, clock)`: the turning point (`power` 0 to 1: every set has a second half that only shows from here on). `finish(shot, clock)`: everybody on their feet. `cut()` ends a shot at once. The shots (`bossShots.ts` `BOSS_SHOTS`) equal the client's `battle/boss.ts` (test).
+- Reduced effects (`effects.shake` off): no shake, no flicker, no sweeping light; the shots do not play (the client leaves them out) and the hall still turns.
+- With a hall set up, nobody stands round the ring; the benches are full.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)
@@ -5883,6 +5949,14 @@ leaves nothing behind: the next login opens it again.
 - The words `{you}` in a line or a title become the player's name. It is shown, never recorded.
 
 ---
+
+### 20.5.13 A leader's fight <!-- added 2026-12-24: leaders' halls -->
+
+- **Read** (`battle/hallRule.ts`, `HallGauge.tsx`): a strip high over the arena with the rule's name, pips and where it stands now ("Charged in 2 turns"), for every rule; the rule in plain words stands under it until the first command, and on hover or press. It follows the picture: a playing turn does not give its outcome away. Kirei's next move is read off the battle itself (`chooseNpcAction` on a copy of the stream) and is always the one she makes.
+- **Timeline**: `hall` events become `hall` frames (stage, sound, log line); a charge, an echo or a strike-through (`HALL_LEADS`) plays before the attacker moves, not on the hit.
+- **The turning point and the finish** (`battle/boss.ts`): `boss { beat: 'turn' }` before the foe's last reserve comes out (`BOSS_TURN`, 2.9 s: the leader's face and `mid.lastStand`, then the hall), `boss { beat: 'finish' }` after a win (3.4 s). Space, Enter, Escape or a click passes over either (`TimelinePlayer.skipBeat`). Under reduced effects neither plays; the line and the hall's change stay.
+- **Music**: a league fight keeps its stage's theme (`gym`, `elite`, `champion`), its threat stem held back until the turning point (`BattleMood.hall`), and ends on `victory`.
+- The hall's set compiles while the player walks through the hall (`World.prepareHallAhead`), and again as they speak to the leader.
 
 ## §20.6 IN-WORLD HUD
 

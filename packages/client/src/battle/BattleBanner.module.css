@@ -11,6 +11,11 @@
   pointer-events: none;
 }
 
+/* a leader's hall: the rule's strip (HallGauge) has the first row */
+.under {
+  inset-block-start: calc(var(--topbar-h) + var(--s-3) + 48px);
+}
+
 .banner {
   display: flex;
   align-items: stretch;

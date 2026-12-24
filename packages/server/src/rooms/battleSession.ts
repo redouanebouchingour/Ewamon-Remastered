@@ -10,7 +10,7 @@
  * No Colyseus import: the room is a `BattleHost` (send + lifecycle hooks), so this module is testable alone.
  */
 import { randomUUID } from 'node:crypto';
-import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueRematchFlag, storyBeat as beatById, towerSetReward } from '@ewa/content';
+import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueHall, leagueRematchFlag, storyBeat as beatById, towerSetReward } from '@ewa/content';
 import type { ActiveCup, BadgeId, ChallengeMode, LeagueRematch, LeagueTrainer, LegendaryStatic, TrainerDef, ZoneDef } from '@ewa/content';
 import {
   TRAINER_EXP,
@@ -678,8 +678,11 @@ export class BattleCoordinator {
     // the team learns together (game/experience.ts); the numbers ride the snapshot, so a replay keeps its own rule
     const teach = teamExpFor(base.format, 'noExp' in noExp);
     const team = teach !== undefined ? { teamExp: teach } : {};
-    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team })) as BattleStartSnapshot;
-    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team }, this.deps.content);
+    // a league trainer's hall rule (content data/halls.ts), first fight and rematch alike; it rides the snapshot too
+    const twist = base.format === 'league' && base.npc?.leagueId != null ? leagueHall(base.npc.leagueId) : null;
+    const hall = twist !== null ? { hall: twist.hall } : {};
+    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team, ...hall })) as BattleStartSnapshot;
+    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team, ...hall }, this.deps.content);
     const session: BattleSession = {
       ...base,
       start,

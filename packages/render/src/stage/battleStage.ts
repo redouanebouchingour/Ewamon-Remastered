@@ -39,6 +39,8 @@ import { AuraSystem } from './aura.js';
 import { BattleCatch, type CatchPhase } from './battleCatch.js';
 import { CROWD, crowdMood } from './crowd.js';
 import { HallCrowd } from './hallCrowd.js';
+import { BossStage } from './boss/bossStage.js';
+import type { HallKind, HallNow } from './boss/hallSet.js';
 import { Cinema } from './cinema.js';
 import { SendOut } from './sendOut.js';
 import { Sightline } from './sightline.js';
@@ -205,6 +207,8 @@ export interface StageDeps {
   readonly dust?: (x: number, y: number, z: number, k: number, dx: number, dz: number) => void;
   /** Post exposure / vignette: the evolution sequence dims the world around the creature (restored exactly). */
   readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
+  /** Compiles an object's programs before it shows (a leader's hall set). */
+  readonly compile?: (o: Object3D) => Promise<void>;
 }
 
 /**
@@ -392,6 +396,8 @@ export class Stage implements BattleStage {
   readonly catcher: BattleCatch;
   /** The staged sequences (stage/cinema.ts): the Majin / Tenjin transformation and the trainers' face-off. */
   readonly cinema: Cinema;
+  /** A leader's hall (stage/boss): the set piece its rule moves, its light, the turning point and the finish. */
+  readonly boss: BossStage;
   /** Takes whoever stands before a staged shot's lens out of the picture (stage/sightline.ts). */
   private readonly sightline: Sightline;
   /** The people on a hall's benches while a battle is fought there (stage/hallCrowd.ts). */
@@ -495,6 +501,25 @@ export class Stage implements BattleStage {
         for (const id of this.spectators) d.actors.setHidden(id, !on);
       },
       holdAura: (ref) => this.aura.hold(ref === null ? null : refKey(ref)),
+    });
+    this.boss = new BossStage({
+      parent: this.root, materials: d.materials, vfx: d.vfx, rig: d.rig, actors: d.actors, post: d.post ?? null, center: this.main.center,
+      ...(d.compile !== undefined ? { compile: d.compile } : {}),
+      battlerAt: (side, slot, feet, size) => {
+        const b = this.battlers.get(`${side}:${slot}`);
+        if (b === undefined) return false;
+        b.bb.feet(feet); size.height = Math.max(0.3, b.h * b.grow); size.radius = Math.max(0.3, (Math.max(b.w, b.l) * b.grow) / 2);
+        return true;
+      },
+      yaw: () => d.rig.dioramaYaw,
+      trainerSpot: (s, out) => this.trainerSpot(s, out),
+      trainerId: (s) => this.trainers[s],
+      winner: (out) => { const b = this.battlers.get('0:0') ?? this.battlers.get('0:1'); if (b === undefined) return null; b.bb.feet(out); return b.h * b.grow; },
+      dressing: (on) => { this.main.posts.visible = on; this.main.pylons.visible = on; for (const id of this.spectators) d.actors.setHidden(id, !on); },
+      axis: (out) => forwardOfYaw(d.rig.dioramaYaw, out).negate(),
+      beacons: (k, r, g, b, gain) => { this.tint = k; this.tintColor.setRGB(r, g, b); this.tintGain = gain; },
+      cheer: (p) => this.cheer(p),
+      calm: () => !d.effects().shake,
     });
     // the two reserved beacon lights (exist from construction; intensity 0 until dressed)
     const lights: SpotLight[] = []; const targets: Object3D[] = [];
@@ -659,6 +684,7 @@ export class Stage implements BattleStage {
     if (this.main.dressed) {
       this.sinkArena(this.main, ms);
       this.d.rig.setRing(null);
+      this.boss.close();
       this.beaconTarget = 0;
       this.beaconFadeMs = Math.max(1, ms);
       this.catcher.release();
@@ -901,7 +927,7 @@ export class Stage implements BattleStage {
   }
 
   /** Ends a running 3D signature or staged sequence at once (a timeline cut short). */
-  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.sender.clear(); this.sightline.release(); }
+  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.boss.cut(); this.sender.clear(); this.sightline.release(); }
 
   /** The actors standing as the two sides' trainers (null: nobody), for the staged sequences and the send-outs. */
   setTrainers(own: string | null, foe: string | null): void { this.sightline.release(); this.trainers[0] = own; this.trainers[1] = foe; }
@@ -926,6 +952,17 @@ export class Stage implements BattleStage {
   sendOut(side: 0 | 1, slot: number | null, ms: number): void {
     if (this.disposed || this.giantLayout || !this.main.dressed) return;
     for (const b of this.battlerList) if (b.ref.side === side && (slot === null || b.ref.slot === slot)) this.sender.throwAt(side, b.bb.feet(_v), ms);
+  }
+
+  /**
+   * A leader's hall (stage/boss, core `hall.ts`): the set of the rule in force rises round the ring and stands as `now` says. The people
+   * who stand round an ordinary ring make room for it; the benches are full. Null: the battle has no such hall (any more).
+   */
+  setHall(kind: HallKind | null, now: HallNow = { clock: 0, marks: [0, 0], hot: false }): void {
+    if (this.disposed || kind === null) return;
+    for (const id of this.spectators) this.d.actors.despawn(id);
+    this.spectators.length = 0;
+    this.boss.sync(kind, now);
   }
 
   private readonly sigFrom = { feet: new Vector3(), height: 1.6, width: 1.6 };
@@ -1039,6 +1076,7 @@ export class Stage implements BattleStage {
     this.cancelEvolution();
     this.disposed = true;
     this.aura.dispose();
+    this.boss.dispose();
     this.cinema.dispose();
     this.sender.clear();
     this.signatures.dispose();
@@ -1160,6 +1198,7 @@ export class Stage implements BattleStage {
     this.shown = this.main.dressed && this.battlerList.length > 0;
     this.signatures.update(dtScaledMs);
     this.cinema.update(dtScaledMs);
+    this.boss.update(dtScaledMs, this.cinema.playing !== null || this.signatures.playing !== null);
     this.catcher.update(dtScaledMs);
     this.sender.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
@@ -1279,6 +1318,7 @@ export class Stage implements BattleStage {
   private applySize(b: Battler): void { b.bb.setSizeMul(b.base * b.grow); }
 
   private spawnSpectators(participants: readonly string[], x: number, z: number, yaw: number): void {
+    if (this.boss.open) return;
     for (const id of this.spectators) this.d.actors.despawn(id);
     this.spectators.length = 0;
     forwardOfYaw(yaw, _fwd);

@@ -231,6 +231,8 @@ export interface BattleStartSnapshot {
   readonly catchBonus?: Readonly<Record<string, number>>;
   /** the team learns together (createBattle `teamExp`); absent = participants only */
   readonly teamExp?: { readonly bench: number; readonly catchUp: number; readonly catchUpMax: number };
+  /** a leader's hall rule (createBattle `hall`); absent = none */
+  readonly hall?: unknown;
 }
 
 /**
