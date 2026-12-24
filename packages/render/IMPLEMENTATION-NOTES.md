@@ -3614,7 +3614,8 @@ by day and as black by night, over a land that never faded into it.
   so the last hills stand as a shade of the sky behind them, warm on the sun's side. The SPEC's ground haze is unchanged. What the
   diorama looks at (under 36 m) takes none of it. Rain and sand thicken it (`WeatherParams.aerialMul`).
 - **The day table** (§10.3.5): the moon is a blue key at 0.76 over a fill of 0.40, golden hours are stronger and warmer (1.12 to
-  1.15) over a cooler, fuller shade (0.84). `env` numbers are higher than before because the painted sky's colour carries less red than the grey one did.
+  1.15) over a cooler shade (0.86 to 0.90),
+  noon is 1.05 over 1.00 with a hemisphere of 0.22, so crowns and trunks have form in the shade. `env` numbers are higher than before because the painted sky's colour carries less red than the grey one did.
 - **A zone of near-black ground** drinks the light: `Palette.light` (the cinder zones 1.5, the Eclipse shrine 1.4,
   storm and forge 1.2, vesper 1.15, Mire Route 1.12, the Rift 1.1) multiplies its sun, moon and fill.
   Their night lift was a red veil over everything; it is a faint blue one now.
