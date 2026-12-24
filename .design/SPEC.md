@@ -1745,12 +1745,20 @@ export interface DailySwarm { readonly id: string; readonly zoneId: ZoneId; read
 export interface RaidHotspot {
   readonly id: string; readonly zoneId: ZoneId; readonly x: number; readonly z: number;
   readonly boss: { readonly species: string; readonly level: number; readonly hpMultiplier: number };
-  readonly minBadges: number; readonly window: { readonly utcHour: number; readonly minutes: number };
+  readonly minBadges: number; readonly window: RaidWindow;
 }
+/** amended 2026-12-24: opens at utcHour:utcMinute (0) for `minutes`, and again every `everyHours` (24), a divisor of the day */
+export interface RaidWindow { readonly utcHour: number; readonly utcMinute?: number; readonly minutes: number; readonly everyHours?: number }
 export const SEASONAL_EVENTS: readonly SeasonalEvent[];
 export const DAILY_SWARMS: readonly DailySwarm[];       // 7 entries, one per weekday index 0..6, zone in ZONE_ORDER
 export const RAID_HOTSPOTS: readonly RaidHotspot[];
 ```
+
+**Raids for everybody** <!-- added 2026-12-24 -->. Every route's raid opens every two hours for half an hour, on the hour or the half hour, so at any
+minute of the day one is open somewhere (validate). `raidWindowAt(window, now)` is the open window, else the next one: the server's schedule, the
+guide, the return card and the lobby read the same function. `raidDoneFlag(hotspot, dayKey)` (`raid:<id>:<day>`) marks a raid that paid today;
+`raidMoney(level, trainers)` = 50 x the boss's level x 1 / 1.25 / 1.4 / 1.5 for one to four trainers who earned it. Companions
+(`data/raidCompanions.ts`): the people who step up at each hotspot (`raidPeople`), their level (`companionLevel`) and their line (§30.4.7).
 
 The weekday coat-variant schedule (`WEEKDAY_VARIANT`) was removed with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
@@ -1781,6 +1789,10 @@ A shiny wears its family's triple **in place of** the plain colours. Same shape 
 export const SHOP_STOCK_DEFAULT: readonly string[]; // ['potion','superpotion','hyper_potion','full_heal','revive','spark_orb','crest_orb','prism_orb','dusk_orb']
 export const MARKET = { listMaxPerHour: 5, bidMaxPerHour: 30, durationsHours: [12, 24, 48] as const, minStartingBid: 100, feePercent: 5 } as const;
 ```
+
+**The market's own stall** <!-- added 2026-12-24 --> (`data/stall.ts`). `stallFor(dayKey, badges, tables, legendary)`: three creatures a day the market itself
+sells, the same for everybody with that many badges, from the tables of the routes up to the next one, the last always of the rare tier.
+`stallPrice` = (500 + 60 x level) x 1 / 1.5 / 3 by tier. One of each a day (`stall:<day>:<slot>`), into the box; none in a challenge run. It never buys.
 
 ### 3.9 Battle Pass
 
@@ -2266,8 +2278,8 @@ story gate.
 - **Raid dens** <!-- added 2026-12-20: Ewa Utopia, M5 dens -->: content `UTOPIA_DENS` (`data/utopiaTravel.ts`), eight
   giant-raid hotspots of their own (never `RAID_HOTSPOTS`, whose count of eight and plan points stay the routes'), one
   per region (Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Thunderhead, Frosthorn), each a
-  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; their 90-minute windows start every three hours
-  (01:00, 04:00, .. 22:00 UTC), so one den at a time is lit. `ALL_RAID_DENS` is both lists: the server's scheduling
+  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; each opens twice a day for 90 minutes, one after the
+  other, so exactly one den is lit at any time. <!-- amended 2026-12-24: twice a day --> `ALL_RAID_DENS` is both lists: the server's scheduling
   (§30.9.2), the client's badge lookup and the Dex's raid habitats read it. Validate: each boss a non-legendary final,
   reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
   overlapping.
@@ -2343,8 +2355,8 @@ reshuffled zone moves the scene with it. A creature of the cast does not fidget 
 What somebody leaves in the world without having to be there (content `data/traces.ts`, `TRACE`). Only in zones with an encounter table.
 
 - **Fires.** Whoever leaves the world makes camp where they stand (`ghosts.x`, `ghosts.z`): a small fire, as long as their ghost walks (`GHOST_DAYS`).
-  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, on walkable ground outside every hall, and none whose owner is in the
-  world. `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
+  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, and none whose owner is in the world, each on
+  the nearest open, level, dry ground beside the road (`campSpot`: people stop on bridges, in doorways and in the tall grass). `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
   (`fire_guests`), and the owner hears who came by.
 - **Flowers.** Where a creature falls for good in a challenge run stands a flower for `flowerDays` 30 (`flowers`): its species, its level and whose it
   was, never a nickname.
@@ -2631,6 +2643,9 @@ export type ServerMessage =
       // added 2026-10-21 (followers, §3.18): a power worked: burn / dig / dive name the spot and what it gave (after its inventoryDelta and progressionDelta); sense lists the ghosts walking here (at most 8, nearest first) and where the player stood; after nemesisNews in SERVER_MESSAGE_TYPES (28 variants)
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
+  | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }   // added 2026-12-24 (§3.24): whole, on joining and on every change; fires { name, x, z, at, team (3 species), rested }, flowers { id, name, x, z, at, speciesId, level }
+  | { readonly type: 'whileAway'; readonly lines: readonly string[] }   // added 2026-12-24: on coming back, what happened without the player (day's reward, raids their team stood in, guests at their fire, their ghost, their camp); in place of the toasts of before
+  | { readonly type: 'nightEgg'; readonly eggId: string; readonly readyAt: number }   // added 2026-12-24 (§3.25): the day's egg was found (40 variants)
   // arena PvP (30-server-netcode.md §30.4.10; protocol `arena.ts`) <!-- amended 2026-10-11: arena PvP --> — after towerState (22 variants)
   | { readonly type: 'arenaStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly kind: ArenaKind | null; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null; readonly seat: SeatReservation | null;   // seat only while `matched`: the arena room
@@ -2706,6 +2721,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /marketplace/my/active` · `GET /marketplace/my/bids` · `GET /marketplace/:id` | — | `ListingView[]` / `ListingView & { bids: BidView[] }` | bearer |
 | `POST /marketplace/list` | `{ creatureId, startingBid >= 100, buyNowPrice: number | null, durationHours: 12|24|48 }` | `ListingMutationRes` = `ListingView & { inventoryDelta }` (`creaturesRemoved: [creatureId]`) (5/h; 409 `inBattle` during a battle) | bearer |
 | `POST /marketplace/:id/bid` | `{ amount }` | `ListingMutationRes` (`inventoryDelta.money` after escrow) (30/h) | bearer |
+| `GET /marketplace/stall` · `POST /marketplace/stall/buy` <!-- added 2026-12-24 --> | `{ slot, dayKey }` | `StallRes` · `StallBuyRes` (§3.8); 409 `stallGone`, `InsufficientFunds`, `challenge` | bearer |
 | `POST /marketplace/:id/buy-now` · `POST /marketplace/:id/cancel` | — | `ListingMutationRes` (buy-now: `money` + `creaturesAdded`; cancel: `creaturesAdded`) | bearer |
 | `GET /friends` | — | `{ friends: FriendView[]; incoming; outgoing }` | bearer |
 | `POST /friends/request` · `/accept` · `/decline` · `/remove` | `{ username }` | `{ friends, incoming, outgoing }` | bearer |
@@ -2754,6 +2770,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /daycare/leave` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes { daycare, party, box }`: a party or box creature goes to the Daycare (slot kind `daycare`); 409 `notAtDaycare` outside Mirevale, `daycareFull` (two there), `challenge` (an active run), `fallen`, `InvalidSlot`, `PartyMinimum`; a pair that can breed sets the egg timer to now + `EGG_READY_MS` | bearer |
 | `POST /daycare/take` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes`: back to the party while it has room, else the box; the timer stops; 409 `notAtDaycare`, `InvalidSlot` | bearer |
 | `POST /daycare/collect` <!-- added 2026-10-21 --> | - | `DaycareActionRes`: the ready egg, carried while fewer than `EGG_CARRY_MAX` are, else boxed; the timer starts over; 409 `notAtDaycare`, `noEgg`, `eggsFull`, `challenge` | bearer |
+| `POST /eggs/:id/hatch` <!-- added 2026-12-24 --> | — | `EggHatchRes`: the egg by the fire (§3.25), once it has rested; 409 `eggResting`, `challenge` | bearer |
 | `POST /eggs/:id/move` <!-- added 2026-10-21 --> | `{ place: 'party' \| 'box' }` | `DaycareActionRes`; 409 `eggsCarried` past `EGG_CARRY_MAX`; 404 for anyone else's egg | bearer |
 | `GET /nemeses` <!-- added 2026-10-21: nemeses --> | - | `NemesesRes { nemeses: { id, name, title, speciesId, level, isShiny, scar, move \| null, rank, bornZone, lastZone, lastSeenAt, memory: { how: 'ko' \| 'breakout', zoneId, foeSpecies, foeName \| null, move \| null, orb \| null } }[] (≤ 10, newest first), max }`: the caller's active nemeses (§3.15) | bearer |
 | `GET /ghost` <!-- added 2026-10-20: ghost trainers --> | - | `GhostRes { haunting: { zoneId, leftAt, party: { speciesId, level }[] (≤ 6) } \| null, won, lost, fights: { challenger, zoneId, won, at }[] (≤ 20, newest first) }`: where the caller's ghost haunts (null before they ever left, or after `GHOST_DAYS`), its record and latest fights | bearer |
@@ -4680,6 +4697,10 @@ A creature standing far from the player (client §20.4.10: trainers' partners, a
 true, so battlers and followers always animate. <!-- added 2026-12-11 -->
 
 ### 10.7.10 Camp bases <!-- added 2026-10-22: camp bases (spine §3.19) -->
+
+**Traces** <!-- added 2026-12-24 (spine §3.24) -->. `ZoneSpec.traces?: { fires, flowers }` builds that many of the set's camp fires and of flowers with a candle
+by a stone, one geometry per kind, hidden; `ZoneHandle.traces.set(fires, flowers)` stands them at world points and hides the rest. Walk-through, nothing in the
+heightfield. `WorldFx.field('campfire')` is one lick of flame (the client emits it every 130 ms for the fires within 34 m), `'warmth'` somebody resting there.
 
 `ZoneSpec.camps?: CampSpec[]` (a route's travellers' camp: `{ id, banner: CampSlotSpec, slots: CampSlotSpec[] }`, each
 slot `{ x, z, yaw }` with local +z facing the fire) and `ZoneHandle.camps?: CampsHandle`:
@@ -7226,7 +7247,8 @@ in its form. Raids have no client preview, so no digest is affected.
 (tried up to 3 times, 250 / 500 ms apart): `dreamrift.record` (every member who began, the founding leader first, `left`
 marking those who left before the end); for each member still
 in the run, every depth 1..depth not yet paid to them today (`dreamrift_rewards`, `ON CONFLICT DO NOTHING`): 600 /
-1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + `TRAINER_EXP.eliteWin`; the flags `dreamrift:lucid`
+1,200 / 2,000 money, a clear 4,000, each x `dreamPayShare(badges)` = (badges + 2) tenths, all of it with the eighth badge, and for a clear
+`rarecandy` + `TRAINER_EXP.eliteWin` (the Giant Den pays the same); <!-- amended 2026-12-24: pays by the badges, no Big Nugget --> the flags `dreamrift:lucid`
 (a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct days) → achievements `ach_lucid`, `ach_deep_sleeper`; audit
 `dreamrift.end`. The final `dreamState` carries each recipient's `result` (reason, depth, time, rank, rewards); the room
 closes 60 s later.
@@ -7317,7 +7339,10 @@ Mechanics:
 - Boss defeat → phase 3 catch window `RAID_CATCH_WINDOW_MS`: every participant whose `damage > 0` may `raidCatch` once; each attempt is core's §2.15 with `H = 1` (a defeated boss counts as 1 HP), `statusBonus` from the boss's status, the participant's orb; success inserts a copy for that player (every successful participant gets their own instance — raids are not exclusive). Orb consumed either way.
 - Participant faints all six → they remain in the lobby as spectators (`damageBoard` kept, no catch window unless `damage > 0`, which it will be).
 - All participants leave/faint before the boss → phase 4 `over`, no rewards. Boss defeat → `RewardsSummary` per participant with `damage > 0`.
-- One raid per zone room at a time (`state.raid`), opened by `liveops` when the hotspot's UTC window begins (§30.9) and closed at phase 4 or when the window ends with no fight started.
+- One raid per zone room at a time (`state.raid`), opened when the hotspot's UTC window is open (§30.9.2) and closed at phase 4 or when the window ends with nobody in the lobby.
+- **Companions** <!-- added 2026-12-24: raids for everybody --> (route raids and Ewa Utopia's dens; `game/raidCompanions.ts`). When the first trainer joins the lobby the free seats fill: at most two ghosts (teams of trainers who are away, whose best is at most `COMPANION_GHOST_SPAN` 10 levels under the boss; this zone's first; never the owner's own, a blocked trainer's or one who is online; three healed copies, none above the boss's level), then the people of `raidPeople` (the trainers who live on that route; in Ewa Utopia two of the first four gym leaders) with three grown creatures a tenth under the boss's level. A trainer who joins takes the last companion's seat, and a ghost steps back for its own owner. Companions are participants with a `companion` (ids `npc:<trainer>`, `ghost:<name>`): core's `chooseNpcAction` plays them when the round resolves, each grows giant once (the first in round 2, the next a round later), nobody waits for them, and nothing of them is sent, paid or written. The fight ends when the last real trainer is down.
+- The bar a fight starts with is `GIANT_SEAT_HP[trainers - 1] + COMPANION_SEAT_HP (0.13) x companions` of the whole, one at most, so company always helps. A route giant uses no healing move (it acts once against every fighter; the one that is caught still knows it).
+- **Pay** <!-- amended 2026-12-24 -->: whoever took off at least `RAID_EARN_SHARE` 5 % of the bar gets `raidMoney(level, those who did)`, the exp, the quest and faction credit and the catch try, once per hotspot and UTC day (`raidDoneFlag`, written with the pay). Joining again that day is helping: no pay, no catch try. The owners of the ghosts in a raid that paid somebody get a `ghost_battles` row of kind `raid`.
 - **Giant raids** <!-- amended 2026-12-14: giant raids --> (the user's Dynamax-style request). At most `RAID_MAX_PLAYERS` = 4 trainers. A route raid opens with `seatScaledHp`: when the lobby starts the fight, the boss's max hp becomes `floor(calcMaxHp × hpMultiplier × GIANT_SEAT_HP[n − 1])` for the `n` fighters who start, full (the content multipliers are tuned for four; the Dreamrift's Deep keeps its own formula). A fighter may Gigantify once (`raidAction` with `gigantify: true`, spine §2.11 step 5c, checked by core); the creature row written each round is `creatureOutsideGiant(b)` (hp by ratio to its own max), the Deep's copies too. `RaidState.seats` mirrors each participant's active creature (species, form, shiny, hpPct, giant, out) with the player's name, written only on change. After each committed round every participant gets `raidFeed { raidId, round, hits }` (`raidFeedHits`: per fighter in round order, the move used or null, the damage it took off the boss, crit, effectiveness, `grew` this turn, `giant` now), so each client plays the other trainers' turns on its own arena. Dev only: env `RAID_OPEN_NOW=<hotspotId>` opens that hotspot now and again every 10 minutes, whatever its window (ignored in production).
 
 ---
@@ -7629,15 +7654,15 @@ export const WEEKLY_GOALS: readonly DailyMission[];         // exactly 3, fixed
 export const LOGIN_STREAK: readonly { readonly day: number; readonly money: number; readonly items: Readonly<Record<string, number>> }[]; // 7 rows; day 7 repeats
 ```
 
-Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / `weekly:<weekKey>` (objective id = mission id), advanced by the same `ProgressRepo.advance` calls that advance quests (one code path). `POST /quests/claim { questId, objectiveId? }` (spine §4.7) grants the reward once (`claimed_at`): a `QuestDef` claim requires every objective `done` and grants `rewards` (money, items, creature to party or box, flag → `progressionDelta.flags`); a daily/weekly claim names the `objectiveId` (mission id) and grants that mission's reward. <!-- reconciled 2026-09-18: the route is in the spine table --> Daily login: on the first `POST /auth/login` or room join of a UTC day, `addTrainerExp(dailyLogin)` and the streak row for `min(streak, 7)` (streak stored as `story_flags` `streak:<n>` + `streak:last:<dayKey>` — no schema change). Rows older than 14 days are deleted by the rollover job.
+Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / `weekly:<weekKey>` (objective id = mission id), advanced by the same `ProgressRepo.advance` calls that advance quests (one code path). `POST /quests/claim { questId, objectiveId? }` (spine §4.7) grants the reward once (`claimed_at`): a `QuestDef` claim requires every objective `done` and grants `rewards` (money, items, creature to party or box, flag → `progressionDelta.flags`); a daily/weekly claim names the `objectiveId` (mission id) and grants that mission's reward. <!-- reconciled 2026-09-18: the route is in the spine table --> Daily login: on the first `POST /auth/login` or room join of a UTC day, `addTrainerExp(dailyLogin)` and the streak row for `min(streak, 7)` (streak stored as `story_flags` `streak:<n>` + `streak:last:<dayKey>` — no schema change; since 2026-12-24 it counts the days a trainer came by, a day away takes nothing back, and it is told in `whileAway`). <!-- amended 2026-12-24 --> No daily job waits for somebody else to be online: a cleared raid counts as `pvpBattles`, a purchase at the market's stall as `tradesCompleted`. Rows older than 14 days are deleted by the rollover job.
 
 ### 30.9.2 Seasonal events, swarms, hotspots
 
 - The weekday coat-variant schedule (`WEEKDAY_VARIANT`) left with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired -->
 - `SEASONAL_EVENTS` with `startsAt <= now < endsAt` → for zones in `featuredZones`: `alphaBonus` added; `featuredSpecies` get `+0.01 alpha` when rolled (legacy constant, kept; the `+0.025 variant` and `variantBonus` left on 2026-12-11).
 - `DAILY_SWARMS[weekday]` → `swarmSpecies` + `swarmWeightBoost` for that `zoneId` only. The 7 entries are keyed to real `ZoneId`s by `validate.ts`, so they fire.
-- `RAID_HOTSPOTS`: each has `window { utcHour, minutes }`; at `utcHour:00` the zone's shard-0 room (elected by `presence.setex('ewa:raid:<hotspotId>:<dayKey>', roomId, 3600)` — first `setex` after a `get` miss wins; a `get`-then-`setex` race between two shards is resolved by re-reading and yielding when the value differs) opens a `RaidSession` at `(x, z)`; `minBadges` gates `raidJoin`. `raidJoin` requires being within 8 m of `(x, z)`.
-- Ewa Utopia's dens (`UTOPIA_DENS`, spine §3.22) <!-- added 2026-12-20: Ewa Utopia's raid dens --> are scheduled the same way: `hotspotsFor(zoneId)` reads `ALL_RAID_DENS` (the routes' eight, then Utopia's eight), so the wild zone's shard-0 room elects and opens them like a route's. A den fights on the terrain of its region's biome (content `regionAt`), not the zone's.
+- `RAID_HOTSPOTS`: each has a `RaidWindow` (spine §3.6). <!-- amended 2026-12-24: every shard, all through the window --> While it is open there is a raid at it in every shard's room: the lobby opens at once, its 90 s run from the first trainer who joins, and one that is over makes room for the next `RAID_AGAIN_MS` 20 s later (a raid pays a trainer once a day, so nobody gains by staying, and nobody who comes late finds an empty ring). `RaidSession` at `(x, z)`; `minBadges` gates `raidJoin`. `raidJoin` requires being within 8 m of `(x, z)`.
+- Ewa Utopia's dens (`UTOPIA_DENS`, spine §3.22) <!-- added 2026-12-20: Ewa Utopia's raid dens --> are scheduled the same way: `hotspotsFor(zoneId)` reads `ALL_RAID_DENS` (the routes' eight, then Utopia's eight), so the wild zone's rooms open them like a route's. A den fights on the terrain of its region's biome (content `regionAt`), not the zone's.
 - `explorationDirector.js` hotspots/roaming rares are **not** carried (their zone ids were retired).
 
 ### 30.9.3 Battle pass

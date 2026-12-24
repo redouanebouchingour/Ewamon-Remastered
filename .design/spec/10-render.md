@@ -1249,6 +1249,10 @@ true, so battlers and followers always animate. <!-- added 2026-12-11 -->
 
 ### 10.7.10 Camp bases <!-- added 2026-10-22: camp bases (spine §3.19) -->
 
+**Traces** <!-- added 2026-12-24 (spine §3.24) -->. `ZoneSpec.traces?: { fires, flowers }` builds that many of the set's camp fires and of flowers with a candle
+by a stone, one geometry per kind, hidden; `ZoneHandle.traces.set(fires, flowers)` stands them at world points and hides the rest. Walk-through, nothing in the
+heightfield. `WorldFx.field('campfire')` is one lick of flame (the client emits it every 130 ms for the fires within 34 m), `'warmth'` somebody resting there.
+
 `ZoneSpec.camps?: CampSpec[]` (a route's travellers' camp: `{ id, banner: CampSlotSpec, slots: CampSlotSpec[] }`, each
 slot `{ x, z, yaw }` with local +z facing the fire) and `ZoneHandle.camps?: CampsHandle`:
 

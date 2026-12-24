@@ -168,7 +168,8 @@ The fuzz digests do not move: core is not touched, and the fuzz draws held items
   time_ms, ended_at) and `dreamrift_members` (run_id, player_id, name at the time; PK run+player); the board ranks a
   day's runs by depth desc, time asc (banned players' runs out). `GET /leaderboard?mode=dreamrift` = today's board.
 - Rewards (once per player per day per depth, in the end transaction): depth 1 600, 2 1,200, 3 2,000 money; a clear
-  4,000 + a Rare Candy + a Big Nugget; trainer exp for a clear; achievements `ach_lucid` (first clear) and
+  4,000 + a Rare Candy; since 2026-12-24 the money x (badges + 2) tenths and no Big Nugget
+  (`.design/never-empty.md`); trainer exp for a clear; achievements `ach_lucid` (first clear) and
   `ach_deep_sleeper` (clears on 7 different days). Audit `dreamrift.end` for the journal.
 - Rumours: a world `event` fact "Last night the one who's asleep dreamt of A, B and C. They say a <boss> waits at the
   bottom." Journal: a `dreamrift` fact kind ("went N strata down into the Dreamrift" / "cleared the Dreamrift in m:ss").

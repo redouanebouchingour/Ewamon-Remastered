@@ -1328,12 +1328,20 @@ export interface DailySwarm { readonly id: string; readonly zoneId: ZoneId; read
 export interface RaidHotspot {
   readonly id: string; readonly zoneId: ZoneId; readonly x: number; readonly z: number;
   readonly boss: { readonly species: string; readonly level: number; readonly hpMultiplier: number };
-  readonly minBadges: number; readonly window: { readonly utcHour: number; readonly minutes: number };
+  readonly minBadges: number; readonly window: RaidWindow;
 }
+/** amended 2026-12-24: opens at utcHour:utcMinute (0) for `minutes`, and again every `everyHours` (24), a divisor of the day */
+export interface RaidWindow { readonly utcHour: number; readonly utcMinute?: number; readonly minutes: number; readonly everyHours?: number }
 export const SEASONAL_EVENTS: readonly SeasonalEvent[];
 export const DAILY_SWARMS: readonly DailySwarm[];       // 7 entries, one per weekday index 0..6, zone in ZONE_ORDER
 export const RAID_HOTSPOTS: readonly RaidHotspot[];
 ```
+
+**Raids for everybody** <!-- added 2026-12-24 -->. Every route's raid opens every two hours for half an hour, on the hour or the half hour, so at any
+minute of the day one is open somewhere (validate). `raidWindowAt(window, now)` is the open window, else the next one: the server's schedule, the
+guide, the return card and the lobby read the same function. `raidDoneFlag(hotspot, dayKey)` (`raid:<id>:<day>`) marks a raid that paid today;
+`raidMoney(level, trainers)` = 50 x the boss's level x 1 / 1.25 / 1.4 / 1.5 for one to four trainers who earned it. Companions
+(`data/raidCompanions.ts`): the people who step up at each hotspot (`raidPeople`), their level (`companionLevel`) and their line (§30.4.7).
 
 The weekday coat-variant schedule (`WEEKDAY_VARIANT`) was removed with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
@@ -1364,6 +1372,10 @@ A shiny wears its family's triple **in place of** the plain colours. Same shape 
 export const SHOP_STOCK_DEFAULT: readonly string[]; // ['potion','superpotion','hyper_potion','full_heal','revive','spark_orb','crest_orb','prism_orb','dusk_orb']
 export const MARKET = { listMaxPerHour: 5, bidMaxPerHour: 30, durationsHours: [12, 24, 48] as const, minStartingBid: 100, feePercent: 5 } as const;
 ```
+
+**The market's own stall** <!-- added 2026-12-24 --> (`data/stall.ts`). `stallFor(dayKey, badges, tables, legendary)`: three creatures a day the market itself
+sells, the same for everybody with that many badges, from the tables of the routes up to the next one, the last always of the rare tier.
+`stallPrice` = (500 + 60 x level) x 1 / 1.5 / 3 by tier. One of each a day (`stall:<day>:<slot>`), into the box; none in a challenge run. It never buys.
 
 ### 3.9 Battle Pass
 
@@ -1849,8 +1861,8 @@ story gate.
 - **Raid dens** <!-- added 2026-12-20: Ewa Utopia, M5 dens -->: content `UTOPIA_DENS` (`data/utopiaTravel.ts`), eight
   giant-raid hotspots of their own (never `RAID_HOTSPOTS`, whose count of eight and plan points stay the routes'), one
   per region (Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Thunderhead, Frosthorn), each a
-  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; their 90-minute windows start every three hours
-  (01:00, 04:00, .. 22:00 UTC), so one den at a time is lit. `ALL_RAID_DENS` is both lists: the server's scheduling
+  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; each opens twice a day for 90 minutes, one after the
+  other, so exactly one den is lit at any time. <!-- amended 2026-12-24: twice a day --> `ALL_RAID_DENS` is both lists: the server's scheduling
   (§30.9.2), the client's badge lookup and the Dex's raid habitats read it. Validate: each boss a non-legendary final,
   reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
   overlapping.
@@ -1926,8 +1938,8 @@ reshuffled zone moves the scene with it. A creature of the cast does not fidget 
 What somebody leaves in the world without having to be there (content `data/traces.ts`, `TRACE`). Only in zones with an encounter table.
 
 - **Fires.** Whoever leaves the world makes camp where they stand (`ghosts.x`, `ghosts.z`): a small fire, as long as their ghost walks (`GHOST_DAYS`).
-  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, on walkable ground outside every hall, and none whose owner is in the
-  world. `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
+  The room shows at most `TRACE.fires` 6, the latest first, `apartM` 6 m apart, and none whose owner is in the world, each on
+  the nearest open, level, dry ground beside the road (`campSpot`: people stop on bridges, in doorways and in the tall grass). `interact { kind: 'fire', targetId: 'fire:<name>' }` within reach rests there: the team is healed (never the fallen), once per fire
   (`fire_guests`), and the owner hears who came by.
 - **Flowers.** Where a creature falls for good in a challenge run stands a flower for `flowerDays` 30 (`flowers`): its species, its level and whose it
   was, never a nickname.
@@ -2214,6 +2226,9 @@ export type ServerMessage =
       // added 2026-10-21 (followers, §3.18): a power worked: burn / dig / dive name the spot and what it gave (after its inventoryDelta and progressionDelta); sense lists the ghosts walking here (at most 8, nearest first) and where the player stood; after nemesisNews in SERVER_MESSAGE_TYPES (28 variants)
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
+  | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }   // added 2026-12-24 (§3.24): whole, on joining and on every change; fires { name, x, z, at, team (3 species), rested }, flowers { id, name, x, z, at, speciesId, level }
+  | { readonly type: 'whileAway'; readonly lines: readonly string[] }   // added 2026-12-24: on coming back, what happened without the player (day's reward, raids their team stood in, guests at their fire, their ghost, their camp); in place of the toasts of before
+  | { readonly type: 'nightEgg'; readonly eggId: string; readonly readyAt: number }   // added 2026-12-24 (§3.25): the day's egg was found (40 variants)
   // arena PvP (30-server-netcode.md §30.4.10; protocol `arena.ts`) <!-- amended 2026-10-11: arena PvP --> — after towerState (22 variants)
   | { readonly type: 'arenaStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly kind: ArenaKind | null; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null; readonly seat: SeatReservation | null;   // seat only while `matched`: the arena room
@@ -2289,6 +2304,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /marketplace/my/active` · `GET /marketplace/my/bids` · `GET /marketplace/:id` | — | `ListingView[]` / `ListingView & { bids: BidView[] }` | bearer |
 | `POST /marketplace/list` | `{ creatureId, startingBid >= 100, buyNowPrice: number | null, durationHours: 12|24|48 }` | `ListingMutationRes` = `ListingView & { inventoryDelta }` (`creaturesRemoved: [creatureId]`) (5/h; 409 `inBattle` during a battle) | bearer |
 | `POST /marketplace/:id/bid` | `{ amount }` | `ListingMutationRes` (`inventoryDelta.money` after escrow) (30/h) | bearer |
+| `GET /marketplace/stall` · `POST /marketplace/stall/buy` <!-- added 2026-12-24 --> | `{ slot, dayKey }` | `StallRes` · `StallBuyRes` (§3.8); 409 `stallGone`, `InsufficientFunds`, `challenge` | bearer |
 | `POST /marketplace/:id/buy-now` · `POST /marketplace/:id/cancel` | — | `ListingMutationRes` (buy-now: `money` + `creaturesAdded`; cancel: `creaturesAdded`) | bearer |
 | `GET /friends` | — | `{ friends: FriendView[]; incoming; outgoing }` | bearer |
 | `POST /friends/request` · `/accept` · `/decline` · `/remove` | `{ username }` | `{ friends, incoming, outgoing }` | bearer |
@@ -2337,6 +2353,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /daycare/leave` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes { daycare, party, box }`: a party or box creature goes to the Daycare (slot kind `daycare`); 409 `notAtDaycare` outside Mirevale, `daycareFull` (two there), `challenge` (an active run), `fallen`, `InvalidSlot`, `PartyMinimum`; a pair that can breed sets the egg timer to now + `EGG_READY_MS` | bearer |
 | `POST /daycare/take` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes`: back to the party while it has room, else the box; the timer stops; 409 `notAtDaycare`, `InvalidSlot` | bearer |
 | `POST /daycare/collect` <!-- added 2026-10-21 --> | - | `DaycareActionRes`: the ready egg, carried while fewer than `EGG_CARRY_MAX` are, else boxed; the timer starts over; 409 `notAtDaycare`, `noEgg`, `eggsFull`, `challenge` | bearer |
+| `POST /eggs/:id/hatch` <!-- added 2026-12-24 --> | — | `EggHatchRes`: the egg by the fire (§3.25), once it has rested; 409 `eggResting`, `challenge` | bearer |
 | `POST /eggs/:id/move` <!-- added 2026-10-21 --> | `{ place: 'party' \| 'box' }` | `DaycareActionRes`; 409 `eggsCarried` past `EGG_CARRY_MAX`; 404 for anyone else's egg | bearer |
 | `GET /nemeses` <!-- added 2026-10-21: nemeses --> | - | `NemesesRes { nemeses: { id, name, title, speciesId, level, isShiny, scar, move \| null, rank, bornZone, lastZone, lastSeenAt, memory: { how: 'ko' \| 'breakout', zoneId, foeSpecies, foeName \| null, move \| null, orb \| null } }[] (≤ 10, newest first), max }`: the caller's active nemeses (§3.15) | bearer |
 | `GET /ghost` <!-- added 2026-10-20: ghost trainers --> | - | `GhostRes { haunting: { zoneId, leftAt, party: { speciesId, level }[] (≤ 6) } \| null, won, lost, fights: { challenger, zoneId, won, at }[] (≤ 20, newest first) }`: where the caller's ghost haunts (null before they ever left, or after `GHOST_DAYS`), its record and latest fights | bearer |
