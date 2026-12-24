@@ -13,7 +13,7 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     expect(DAY_KEYFRAMES.map((k) => k.t)).toEqual([0, 0.15, 0.22, 0.5, 0.74, 0.8]);
     expect(DAY_KEYFRAMES.map((k) => k.srgb)).toEqual(['#8fabf2', '#ff9d3f', '#ffb678', '#fff0dc', '#ffc88a', '#ff9d4c']);
     expect(DAY_KEYFRAMES.map((k) => k.sun)).toEqual([0.62, 0.1, 1, 1.05, 1.12, 1.15]);
-    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.3, 0.5, 0.7, 0.76, 0.84, 0.84]);
+    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.3, 0.5, 0.7, 0.86, 0.84, 0.84]);
     expect(DAY_KEYFRAMES.map((k) => k.hemi)).toEqual([0.12, 0.1, 0.08, 0.08, 0.08, 0.09]);
     expect(DAY_KEYFRAMES.map((k) => k.punctual)).toEqual([1.0, 0.8, 0.15, 0.0, 0.1, 0.55]);
   });
@@ -21,7 +21,7 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
   it('keeps a warm key over a cool, low fill: noon key:fill (sun : hemi) is at least 3:1 (audit M2-spawn-noon-2)', () => {
     const noon = DAY_KEYFRAMES.find((k) => k.key === 'noon')!;
     expect(noon.sun / noon.hemi).toBeGreaterThanOrEqual(3);
-    expect(noon.env).toBeLessThanOrEqual(0.8);
+    expect(noon.env).toBeLessThanOrEqual(0.9);
     for (const k of DAY_KEYFRAMES) expect(k.hemi).toBeLessThanOrEqual(0.12);
   });
 

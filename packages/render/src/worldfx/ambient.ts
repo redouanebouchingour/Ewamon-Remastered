@@ -30,7 +30,7 @@ export const AMBIENT_MOOD_MOTES = 240;
 export const AMBIENT_BOX = Object.freeze({ xz: 40, y: 7 });
 
 /** A mote fades out between these distances to the lens (m), plus 9 and 14 times its own size. */
-export const LENS_FADE = Object.freeze([1.4, 4.6] as const);
+export const LENS_FADE = Object.freeze([2, 7] as const);
 
 export interface AmbientProfile {
   readonly color: string;

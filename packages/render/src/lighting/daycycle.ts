@@ -51,7 +51,7 @@ export const DAY_KEYFRAMES: readonly DayKeyframe[] = Object.freeze([
   { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#8fabf2', sun: 0.62, env: 0.30, hemi: 0.12, punctual: 1.00 },
   { key: 'predawn', t: 0.15, note: '2400 K', srgb: '#ff9d3f', sun: 0.10, env: 0.50, hemi: 0.10, punctual: 0.80 },
   { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffb678', sun: 1.00, env: 0.70, hemi: 0.08, punctual: 0.15 },
-  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 0.76, hemi: 0.08, punctual: 0.00 },
+  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 0.86, hemi: 0.08, punctual: 0.00 },
   { key: 'golden_pm', t: 0.74, note: '3600 K', srgb: '#ffc88a', sun: 1.12, env: 0.84, hemi: 0.08, punctual: 0.10 },
   { key: 'dusk', t: 0.80, note: '2400 K, sun 10° up', srgb: '#ff9d4c', sun: 1.15, env: 0.84, hemi: 0.09, punctual: 0.55 },
 ] as const);

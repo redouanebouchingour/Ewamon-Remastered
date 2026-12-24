@@ -110,7 +110,7 @@ export function weatherParams(w: WeatherKind): WeatherParams {
 }
 
 /** Drops in the sheet (§10.3.6: 4,000 lines; a deviation, IMPLEMENTATION-NOTES "Rain with depth"). */
-export const RAIN_STREAKS = 2600;
+export const RAIN_STREAKS = 3200;
 export const RAIN = Object.freeze({
   /** the box round the focus (m): it holds the adventure camera, 9.5 m behind, and the diorama's whole floor */
   boxXZ: 44, boxH: 20,
@@ -191,7 +191,7 @@ export class PrecipitationSheet {
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     m.positionNode = at.sub(dir.mul(c.y.mul(sh.x))).add(side.mul(c.x.mul(w).mul(0.5)));
     const lens = smoothstep(RAIN.lensM[0], RAIN.lensM[1], d);
-    const thin = sh.y.div(w).mul(0.8).add(0.2);
+    const thin = sh.y.div(w).mul(0.64).add(0.36);
     const rim = smoothstep(RAIN.boxXZ * 0.5, RAIN.boxXZ * 0.36, length(at.xz.sub(f.xz)));
     const shown = varying(lens.mul(thin).mul(rim).mul(sh.z).mul(s.z.mul(0.5).add(0.6)));
     const across = varying(c.x); const along = varying(c.y);

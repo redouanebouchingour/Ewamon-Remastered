@@ -3620,6 +3620,8 @@ by day and as black by night, over a land that never faded into it.
 - **The weather comes in** over about three seconds (`easeWeather`: cloud, sun, fill, haze, tint; the environment re-bakes every 0.06
   of cover), and the rain with it. A zone's own weather is there from its first frame (`setPalette`). It cut before, which nobody
   saw while there was no sky in the picture.
+- **Cost** (the user's iGPU at `low`, 1440 × 900, several readings, other work on the GPU): the sky draw is 0 to 1.7 ms where the physical
+  one was 2 to 5 ms. Rain is within the noise of a dry frame.
 - **Season skies and a zone's shadow** tint the paint (`SkyMoodParams.paintMix`) where they moved Preetham's turbidity.
 
 **Windows at night** (`materials/windows.ts`): a pane carries its house and its own number in whole tiles of uv offset
@@ -3629,11 +3631,11 @@ between about 18:50 and 20:35, last between 21:50 and 02:30, some rooms never, o
 Every style's glass answers (`WINDOW_GLOW`), stained glass follows the hours instead of glowing at noon. (A glow in the
 open doorway was tried and read as a red slab: a door stays dark.) The Eclipse shrine's void glass and the Rift keep their own light.
 
-**Rain with depth** (`PrecipitationSheet`): 2,600 thin quads instead of 4,000 white lines. A drop is as wide as a drop and never under a
+**Rain with depth** (`PrecipitationSheet`): 3,200 thin quads instead of 4,000 white lines. A drop is as wide as a drop and never under a
 pixel; what a far one gains in width it loses in opacity. Near the lens it fades, its light is the horizon's (grey by day, dark by
 night), and it stays put in the world as you walk.
 
-**Near the lens**: motes fade out between 1.4 and 4.6 m plus a share of their size (`LENS_FADE`), world particles between 0.7 and
+**Near the lens**: motes fade out between 2 and 7 m plus a share of their size (`LENS_FADE`), world particles between 0.7 and
 2.4 m, sun shafts between 8.5 and 17 m (light stands behind people, not on their faces; a scene's camera is 2 to 6 m away).
 
 **A harvest wave lands softly**: the environment re-bakes on the way (every 0.06 of the share), the lamps dim with the front, and what
