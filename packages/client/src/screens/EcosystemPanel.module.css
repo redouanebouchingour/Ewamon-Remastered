@@ -132,8 +132,8 @@
 }
 
 .row:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: var(--focus-ring) solid var(--accent);
+  outline-offset: 2px;
 }
 
 .row:active:not(:disabled) {

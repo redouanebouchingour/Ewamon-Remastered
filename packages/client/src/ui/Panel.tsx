@@ -49,7 +49,9 @@ export function Panel({ title, subtitle, actions, onClose, children, className, 
       // an open modal owns Escape
       if (document.querySelector('[aria-modal="true"]') !== null) return;
       const target = e.target as HTMLElement | null;
-      if (target !== null && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && (target as HTMLInputElement).value !== '') return;
+      // a field with something in it keeps its Escape (it clears); a choice or a slider has nothing to clear
+      const field = target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && !['radio', 'checkbox', 'range'].includes(target.type));
+      if (field && target.value !== '') return;
       onClose();
     };
     window.addEventListener('keydown', onKey);

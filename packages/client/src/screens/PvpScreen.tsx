@@ -168,7 +168,7 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
     const why = startBlock ?? lockedWhy;
     return (
       <div className={s.actions}>
-        <Button variant="primary" icon="sword" disabled={why !== null} busy={arena.busy} onClick={() => void queueArena(mode)}>
+        <Button variant="primary" icon="sword" disabled={why !== null} busy={arena.busy} ariaLabel={`Find a match: ${ARENA_KIND_LABELS[mode]}`} onClick={() => void queueArena(mode)}>
           Find a match
         </Button>
         {startBlock !== null && <span className={s.why}>{startBlock}</span>}
