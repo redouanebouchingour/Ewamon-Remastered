@@ -536,9 +536,9 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           if (denSeat === null) return doEnter(target, true, quiet);
           return joinDream(denSeat, target, 'den');
         }
-        if (e.error.code === 'gated') toast('warn', 'That zone is sealed until you earn its badge.');
+        if (e.error.code === 'gated') toast('warn', 'You need its badge to go there.');
         else if (e.error.code === 'inBattle') toast('warn', 'Finish your battle first.');
-        else toast('danger', e.error.status === 0 ? 'Cannot reach the world server.' : `Could not enter the world (${e.error.code}).`);
+        else toast('danger', e.error.status === 0 ? 'We cannot reach the world. Check your connection and try again.' : 'We could not let you in just now. Try again.');
         ui().setConnection('offline', 0, 'failed');
       }
       throw e;
@@ -548,7 +548,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       r = (await sdk().consumeSeatReservation(seat, ZoneState)) as ZoneRoom;
     } catch (e) {
       if (quiet) throw e;
-      toast('danger', 'Cannot reach the world server.');
+      toast('danger', 'We cannot reach the world. Check your connection and try again.');
       ui().setConnection('offline', 0, 'failed');
       throw e;
     }
@@ -685,7 +685,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
         }, SOURCE_LEAVE_GRACE_MS);
       } catch (e) {
         console.error('handover failed', e);
-        toast('warn', 'Crossing failed. You stay here.');
+        toast('warn', 'The way would not open. You are still here. Try again.');
       } finally {
         handingOver = false;
       }

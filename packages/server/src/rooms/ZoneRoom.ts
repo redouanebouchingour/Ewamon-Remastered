@@ -115,7 +115,7 @@ import { ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk }
 import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../game/windRound';
 import type { RoundFlight } from '../game/windRound';
 import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
-import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
+import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -362,6 +362,9 @@ const EGG_ASK_MS = 10 * 60_000;
 const DAILY_TELL_MS = 5 * 60_000;
 /** player id -> the UTC day whose reward they were told of */
 const dailyTold = new Map<string, string>();
+
+/** Why the way to a zone behind a gym badge stays shut, by the badge's name. */
+const barredText = (badge: BadgeId): string => `The way is barred. You need the ${BADGES.find((b) => b.id === badge)!.name}.`;
 
 function roomLimitKey(type: ClientMessageType): LimitKey {
   if (type in LIMITS) return type as LimitKey;
@@ -620,7 +623,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // the admin page: a grant reached a player here (bag copy + one inventoryDelta), an announcement for everyone
     await this.sub(ADMIN_GRANT_TOPIC, (m: AdminGrantPush) => this.onAdminGrant(m));
     await this.sub(ADMIN_ANNOUNCE_TOPIC, (m: AdminAnnouncePush) => {
-      for (const c of this.clients) if ((c as ZoneClient).userData !== undefined) this.sendMsg(c as ZoneClient, { type: 'toast', level: 'info', text: `Announcement: ${m.text}` });
+      for (const c of this.clients) if ((c as ZoneClient).userData !== undefined) this.sendMsg(c as ZoneClient, { type: 'toast', level: 'info', text: `From the Ewamon team: ${m.text}` });
     });
     await this.sub(`ewa:handover:done:${this.roomId}`, (m: { playerId: string }) => this.onHandoverDone(m.playerId));
     await this.sub('ewa:profile', (m: { playerId: string }) => void this.onProfile(m.playerId));
@@ -1804,7 +1807,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (isStoryTrainer(t.id)) return;
         // a shrine guardian fights only once the player holds its flags (the interact range reaches past its gate)
         if (t.requires !== undefined && !t.requires.every((f) => ud.flags.has(f))) {
-          this.sendMsg(client, { type: 'toast', level: 'warn', text: `${t.name} waits. Something else must come first.` });
+          this.sendMsg(client, { type: 'toast', level: 'warn', text: `${t.name} waits. You have not done what they ask yet.` });
           return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'trainerLocked' });
         }
         const flag = trainerBeatenFlag(t.id);
@@ -1848,7 +1851,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         // a shrine relic (InteriorItem.requires) is taken only once its guardian is beaten
         const needs = target.item.requires;
         if (needs !== undefined && !needs.every((f) => ud.flags.has(f))) {
-          this.sendMsg(client, { type: 'toast', level: 'warn', text: 'A rune holds it in place. Something else must come first.' });
+          this.sendMsg(client, { type: 'toast', level: 'warn', text: 'A rune holds it. Beat its guardian first.' });
           return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'itemLocked' });
         }
         const qty = await deps.repos.db.transaction(async (t) => {
@@ -1874,8 +1877,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       case 'switch': {
         // Phase A puzzle switch: `requires` gates it; `sets` is written once; `warpTo` teleports every time
         const sw = target.sw;
-        if (!sw.requires.every((f) => ud.flags.has(f))) {
-          this.sendMsg(client, { type: 'toast', level: 'warn', text: 'Nothing happens. Something else must come first.' });
+        const missing = sw.requires.find((f) => !ud.flags.has(f));
+        if (missing !== undefined) {
+          this.sendMsg(client, { type: 'toast', level: 'warn', text: missing.startsWith('trainer:') ? 'Nothing happens. Somebody in here has to be beaten first.' : 'Nothing happens. Another one comes before this.' });
           return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'switchLocked' });
         }
         const flag = sw.sets;
@@ -1926,12 +1930,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (lt.badge !== null && ud.badges.includes(lt.badge)) return 'You already hold this badge.';
       if (lt.order > 1) {
         const prevGym = this.leagueByStageOrder('gym', lt.order - 1);
-        if (prevGym?.badge != null && !ud.badges.includes(prevGym.badge)) return 'The gym leader wants to see the previous badge first.';
+        if (prevGym?.badge != null && !ud.badges.includes(prevGym.badge)) return 'Win the badge before this one first.';
       }
       return null;
     }
     const beatenFlags = lt.setsFlags;
-    if (beatenFlags.length > 0 && beatenFlags.every((f) => ud.flags.has(f))) return 'Already beaten.';
+    if (beatenFlags.length > 0 && beatenFlags.every((f) => ud.flags.has(f))) return 'You have beaten them already.';
     if (lt.stage === 'elite') {
       if (ud.badges.length < 8) return 'The Wardens receive only holders of all eight badges.';
       if (lt.order > 1) {
@@ -2967,7 +2971,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         const h = raid.session.hotspot;
         if (Math.hypot(ps.x - h.x, ps.z - h.z) > RAID_JOIN_RANGE_M) return reply({ code: 'notAllowed', detail: 'tooFar' });
         const err = await raid.join(ud.playerId, this.now());
-        if (err === null) this.sendMsg(client, { type: 'toast', level: 'success', text: raid.helpsOnly(ud.playerId) ? 'You joined the raid. It paid you today already: this time you help' : 'You joined the raid' });
+        if (err === null) this.sendMsg(client, { type: 'toast', level: 'success', text: raid.helpsOnly(ud.playerId) ? 'You joined the raid. It paid you today already: this time you help.' : 'You joined the raid.' });
         return reply(err);
       }
       case 'raidReady':
@@ -3364,7 +3368,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const dest = zoneById(destId);
     // 1. gate: toast + push back 1 m along −d
     if (dest.gate !== null && !ud.badges.includes(dest.gate)) {
-      this.sendMsg(client, { type: 'toast', level: 'warn', text: `The way is barred. Badge required: ${dest.gate}` });
+      this.sendMsg(client, { type: 'toast', level: 'warn', text: barredText(dest.gate) });
       const [vx, vz] = LINK_VECTORS[dir];
       this.pushBack(ps, vx, vz);
       ud.moved = true;
@@ -3438,7 +3442,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (dest.kind !== 'town' && camp === null) return refuse('notTown', 'Fast travel only goes to towns and the camps you have found.');
     if (camp !== null && !ud.flags.has(utopiaCampFlag(camp.id))) return refuse('campUnfound', `You have not found ${camp.name} yet.`);
     if (!ud.flags.has(visitedFlag(dest.id))) return refuse('notVisited', `You have not been to ${dest.name} yet.`);
-    if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', `The way is barred. Badge required: ${dest.gate}`);
+    if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', barredText(dest.gate));
     if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true) {
       return refuse('travelBusy', 'You cannot travel right now.');
     }

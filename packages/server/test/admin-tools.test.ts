@@ -103,7 +103,7 @@ describe('admin tools', () => {
     expect(ofType(j.msgs, 'toast').some((t) => t.text.startsWith('An admin sent you'))).toBe(true);
 
     expect((await api(s, 'POST', '/admin/announce', admin.access, { text: '  Maintenance at noon  ' })).status).toBe(204);
-    await waitFor(() => ofType(j.msgs, 'toast').some((t) => t.text === 'Announcement: Maintenance at noon'));
+    await waitFor(() => ofType(j.msgs, 'toast').some((t) => t.text === 'From the Ewamon team: Maintenance at noon'));
 
     // the story jump waits for the player to be offline: a live session would save over it
     expect((await api(s, 'POST', '/admin/story', admin.access, { username: p.username, leg: 'act1' })).body).toEqual({ code: 'playerOnline' });

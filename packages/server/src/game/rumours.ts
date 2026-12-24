@@ -161,7 +161,7 @@ function ecoFacts(w: RumourWorld): Candidate[] {
     const hunted = scarce(e).find((s) => s.cause === 'hunted');
     if (hunted !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${hunted.speciesId}:scarce`, `${spName(hunted.speciesId)} is getting scarce on ${where}: trainers have been overhunting it.`, { zoneId: e.zoneId, speciesId: hunted.speciesId }), local: true });
     const surge = surging(e).find((s) => s.cause === 'feeding');
-    if (surge !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${surge.speciesId}:surging`, `${spName(surge.speciesId)} is surging on ${where}, feeding well while its prey is hunted.`, { zoneId: e.zoneId, speciesId: surge.speciesId }), local: true });
+    if (surge !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${surge.speciesId}:surging`, `${spName(surge.speciesId)} is everywhere on ${where}, feeding well while its prey is hunted.`, { zoneId: e.zoneId, speciesId: surge.speciesId }), local: true });
     for (const m of e.migrantsIn.slice(0, 1)) out.push({ fact: fact('migrant', `${e.zoneId}:${m.species}`, `${spName(m.species)} has come to ${where} from ${placeName(m.from)} for the season.`, { zoneId: e.zoneId, speciesId: m.species }), local: true });
   }
   return out;
@@ -265,7 +265,7 @@ function dreamriftFacts(dayStart: number, near: ReadonlySet<string>): Candidate[
   const places = day.floors.flatMap((f) => (f.source === null ? [] : [f.source as string]));
   if (places.length === 0) return [];
   const boss = day.boss.species;
-  const text = `Last night the one who's asleep dreamt of ${list(places.map(placeName))}. They say a ${spName(boss)} waits at the bottom.`;
+  const text = `Last night the one who's asleep dreamt of ${list(places.map(placeName))}. ${spName(boss)} waits at the bottom.`;
   const where = places.find((z) => near.has(z)) ?? null;
   return [{ fact: fact('event', `dreamrift:${key}`, text, { zoneId: where ?? places[0]!, speciesId: boss, type: spType(boss) }), local: where !== null }];
 }

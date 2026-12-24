@@ -37,10 +37,10 @@ function catchLine(r: RaidSummary, boss: string, dream = false, den = false): st
   if (dream) return r.cleared ? `${boss} comes apart like a dream does.` : r.fainted ? 'The crew fights on without you.' : null;
   const others = r.board.some((x) => !x.self && !isRaidCompanion(x.playerId));
   if (!r.cleared && r.fainted && !others) return 'Heal your team and try again: while the raid is open, the giant is back in half a minute.';
-  if (!r.cleared) return r.fainted ? 'The fight goes on without you. If the boss falls and you did your share, you still get a catch try.' : null;
+  if (!r.cleared) return r.fainted ? 'The fight goes on without you. If the boss falls and you did your share, you still get one throw at it.' : null;
   if (r.caught === true) return `${boss} joins your party, or your box when the party is full.`;
   if (r.caught === false) return `${boss} broke free.`;
-  return r.damage > 0 ? 'No orb thrown this time.' : 'Only trainers who did their share get a catch try.';
+  return r.damage > 0 ? 'No orb thrown this time.' : 'Only trainers who did their share get a throw at it.';
 }
 
 export function RaidSummaryCard() {

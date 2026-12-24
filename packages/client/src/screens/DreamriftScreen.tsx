@@ -161,7 +161,7 @@ function BossHero({ speciesId, level }: { readonly speciesId: string; readonly l
         ))}
       </span>
       <span className={s.bossMeta}>
-        <span className={s.majin} title="Below half hp it takes its Majin form">
+        <span className={s.majin} title="Below half HP it takes its Majin form">
           Majin
         </span>
         <span className={s.bossLevel}>Lv {level}</span>

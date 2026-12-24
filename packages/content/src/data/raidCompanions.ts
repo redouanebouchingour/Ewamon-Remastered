@@ -46,7 +46,7 @@ const LINES: Readonly<Record<string, string>> = {
   'hollow_route.clerk': 'This is nowhere in my papers. I shall help you, and write nothing down.',
   'siege_route.sentinel': 'Two in front, one behind. Like in the old days.',
   'siege_route.engineer': 'I built the wall it is leaning on. Let us move it along.',
-  'ascent_route.dragon_tamer': 'Dragons respect a trainer who does not step back. So do I.',
+  'ascent_route.tamer': 'Dragons respect a trainer who does not step back. So do I.',
   'ascent_route.warden_pilgrim': 'I climbed all this way for quiet. After this, then.',
   verdant_gym: 'You took my badge. Now take my side.',
   blaze_gym: 'Good. I was getting cold in there.',

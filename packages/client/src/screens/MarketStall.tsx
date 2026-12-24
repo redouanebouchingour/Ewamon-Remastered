@@ -59,7 +59,7 @@ export function MarketStall() {
             {o.sold ? (
               <span className={s.sold}>Yours</span>
             ) : (
-              <Button size="sm" disabled={money < o.price} title={money < o.price ? 'You do not have that much money' : undefined} onClick={() => setAsked(o.slot)}>
+              <Button size="sm" ariaLabel={`Buy ${speciesName(o.speciesId)} for ${formatMoney(o.price)}`} disabled={money < o.price} title={money < o.price ? 'You do not have that much money' : undefined} onClick={() => setAsked(o.slot)}>
                 {formatMoney(o.price)}
               </Button>
             )}

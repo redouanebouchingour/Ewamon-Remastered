@@ -1634,7 +1634,7 @@ export class BattleCoordinator {
                   const cup = await recordCupWin(tx, repos, pid, nowMs, session.id);
                   for (const m of cup.reached) {
                     for (const [item, qty] of Object.entries(m.items)) rewardItems[item] = (rewardItems[item] ?? 0) + qty;
-                    d.cup.push({ type: 'toast', level: 'info', text: `${m.title.split(':')[0]}: ${m.wins} Weekly Cup wins this week. Milestone reward received.` });
+                    d.cup.push({ type: 'toast', level: 'info', text: `${m.title.split(':')[0]}: ${m.wins} Weekly Cup wins this week. Your reward is in your bag.` });
                   }
                   Object.assign(d.items, cup.items);
                 }

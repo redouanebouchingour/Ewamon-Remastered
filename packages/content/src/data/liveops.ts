@@ -8,7 +8,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'verdant_bloom',
     name: 'Verdant Bloom',
-    description: 'The hedgerows flare green at the equinox. Early routes teem with fresh witnesses.',
+    description: 'The hedgerows flare green at the equinox, and the early routes are full of small new things.',
     startsAt: '2027-03-20T00:00:00Z',
     endsAt: '2027-04-03T00:00:00Z',
     alphaBonus: 0.008,
@@ -28,7 +28,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'starfall_surge',
     name: 'Starfall Surge',
-    description: 'Static in the autumn sky sharpens rare encounters over the span and on the top step.',
+    description: 'There is static in the autumn sky, and rare things come out on the Galvan Span and at the Celestial Spire to look at it.',
     startsAt: '2027-09-22T00:00:00Z',
     endsAt: '2027-10-06T00:00:00Z',
     alphaBonus: 0.018,
@@ -38,7 +38,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'long_night',
     name: 'The Long Night',
-    description: 'The solstice fortnight. The night roster walks a little further into the day in every loose-memoried place.',
+    description: 'The solstice fortnight. Where memory is loose, the creatures of the night stay out well into the morning.',
     startsAt: '2027-12-21T00:00:00Z',
     endsAt: '2028-01-04T00:00:00Z',
     alphaBonus: 0.015,

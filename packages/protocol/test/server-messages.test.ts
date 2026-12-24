@@ -53,7 +53,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   chat: { type: 'chat', id: U2, name: 'misty', text: 'hi!' },
   dm: { type: 'dm', id: 17, fromId: U2, fromName: 'misty', text: 'trade later?', sentAt: 1_758_369_600_000 },
   storyBeat: { type: 'storyBeat', beatId: 'first_witness', phase: 'start' },
-  toast: { type: 'toast', level: 'warn', text: 'The way is barred. Badge required: Bloom' },
+  toast: { type: 'toast', level: 'warn', text: 'The way is barred. You need the Bloom Badge.' },
   trainerSpotted: { type: 'trainerSpotted', trainerId: 'mire_trainer_1' },
   rival: {
     type: 'rival', phase: 'approach', x: 12.5, z: -3,

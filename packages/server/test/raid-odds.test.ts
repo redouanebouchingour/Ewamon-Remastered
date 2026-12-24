@@ -4,7 +4,7 @@
  * company helps, that being at the giant's level is enough, and that a team far below it cannot be carried to the pay.
  */
 import { describe, expect, it } from 'vitest';
-import { ALL_RAID_DENS, RAID_HOTSPOTS, TYPE_CHART, raidMoney, raidPeople, zone } from '@ewa/content';
+import { ALL_RAID_DENS, RAID_HOTSPOTS, TYPE_CHART, companionLine, raidCompanionId, raidMoney, raidPeople, zone } from '@ewa/content';
 import type { RaidHotspot } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { Action, BattleState } from '@ewa/core';
@@ -62,6 +62,10 @@ describe('raid odds', () => {
     expect(with2).toBeGreaterThanOrEqual(odds(h, 1, false, 0) - 0.1);
     expect(odds(h, 1, true, 4)).toBeGreaterThanOrEqual(0.5);
   }, 60_000);
+
+  it('everybody who steps up says something of their own', () => {
+    for (const h of [...RAID_HOTSPOTS, ...ALL_RAID_DENS]) for (const p of raidPeople(h, zone(h.zoneId), ALL_RAID_DENS)) expect(companionLine(raidCompanionId(p.id)), p.id).not.toBeNull();
+  });
 
   it('nobody is carried: a team ten levels short is rarely paid at the first giant', () => {
     expect(odds(RAID_HOTSPOTS[0]!, 1, true, 10)).toBeLessThanOrEqual(0.3);

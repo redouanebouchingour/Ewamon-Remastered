@@ -131,7 +131,7 @@ export function RaidLobby() {
       open
       size="md"
       title={inDream ? `The Deep · ${boss}` : `Raid · ${boss}`}
-      description={inDream ? `Lv ${view.level} · the crew together · 20 s rounds · below half hp it turns Majin` : `Lv ${view.level} · up to ${RAID_MAX_PLAYERS} trainers · 20 s rounds`}
+      description={inDream ? `Lv ${view.level} · the crew together · 20 s rounds · below half HP it turns Majin` : `Lv ${view.level} · up to ${RAID_MAX_PLAYERS} trainers · 20 s rounds`}
       onClose={close}
       footer={footer}
     >
@@ -181,7 +181,7 @@ export function RaidLobby() {
                 : trainers === 1 && board.length > 1
                   ? 'Ready up when your party is set. If another trainer comes, one of your companions makes room.'
                   : 'Ready up when your party is set. Trainers who are not ready when the fight starts are left out.'
-              : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : paid ? 'This one paid you today. You can still help: no money and no catch try this time.' : 'Everybody fights the same giant. Take your share of its bar for the reward and a catch try, once a day. Other trainers beside you: more money for all.')}
+              : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : paid ? 'This one paid you today. You can still help: no money and no throw at it this time.' : 'Everybody fights the same giant. Take your share of its bar for the reward and one throw at it, once a day. Other trainers beside you: more money for all.')}
           </p>
         )}
         {!lobby && !view.joined && <p className={s.caption}>The fight is under way.</p>}

@@ -25,7 +25,7 @@ import { useUiStore } from '../state/ui';
 import type { WorldSession } from './WorldSession';
 
 /** refusals the server already explained with its own toast (e.g. a league gate: toast + error leagueLocked; Phase C3 fast travel) */
-const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSpent', ...FAST_TRAVEL_REFUSALS, ...FIELD_POWER_REFUSALS, ...UPDRAFT_REFUSALS]);
+const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSpent', 'trainerLocked', 'itemLocked', 'switchLocked', 'repelled', 'noRod', 'noWater', 'nothingBites', ...FAST_TRAVEL_REFUSALS, ...REST_REFUSALS, ...FIELD_POWER_REFUSALS, ...UPDRAFT_REFUSALS]);
 
 const ERROR_TEXT: Readonly<Record<string, string>> = {
   notAllowed: 'You cannot do that right now.',
