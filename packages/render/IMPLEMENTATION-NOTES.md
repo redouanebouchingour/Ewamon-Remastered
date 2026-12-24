@@ -4119,3 +4119,5 @@ follower that waits for an owner who walks up to it.
 - **`SkyShadow`** (`sprites/skyShadow.ts`): the shadow of something long and high, 22 of the pool's own contact decals along a winding line,
   each laid on the ground under it. No program and no material: the actor shadow map does not reach that high, and one more program for nine
   seconds an hour is not worth it.
+
+- Hall sets square a signed value with `pow2`, never `pow(x, 2)`: WGSL leaves `pow` of a negative base undefined, and with it parts of Nyx's shroud and Aurelia's halo were missing on film. `void_glass` is an emissive surface: no ground for a veil laid over it.

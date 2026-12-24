@@ -3756,3 +3756,5 @@ Weak: they do not see each other's kinds (a hunter hunts its own herd only), nob
 `fly`, and other players see their own animals, not yours.
 
 Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts`; server `scenes.test.ts`, `wild-director.test.ts`.
+
+- While a turning point or the finish plays (`BattleUi.beat`, from the timeline's `boss` and `bossOver`), the deck and `HallGauge` step aside; after a finish (`'won'`) the gauge stays away.
