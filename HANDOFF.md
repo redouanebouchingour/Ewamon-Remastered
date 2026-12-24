@@ -27,6 +27,15 @@ Each line is written up under the same heading in the client's or the render pac
 - **One GPU, many sessions:** every headless Chrome that draws goes through `scripts/gpu-lock.mjs`; `scripts/shoot.mjs` takes pictures of
   the sandbox or the real client that way; `scripts/measure-load.mjs` times the way to the first frame.
 
+## The world never feels empty (2026-12-24)
+
+- Read `.design/never-empty.md`: raids all day with company, traces of other trainers, the egg by the fire, the market's own stall, what a dream pays, and the
+  numbers. SPEC §3.24, §3.25, §30.4.7, §20.9.2f.
+- A raid's clock is `RaidWindow` in content `liveops.ts` (`raidWindowAt` is the one function that reads it); who steps up beside a lone trainer and what they
+  say is `raidCompanions.ts`; `raid-odds.test.ts` plays all eight and holds the bands. `RAID_OPEN_NOW=<hotspot>` opens one at once.
+- What happened while a player was away is one message, `whileAway` (`ZoneRoom.welcomeBack`): add a line there, never a toast at the join, which dies behind the
+  loading screen.
+
 ## The second hour (2026-12-24)
 
 - Read `.design/second-hour.md`: badge one to four, what was wrong, before and after per stretch, what is still weak.
@@ -48,8 +57,13 @@ Each line is written up under the same heading in the client's or the render pac
 - **The front page** comes before the first-visit notice, and search engines may show it. The trailer and the shorts are local only
   (`marketing/trailer/`, in `.git/info/exclude`).
 - **Tests on a busy machine:** the story walk in parallel parts beside other work fails on waits; one part after the other is green.
-- Still weak: no cap or waiting line for the whole server, raids open half an hour a day, one cleared dream pays more than a whole stretch,
-  Ewa Utopia alone loads 32 MB of fine textures.
+- Still weak: Ewa Utopia alone loads 32 MB of fine textures.
+
+## The words (2026-12-24)
+
+- `.design/voice.md`: who talks how, the Dex, the interface, habits to avoid. Read it before writing a line a player sees.
+- Dex pages live in `.design/additions/flavor.js`; what moves, abilities, items and pass rewards say in `.design/additions/texts.js`
+  (then `pnpm --filter @ewa/content run migrate`). No voice is recorded yet: once it is, a changed scene line loses its recording.
 
 ## The first hour (2026-12-24)
 
