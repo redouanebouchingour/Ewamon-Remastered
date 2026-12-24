@@ -68,7 +68,7 @@ export interface CloseShotSpec {
   readonly lead: number;
   /** Over the shot's length the camera closes in by this share and drifts this many degrees round. */
   readonly creep: number; readonly driftDeg: number;
-  /** 0 = a hard cut in; the way back to the battle pose is always eased over `outMs`. */
+  /** Eases (ms) in from the battle pose and back to it; 0 = a hard cut, which never swings the lens through somebody by the ring. */
   readonly inMs: number; readonly outMs: number;
 }
 export type CueKind = 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw' | 'close' | 'target';
@@ -78,14 +78,14 @@ export const CAMERA_WORK: Readonly<Record<CueKind, CameraWork>> = {
   impact:   { push: { share: 0.16, ms: 80 }, orbit: null, shake: { amp: 0.14, ms: 180 }, slowmo: null, hold: 240, cut: null },
   wide:     { push: { share: -0.08, ms: 400 }, orbit: { deg: 6, ms: 400 }, shake: null, slowmo: null, hold: 500, cut: null },
   ko:       { push: { share: 0.2, ms: 300 }, orbit: { deg: 10, ms: 900 }, shake: null, slowmo: { scale: 0.35, ms: 400 }, hold: 900,
-    cut: { aroundDeg: 34, fov: 38, share: 0.4, up: 0.12, upM: 0.22, lead: 0.06, creep: 0.1, driftDeg: 9, inMs: 200, outMs: 420 } },
+    cut: { aroundDeg: 34, fov: 38, share: 0.4, up: 0.12, upM: 0.22, lead: 0.06, creep: 0.1, driftDeg: 9, inMs: 0, outMs: 0 } },
   throw:    { push: { share: 0.14, ms: 600 }, orbit: { deg: 6, ms: 600 }, shake: null, slowmo: null, hold: 700, cut: null },   // follows the orb to the wild battler; the orb shakes play in this pose
   /** A big move's wind-up: a cut to the attacker, seen from in front of it. */
   close:    { push: { share: 0.18, ms: 200 }, orbit: { deg: -5, ms: 240 }, shake: null, slowmo: null, hold: 300,
-    cut: { aroundDeg: 40, fov: 34, share: 0.46, up: 0.4, upM: 0.12, lead: 0.14, creep: 0.14, driftDeg: -4, inMs: 0, outMs: 260 } },
+    cut: { aroundDeg: 40, fov: 34, share: 0.46, up: 0.4, upM: 0.12, lead: 0.14, creep: 0.14, driftDeg: -4, inMs: 0, outMs: 0 } },
   /** ... and the cut to the one it hits, just before it lands. */
   target:   { push: { share: 0.2, ms: 90 }, orbit: { deg: 5, ms: 200 }, shake: null, slowmo: null, hold: 300,
-    cut: { aroundDeg: 52, fov: 36, share: 0.38, up: 0.55, upM: 0.3, lead: 0.12, creep: 0.06, driftDeg: 5, inMs: 0, outMs: 380 } },
+    cut: { aroundDeg: 52, fov: 36, share: 0.38, up: 0.55, upM: 0.3, lead: 0.12, creep: 0.06, driftDeg: 5, inMs: 0, outMs: 0 } },
 };
 export const CUE_KINDS: readonly CueKind[] = ['attacker', 'defender', 'impact', 'wide', 'ko', 'throw', 'close', 'target'];
 /** How far a push swings the orbit centre to its target (1 = all the way): both battlers stay in the picture. */

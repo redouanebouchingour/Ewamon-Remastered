@@ -3724,7 +3724,8 @@ its right: yours large on the left in front, the foe in the middle distance on t
 
 **Cues** (`CAMERA_WORK`). `attacker`, `defender`, `impact`, `wide`, `throw` lean the held shot: `push` is now a share of its distance, the aim goes 40 % of
 the way (`CUE_AIM`). `close` (new: the attacker of a big move), `target` (new: the one it hits, from 170 ms before it lands) and `ko` (low, looking up
-at the one that falls) are staged close shots of one battler (`closeShot`): a cut in, a slow creep, an eased way back. All
+at the one that falls) are staged close shots of one battler (`closeShot`): a cut in, a slow creep, a cut back (eased, the lens
+swung through a spectator). All
 stand on the same side of the battle axis. A 2D card is filmed from the battle camera's own bearing (it has one side). The camera
 of a close shot stays within 4 m of the ring's centre (7 m for a card, on the open side): a 3.4 m creature is held by a wider lens (to
 58°), because the plain distance stood it out among the spectators and the bushes.

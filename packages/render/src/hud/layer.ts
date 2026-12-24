@@ -1252,9 +1252,14 @@ export class CanvasHudLayer implements HudLayer {
       ctx.font = this.font(HUD.smallPx, 700, true);
       ctx.textAlign = 'right';
       this.text('LV', right1 - lvW - 4 * s, r1 + 1 * s, FOG);
+      // a long name is set smaller, so it never runs into the level
+      const room = right1 - lvW - 4 * s - ctx.measureText('LV').width - 8 * s - l;
       ctx.textAlign = 'left';
+      const name = this.up(bar.name);
       ctx.font = this.font(HUD.bodyPx + 4, 800, true, true);
-      this.text(this.up(bar.name), l, r1, PAPER);
+      const nameW = ctx.measureText(name).width;
+      if (nameW > room) ctx.font = this.font((HUD.bodyPx + 4) * Math.max(0.6, room / nameW), 800, true, true);
+      this.text(name, l, r1, PAPER);
       // row 2: the skewed HP bar
       const shown = i < this.hpBars ? this.hpShown[i]! : bar.hp;
       // the ghost shows only above the target (a loss); a heal tweens the fill up with none ahead of it
