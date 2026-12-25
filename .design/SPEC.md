@@ -5278,7 +5278,7 @@ load waits for: the surfaces of the regions within `TEXTURE_STREAM.firstM` of th
 each region within `regionM` (past the camera's 220 m, so it is there before it is drawn), and the fine size only of what lies within `fine[tier]` metres
 (low 3 m of ground, medium 14 m of ground and 8 m of solids, high and ultra 60 m), three at a time, normal before fine. What nobody wears (`UNDRAWN`: surfaces a biome names
 that no mesh of Utopia uses) is never asked for; a test checks the list against the built zone. Every other zone keeps its normal size whole at the first
-picture and takes its fine size by the same rule of distance.
+picture and takes its fine size by the same rule of distance. What fails to download is asked for again after `againMs`, each time twice as long, up to `againMostMs`.
 
 ### 10.5.14 The far land <!-- added 2026-12-25 -->
 

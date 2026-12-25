@@ -4231,6 +4231,8 @@ the spot (`scene/wildSpot.ts`).
 - **Why the fine size hardly matters:** from the adventure camera the 512 and the 1024 of a surface cannot be told apart; only the ground within about 3 m of a low (battle)
   camera can. Compared side by side, surface by surface. The fine colour alone, without its normals, adds nothing.
 - **Cards first.** Until its picture is there a surface shows its flat colour; for a card (leaves, grass) that is a solid board, so trees arrive as lumps.
+- **A picture that did not come** is asked for again after 3 s, then twice as long each time, at most a minute (`againMs`). `preload` resolves after a failed download too, so the stream
+  asks the library what the surface shows (`boundTier`); before, a short drop in the connection left a region in flat colours until the player left the zone.
 - `UNDRAWN` is checked both ways it matters: nothing on it may be worn, and what is worn by nobody and not on it may not grow past 1.5 MB.
 - **The far land's depth:** `vertexNode` folds clip depth to just under 1, so a mesh 600 m away is drawn by a lens that ends at 220 m. The ring of land is wound to be seen
   from inside; the other way round one looks through it at the sky.

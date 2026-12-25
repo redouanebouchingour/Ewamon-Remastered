@@ -51,6 +51,36 @@ describe('Ewa Utopia', () => {
     expect(new Set([...first, ...got]).size).toBe(first.length + got.length);
   });
 
+  describe('a connection that drops', () => {
+    /** A library whose downloads fail while `down`; it resolves all the same, as the real one does. */
+    const net = (had: readonly SurfaceId[]) => {
+      const tier = new Map<SurfaceId, 'field' | 'hero'>(had.map((x) => [x, 'field'])); const tries: { readonly s: SurfaceId; readonly at: number }[] = []; const n = { down: false, t: 0, tries, tier };
+      const take = (to: 'field' | 'hero') => async (l: readonly SurfaceId[]): Promise<void> => { for (const x of l) { tries.push({ s: x, at: n.t }); if (!n.down) tier.set(x, to); } };
+      return Object.assign(n, { lib: { preload: take('field'), preloadHero: take('hero'), boundTier: (x: SurfaceId) => tier.get(x) ?? 'placeholder' as const } });
+    };
+    const ride = async (s: TextureStream, n: { t: number }, sec: number, up = 60): Promise<void> => { for (let i = 0; i < sec * 4; i++) { n.t += 250; s.update(250, -200, -140, up, 'low'); await settle(); } };
+
+    it('the ground and leaves of a region come after all, and nobody hammers the server meanwhile', async () => {
+      const first = firstSurfaces(spec, gate); const n = net(first); const s = new TextureStream(h, n.lib, first);
+      n.down = true; await ride(s, n, 100);
+      expect(n.tier.has('snow')).toBe(false); expect(s.loaded).not.toContain('snow');
+      const snow = n.tries.filter((q) => q.s === 'snow').map((q) => q.at); const gaps = snow.slice(1).map((q, i) => q - snow[i]!);
+      expect(gaps.length).toBeGreaterThan(2); expect(gaps.length).toBeLessThan(7); expect(gaps[0]).toBeGreaterThanOrEqual(TEXTURE_STREAM.againMs);
+      for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]! * 1.5);
+      n.down = false; await ride(s, n, 65); expect(n.tier.get('snow')).toBe('field');
+      const before = n.tries.length; await ride(s, n, 130); expect(n.tries.length).toBe(before);
+    });
+
+    it('what failed for the first picture is asked for again as well, and so is a fine size', async () => {
+      const first = surfacesNear(spec, { x: -200, z: -140 }, 235); const n = net(first.filter((x) => x !== 'snow')); const s = new TextureStream(h, n.lib, first);
+      expect(s.loaded).not.toContain('snow'); await ride(s, n, 5); expect(n.tier.get('snow')).toBe('field');
+      n.down = true; for (let i = 0; i < 40; i++) { n.t += 250; s.update(250, -250, -260, 2, 'low'); await settle(); }
+      expect(s.fine).not.toContain('snow'); n.down = false;
+      for (let i = 0; i < 80; i++) { n.t += 250; s.update(250, -250, -260, 2, 'low'); await settle(); }
+      expect(n.tier.get('snow')).toBe('hero');
+    });
+  });
+
   it('asking costs next to nothing (a look every 400 ms on the main thread)', () => {
     const s = new TextureStream(h, { preload: async () => {}, preloadHero: async () => {} }, firstSurfaces(spec, gate));
     s.next(0, 300, 3, 'high');

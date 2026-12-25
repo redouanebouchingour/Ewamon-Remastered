@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.5.13 · A texture that failed is asked for again
+Why: a short drop in the connection while riding across Ewa Utopia left a region's ground in one flat colour and its leaves as solid boards until the player left the zone.
+Evidence: render `texture-stream.test` (a connection that drops).
+Affects: `packages/render/src/{zone/textureStream,materials/library}.ts`.
+
 ## 2026-12-25 · `20-client.md` §20.9.2 · Log out in the main menu
 Why: the only Log out, the trainer level and the badge case stood in the top bar, which a phone does not have.
 Evidence: client `nearest-shop.test`.

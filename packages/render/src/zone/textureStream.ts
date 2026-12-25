@@ -34,6 +34,8 @@ export const TEXTURE_STREAM = Object.freeze({
   atOnce: 3,
   /** Looked at this often (ms). */
   everyMs: 400,
+  /** A picture that did not come (the connection dropped) is asked for again after this long, twice as long each time, at most so long (ms). */
+  againMs: 3000, againMostMs: 60_000,
   /** Scatter (trees, rocks) is asked per square of this size (m). */
   cellM: 16,
 });
@@ -122,9 +124,12 @@ export class TextureStream {
   private readonly fineAsked = new Set<SurfaceId>();
   private left = 0;
   private busy = 0;
+  private now = 0;
+  /** what did not come: when to ask again, and how long to wait after that */
+  private readonly again = new Map<string, { at: number; wait: number }>();
 
-  constructor(private readonly handle: ZoneHandleImpl, private readonly lib: Pick<MaterialLibrary, 'preload' | 'preloadHero'>, first: readonly SurfaceId[]) {
-    for (const s of first) this.asked.add(s);
+  constructor(private readonly handle: ZoneHandleImpl, private readonly lib: Pick<MaterialLibrary, 'preload' | 'preloadHero' | 'boundTier'>, first: readonly SurfaceId[]) {
+    for (const s of first) if (this.came(s, false)) this.asked.add(s);
     this.worn = wornIn(handle);
   }
 
@@ -132,13 +137,19 @@ export class TextureStream {
   get fine(): readonly SurfaceId[] { return [...this.fineAsked]; }
   get loaded(): readonly SurfaceId[] { return [...this.asked]; }
 
+  /** Whether a surface shows what was asked for. A library that cannot say is believed. */
+  private came(s: SurfaceId, fine: boolean): boolean {
+    const tier = this.lib.boundTier?.(s);
+    return tier === undefined || (fine ? tier === 'hero' || !surfaceDef(s).hero : tier !== 'placeholder');
+  }
+
   /** What a lens at (x, z), `up` m over the ground, needs next at that quality, or null: a region's normal size before any fine one, the nearest first. */
   next(x: number, z: number, up: number, quality: GraphicsQuality): { readonly surface: SurfaceId; readonly fine: boolean } | null {
     const reach = quality !== 'high' && up > TEXTURE_STREAM.highM ? { ground: 0, solid: 0 } : TEXTURE_STREAM.fine[quality];
     let best: { surface: SurfaceId; fine: boolean } | null = null; let bd = Number.POSITIVE_INFINITY;
     for (const w of this.worn) {
       const plain = !this.asked.has(w.surface); const max = plain ? TEXTURE_STREAM.regionM : w.ground ? reach.ground : reach.solid;
-      if ((!plain && this.fineAsked.has(w.surface)) || max <= 0) continue;
+      if ((!plain && this.fineAsked.has(w.surface)) || max <= 0 || (this.again.size > 0 && (this.again.get(plain ? w.surface : `${w.surface}:fine`)?.at ?? 0) > this.now)) continue;
       const d = nearest(w, x, z, max);
       if (d > max) continue;
       const rank = plain ? d - (surfaceDef(w.surface).cls === 'card' ? 2e4 : 1e4) : d;
@@ -149,12 +160,18 @@ export class TextureStream {
 
   /** Per frame: `dtMs` real time, the lens' place and its height over the ground (m). */
   update(dtMs: number, x: number, z: number, up: number, quality: GraphicsQuality): void {
-    this.left -= dtMs;
+    this.left -= dtMs; this.now += dtMs;
     if (this.busy >= TEXTURE_STREAM.atOnce || this.left > 0 || this.handle.disposed) return;
     const n = this.next(x, z, up, quality);
     if (n === null) { this.left = TEXTURE_STREAM.everyMs; return; }
-    (n.fine ? this.fineAsked : this.asked).add(n.surface);
+    const asked = n.fine ? this.fineAsked : this.asked; const key = n.fine ? `${n.surface}:fine` : n.surface;
+    asked.add(n.surface);
     this.busy++;
-    void (n.fine ? this.lib.preloadHero([n.surface]) : this.lib.preload([n.surface])).catch(() => undefined).then(() => { this.busy--; this.left = 0; });
+    void (n.fine ? this.lib.preloadHero([n.surface]) : this.lib.preload([n.surface])).catch(() => undefined).then(() => {
+      this.busy--; this.left = 0;
+      if (this.came(n.surface, n.fine)) { this.again.delete(key); return; }
+      const wait = this.again.get(key)?.wait ?? TEXTURE_STREAM.againMs;
+      asked.delete(n.surface); this.again.set(key, { at: this.now + wait, wait: Math.min(TEXTURE_STREAM.againMostMs, wait * 2) });
+    });
   }
 }

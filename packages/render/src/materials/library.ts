@@ -92,6 +92,8 @@ export interface MaterialLibrary {
    * The zone system calls it with the palette (`Palette.grassTone`): one uniform write, no program change.
    */
   setTone?(id: SurfaceId, hex: string | null, amount?: number): void;
+  /** Which size of a surface's pictures it shows now: `preload` and `preloadHero` resolve after a failed download too, and this says so. */
+  boundTier?(id: SurfaceId): 'placeholder' | TierName;
   /** How strongly a glowing surface glows (1 = its own strength): crystals and lantern caps are stone and skin by day. */
   setGlow?(id: SurfaceId, k: number): void;
 }
@@ -432,6 +434,8 @@ export function createMaterialLibraryWith(deps: LibraryDeps): MaterialLibrary {
     },
 
     residentTextureBytes: () => residentBytes,
+
+    boundTier: (id) => recs.get(id)?.bound ?? 'placeholder',
 
     setTone(id, hex, amount = 1) {
       if (hex === null || amount <= 0) tones.delete(id); else tones.set(id, { hex, amount });
