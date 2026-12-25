@@ -3677,7 +3677,7 @@ class World implements World3D {
       this.updateNameplates();
     }
     // the active pocket drops the walls facing the camera (only on a yaw change); in first person every wall stands
-    if (this.director.pocket !== null) this.director.syncView(this.fpOn ? null : this.cameraYaw());
+    if (this.director.pocket !== null) this.director.syncView(this.fpOn ? null : this.cameraYaw(), this.renderer.camera.camera.position);
     this.backdrop?.update(frameDt);
     // the Dreamrift: echoes fading, caches breathing, the open stair's pulse
     if (this.zoneLoaded) this.dream.frame(now);

@@ -13,7 +13,7 @@ const BENCH = Object.freeze({
   /** A stand (zone/generators/interiors.ts `spectators`): rows, their depth and rise (m), the seat's height, how far to either side people sit. */
   rows: 3, stepZ: 0.55, stepY: 0.42, seatY: 0.46, half: 1.95, pitch: 0.56, taken: 0.88,
   /** Stands this near the ring's centre (m) are filled. */
-  nearM: 14, capacity: 96,
+  nearM: 14, capacity: 160,
   /** Colour gain of the matte material in a hall's light (`createCrowdMaterial`). */
   gain: 1.35,
 });

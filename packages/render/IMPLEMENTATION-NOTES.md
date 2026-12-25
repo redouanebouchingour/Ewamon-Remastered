@@ -4127,3 +4127,16 @@ follower that waits for an owner who walks up to it.
   seconds an hour is not worth it.
 
 - Hall sets square a signed value with `pow2`, never `pow(x, 2)`: WGSL leaves `pow` of a negative base undefined, and with it parts of Nyx's shroud and Aurelia's halo were missing on film. `void_glass` is an emissive surface: no ground for a veil laid over it.
+
+## The Champion's room (2026-12-25, not in the SPEC)
+
+`zone/generators/leagueRoom.ts`. The halls are open yards with a wall of 2.4 m; in the League Hall the wood looked over it and the crest on the
+banners was a cube of stained glass. The hall goes on above its walls now: hangings and lamps along the Wardens' chambers, and round the last ring
+a gallery on three sides under a vault that is open over the ring (the leaders' sets are lit for a sky: battle, `stage/boss`).
+
+- **Nothing touches the floor.** It all hangs in the outer walls' own `Parts`, over the wall everybody else has: no plan, no heightfield, no
+  collider, no new surface and no draw more than the walls had. The night of the vault and the red behind the benches are paint on the marble.
+- **A tall wall stands while the camera is inside** (`InteriorSystem.setView(yaw, eye)`, `WallRec.h` / `at`): by the yaw alone a gallery sank into
+  the ground whenever the view turned past 12 degrees. Behind it, it drops to the kerb like every wall. Ordinary walls go by the yaw as before.
+- **The benches are seats for `HallCrowd`** (`ewaStands`, eight stands, up to 160 people): empty while you walk in, full while the Champion fights.
+- `sunCrest` is the sun of Ewa in gilt bronze: on the banners, the throne and over it.

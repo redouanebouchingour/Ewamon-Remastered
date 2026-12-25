@@ -23,6 +23,7 @@ import { LightRig } from '../src/lighting/rig.js';
 import { buildZone, loadZone, zoneSurfaces } from '../src/zone/builder.js';
 import { BIOME_GENERATORS } from '../src/zone/generators/index.js';
 import { INTERIOR, buildInterior } from '../src/zone/generators/interiors.js';
+import { LEAGUE_ROOM } from '../src/zone/generators/leagueRoom.js';
 import { paletteFor } from '../src/zone/palettes.js';
 import { createSplatContext, layoutOf, splatAt } from '../src/zone/layout.js';
 import { MockGpu, interiorSpecsFor, mockLibrary, realSpec } from './zone-helpers.js';
@@ -103,6 +104,51 @@ describe('Phase A: every pocket of every town builds', () => {
     expect(pockets).toBeGreaterThan(30);
     expect([...themes].sort()).toEqual(['abyss', 'cinder', 'forge', 'grove', 'healer', 'house', 'league', 'marrow', 'salt', 'shop', 'sky', 'storm', 'vesper']);
     lib.disposeAll();
+  }, 120_000);
+});
+
+describe('The Champion\'s room (leagueRoom.ts)', () => {
+  it('goes up above the walls, keeps off the floor and the ring, seats people round the last ring only, and stands while the camera is inside', async () => {
+    const lib = await mockLibrary();
+    const spec = realSpec('solenne');
+    await lib.preload(zoneSurfaces(spec));
+    const h = buildZone(spec, { materials: lib, lighting: null, scene: null });
+    const league = spec.interiors!.find((p) => p.template === 'league_hall')!;
+    const b = h.interiors!.pockets.find((p) => p.id === league.id)!;
+    const last = league.rooms[league.rooms.length - 1]!;
+    h.group.updateMatrixWorld(true);
+    const inv = b.hall.matrixWorld.clone().invert(); const v = new Vector3();
+    let top = 0;
+    for (const side of ['back', 'left', 'right'] as const) b.walls.find((w) => w.side === side)!.object.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const p = o.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+        top = Math.max(top, v.y);
+        // whoever walks here meets the same walls as before, and the sets round the ring have their 7.5 m
+        if (v.y < 2.2) expect(Math.abs(v.x) > league.w / 2 - 0.3 || Math.abs(v.z) > league.d / 2 - 0.3).toBe(true);
+        if (v.y < LEAGUE_ROOM.wallTop - 0.5) expect(Math.hypot(v.x - last.arena.lx, v.z - last.arena.lz)).toBeGreaterThan(6.5);
+      }
+    });
+    expect(top).toBeGreaterThan(7); expect(top).toBeLessThan(7.6);
+    const stands = b.hall.userData['ewaStands'] as [number, number, number, number][];
+    expect(stands.length).toBeGreaterThanOrEqual(6);
+    for (const [x, y, z, yaw] of stands) {
+      expect(y).toBeCloseTo(LEAGUE_ROOM.galleryY, 6);
+      expect(Math.hypot(x - last.arena.lx, z - last.arena.lz)).toBeLessThan(14);
+      // they look at the ring's side of the room
+      expect(Math.sin(yaw) * (last.arena.lx - x) + Math.cos(yaw) * (last.arena.lz - z)).toBeGreaterThan(5);
+    }
+    // the camera in the room, turned aside: every wall stands; behind the wall: that one drops to the kerb
+    const sys = h.interiors!; const at = arenaOf(league, last);
+    sys.setActive(league.id);
+    const yaw = league.yaw + Math.PI / 4;
+    sys.setView(yaw, { x: at.x + Math.sin(yaw) * 5, z: at.z + Math.cos(yaw) * 5 }); sys.settle();
+    expect(b.walls.filter((w) => w.object.scale.y < 0.9).map((w) => w.side)).toEqual(['front']);
+    sys.setView(yaw, { x: at.x + Math.sin(yaw) * 15, z: at.z + Math.cos(yaw) * 15 }); sys.settle();
+    const right = b.walls.find((w) => w.side === 'right')!;
+    expect(right.object.scale.y * right.h).toBeCloseTo(INTERIOR.kerbH, 6);
+    h.dispose(); lib.disposeAll();
   }, 120_000);
 });
 

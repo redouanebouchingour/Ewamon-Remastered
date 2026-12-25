@@ -257,9 +257,10 @@ export interface InteriorsHandle {
   setActive(id: string | null): void;
   /**
    * Camera view yaw (radians, the rig's current yaw): walls of the active pocket whose outward normal faces the camera
-   * drop to a 0.5 m kerb. null (first person: the eye is inside the hall, nothing hides the player) stands every wall.
+   * drop to a 0.5 m kerb. null (first person: the eye is inside the hall, nothing hides the player) stands every wall. `eye`: where
+   * the camera is (world x, z); a wall taller than the ordinary ones then only drops once the camera is behind it.
    */
-  setView(yaw: number | null): void;
+  setView(yaw: number | null, eye?: { readonly x: number; readonly z: number } | null): void;
   setGateOpen(gateId: string, open: boolean): void;
   setSwitchOn(switchId: string, on: boolean): void;
 }

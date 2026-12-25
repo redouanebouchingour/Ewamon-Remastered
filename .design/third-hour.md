@@ -95,3 +95,20 @@ witnessed for Noxmyth, a hundred and twenty for Lumyth and a hundred and forty f
 - Factions, trades and the market still need other people; bounties too.
 - The daycare hatches at Lv 1, useful for collectors only, and nothing tells anybody it exists.
 - There are few Aether Orbs (the Rift, two quests, two hunts), and no other orb is much good against a legendary.
+
+## A second look: losing, scenes, the Champion's room (2026-12-25)
+
+A reviewer played the later accounts as a stranger. What was done about the points of this stretch:
+
+- **After a defeat nobody stands before the winner any more.** In a town the healer comes to you and the team is healed where it stands, so the
+  way back to Zeon is one press and not 55 m and a door; from a route you wake at the healer of the nearest town you know, in Ewa Utopia at a camp
+  you found. It costs nothing, "Stay here" and "Not now" stand beside it, and whoever chose to stay finds the same button on the objective. A
+  trainer before such a team is somebody to talk to, not a "Challenge" the server refuses (SPEC §3.30, `rest-after-defeat.test` on both sides).
+- **"Witness 100: 5" beside "Witnessed 83" was true, for a played account too.** The quest counts catches, the Dex counts species met. They have
+  words of their own now (the words session: "Witness" and "Met").
+- **Your trainer listens.** A nod at the end of a line, the weight on the other leg in a long one, the speaker's worry on their own face, their eyes
+  on whoever spoke last. The render works it out from the scene's lines, so no scene had to be rewritten; what a scene asks of them goes first.
+- **The pictures of three films:** a soft shade under white subtitles, Wynn whole while a partner is chosen, crystals in the Rift with a dark foot
+  and cut faces.
+- **The Champion's room.** The walls go on up to a gallery and a vault that is open over the ring, with the sun of Ewa over the throne where a pink
+  square was. The benches are empty on the way in and full when he fights (render notes "The Champion's room").

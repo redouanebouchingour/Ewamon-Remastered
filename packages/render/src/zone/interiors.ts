@@ -27,6 +27,7 @@ function smooth(t: number): number { return t * t * (3 - 2 * t); }
 export class InteriorSystem implements InteriorsHandle {
   private activeId: string | null = null;
   private viewYaw: number | null = null;
+  private hasEye = false; private eyeX = 0; private eyeZ = 0;
   private readonly byId = new Map<string, BuiltInterior>();
   private readonly walls = new Map<string, WallState[]>();
   private readonly gates = new Map<string, GateState>();
@@ -60,9 +61,11 @@ export class InteriorSystem implements InteriorsHandle {
     this.retargetWalls();
   }
 
-  setView(yaw: number | null): void {
+  setView(yaw: number | null, eye: { readonly x: number; readonly z: number } | null = null): void {
     if (yaw !== null && !Number.isFinite(yaw)) return;
     this.viewYaw = yaw;
+    this.hasEye = eye !== null;
+    if (eye !== null) { this.eyeX = eye.x; this.eyeZ = eye.z; }
     this.retargetWalls();
   }
 
@@ -122,14 +125,16 @@ export class InteriorSystem implements InteriorsHandle {
     const yaw = this.viewYaw;
     const cx = yaw === null ? 0 : Math.sin(yaw); const cz = yaw === null ? 0 : Math.cos(yaw);
     for (const w of this.walls.get(id) ?? []) {
-      const facing = yaw !== null && w.obj.nx * cx + w.obj.nz * cz > INTERIOR.facingDot;
+      // a wall higher than the camera (the League Hall's) stands as long as the camera is on its inner side: it hides nothing from there
+      const inside = this.hasEye && w.obj.h > INTERIOR.wallH && this.eyeX * w.obj.nx + this.eyeZ * w.obj.nz < w.obj.at - INTERIOR.eyeRoom;
+      const facing = yaw !== null && !inside && w.obj.nx * cx + w.obj.nz * cz > INTERIOR.facingDot;
       w.target = facing ? 0 : 1;
       if (w.t !== w.target) this.moving = true;
     }
   }
 
   private applyWall(w: WallState): void {
-    const k = INTERIOR.kerbH / INTERIOR.wallH;
+    const k = INTERIOR.kerbH / w.obj.h;
     w.obj.object.scale.y = k + (1 - k) * smooth(w.t);
   }
 

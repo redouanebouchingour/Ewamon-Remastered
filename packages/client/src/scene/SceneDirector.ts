@@ -213,7 +213,7 @@ export interface SceneDirector {
    * The rig's current yaw (radians), or null in first person (every hall wall stands); forwarded to `interiors.setView`
    * when it changed while a pocket is active.
    */
-  syncView(yaw: number | null): void;
+  syncView(yaw: number | null, eye?: { readonly x: number; readonly z: number }): void;
   /** The active pocket's actors (nameplates), [] outside. */
   readonly pocketActors: readonly PocketActor[];
   /**
@@ -332,6 +332,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   let floors: FloorIndex | null = null;
   let outsideHeading: Heading | null = null;
   let viewYaw: number | null = Number.NaN;
+  let eyeX = Number.NaN;
+  let eyeZ = Number.NaN;
   let activeActors: PocketActor[] = [];
   let gates: GateSync | null = null;
   /** Phase D7: the zone's overworld weather (state.weather); interiors and battles render none */
@@ -908,10 +910,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       else enterPocket(p);
     },
 
-    syncView(yaw) {
-      if (pocket === null || yaw === viewYaw || (yaw !== null && !Number.isFinite(yaw))) return;
+    syncView(yaw, eye) {
+      if (pocket === null || (yaw === viewYaw && (eye === undefined || (eye.x === eyeX && eye.z === eyeZ))) || (yaw !== null && !Number.isFinite(yaw))) return;
       viewYaw = yaw;
-      handle?.interiors?.setView(yaw);
+      if (eye !== undefined) { eyeX = eye.x; eyeZ = eye.z; }
+      handle?.interiors?.setView(yaw, eye ?? null);
     },
 
     syncDoubles() {

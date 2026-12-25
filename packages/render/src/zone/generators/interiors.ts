@@ -38,6 +38,7 @@ import { buildBush, buildFlowers, buildRock, buildTree } from './nature.js';
 import { buildBarrel, buildBench, buildBrazier, buildCandle, buildCrate, buildCrystal, buildPlanter, type PropStyle } from './props.js';
 import type { BiomeSet } from './set.js';
 import { drain, type Steps } from '../../steps.js';
+import { leagueRoom, sunCrest } from './leagueRoom.js';
 
 const TAU = Math.PI * 2;
 
@@ -54,6 +55,8 @@ export const INTERIOR = Object.freeze({
   wallMs: 220, gateMs: 900, switchMs: 320,
   /** A wall drops when its outward normal · the camera's horizontal direction exceeds this. */
   facingDot: 0.2,
+  /** ... and a tall wall when the camera is this near its inner face (m) or behind it. */
+  eyeRoom: 0.5,
   /** Knoll height over the floor, tree spacing on it, rim spacing in the screen band (m). */
   canopyTop: 2.7, canopyTreeSpacing: 3.6, rimSpacing: 1.9,
 });
@@ -175,7 +178,7 @@ function canopyTree(set: BiomeSet): BiomeSet['trees'][number] | null {
 // ---- build output ----------------------------------------------------------------------------------------------
 
 export type WallSide = 'back' | 'front' | 'left' | 'right';
-export interface WallRec { readonly side: WallSide; readonly object: Object3D; /** world outward normal (x, z) */ readonly nx: number; readonly nz: number }
+export interface WallRec { readonly side: WallSide; readonly object: Object3D; /** world outward normal (x, z) */ readonly nx: number; readonly nz: number; /** how far out along it the inner face lies */ readonly at: number; /** its full height (m) */ readonly h: number }
 export interface GateRec {
   readonly id: string; readonly style: string; readonly object: Object3D;
   readonly mode: 'down' | 'aside';
@@ -618,7 +621,8 @@ function propInto(t: Parts, kind: string, kit: Kit, size: readonly [number, numb
       beam(t, kit.metal, [-0.6, 3.0, 0], [0.6, 3.0, 0], 0.05, 0.05, 0.01);
       if (isCard(kit.cloth)) card(t, kit.cloth, 0, 0.9, 0.06, 1.1, 2.05, 0, 0, undefined, 0.65, [0, 0, 1, 1], true);
       else box(t, kit.cloth, 0, 0.9, 0.06, 1.1, 2.05, 0.04, 0, 0.01);
-      box(t, kit.accent, 0, 2.2, 0.1, 0.42, 0.42, 0.02, 0, 0.006);
+      if (kit.theme === 'league') sunCrest(t, kit.trim, 0.36, trs(0, 2.35, 0.09));
+      else box(t, kit.accent, 0, 2.2, 0.1, 0.42, 0.42, 0.02, 0, 0.006);
       return true;
     }
     case 'spectators': {
@@ -751,7 +755,8 @@ function propInto(t: Parts, kind: string, kit: Kit, size: readonly [number, numb
       box(t, kit.stone, 0, 0.49, -0.6, 1.3, 2.2, 0.2, 0, 0.04);
       box(t, kit.trim, 0, 2.6, -0.6, 1.45, 0.16, 0.26, 0, 0.03);
       for (const s of [-1, 1]) box(t, kit.trim, s * 0.62, 0.99, -0.2, 0.14, 0.4, 0.8, 0, 0.02);
-      box(t, kit.accent, 0, 2.0, -0.48, 0.36, 0.36, 0.03, Math.PI / 4, 0.006);
+      if (kit.theme === 'league') sunCrest(t, kit.trim, 0.3, trs(0, 2.12, -0.5));
+      else box(t, kit.accent, 0, 2.0, -0.48, 0.36, 0.36, 0.03, Math.PI / 4, 0.006);
       return true;
     }
     default: return false;
@@ -977,12 +982,16 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   const walls: WallRec[] = [];
   const wp = outerWalls(spec, kit);
   const normals: Record<WallSide, readonly [number, number]> = { back: [0, -1], front: [0, 1], left: [-1, 0], right: [1, 0] };
+  // the League Hall goes on above its walls: hangings, the Champion's galleries, a vault open over his ring
+  const upper = spec.template === 'league_hall' && spec.rooms.length > 0 ? leagueRoom(wp, spec, kit) : null;
+  if (upper !== null) hall.userData['ewaStands'] = upper.stands.map((s) => [...s]);
   for (const side of ['back', 'front', 'left', 'right'] as const) {
     const o = meshOf(wp[side], `ewa:interior:${id}:wall:${side}`, true, d);
     if (!o) continue;
     hall.add(o);
     const [nx, nz] = normals[side];
-    walls.push({ side, object: o, nx: cs * nx + sn * nz, nz: -sn * nx + cs * nz });
+    const wx = cs * nx + sn * nz; const wz = -sn * nx + cs * nz;
+    walls.push({ side, object: o, nx: wx, nz: wz, at: spec.x * wx + spec.z * wz + (nx !== 0 ? spec.w : spec.d) / 2, h: upper !== null && side !== 'front' ? upper.h : INTERIOR.wallH });
   }
   rectW(0, -spec.d / 2 - T / 2, spec.w / 2 + T, T / 2);
   rectW(0, spec.d / 2 + T / 2, spec.w / 2 + T, T / 2);
