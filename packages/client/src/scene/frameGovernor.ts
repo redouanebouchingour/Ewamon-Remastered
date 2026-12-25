@@ -13,7 +13,8 @@
  * - It lets go only when frames are really missed AND the GPU or the main thread cannot keep the budget: a hitch, a shader compile
  *   or a zone being built is not a reason to change the picture.
  * - It takes back only what fits with room to spare, after calm (`UP_CALM_MS`). A step up that had to be undone waits twice as long
- *   the next time (`BACKOFF`), so a machine between two steps settles on the lower one: no pumping.
+ *   the next time (`BACKOFF`), so a machine between two steps settles on the lower one: no pumping. A step that holds, and another zone,
+ *   take one such doubling back: what did not fit in a wood may fit in the next town.
  * - While a zone still settles (its rest compiles and uploads behind the player) only the scale answers. The slow rate is a judgement about
  *   the machine, and those seconds are not the machine.
  * - Changes are at least `HOLD_MS` apart: each allocates the post targets anew.
@@ -55,6 +56,8 @@ const UP_CALM_MAX_MS = 300_000;
 const BACKOFF = 2;
 /** A step up undone within this was one too many. */
 const REGRET_MS = 20_000;
+/** A step up that stood this long was right. */
+const HELD_MS = 60_000;
 /** A gap this long (a hidden tab, a load) is not a frame. */
 const MAX_INTERVAL_MS = 400;
 /** The slow rate is never under this (ms between frames): 30 on a 60 Hz display, 36 on 144. */
@@ -130,6 +133,11 @@ export class FrameGovernor {
   /** A break in play (a load, a zone, a photograph): the frames before it say nothing about those after. */
   pause(): void { this.clear(); }
 
+  /** Another zone stands: a new count, and half the patience the last one cost. */
+  arrive(): void { this.clear(); this.ease(); }
+
+  private ease(): void { this.upWait = Math.max(this.cool ? COOL_CALM_MS : UP_CALM_MS, this.upWait / BACKOFF); }
+
   /**
    * One drawn frame: `intervalMs` since the previous one, `cpuMs` the main thread's tick, `gpuMs` a NEW reading of the GPU clock
    * or null, `fastMs` / `slowMs` the time between frames at the player's rate and at the slow one (equal: there is no slow
@@ -182,6 +190,7 @@ export class FrameGovernor {
     }
     this.bad = 0;
     this.lateRun = 0;
+    if (now - this.lastUp >= HELD_MS && this.lastUp > -Infinity) { this.lastUp = -Infinity; this.ease(); }
     if (now - this.calmSince < this.upWait || now - this.lastChange < HOLD_MS) return false;
     if (this.slowOn) {
       if (cpu < fastMs * CPU_FREE) {
@@ -206,6 +215,7 @@ export class FrameGovernor {
 
   private down(now: number, step: number): boolean {
     if (now - this.lastUp < REGRET_MS) this.upWait = Math.min(UP_CALM_MAX_MS, this.upWait * BACKOFF);
+    this.lastUp = -Infinity;
     return this.change(now, step);
   }
 

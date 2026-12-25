@@ -151,6 +151,19 @@ describe('the frame governor', () => {
     expect(capped.gov.scale).toBeLessThan(1);
   });
 
+  it('forgets what a step cost once: somebody who goes from zone to zone every two minutes gets the picture back', () => {
+    // no clock, so every step up is a try, and in the wood each one is one too many
+    const wood = play({ gpu: 18, clock: false }, 1500);
+    expect(wood.gov.scale).toBeLessThan(1);
+    let at = wood.end; let zones = 0;
+    while (wood.gov.scale < 1 && zones < 12) { wood.gov.arrive(); at = play({ gpu: 7, clock: false }, 120, wood.gov, at).end; zones++; }
+    expect(zones).toBeLessThan(12);
+    // a photograph is no new zone: it only starts the count again
+    const still = play({ gpu: 18, clock: false }, 1500); const scale = still.gov.scale; let t = still.end;
+    for (let i = 0; i < 6; i++) { still.gov.pause(); t = play({ gpu: 7, clock: false }, 5, still.gov, t).end; }
+    expect(still.gov.scale).toBe(scale);
+  });
+
   it('a break in play starts the count again; a reset gives the full picture back', () => {
     const r = play({ gpu: 30 }, 30);
     expect(r.gov.slow || r.gov.scale < 1).toBe(true);

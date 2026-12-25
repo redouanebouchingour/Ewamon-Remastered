@@ -1922,6 +1922,7 @@ class World implements World3D {
     }
     if (this.room !== room || (runFloor && this.roomZone !== zoneId)) return;
     this.zoneLoaded = true;
+    this.governor.arrive();
     this.dreamFreeze = false;
     void readCompanions();
     // the Dreamrift: the floor's own light and grade, its echoes / caches / stair as the run says; the title card lifts
