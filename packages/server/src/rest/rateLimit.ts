@@ -66,6 +66,8 @@ export const LIMITS = {
   sceneState: { max: 8, windowMs: 5_000 },
   /** the ring anvil: a quick hand is five blows and three breaths in a second, and none of them may be lost (protocol CLIENT_MESSAGE_LIMITS.ringForge) */
   ringForge: { max: 10, windowMs: 1_000 },
+  /** the night line (protocol CLIENT_MESSAGE_LIMITS.nightLine) */
+  nightLine: { max: 4, windowMs: 1_000 },
   /** every room message the spine gives no row (challengeReply, trade*, handoverAck): the generic 4 / 1 s of protocol's CLIENT_MESSAGE_LIMITS */
   roomOther: { max: 4, windowMs: 1_000 },
 } as const satisfies Record<string, Limit>;
