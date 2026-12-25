@@ -82,25 +82,27 @@ export class WinShot {
         this.turn(t, 1); break;
       }
       case 'rise': {
-        const d = lerp(1.2 + tall * 1.1, 4.6 + tall, e); const a = lerp(0.35, 0.75, e);
-        c.pos.copy(_w).addScaledVector(_f, -Math.cos(a) * d).addScaledVector(_r, Math.sin(a) * d); c.pos.y = _w.y + lerp(0.25, 2.5 + tall * 0.7, u * u * (3 - 2 * u));
+        const d = lerp(1.2 + tall * 1.1, 2 + tall * 1.7, e); const a = lerp(0.35, 0.75, e);
+        c.pos.copy(_w).addScaledVector(_f, -Math.cos(a) * d).addScaledVector(_r, Math.sin(a) * d); c.pos.y = _w.y + lerp(0.25, 1.2 + tall * 0.9, u * u * (3 - 2 * u));
         c.look.copy(_w); c.look.y = _w.y + tall * lerp(0.6, 0.5, e); c.fov = lerp(44, 50, e);
         this.turn(t, 1); break;
       }
       case 'pair': {
         this.d.trainerSpot(0, _t); const id = this.d.trainerId(0); if (id !== null) this.d.actors.feetOf(id, _t);
-        const z = this.size; _q.copy(_w).add(_t).multiplyScalar(0.5); const apart = Math.hypot(_w.x - _t.x, _w.z - _t.z); const top = Math.max(tall, 1.6 * z);
-        const d = lerp(1.25, 1.05, e) * Math.max(2.2, apart * 0.95 + top * 0.75); const a = lerp(0.2, 0.42, e);
-        c.pos.copy(_q).addScaledVector(_f, -Math.cos(a) * d).addScaledVector(_r, Math.sin(a) * d); c.pos.y = Math.min(_w.y, _t.y) + 0.55 + top * 0.12;
-        c.look.copy(_q); c.look.y = Math.min(_w.y, _t.y) + top * 0.52; c.fov = 44;
+        const z = this.size;
+        // they stand metres apart: the winner near the lens, its trainer behind it, past its shoulder
+        _q.copy(_w).sub(_t).setY(0).normalize(); const d = 1.15 + tall * lerp(1.75, 1.5, e); const aside = lerp(0.62, 0.42, e) * d * 0.55;
+        c.pos.copy(_w).addScaledVector(_q, d); c.pos.x += -_q.z * aside; c.pos.z += _q.x * aside; c.pos.y = _w.y + 0.3 + tall * 0.3;
+        c.look.copy(_w).lerp(_t, 0.22); c.look.y = lerp(_w.y + tall * 0.6, _t.y + z * 1.05, 0.4); c.fov = 44;
         if (id !== null) this.d.actors.setAct(id, 'point', t / 1000, seg(t, 160, 320) * (1 - seg(t, W.totalMs - 260, W.totalMs)));
         this.turn(t, 1); break;
       }
       case 'loser': {
         this.d.trainerSpot(1, _t); const id = this.d.trainerId(1); if (id !== null) this.d.actors.feetOf(id, _t); const z = this.size;
         if (t < W.acrossMs) {
-          const v = t / W.acrossMs; _q.copy(this.d.center).sub(_t).setY(0).normalize();
-          c.pos.copy(_t).addScaledVector(_q, z * lerp(1.9, 2.25, v)).addScaledVector(_r, z * 0.55); c.pos.y = _t.y + z * 0.85; c.look.copy(_t); c.look.y = _t.y + z * 1.12; c.fov = 40; break;
+          // their own front: they may stand turned from the ring
+          const v = t / W.acrossMs; const body = id === null ? null : this.d.actors.meshOf(id); if (body === null) _q.copy(this.d.center).sub(_t); else _q.setFromMatrixColumn(body.matrixWorld, 2); _q.setY(0).normalize();
+          c.pos.copy(_t).addScaledVector(_q, z * lerp(1.9, 2.25, v)); c.pos.x += _q.z * z * 0.5; c.pos.z -= _q.x * z * 0.5; c.pos.y = _t.y + z * 0.85; c.look.copy(_t); c.look.y = _t.y + z * 1.12; c.fov = 40; break;
         }
         const v = easeOut(seg(t, W.acrossMs, W.totalMs)); const d = 1.5 + tall * lerp(1.7, 1.35, v); const a = lerp(0.7, 0.4, v);
         c.pos.copy(_w).addScaledVector(_f, -Math.cos(a) * d).addScaledVector(_r, Math.sin(a) * d); c.pos.y = _w.y + 0.2 + tall * 0.14;

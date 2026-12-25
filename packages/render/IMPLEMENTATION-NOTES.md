@@ -4257,3 +4257,9 @@ warp changed; what a landmark puts on the ground lies inside the solid content a
 
 - `worldfx/nightLine.ts` adds no program: posts, wires and panes wear the orbs' material, the glow is `WindBells.air`. That material wants `aTint`, `aKind` and `uv`, and a card is `aKind` 1.
 - A lamp's glow is a card toward the lens and a card on the ground. By day both are gone; `counts().lamps` says how many are switched on, not how many can be seen.
+
+### A move's matter, and the win (2026-12-25)
+
+- **A move's matter** (`stage/matter.ts`): a damaging move is drawn by its motion style (14, `vfx.ts`) and was only tinted by its type, so Rock Throw, Ice Shard and Mud Shot were one effect in three colours. Each of the 19 types now throws pieces of its own thing, drawn in the fragment: flame, drop, leaf, fork, crystal, fist, bubble, clod, feather, spiral, bug, stone, ghost, claws, gear, heart, shade, planet, burst. One instanced `Sprite` (12 slots of 26), one material, a child of the glow's; solid or glowing per type (premultiplied, as `worldfx/particles.ts`). With matter the style's glow holds back (`VfxSystem.held`), or its white drowned six of them.
+- TSL trap: a node that two `If` branches share is worked out inside the first of them and is 0 in the others. Make such values `.toVar()` before the `If`; every shape but the first was a full square until then.
+- **The win** (`stage/winShot.ts`): a trainer battle that is won ends on one of five shots of 1.9 s (`round`, `rise`, `pair`, `loser`, `breath`); the client's `battle/winShot.ts` picks, never the same twice running, `breath` when the winner has a quarter of its HP or less.

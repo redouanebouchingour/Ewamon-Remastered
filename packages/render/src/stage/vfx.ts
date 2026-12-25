@@ -28,6 +28,7 @@ import {
 import type { MoveStyle, TypeName, VfxId } from '../contracts.js';
 import { LAYERS } from '../descriptors.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
+import { MatterMarks } from './matter.js';
 import { TYPE_COLORS, TYPE_NAMES, hexToLinearInto, typeVfxSuffix } from '../sprites/typeColors.js';
 
 // ---- the id table (§10.7.5, exactly 19 + 4 + 6 + 5 + 4 + 4 + 5 = 47, + 1 shiny burst since Phase D4 = 48) ------------
@@ -343,6 +344,7 @@ export class VfxSystem {
   readonly material: PointsNodeMaterial;
   readonly clock: UniformNode<'float', number>;
   readonly sizeScale: UniformNode<'float', number>;
+  readonly matter: MatterMarks;
   private readonly aOrigin: InstancedBufferAttribute;   // xyz origin, w birth (s)
   private readonly aVel: InstancedBufferAttribute;      // xyz velocity, w life (s)
   private readonly aColor: InstancedBufferAttribute;    // rgb (linear × intensity), w size (m)
@@ -382,6 +384,9 @@ export class VfxSystem {
     s.castShadow = false;
     s.receiveShadow = false;
     this.object = s;
+    // each type's own pieces fly with it: a child, so it is shown, compiled and put away with the glow
+    this.matter = new MatterMarks(this.clock, this.sizeScale, mulberry32(0x3a77e2));
+    s.add(this.matter.object);
   }
 
   // ---- public --------------------------------------------------------------------------------------------------
@@ -414,7 +419,12 @@ export class VfxSystem {
   spawnRecipe(r: VfxRecipe | SequenceVfxRecipe, from: VfxAnchor | null, to: VfxAnchor | null, center: Vector3, ms: number, type: TypeName | null = null): void {
     const dur = Number.isFinite(ms) && ms > 0 ? ms : r.defaultMs;
     const t = r.type ?? type ?? 'Normal';
-    for (const ph of r.phases) this.emitPhase(r.id, ph, t, from, to, center, dur);
+    // the glow is the motion, the matter is the thing: with it the glow holds back, or six of the nineteen drown in their own white
+    const moved = r.id.startsWith('style_') && type !== null;
+    for (const ph of r.phases) this.emitPhase(r.id, moved ? this.held(ph) : ph, t, from, to, center, dur);
+    // a move, in its motion or in its type's own effect: what the type is made of goes with it
+    const style = r.id.startsWith('style_') ? (r.id.slice(6) as MoveStyle) : null;
+    if ((style !== null && type !== null) || r.type !== null) this.aliveUntil = Math.max(this.aliveUntil, this.matter.spawn(t, style, from, to, center, dur, this.nowS));
     if (r.chroma !== null) this.hooks.chroma?.(r.chroma.amount, r.chroma.ms);
     this.spawnCount++;
   }
@@ -434,6 +444,7 @@ export class VfxSystem {
     for (let i = 0; i < CAPACITY; i++) o[i * 4 + 3] = -1e6;
     this.aOrigin.clearUpdateRanges();
     this.aOrigin.needsUpdate = true;
+    this.matter.clear();
     for (const e of this.emitters) e.busyUntil = -1;
     this.aliveUntil = 0;
     this.object.visible = false;
@@ -452,6 +463,7 @@ export class VfxSystem {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.matter.dispose();
     this.object.removeFromParent();
     this.material.dispose();   // the Sprite quad geometry is three's module-level shared one: never disposed here
   }
@@ -469,6 +481,14 @@ export class VfxSystem {
     if (a === null) return out.copy(center).setY(center.y + height);
     const h = height <= 1.5 ? height * a.height : height;   // ≤ 1.5 → fraction of the creature's height
     return out.copy(a.feet).setY(a.feet.y + h);
+  }
+
+  private readonly heldPhases = new Map<VfxPhase, VfxPhase>();
+  /** A style's phase as it plays round a type's matter: half as dense, dimmer, in the type's second colour where it was white. */
+  private held(ph: VfxPhase): VfxPhase {
+    let h = this.heldPhases.get(ph);
+    if (h === undefined) { h = { ...ph, count: ph.count <= 8 ? ph.count : Math.ceil(ph.count * 0.5), intensity: Math.max(0.9, ph.intensity * 0.55), ...(ph.color2 === '#ffffff' ? { color2: 'type2' } : {}) }; this.heldPhases.set(ph, h); }
+    return h;
   }
 
   /** A phase colour: a hex, 'type' (the spawn type's colour) or 'type2' (its accent). */
@@ -633,7 +653,7 @@ export class VfxSystem {
       const star = max(smoothstep(0.1, 0.0, min(abs(q.x), abs(q.y)).mul(2.2)).mul(smoothstep(0.5, 0.1, r)), smoothstep(0.16, 0.0, r));
       const ring = smoothstep(0.09, 0.0, abs(r.sub(0.36)));
       const streak = smoothstep(0.14, 0.02, abs(q.x)).mul(smoothstep(0.5, 0.3, abs(q.y)));
-      const pixel = step(max(abs(q.x), abs(q.y)), float(0.32));
+      const pixel = smoothstep(0.31, 0.27, max(abs(q.x).mul(0.87).add(abs(q.y).mul(0.5)), abs(q.y)));   // a chip: near the lens a square was a square
       return select(s.lessThan(0.5), disc, select(s.lessThan(1.5), star, select(s.lessThan(2.5), ring, select(s.lessThan(3.5), streak, pixel))));
     })();
     const fade = smoothstep(0, 0.12, k).mul(oneMinusSq(k));

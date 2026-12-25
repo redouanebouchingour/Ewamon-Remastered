@@ -3861,3 +3861,5 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 - `World3D.wornRing()` remembers the last ring a zone room gave: an arena room has no `PlayerState.ring` of ours.
 - `NightLineViews` asks for the tally on arriving, only to learn the player's own line (`quiet`); it is shown when somebody reads it at the drum.
 - The plan in `NightLineHud` rings a post by content's `lineRefusal`, the function the room refuses by, so the picture cannot promise what the server will not take.
+
+- A won trainer battle that is no leader's ends on a `boss` frame `win` (`winShot.ts`, 1.9 s, a key passes over it; none under reduced effects). For the interface it is `beat: 'finish'`. A computer that has already chosen its next creature is no longer waited for ("The opponent is choosing…" only against a person, `TimelineCtx.foeChooses`): that line was 1.1 s of nothing after every knock-out.
