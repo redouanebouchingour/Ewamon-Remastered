@@ -92,6 +92,13 @@ export function roamerTrail(playerId: string, season: number, leg: number, zoneI
     if (interiorAt(zoneId, x, z) !== null) return false;
     return avoid.every(([ax, az]) => Math.hypot(ax - x, az - z) >= clearM);
   };
+  /** Ground nobody walks on, in metres, straight from one to the other: a cliff between two tracks made thirty metres ninety on foot. */
+  const shut = (ax: number, az: number, bx: number, bz: number): number => {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
+    let k = 0;
+    for (let i = 1; i < n; i++) if (!isWalkable(h, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) k++;
+    return k * 0.5;
+  };
   const rng = createRng(`trail:${key}`);
   const between = (lo: number, hi: number): number => lo + rng.next() * (hi - lo);
   const pick = (from: { readonly x: number; readonly z: number } | null, taken: readonly { readonly x: number; readonly z: number }[]): { x: number; z: number } => {
@@ -106,6 +113,7 @@ export function roamerTrail(playerId: string, season: number, leg: number, zoneI
         const off = roadDistance(roads, x, z);
         if (from === null ? off < ROAMER_TRAIL.roadM[0] || off > ROAMER_TRAIL.roadM[1] * (1 + loose) : off < 5 - loose) continue;
         if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < lo * 0.8)) continue;
+        if (from !== null && shut(from.x, from.z, x, z) > Math.max(0, loose - 2) * 1.5) continue;
         if (free(x, z, CLEAR_M - loose)) return { x, z };
       }
     }

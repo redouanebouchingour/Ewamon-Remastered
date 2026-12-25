@@ -29,7 +29,7 @@ describe('the roaming legendary', () => {
   });
 
   it('every trail lies on ground the road leads to, dry and in the open, one track in sight of the next', () => {
-    let far = 0;
+    let far = 0; let shut = 0; let legs = 0;
     for (const z of ROAM_ZONES as readonly ZoneId[]) {
       const h = getHeightfield(z); const reach = reachFromSpawn(z);
       for (let p = 0; p < 12; p++) {
@@ -45,11 +45,15 @@ describe('the roaming legendary', () => {
           if (i === 0) return;
           const from = all[i - 1]!; const d = Math.hypot(s.x - from.x, s.z - from.z);
           expect(d, where).toBeGreaterThan(8); far = Math.max(far, d);
+          // no cliff in between: straight from one to the next is ground, but for a rock on a narrow route
+          for (let k = 1; k < d * 2; k++) if (!isWalkable(h, from.x + ((s.x - from.x) * k) / (d * 2), from.z + ((s.z - from.z) * k) / (d * 2))) shut++;
+          legs++;
           expect(Math.cos(from.yaw - Math.atan2(s.x - from.x, s.z - from.z)), where).toBeCloseTo(1, 6);
         });
       }
     }
     expect(far).toBeLessThan(120);
+    expect(shut / legs).toBeLessThan(0.5);
     expect(roamerTrail(id(1), 2, 0, 'mire_route')).not.toEqual(roamerTrail(id(2), 2, 0, 'mire_route'));
   });
 
