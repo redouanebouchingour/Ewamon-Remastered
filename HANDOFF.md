@@ -83,6 +83,15 @@ Each line is written up under the same heading in the client's or the render pac
 - `RING_TALK` and `LINE_TALK` rows are each said once. A row that sets nothing would cover somebody's quest for ever.
 - In a cutscene over lava or water a point is measured from the bed: hang the lens on somebody's feet instead (`scenes/cinderhold.ts`, `over`).
 
+## Side stories, and people who remember them (2026-12-25)
+
+- Read `.design/side-stories.md`: every quest marked, six small stories between the second badge and the Champion, how to add one. SPEC §3.35, canon in the story
+  bible §5.6. The words are in content `data/tales.ts`; `taleProblems` walks every story; `tales-room.test.ts` tells all six over the wire.
+- What a town says about something a player did: `Townsperson.since`, one or more, also for a paid quest (`quest:<id>`).
+- Spoken lines that are worded differently than before: `tools/voice-pipeline/CHANGED-LINES.md`, the one list.
+- Seen in the real client: *Two Lunches* from its first word to the reward, *Over Here* up to the murmink, the first step of *The Quiet Siege*. Not seen yet: *Tea for
+  Two*, *The Same Minute*, *The Queue*, Wat's new place beside the mole, and the player's Ewamon stepping back while somebody talks.
+
 ## The bells of Skyrend (2026-12-24)
 
 - Read `.design/skyrend.md`: badge seven to eight, a flight round eight bells under a wind that swings, the story of the socks and the lamps. SPEC §3.28, §30.3.13, §20.4.17.
