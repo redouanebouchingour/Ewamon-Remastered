@@ -57,7 +57,7 @@ export const LEAGUE_HALLS: readonly LeagueHall[] = [
   h('verdant_gym', ROOTS, 'Stand still for two turns and the grove takes you in. It mends a sixteenth of you a turn. Mine too. Fire burns it off.'),
   h('blaze_gym', FORGE, 'Three good flames and the forge flares for three turns. Yours count as much as mine, thank you. If you brought water, throw it on.'),
   h('tidal_gym', TIDE, 'Two turns dry, two turns under. I did not write the timetable. I only own the boat.'),
-  h('volt_gym', COILS, 'Three coils, one a turn. On the third, whoever lands first hits at 150 per cent. That is me, ninety, no, ninety-one per cent of the time.'),
+  h('volt_gym', COILS, 'Three coils, one a turn. On the third, whoever lands first hits half as hard again. That is me, ninety, no, ninety-one per cent of the time.'),
   h('stone_gym', WALL, 'You get a wall. I get a wall. Four courses each. Put your hand on the seam. Hit that and two come down at once.'),
   h('phantom_gym', DARK, 'Sit a moment. You have two turns of candles, and then they put them out. They like it dark. Anything of yours that makes light will do.'),
   h('iron_gym', ANVIL, 'A blow you stand through makes you harder. Two blows, twice as hard. The same goes for mine. Strike to finish.'),
