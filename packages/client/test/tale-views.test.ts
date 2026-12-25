@@ -21,7 +21,7 @@ function rig(zoneId: string, start: readonly string[]) {
   const v = new TaleViews({
     parent, actors, targets, interactKey: () => 'E', camera: () => cam, selfId: () => 'me', flags: () => flags, partner: () => 'Biscuit',
     standing: { parent, acquire: () => { throw new Error('no sprites here'); }, descriptor: () => null, leaseSprites: () => ({ release: () => undefined }) as never, height: () => 0, models: () => true },
-    cry: () => undefined, notice: (t) => { notes.push(t); }, quiet: () => undefined, partnerAt: (at) => { held.push(at); }, send: (id) => { sent.push(id); }, open: (d) => { boxes.push(d); },
+    cry: () => undefined, notice: (t) => { notes.push(t); }, quiet: () => undefined, passable: () => true, partnerAt: (at) => { held.push(at); }, send: (id) => { sent.push(id); }, open: (d) => { boxes.push(d); },
   });
   const f: TaleFrame = { hour: 21, x: 0, z: 0, moving: false, battleX: Number.NaN, battleZ: Number.NaN, shown: true, talking: null };
   v.onZone(ZONES.find((z) => z.id === zoneId)!);

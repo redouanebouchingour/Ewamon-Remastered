@@ -25,6 +25,8 @@ export const TALE_VIEW = Object.freeze({
   walkMps: 1.05,
   /** a player who moved this far has got up (m), and the server is asked this much later than it wants (ms) */
   stillM: 0.4, lateMs: 500,
+  /** the player's own Ewamon steps this far back from whoever is spoken to (m) */
+  asideM: 1.9,
   /** left out this close to the player's own battle (m) */
   battleM: 17,
   /** the bench clip, once they are down (s); how far before its middle somebody sits (m) */
@@ -45,6 +47,8 @@ export interface TaleDeps {
   cry(species: string, x: number, y: number, z: number): void;
   notice(text: string, ms?: number): void;
   quiet(): void;
+  /** dry ground somebody can stand on */
+  passable(x: number, z: number): boolean;
   /** the one that walks along goes to (x, z) and stays there; null = it follows again */
   partnerAt(at: { readonly x: number; readonly z: number; readonly yaw: number } | null): void;
   /** the server takes a step at `id` */
@@ -125,13 +129,25 @@ export class TaleViews {
     this.d.open({ speaker: p.name, lines: row.lines.map((l) => taleLine(l, this.d.partner())), targetId: p.id });
     if (p.kind === 'creature') this.d.cry(p.model, p.x, this.d.actors.groundAt(p.x, p.z) + 0.5, p.z);
     const at = BESIDE[p.id];
-    if (at === undefined || row.sets === null && at === 'before') return;
+    if (at === undefined || row.sets === null && at === 'before') { this.aside(p); return; }
     // before the player's feet, across the way; or next to what was found
     const v = this.views.find((q) => q.p === p)!;
     const dx = v.x - this.px; const dz = v.z - this.pz; const l = Math.hypot(dx, dz) || 1;
     const to = at === 'before' ? { x: this.px, z: this.pz - 1.1, yaw: Math.PI + 1.9 } : { x: v.x - (dx / l) * 0.4 + (dz / l) * 1.1, z: v.z - (dz / l) * 0.4 - (dx / l) * 1.1, yaw: Math.atan2(dx, dz) - 0.8 };
     this.d.partnerAt(to);
     this.held = true;
+  }
+  /** Whoever speaks is to be seen: the player's own steps back behind them, and looks on from there. */
+  private aside(p: TalePost): void {
+    const v = this.views.find((q) => q.p === p);
+    if (v === undefined || p.kind === 'thing') return;
+    const yaw = Math.atan2(v.x - this.px, v.z - this.pz);
+    for (const turn of [2.5, -2.5, Math.PI]) {
+      const x = this.px + Math.sin(yaw + turn) * TALE_VIEW.asideM; const z = this.pz + Math.cos(yaw + turn) * TALE_VIEW.asideM;
+      if (!this.d.passable(x, z)) continue;
+      this.d.partnerAt({ x, z, yaw }); this.held = true;
+      return;
+    }
   }
   private px = 0; private pz = 0;
 

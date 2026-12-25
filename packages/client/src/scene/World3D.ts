@@ -904,6 +904,7 @@ class World implements World3D {
         partner: () => this.field?.currentLead?.name ?? null,
         cry: (sp, x, y, z) => this.sound.creature(sp, 'call', { x, y, z }),
         notice: noticed, quiet: noNotice,
+        passable: (x, z) => this.dryGround(x, z),
         partnerAt: (at) => p3.followers.hold(this.ws.selfId, at),
         send: (id) => this.ws.send('interact', { targetId: id, kind: 'npc' }),
         open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),

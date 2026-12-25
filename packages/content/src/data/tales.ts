@@ -179,11 +179,11 @@ export const TALE_POSTS: readonly TalePost[] = Object.freeze([
   post('minute.hers', 'thing', 'stormrook', 'Her clock', null, -17.8, -10.6, 1.2, 'clock'),
   post('minute.sign', 'thing', 'stormrook', 'A new sign', ['Read', 'a new sign'], 13.6, 3.2, -1.2, 'sign', { need: [F.minuteLeft] }),
   // Two Lunches
-  post('lunch.mole', 'creature', 'marrowdig', 'The caldermole', ['Look at', 'the caldermole'], 8, -3, 1.2, 'caldermole'),
-  post('lunch.tin', 'thing', 'marrowdig', 'A lunch tin', null, 9.1, -2.6, 0.5, 'tin'),
+  post('lunch.mole', 'creature', 'marrowdig', 'The caldermole', ['Look at', 'the caldermole'], 8, -3, -1.2, 'caldermole'),
+  post('lunch.tin', 'thing', 'marrowdig', 'A lunch tin', null, 6.9, -2.1, -1.1, 'tin'),
   post('lunch.cook', 'person', 'marrowdig', 'The pit cook', ['Talk to', 'the pit cook'], -2.6, 6.4, S, 'old_classy_female:v2'),
   post('lunch.wat_bench', 'person', 'marrowdig', 'A retired digger', ['Talk to', 'a retired digger'], -12.3, 1.6, 0, 'viking_male:v1', { who: 'wat', pose: 'bench', not: [F.lunchBench] }),
-  post('lunch.wat_pit', 'person', 'marrowdig', 'Wat, a digger', ['Talk to', 'Wat'], 9.6, -4, -1.1, 'viking_male:v1', { who: 'wat', pose: 'sit', need: [F.lunchBench], via: [[-7, 6.2], [7.5, 6.2], [10.5, 0]] }),
+  post('lunch.wat_pit', 'person', 'marrowdig', 'Wat, a digger', ['Talk to', 'Wat'], 8.2, -1.2, -1.3, 'viking_male:v1', { who: 'wat', pose: 'sit', need: [F.lunchBench], via: [[-7, 6.2], [7.5, 6.2], [9.6, 0.6]] }),
   // Tea for Two
   post('tea.gran', 'person', 'vesperveil', "Somebody's grandmother", ['Talk to', "somebody's grandmother"], -17, -5, 0.3, 'old_classy_female:v4'),
   post('tea.table', 'thing', 'vesperveil', 'A table laid for two', null, -17, -3.8, 0.2, 'tea2', { not: [F.teaPoured] }),
@@ -235,7 +235,7 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     '{partner} is not looking at the water at all. {partner} is looking at the reeds, a little way along the shore. At something small.',
   ]),
   say('tale:over.murmink', [F.overStopped], [F.overFound], F.overFound, [
-    'A murmink, up to its chin in the reeds. It looks at you, and it looks at {partner}, and it opens its mouth.',
+    'A murmink, behind three stalks of reed. It thinks they are enough. It looks at you, and at {partner}, and it opens its mouth.',
     "'Over here,' says a woman's voice. 'I'm over here. Please.'",
     'Then it waits, with very wide eyes, to see whether that was right.',
   ]),
