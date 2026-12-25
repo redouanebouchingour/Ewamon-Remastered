@@ -85,15 +85,15 @@ export function rockGeoOf(s: BiomeSet, role: 'a' | 'b' | 'cliff', seed: number, 
   return s.rockGeo ? s.rockGeo(role, seed, shape) : buildRock(s.rock, seed, shape);
 }
 
-/** Every surface a set may bind (for `MaterialLibrary.preload`). */
-export function setSurfaces(s: BiomeSet): SurfaceId[] {
+/** Every surface a set may bind (for `MaterialLibrary.preload`). `town` false = a region of a wild zone: no landmark, no lines, so none of what they wear. */
+export function setSurfaces(s: BiomeSet, town = true): SurfaceId[] {
   const b = s.building; const p = s.props;
   const out = new Set<SurfaceId>([
     b.wall, b.upperWall, b.plinth, b.door, b.glass, b.litGlass, b.sill, b.trim, b.metal, ...Object.values(b.roofs),
-    p.wood, p.metal, p.stone, p.housingGlass, p.glow, p.crystal, p.candle, p.cloth, p.canvas ?? p.cloth, p.soil, p.leaf, p.rock, s.rock,
+    p.wood, p.metal, p.stone, p.housingGlass, p.glow, p.crystal, p.candle, p.cloth, p.soil, p.leaf, p.rock, s.rock,
   ]);
   for (const x of [b.banner?.surface ?? null, b.cornice !== undefined ? b.cornice.surface : null, b.snow === true ? 'snow' as const : null, b.frame, b.chimney, b.greenery, p.water, s.tallGrass, s.tuft, s.bushLeaf, s.flower, s.accent]) if (x) out.add(x);
-  for (const x of s.dress ?? []) out.add(x);
+  if (town) { for (const x of s.dress ?? []) out.add(x); if (p.canvas !== undefined) out.add(p.canvas); }
   for (const t of s.trees) { out.add(t.bark); out.add(t.leaf); }
   return [...out].sort();
 }

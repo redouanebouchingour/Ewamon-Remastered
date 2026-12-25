@@ -202,7 +202,7 @@ export function zoneSurfaces(spec: ZoneSpec): SurfaceId[] {
   for (const r of spec.regions?.list ?? []) {
     const rs = regionSetOf(r);
     const rp = paletteFor(r.palette, r.biome);
-    for (const id of [...setSurfaces(rs), ...rp.terrainLayers, rp.plaza, regionWaterSurface(r, rs)]) out.add(id);
+    for (const id of [...setSurfaces(rs, false), ...rp.terrainLayers, rp.plaza, regionWaterSurface(r, rs)]) out.add(id);
     if (r.look !== undefined) for (const id of lookSurfaces(r.look)) out.add(id);
   }
   if (spec.buildings.length > 0) out.add(DOORWAY_SURFACE);

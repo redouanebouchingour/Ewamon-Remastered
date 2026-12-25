@@ -191,7 +191,7 @@ export function buildTownLine(line: TownLine, kind: LineKind, set: BiomeSet, at:
         lathe(parts, 'glass_warm', [[0.13, 0.08], [0.17, -0.04], [0.1, -0.17], [0.001, -0.2]], { segments: 6, smooth: false }, m);
         if (k / ties > line.free && line.to === 'lamp') continue;
         const hex = ['#2f5f9e', '#e6b955', '#f1e6cd'] as const;
-        for (const s of [-1, 0, 1]) hang(parts, hex[(k + s + 3) % 3]!, [u[0] + dir[0] * s * 0.13, u[1] - 0.28, u[2] + dir[2] * s * 0.13], dir, side, s * 0.12, 0.055, 0.6 + 0.2 * hash2(k, s, line.seed), 'banner_cloth');
+        for (const s of [-1, 0, 1]) hang(parts, hex[(k + s + 3) % 3]!, [u[0] + dir[0] * s * 0.13, u[1] - 0.28, u[2] + dir[2] * s * 0.13], dir, side, s * 0.12, 0.055, 0.34 + 0.12 * hash2(k, s, line.seed), 'banner_cloth');   // short: the lens fades a garland by the pixel, and long ribbons stayed behind in the air
       }
     }
     return;
