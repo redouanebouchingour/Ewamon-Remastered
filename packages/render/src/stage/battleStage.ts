@@ -820,6 +820,19 @@ export class Stage implements BattleStage {
     else if (pose === 'hurt' || pose === 'recoil') this.aimCue('defender', b);
   }
 
+  /** A staged shot may stand on the other side of a creature: a card shows the side the lens is on, and its own again when the shot is over. */
+  private turnCards(): void {
+    const cine = this.d.rig.cine; const staged = cine.k > 0.5;
+    if (staged) forwardOfYaw(this.d.rig.dioramaYaw, _fwd);
+    for (let i = 0; i < this.battlerList.length; i++) {
+      const b = this.battlerList[i]!; const own = b.ref.side === 0;
+      if (!staged) { b.bb.setFacing(own ? 'back' : 'front'); continue; }
+      const p = b.bb.object.position; const x = cine.pos.x - p.x; const z = cine.pos.z - p.z;
+      const before = (own ? 1 : -1) * (x * _fwd.x + z * _fwd.z) / Math.max(0.01, Math.hypot(x, z));
+      if (Math.abs(before) > 0.12) b.bb.tryFacing(before > 0 ? 'front' : 'back');
+    }
+  }
+
   /** How far (m) `b` runs to strike the nearest one across: until the bodies all but touch. */
   private reachOf(b: Battler): number {
     let best = Number.POSITIVE_INFINITY;
@@ -1256,6 +1269,7 @@ export class Stage implements BattleStage {
     this.cinema.update(dtScaledMs);
     this.boss.update(dtScaledMs, this.cinema.playing !== null || this.signatures.playing !== null);
     this.winShot.update(dtScaledMs);
+    this.turnCards();
     this.catcher.update(dtScaledMs);
     this.sender.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;

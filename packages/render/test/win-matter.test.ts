@@ -77,6 +77,20 @@ describe('the win', () => {
   it('reduced effects: no shot', async () => { const { stage, rig } = await makeStage({ ...ALL_EFFECTS, shake: false }); expect(stage.win('round')).toBe(false); expect(rig.cine.k).toBe(0); });
 });
 
+describe('a card in a staged shot', () => {
+  it('shows the side the lens is on (a win in 2D was two seconds of its back), and its own again after', async () => {
+    for (const kind of WIN_SHOTS) {
+      const { stage } = await makeStage(); const own = stage.battler(OWN)!; const foe = stage.battler(FOE)!; let t = 0;
+      expect([own.facing, foe.facing]).toEqual(['back', 'front']);
+      expect(stage.win(kind, () => t)).toBe(true);
+      for (; t < WIN_SHOT.totalMs - 32; t += 16) stage.update(16, 16);
+      expect(own.facing, kind).toBe('front');
+      for (; t < WIN_SHOT.totalMs + WIN_SHOT.homeMs + 64; t += 16) stage.update(16, 16);
+      expect([own.facing, foe.facing], kind).toEqual(['back', 'front']);
+    }
+  });
+});
+
 describe('a wild battle opens', () => {
   it('nobody and no plate is seen before it enters; whatever cuts the opening short shows them', async () => {
     for (const how of ['enter', 'resync', 'hurt'] as const) {

@@ -870,6 +870,12 @@ export class CreatureBillboard {
     this.bindSide();
   }
 
+  /** `setFacing` in the middle of a shot: only once that side's picture is there to draw, so the creature never blinks out. A 3D body has all its sides. */
+  tryFacing(side: 'front' | 'back'): void {
+    if (side === this.side || this.body !== null) return;
+    if (this.pool.resolve(side === 'front' ? this.d.front : this.d.back, this.scope === 'battle').ready) this.setFacing(side);
+  }
+
   setSharp(on: boolean): void { this.rig.ud.sharp = on ? 1 : 0; }
 
   setPose(p: BattlerPose, ms: number): void {
