@@ -33,7 +33,7 @@ export const RING_FORGE_LOOK = Object.freeze({
   /** over the deck (m): the anvil's face, the rail, the coals */
   faceM: 0.8, railM: 1.32, coalsM: 0.86,
   /** a ring on the rail against an orb's, and the way they face */
-  railScale: 1.25, railYaw: 0.62,
+  railScale: 1.2, railYaw: 0.62, railOffM: 0.17,
   /** the iron turns to a place this fast (1/s), a blow shakes it for this long (s), a breath squeezes the bellows for this long (s) */
   turnRate: 11, joltS: 0.22, breathS: 0.85,
   /** the hammer's length (m) */
@@ -225,10 +225,11 @@ export class RingForgeFx {
     const L = RING_FORGE_LOOK; const { x0, z0, x1, z1 } = s.rail; const len = Math.hypot(x1 - x0, z1 - z0); const gap = 0.52; const parts: BufferGeometry[] = [];
     codes.slice(0, Math.floor(len / gap)).forEach((code, i) => {
       const look = readRingCode(code); if (look === null) return;
-      const u = (0.3 + i * gap) / len; const x = x0 + (x1 - x0) * u; const z = z0 + (z1 - z0) * u; const r = ORB_RADIUS_M * L.railScale;
+      // on the jetty's side of the bar, clear of its posts
+      const u = (0.3 + i * gap) / len; const x = x0 + (x1 - x0) * u - ((z1 - z0) / len) * L.railOffM; const z = z0 + (z1 - z0) * u + ((x1 - x0) / len) * L.railOffM; const r = ORB_RADIUS_M * L.railScale;
       const top = s.y + L.railM; const g = orbRingGeometry(look);
       g.scale(L.railScale, L.railScale, L.railScale).rotateZ(((i * 37) % 7 - 3) * 0.03).rotateY(L.railYaw).translate(x, top - 0.16 - r * 0.95, z);
-      parts.push(g, part(at(new CylinderGeometry(0.009, 0.009, 0.2, 4), x, top - 0.1, z), ROPE));
+      parts.push(g, part(at(new CylinderGeometry(0.009, 0.009, 0.2, 4), x, top - 0.1, z), ROPE), part(new CylinderGeometry(0.012, 0.012, L.railOffM, 5).rotateZ(Math.PI / 2).rotateY(Math.atan2(x1 - x0, -(z1 - z0))).translate(x + ((z1 - z0) / len) * L.railOffM / 2, top, z - ((x1 - x0) / len) * L.railOffM / 2), IRON));
     });
     if (parts.length === 0) return;
     const g = mergeGeometries(parts); for (const p of parts) p.dispose();

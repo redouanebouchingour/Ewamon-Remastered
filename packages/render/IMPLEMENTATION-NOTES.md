@@ -4240,3 +4240,15 @@ warp changed; what a landmark puts on the ground lies inside the solid content a
   Draws 162 to 193, 220 to 235, 206 to 240, 211 to 228 at the arrival; no program more. Forgewall was over the half millisecond the round had to spend: its gates were
   the paving's granite, sampled along three axes. They are `stone_wall` painted to it now (`GRANITE`), which takes that surface from 66 % of the arrival's
   pixels drawn to 30 %.
+
+## The ring anvil (2026-12-25)
+
+- `worldfx/orbParts.ts` holds what every orb is put together from; `thrownOrb.ts` keeps the ten designs and the pool, `orbRing.ts` a ring somebody made. A made ring shares the gem of the orb's kind, so disposing it must not dispose the gem.
+- `RING_KINDS` 12 rings are kept. Whoever poses an orb for a side of a battle passes `ThrownOrbs.rings[side]`; an empty string is the shop's ring.
+- Coals and iron are one material with `userData.heat` per object (`ringForge.ts`), the only program this adds; it compiles behind the first view.
+- `FollowerPool.hold` takes a `y` for a floor that is not the ground's: the forge floor stands on piles, and the heightfield under it is the bed of the lava.
+
+## The night line (2026-12-25)
+
+- `worldfx/nightLine.ts` adds no program: posts, wires and panes wear the orbs' material, the glow is `WindBells.air`. That material wants `aTint`, `aKind` and `uv`, and a card is `aKind` 1.
+- A lamp's glow is a card toward the lens and a card on the ground. By day both are gone; `counts().lamps` says how many are switched on, not how many can be seen.

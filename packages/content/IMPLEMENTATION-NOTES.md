@@ -1375,3 +1375,11 @@ The first build in a fresh process, before the engine has compiled the code, tak
   species" achievement target is 191.
 - Shiny: `SHINY_TUNING` gampire (hue -46, saturation 1.15, lightness 1.02), a cherry-red umbrella over a steel-blue bat; the derived shift
   (53) gave a lime one.
+
+## One thing to do in a gym town (2026-12-25)
+
+- **The ring anvil** (`data/ringForge.ts`, `ringForge.ts`): the order of `RING_TEMPERS` is in saved rings, so it only grows at the end. `ringPar` searches every way to strike an order; the test holds what each costs from crown to
+  foot beside the best, because an order whose two numbers are equal has no riddle in it.
+- **The night line** (`data/nightLine.ts`, `nightLine.ts`): move a post and look at `nightLine.test.ts` first. The layout was picked so that the nearest lamp first is a quarter longer than the best, and so that the reel does run out for whoever goes the
+  long way round. `lineBest` tries them all once (some thousands of paths, a few ms) and keeps the answer.
+- Quests of this kind start with the first thing somebody says, not with `reachZone`: a trainer who logs in inside the town never crosses into it, and the step would stay open.

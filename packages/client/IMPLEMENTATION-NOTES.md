@@ -3832,3 +3832,11 @@ Until this day the world was silent but for music at a tenth: the beds were neve
   a second or two per scene), `python tools/audio-pipeline/cc0-tools/mixcheck.py <dir> --line` measures them. Two traps: a context that stands still decodes nothing
   (another one does it), and a suspended step has to wait for the files it asked for.
 - **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.
+
+## The ring anvil and the night line (2026-12-25)
+
+- `RingForgeViews` plays what the server answered, not what was pressed: acts queue, and the hammer swings up to 1.9 times as fast when more are waiting. "Done" waits for the last blow to land, and Karn's scene for the player to step back.
+- The last steps to the anvil use `LocalPlayerController.override`. `movementBlocked` lets them through (`walking`) while everything else is blocked (`open`).
+- `World3D.wornRing()` remembers the last ring a zone room gave: an arena room has no `PlayerState.ring` of ours.
+- `NightLineViews` asks for the tally on arriving, only to learn the player's own line (`quiet`); it is shown when somebody reads it at the drum.
+- The plan in `NightLineHud` rings a post by content's `lineRefusal`, the function the room refuses by, so the picture cannot promise what the server will not take.

@@ -2137,3 +2137,8 @@ What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-
 - **Reports and mutes** (`chat/speech.ts`, persist `moderation`): world chat is still never stored; the last ten lines of half an hour are in memory and go into
   a report. A ban frees the camp, hands the guild on and writes "a trainer" where the name was written down; unban writes it back.
 - **Money** (`pnpm --filter @ewa/server sim:money`): a week for three trainers with the game's own amounts. Run it before changing what anything pays.
+
+## The ring anvil and the night line (2026-12-25)
+
+- `rooms/ringForge.ts` and `rooms/nightLine.ts` hold their state in the room's memory only. A trainer who reconnects starts again; nothing they had made is lost, because only finished things are written.
+- A room message without a row in `LIMITS` falls under `roomOther`, four a second. The anvil needs ten: a quick hand lost blows without a word, and only the room test showed it.

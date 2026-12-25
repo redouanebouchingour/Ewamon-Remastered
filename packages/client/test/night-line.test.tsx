@@ -9,6 +9,9 @@ import type { NightLineDeps } from '../src/scene/NightLineViews';
 import { InteractionTargets } from '../src/scene/interaction';
 import { NO_LINE, metres, setNightLineActions, useNightLineStore } from '../src/state/nightLine';
 import { NightLineHud, countWord } from '../src/world/NightLineHud';
+import { routeServerMessage } from '../src/net/messageRouter';
+import { useNotificationsStore } from '../src/state/notifications';
+import { LINE_REFUSALS, RING_REFUSALS, ROUND_REFUSALS } from '@ewa/protocol';
 
 afterEach(() => { cleanup(); setNightLineActions(null); useNightLineStore.setState(NO_LINE, true); });
 
@@ -75,4 +78,16 @@ describe('on the screen', () => {
   });
 
   it('never says a line is shorter than it is', () => { expect(metres(2109)).toBe('210.9'); expect(metres(2100)).toBe('210.0'); });
+});
+
+describe('a refusal', () => {
+  it('is said once: the room says it, the error that comes with it says nothing more', () => {
+    const said = (): number => useNotificationsStore.getState().toasts.length;
+    const n = said();
+    for (const detail of [...LINE_REFUSALS, ...RING_REFUSALS, ...ROUND_REFUSALS]) routeServerMessage({ type: 'error', code: 'notAllowed', detail }, { selfId: 'me', handover: () => {} } as never);
+    expect(said()).toBe(n);
+    // and a throw without a clear way still has its own words
+    routeServerMessage({ type: 'error', code: 'notAllowed', detail: 'noLine' }, { selfId: 'me', handover: () => {} } as never);
+    expect(said()).toBe(n + 1);
+  });
 });

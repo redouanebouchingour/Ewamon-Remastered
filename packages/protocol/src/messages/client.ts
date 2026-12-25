@@ -132,7 +132,7 @@ export const NightLineMsg = z.discriminatedUnion('action', [
   z.object({ action: z.literal('leave') }),
   z.object({ action: z.literal('board') }),
 ]);
-export const LINE_REFUSALS = ['noLine', 'lineFar', 'lineBusy', 'lineNotYet', 'lineNone', 'lineTied', 'lineCoil', 'lineSpan', 'lineShort'] as const;
+export const LINE_REFUSALS = ['noPosts', 'lineFar', 'lineBusy', 'lineNotYet', 'lineNone', 'lineTied', 'lineCoil', 'lineSpan', 'lineShort'] as const;
 export type LineRefusalDetail = (typeof LINE_REFUSALS)[number];
 
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */

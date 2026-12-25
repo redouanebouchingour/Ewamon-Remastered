@@ -504,7 +504,7 @@ A flier is not handed over at a zone's edge, not challenged, meets nothing, and 
 
 ### 30.3.15 The night line <!-- added 2026-12-25: the night line -->
 
-`rooms/nightLine.ts` (no Colyseus) keeps one reel per trainer, only in Stormrook's room and only in memory. `start` within `LINE.useM` 3.5 m of the drum with the flag `line:reel`; `tie` and `untie` within 3.5 m of that post. Refusals: `notAllowed` with `noLine`, `lineFar`, `lineBusy`, `lineNotYet`, `lineCoil`, `lineSpan`, `lineShort` (each with a toast), `lineNone`, `lineTied`. The fifth lamp writes the line (`night_lines`, under the player's row lock) before `whole` goes out. Everybody else in the town gets `seen` at every knot, and an empty one when the reel is wound up: on leaving, in a battle, a trade or a scene, or after 7 minutes without a knot.
+`rooms/nightLine.ts` (no Colyseus) keeps one reel per trainer, only in Stormrook's room and only in memory. `start` within `LINE.useM` 3.5 m of the drum with the flag `line:reel`; `tie` and `untie` within 3.5 m of that post. Refusals: `notAllowed` with `noPosts`, `lineFar`, `lineBusy`, `lineNotYet`, `lineCoil`, `lineSpan`, `lineShort` (each with a toast), `lineNone`, `lineTied`. The fifth lamp writes the line (`night_lines`, under the player's row lock) before `whole` goes out. Everybody else in the town gets `seen` at every knot, and an empty one when the reel is wound up: on leaving, in a battle, a trade or a scene, or after 7 minutes without a knot.
 
 ## §30.4 BATTLE SUB-STATE
 

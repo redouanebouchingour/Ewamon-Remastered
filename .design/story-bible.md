@@ -800,6 +800,10 @@ moves the plot. What they make true:
   - `lore_cinderhold_names` — *The Third Column*: "Four thousand one hundred. The Granary Office counted them by district and the count is the only honest thing that year produced." / "Below the names: 'and those who were fed, who are not counted here, because they are alive.'" / "Nobody who reads this wall is asked to be against the Office. The wall is the Office's argument. It is a good one."
   - `lore_cinderhold_forge` — *The Emberlitt Forge*: "Provisioned Yr 19 after the Emberlitt fire. Drawn against Ash Route, first draw." / "The forge has always stood here. The plate that says when it was bought is the only thing in Cinderhold that disagrees." / "Both are true. Hold both."
 
+- **The one anvil** (2026-12-25, `.design/cinderhold.md`, optional): at the end of the lava jetty stands the anvil of Karn's father, the only thing that came out of the year-19 fire, black down one side and a corner
+  short. Brann Sorrel worked its bellows; he was ten and had gone home for supper that night. Whoever makes a ring on it hears from Karn that there is one in his forge with the same corner gone, and that his father "only ever had
+  the one". He does not find out here (§4.4 stands): he finds something that does not add up. Teo in Solenne collects orbs, and may get a ring by post.
+
 ### 6.4 ash_route — Ash Route
 
 - route · cinder · Fire · gate `bloom` · **Harvest:** I intact → **harvested** (beat 5) · II harvested · III harvested. **Permanent.** Not every settled place comes back; this one does not, and no line promises it.
@@ -873,6 +877,9 @@ moves the plot. What they make true:
 - **Lore tablets**
   - `lore_stormrook_thirdline` — *The Third Line, Yr 27*: "Provisioned: a pylon line east to the Umbral Observatory, forty-one pylons." / "Drawn against Galvan Span, first draw. The linemen who raised the pylons were the ones drawn from; the Office notes this was not intended." / "Assessor E. Wynn. Resigned the following spring."
   - `lore_stormrook_dial` — *The Night Dial*: "Power is a memory of motion held in a wire. The Observatory takes forty in every hundred and gives back nothing that can be metered." / "A lens that sees needs no power. A lens ground to un-see needs a great deal." / "Read the dial. Then read the ledger. The two books agree."
+
+- **The night line** (2026-12-25, `.design/stormrook.md`, optional): before the third line of year 27 the town had one of its own, five lamps off one reel, strung by Tam Ossory. One street has been dark after eight ever since. Its
+  posts still stand. The line takes half of one per cent, and the meter-reader writes it down small. Tam cannot name it; he knocks twice and hits the pylon with the flat of his hand (one, two, coil).
 
 ### 6.8 galvan_route — Galvan Span
 

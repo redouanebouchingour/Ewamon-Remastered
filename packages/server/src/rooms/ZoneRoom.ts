@@ -4379,10 +4379,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** The night line of Stormrook (SPEC §3.33): the reel, a knot, the tally. */
   private async onNightLine(client: ZoneClient, m: ClientPayload<'nightLine'>): Promise<void> {
     const p = this.smith(client.userData!.playerId);
-    const why = this.nightLine === null || p === null ? 'noLine' : await this.nightLine.on(p, m);
+    const why = this.nightLine === null || p === null ? 'noPosts' : await this.nightLine.on(p, m);
     if (why === null) return;
     const text: Partial<Record<LineRefusalDetail, string>> = {
-      noLine: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
+      noPosts: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
       lineCoil: 'Nothing comes out of it. Two posts, and then it has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
     };
     if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });

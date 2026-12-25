@@ -66,6 +66,15 @@ Each line is written up under the same heading in the client's or the render pac
 - A new line for a leader who comes back goes into `data/rematchTalk.ts` with the condition under which it is true; the test proves that it can come true.
 - Fire in a bowl: an interior or generator notes its bowls in `userData.ewaFires`, and render `worldfx/braziers.ts` lights the nearest.
 
+## One thing to do in a gym town: Cinderhold and Stormrook (2026-12-25)
+
+- Read `.design/cinderhold.md` (you make the ring round your own orbs) and `.design/stormrook.md` (you string the town's old line). SPEC §3.31, §3.33. Skyrend's bells are the third of the kind.
+- All three are built alike, and a fourth can be: content `data/<thing>.ts` (places, words, flags) and `<thing>.ts` (pure rules both sides use), a room module without Colyseus that keeps the state, a render
+  module on `WorldFx` that wears the thrown orbs' material, a client `scene/<Thing>Views.ts`, a HUD that offers only what the rule allows. Nothing in `ZoneDef` moves, and no gate reads a flag of it.
+- Each teaches the hall of its town by the hall's own numbers, and a content test compares the two: change `halls.ts` and `ringForge.test.ts` or `nightLine.test.ts` will say so.
+- `RING_TALK` and `LINE_TALK` rows are each said once. A row that sets nothing would cover somebody's quest for ever.
+- In a cutscene over lava or water a point is measured from the bed: hang the lens on somebody's feet instead (`scenes/cinderhold.ts`, `over`).
+
 ## The bells of Skyrend (2026-12-24)
 
 - Read `.design/skyrend.md`: badge seven to eight, a flight round eight bells under a wind that swings, the story of the socks and the lamps. SPEC §3.28, §30.3.13, §20.4.17.

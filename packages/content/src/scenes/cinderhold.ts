@@ -51,7 +51,7 @@ export const CINDERHOLD_SCENES: readonly SceneDef[] = [
         },
         {
           ms: 6400,
-          cam: { from: { pos: over(-2.3, 1.9, 3.3), look: over(0.5, 0.85, -0.5), fov: 38 }, to: { pos: over(-3.2, 2.8, 5), look: over(0.6, 0.8, -0.8), fov: 42 }, ease: 'inOut' },
+          cam: { from: { pos: over(1.75, 1.75, 2.9), look: over(0.3, 0.95, -0.7), fov: 36 }, to: { pos: over(1.9, 2.7, 4.9), look: over(0.3, 0.8, -0.8), fov: 42 }, ease: 'inOut' },
           say: [
             { who: 'karn', text: "Well. Let's see that ring. ...It's crooked. So were his.", mood: 'glad' },
             { who: 'karn', text: 'Thank you for waking it up. Come and hit it whenever you like.', mood: 'glad' },
