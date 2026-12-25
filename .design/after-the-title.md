@@ -12,7 +12,7 @@ Nothing here is a story gate and no zone layout moved.
 | | before | now |
 |---|---|---|
 | Battle tower | 7 fights a set, above Lv 50 lowered, below it left alone, one nameless opponent, a Big Nugget every seventh win for ever | everybody at Lv 50, five floors, a hall rule and somebody you have met on each, other rules every Monday, each floor pays once a week |
-| Rematches | the same line and the same six every day | 4 to 6 openings per trainer that are only said when they are true, up to two of their six chosen against what beat them last time, the hall opens part of the way into its second half |
+| Rematches | the same line and the same six every day | 5 to 7 openings per trainer that are only said when they are true, up to two of their six chosen against what beat them last time, the hall opens part of the way into its second half |
 | The roamer | 1 in 16 on one route, one catch for the whole server | a trail of your own: a rumour, three tracks, a lair. It gets away hurt and stays hurt |
 | Daycare | an egg at Lv 1 | lessons (a level per half hour, at most 8, never past the front of your team), eggs that hatch at up to Lv 30, told once when somebody lags ten levels |
 | The guide | "Train first" | who of yours answers this team, what they still lack and where to get it |

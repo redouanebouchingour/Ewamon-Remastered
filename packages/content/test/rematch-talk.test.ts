@@ -19,12 +19,12 @@ function who(w: RematchWhen): RematchKnown {
 }
 
 describe('rematch talk', () => {
-  it('has a page for each of the twelve: three to six openings, one of them for the third visit, more than one closing', () => {
+  it('has a page for each of the twelve: four to seven openings, one for the second visit and one for the third, more than one closing', () => {
     expect(REMATCH_TALK.map((t) => t.leagueId)).toEqual(LEAGUE.map((l) => l.id));
     for (const t of REMATCH_TALK) {
-      expect(t.openings.length, t.leagueId).toBeGreaterThanOrEqual(3);
-      expect(t.openings.length, t.leagueId).toBeLessThanOrEqual(6);
-      expect(t.openings.filter((o) => o.when.wins !== undefined).map((o) => o.when.wins)).toEqual([2]);
+      expect(t.openings.length, t.leagueId).toBeGreaterThanOrEqual(4);
+      expect(t.openings.length, t.leagueId).toBeLessThanOrEqual(7);
+      expect(t.openings.filter((o) => o.when.wins !== undefined).map((o) => o.when.wins)).toEqual([2, 1]);
       expect(t.openings.some((o) => o.when.starter === true), t.leagueId).toBe(true);
       expect(t.closings.length).toBeGreaterThanOrEqual(2);
       expect(new Set(t.openings.map((o) => o.id)).size).toBe(t.openings.length);
@@ -88,6 +88,13 @@ describe('rematch talk', () => {
     }
     expect(said).toEqual(['night', 'attested', 'starter', 'pre', 'night', 'attested', 'starter', 'pre', 'night']);
     expect(rematchOpening('nobody', nobody)).toBeNull();
+  });
+
+  it('a Champion of a day, with nothing else to be said to them, still hears something else the second time', () => {
+    for (const t of REMATCH_TALK) {
+      expect(rematchOpening(t.leagueId, nobody)!.id).toBe('pre');
+      expect(rematchOpening(t.leagueId, { ...nobody, wins: 1, said: ['pre'] })!.id, t.leagueId).toBe('second');
+    }
   });
 
   it('closings go round by the wins, the authored one first; the new one is named with its article', () => {
