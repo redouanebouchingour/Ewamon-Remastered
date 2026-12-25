@@ -9,7 +9,7 @@ Nothing here has been posted. Replace `[link]` with the address of the game.
 - [ ] Paste the link in a chat with yourself: the card with the picture has to appear.
 - [ ] The build that is online has what the post tells. These need the one after v0.8.26: the lighthouse snail, the umbrella, the ring, the old
       man and the mole, the bells, the siege, the flooding hall, the phone, the team in the picture.
-- [ ] The picture exists. "to be made" below means that it did not on 25 December 2026.
+- [ ] You took the photo of the phone. Every other picture is in `stills/`.
 
 ## What holds for every post
 
@@ -43,22 +43,22 @@ Longer (YouTube, itch.io, a Discord server):
 |---|---|---|---|
 | 1 | The trailer | `trailer/` wide, tall | everywhere |
 | 2 | Pick your partner | `mire-route-noon` | Instagram, X, Bluesky |
-| 4 | The snail | to be made: `lighthouse-snail` | everywhere |
+| 4 | The snail | `lighthouse-snail`, `lighthouse-snail-2` | everywhere |
 | 5 | Short 1 | `trailer/short-1` | TikTok, Reels, Shorts |
 | 6 | Rain in Mirevale | `mirevale-rain` | Instagram, X |
-| 8 | Two lunches | to be made: `two-lunches` | Instagram, X, Reddit |
-| 9 | The umbrella | to be made: `umbrella-bat` | X, Bluesky, Instagram |
-| 11 | Your own ring | to be made: `ring-anvil` | Instagram, X |
+| 8 | Two lunches | `two-lunches` | Instagram, X, Reddit |
+| 9 | The umbrella | `umbrella-bat` | X, Bluesky, Instagram |
+| 11 | Your own ring | `ring-anvil` | Instagram, X |
 | 12 | Short 2 | `trailer/short-2` | TikTok, Reels, Shorts |
 | 13 | On a phone | your own photo: `phone-in-hand` | everywhere |
-| 15 | The socks | to be made: `bells-with-socks` | Instagram, X, Reddit |
+| 15 | The socks | `bells-with-socks` | Instagram, X, Reddit |
 | 16 | Four towns, four hours | `skyrend-snow`, `saltmourn-pier`, `cinderhold-sunset`, `vesperveil-night` | Instagram as a carousel, X as four pictures |
-| 18 | The whole team | to be made: `team-picture` | Instagram, X |
+| 18 | The whole team | `team-picture` | Instagram, X |
 | 19 | Short 3 | `trailer/short-3` | TikTok, Reels, Shorts |
 | 20 | Bring a towel | `hall-under-water-above` | X, Bluesky |
 | 21 | How it was made | `mirevale-folk`, `vesperveil-roofs` | Reddit, X as a thread |
 
-After that, in any order: The siege (to be made: `siege-of-one`), Foxfire (`battle-foxfire`), On the back of an owl (`utopia-flight`), Bring three
+After that, in any order: The siege (`siege-of-one`), Foxfire (`battle-foxfire`), On the back of an owl (`utopia-flight`), Bring three
 friends (`raid-giant`). Without a text yet: `stormrook-coil`, `marrowdig-bones`, `utopia-lanternwood`, `legendary-duel`, `battle-ash-route`,
 `battle-mesa-mammoth`, `tall-grass`, `saltmourn-harbour`.
 
@@ -85,8 +85,7 @@ YouTube title: `Ewamon Remastered: trailer (free, plays in your browser)`
 
 ### 3. The snail
 
-Picture, to be made: Periwick on the harbour wall of Saltmourn before sunrise, its light the size of a match, the big lighthouse out of focus behind it. Second
-picture: Beaconch on the coast at dusk, lit.
+Picture: `lighthouse-snail`, Periwick at 04:35, still on the pier. It has not reached the wall yet. Second picture: `lighthouse-snail-2`, Beaconch in the evening, lit.
 
 > Every evening Periwick climbs the harbour wall to warn the ships, with a light the size of a match.
 >
@@ -96,17 +95,17 @@ picture: Beaconch on the coast at dusk, lit.
 
 ### 4. Two lunches
 
-Picture, to be made: the caldermole with its tin beside the mine tower, and behind it, out of focus, a man on a bench with his back to it.
+Picture: `two-lunches`, the caldermole behind its open tin. The man is not in it, he is across the square.
 
 > This mole comes to the pithead every day with a lunch tin, and looks at everyone who gets out of the lift.
 >
-> The man on the bench can't bear to watch. He says he would box the owner's ears.
+> There is a man on a bench across the square who can't bear to watch. He says he would box the owner's ears.
 
 Do not tell how it goes on. Whoever asks gets: "Go and sit with them."
 
 ### 5. The umbrella
 
-Picture, to be made: Gampire in the rain in Stormrook. The words do not say how it hangs or looks, so any good one will do.
+Picture: `umbrella-bat`, Gampire in the rain in Stormrook.
 
 > Somebody left an umbrella in Stormrook.
 >
@@ -114,7 +113,7 @@ Picture, to be made: Gampire in the rain in Stormrook. The words do not say how 
 
 ### 6. Your own ring
 
-Picture, to be made: a trainer at the anvil at the end of the jetty, lava on both sides, a white-hot ring on the anvil.
+Picture: `ring-anvil`, a trainer at the anvil with a white-hot ring on it.
 
 > An orb is a gem in a ring. In Cinderhold there is an anvil at the end of a jetty, and you can make the ring yourself.
 >
@@ -130,7 +129,7 @@ Picture: make this one yourself, a real phone in a real hand, on its side, with 
 
 ### 8. The socks
 
-Picture, to be made: one of the poles over the snow of Skyrend with a knitted sock over its bell, the town below.
+Picture: `bells-with-socks`, the great bell with its sock on, over the snowy roofs.
 
 > Skyrend hung a bell for every badge, for whoever would come and fly round them.
 >
@@ -138,7 +137,7 @@ Picture, to be made: one of the poles over the snow of Skyrend with a knitted so
 
 ### 9. The whole team
 
-Picture, to be made in photo mode by the owner of the team, not staged: six of their own Ewamon and the trainer. A bad one is better.
+Picture: `team-picture`. One has its eyes shut, one is asleep in its mug and one looks the other way. One of your own team, taken in photo mode, is better still.
 
 > Everybody look at the camera. The camera. Here.
 >
@@ -155,7 +154,7 @@ show the creatures in 3D; the game draws battles with the 2D sprites until someb
 
 ### 11. The siege
 
-Picture, to be made: Hob Tarrant before his tent on Siege Road, the walls of Forgewall behind him.
+Picture: `siege-of-one`, Hob Tarrant from behind, his tent, and all of Forgewall in front of him.
 
 > One man in a tent has been besieging this town all his life. It came down to him from his great-grandfather.
 >

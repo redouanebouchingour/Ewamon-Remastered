@@ -1,6 +1,6 @@
 # Posts in het Nederlands
 
-Dezelfde posts als in `POSTS.md`, maar opnieuw geschreven en niet vertaald. Planning, bestanden, wat er nog gefotografeerd moet worden en de regels staan
+Dezelfde posts als in `POSTS.md`, maar opnieuw geschreven en niet vertaald. Planning, bestanden, welk beeld bij welke post hoort en de regels staan
 daar; de nummers zijn hetzelfde. Er is nog niets geplaatst. Vervang `[link]` door het adres van het spel.
 
 De namen blijven zoals ze in het spel heten (Ewamon, Tide Route, Forgewall). Het spel zelf is in het Engels: zeg dat als iemand ernaar vraagt.
@@ -47,7 +47,7 @@ Eerste reactie: `Fanproject, zonder winst. Niets te koop, geen reclame. Wie koos
 
 > Deze mol zit elke dag bij de mijn met een broodtrommel, en kijkt iedereen aan die uit de lift stapt.
 >
-> De man op het bankje kan het niet aanzien. Als hij wist van wie dat beest was, zei hij, dan zwaaide er wat.
+> Aan de overkant van het plein zit een man op een bankje die het niet kan aanzien. Als hij wist van wie dat beest was, zei hij, dan zwaaide er wat.
 
 Vertel niet hoe het verdergaat. Wie het vraagt, krijgt: "Ga er maar eens bij zitten."
 
