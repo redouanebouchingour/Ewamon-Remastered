@@ -43,7 +43,7 @@ const hunter = (species: string, prey: string): WildlifeRow => ({ kind: 'hunter'
 export const WILDLIFE: Readonly<Partial<Record<ZoneId, readonly WildlifeRow[]>>> = Object.freeze({
   mire_route: [herd('mufflo', 5, 6), flock('puffinch', 6, 7), herd('smellduck', 4, 5), pair('glimp'), shy('bramblecub'), curious('smellduck'), hunter('bramblecub', 'smellduck'), herd('dreambud', 4, 5)],
   ash_route: [herd('embrock', 4, 5), herd('tuskling', 4, 5), flock('flampling', 5, 7), pair('fennorange'), shy('coalette'), curious('fennorange'), hunter('pebfist', 'embrock'), flock('corvlet', 5, 6)],
-  tide_route: [herd('shiveruff', 5, 6), herd('mudbub', 4, 6), herd('slushpup', 4, 5), pair('joeyjab'), shy('dondon'), curious('slushpup'), hunter('brookrawl', 'slushpup'), pair('mudbub')],
+  tide_route: [herd('shiveruff', 5, 6), herd('mudbub', 4, 6), herd('slushpup', 4, 5), pair('joeyjab'), shy('dondon'), curious('slushpup'), hunter('brookrawl', 'slushpup'), pair('mudbub'), curious('periwick')],
   galvan_route: [herd('wooltug', 4, 5), flock('gustuff', 5, 6), herd('mufflo', 5, 6), pair('stormchick'), shy('shardling'), curious('mufflo'), hunter('darkone', 'mufflo')],
   deepcut_route: [herd('wooltug', 4, 5), herd('dustcub', 4, 5), herd('fennorange', 4, 5), pair('embrock'), shy('coalette'), curious('dustcub'), hunter('yahit', 'wooltug')],
   hollow_route: [herd('zaptus', 4, 6), herd('nettlewisp', 4, 6), herd('hexroach', 4, 5), herd('murkrat', 4, 5), pair('nebucloak'), shy('umbrit'), curious('zaptus'), herd('briarbear', 3, 3), hunter('darkone', 'murkrat')],
@@ -130,7 +130,7 @@ export const SIGHTS: readonly SightDef[] = [
     note: 'They came along the road in a row, each with its own small light, and nobody looked round.',
     hint: 'Deep in the night, when only the lanterns are up.',
     cast: {
-      mire_route: { species: 'dreambud' }, ash_route: { species: 'wickling' }, tide_route: { species: 'twinklit' }, deepcut_route: { species: 'rimeidol' },
+      mire_route: { species: 'dreambud' }, ash_route: { species: 'wickling' }, tide_route: { species: 'periwick', lead: 'glowhelk' }, deepcut_route: { species: 'rimeidol' },
       hollow_route: { species: 'nettlewisp' }, siege_route: { species: 'gravelwisp' }, ascent_route: { species: 'meteorb' },
     },
   },

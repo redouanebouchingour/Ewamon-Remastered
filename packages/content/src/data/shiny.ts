@@ -35,6 +35,9 @@ export const SHINY_TUNING: Readonly<Record<string, ShinyPalette>> = {
   kelvyre: { hue: -80, saturation: 1.05, lightness: 1 },
   // the blue oni line's shiny leans to the classic red oni: rust red with cyan drums (truer reds sit inside verdant's 110)
   dondon: { hue: 140, saturation: 1.4, lightness: 0.95 },
+  // the derived shift (-100) made a green snail of the lighthouse line: warm and cold change places instead, a coral
+  // snail with a turquoise stripe and an ice-blue lamp (violet, hue 30 to 45, turned the lamp lime in the DOM)
+  periwick: { hue: 162, saturation: 1.3, lightness: 1.1 },
   // the derived shift turned Titanox's red muscle a garish magenta: a cobalt titan with violet shackles instead
   titanox: { hue: -120, saturation: 1.1, lightness: 1.05 },
 };

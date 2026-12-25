@@ -1249,6 +1249,58 @@ const EWAMON_SPECIES_ADDITIONS = {
     backSprite: "necrion(back).png",
     habitat: [], evolvesInto: null, evolvesAt: null,
   },
+  // The lighthouse line (2026-12-25): a sea snail that builds itself into a lighthouse, the first Fire/Water family. The lamp
+  // is fire, the rest is sea. One wide red stripe winds up every shell; the lamp stands crooked on Periwick, hangs from the
+  // spire of Glowhelk and has a house of its own on Beaconch. Drawn in code (.design/imagegen/pixel-tools/draw/).
+  periwick: {
+    id: "periwick", name: "Periwick",
+    flavor: "A sea snail with a lamp the size of a match, on duty.",
+    type: ["Water", "Fire"],
+    baseHp: 66, baseAtk: 62, baseDef: 74, baseSpd: 30,
+    rarity: "uncommon", catchRate: 45,
+    sizeScale: 0.6,
+    expYield: 64,
+    moves: ["Tackle", "Protect", "Ember", "Water Pulse"],
+    learnableMoves: ["Will-O-Wisp", "Bubble Beam", "Light Screen", "Scald", "Whirlpool"],
+    abilities: ["Long Watch", "Solid Rock"],
+    role: "Tank",
+    frontSprite: "periwick(front).png",
+    backSprite: "periwick(back).png",
+    habitat: ["Tide Route"], evolvesInto: "glowhelk", evolvesAt: 23,
+  },
+  glowhelk: {
+    id: "glowhelk", name: "Glowhelk",
+    flavor: "It hangs its lantern out over whoever is lost, and goes ahead.",
+    type: ["Water", "Fire"],
+    baseHp: 88, baseAtk: 88, baseDef: 100, baseSpd: 38,
+    rarity: "uncommon", catchRate: 30,
+    sizeScale: 1.0,
+    expYield: 145,
+    moves: ["Water Pulse", "Ember", "Protect", "Bubble Beam"],
+    learnableMoves: ["Will-O-Wisp", "Light Screen", "Scald", "Whirlpool", "Heat Wave", "Aqua Blade"],
+    abilities: ["Long Watch", "Solid Rock"],
+    role: "Tank",
+    frontSprite: "glowhelk(front).png",
+    backSprite: "glowhelk(back).png",
+    habitat: [], evolvesInto: "beaconch", evolvesAt: 38, evolvesFrom: "periwick",
+  },
+  beaconch: {
+    id: "beaconch", name: "Beaconch",
+    flavor: "The second lighthouse of Saltmourn, the one that is not on the chart.",
+    type: ["Water", "Fire"],
+    baseHp: 120, baseAtk: 116, baseDef: 130, baseSpd: 34,
+    rarity: "rare", catchRate: 10,
+    sizeScale: 1.5,
+    expYield: 230,
+    moves: ["Scald", "Heat Wave", "Iron Defense", "Whirlpool"],
+    // Shore Up is what a snail does about a crack in its house; Overheat is every shutter of the lamp open at once
+    learnableMoves: ["Aqua Blade", "Dazzling Gleam", "Shore Up", "Power Gem", "Ocean Crash", "Overheat"],
+    abilities: ["Long Watch", "Solid Rock"],
+    role: "Tank",
+    frontSprite: "beaconch(front).png",
+    backSprite: "beaconch(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null, evolvesFrom: "glowhelk",
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

@@ -134,6 +134,7 @@ export const ENCOUNTER_TABLES: readonly EncounterTable[] = [
     s('twinklit', 2, 11, 14, 'night', 'rare'),
     s('joeyjab', 5, 12, 15, 'day', 'uncommon'),
     s('dondon', 5, 12, 15, 'any', 'uncommon'),
+    s('periwick', 5, 11, 15, 'any', 'uncommon'),
     s('mudbub', 1, 15, 15, 'any', 'alpha'),
   ]),
   // 6.4 galvan_route — storm, Electric, L15–20

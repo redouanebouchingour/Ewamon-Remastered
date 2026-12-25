@@ -570,7 +570,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const f of FLAG_REGISTRY) if (!f.id.includes(':') && !/^[a-z0-9_]+$/.test(f.id)) err(`flag registry: '${f.id}' is not snake_case`);
 
   // ── 3. counts ──
-  if (species.length !== 187) err(`SPECIES.length ${species.length} !== 187`);
+  if (species.length !== 190) err(`SPECIES.length ${species.length} !== 190`);
   if (moves.length !== 201) err(`MOVES.length ${moves.length} !== 201`); // 193 legacy - Cosmic Pyre, Sparking Grace (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain (.design/additions/moves.js)
   // Phase D6: every curated spread move exists, and only damaging or foe-targeted moves spread
   for (const [id, sp] of Object.entries(SPREAD_MOVES).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -579,8 +579,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     else if (m.spread !== sp || m.target !== 'foe') err(`SPREAD_MOVES: '${id}' must be a foe-targeted move carrying spread '${sp}'`);
   }
   if (TYPE_NAMES.length !== 19) err(`TYPE_NAMES.length ${TYPE_NAMES.length} !== 19`);
-  // 25 legacy + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide, Unchained, Halo Sight, Last Name (.design/additions/abilities.js)
-  if (ABILITIES.length !== 32) err(`ABILITIES.length ${ABILITIES.length} !== 32`);
+  // 25 legacy + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide, Unchained, Halo Sight, Last Name, Long Watch (.design/additions/abilities.js)
+  if (ABILITIES.length !== 33) err(`ABILITIES.length ${ABILITIES.length} !== 33`);
   if (items.length !== 17) err(`ITEMS.length ${items.length} !== 17`);
   if (orbs.length !== 10) err(`ORBS.length ${orbs.length} !== 10`);
   if (zones.length !== ZONE_ORDER.length) err(`ZONES.length ${zones.length} !== ${ZONE_ORDER.length}`);
@@ -591,7 +591,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   });
   {
     const dex = [...species.map((s) => s.dexNumber)].sort((a, b) => a - b);
-    for (let i = 0; i < dex.length; i++) if (dex[i] !== i + 1) { err(`dex numbers are not dense 1..187 (got ${dex[i]} at ${i})`); break; }
+    for (let i = 0; i < dex.length; i++) if (dex[i] !== i + 1) { err(`dex numbers are not dense 1..190 (got ${dex[i]} at ${i})`); break; }
     const ids = new Set(species.map((s) => s.id));
     if (ids.size !== species.length) err('duplicate species ids');
     if (moveIds.size !== moves.length) err('duplicate move ids');
@@ -658,7 +658,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     }
     // roster-coverage: 73 roots (57 non-legendary legacy families + hollowmane + dustcub + veilpup + castlemaw + cryptorb + the 12 legendary/mythical singles, hyoryu and astaroth the post-legacy ones, plus kelvyre), each a tree root
     const families = species.filter((s) => s.evolvesFrom === null).length;
-    if (families !== 92) err(`evolution families (roots) ${families} !== 92`);
+    if (families !== 93) err(`evolution families (roots) ${families} !== 93`);
   }
 
   // ── 7 + 8. roster coverage and RC rules ──

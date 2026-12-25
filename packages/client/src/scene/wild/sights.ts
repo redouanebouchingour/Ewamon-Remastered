@@ -166,22 +166,23 @@ export class RainDance extends Sight {
 export class Procession extends Sight {
   mood: 'walk' | 'out' = 'walk';
   private at: number; private fade = 0; private readonly way: number; private readonly line: Habitat['line']; private readonly len: number[] = [0]; private off = 1.15;
-  constructor(sp: SpeciesDef, from: number, way: number, seed: number, land: Habitat) {
+  /** `lead`: the evolved form goes ahead of its young; that one goes on foot. The others drift a hand above the road. */
+  constructor(sp: SpeciesDef, from: number, way: number, seed: number, land: Habitat, private readonly lead: string | null = null) {
     super('procession', sp.id, sp, 6, land.line[from]![0], land.line[from]![1], seed, land);
-    this.line = land.line; this.way = way;
+    this.line = land.line; this.way = way; if (lead !== null) this.m[0]!.species = lead;
     for (let i = 1; i < this.line.length; i++) this.len.push(this.len[i - 1]! + Math.hypot(this.line[i]![0] - this.line[i - 1]![0], this.line[i]![1] - this.line[i - 1]![1]));
     this.at = this.len[from]!; this.seat(1);
   }
   private seat(dt: number): void {
     const gap = 1.25 + this.sp.heightM * 0.9; const total = this.len[this.len.length - 1]!;
     for (let i = 0; i < this.m.length; i++) {
-      const m = this.m[i]!; const s = Math.min(total - 1, Math.max(1, this.at - this.way * i * gap)); let k = 1; while (k < this.len.length - 1 && this.len[k]! < s) k++;
+      const m = this.m[i]!; const s = Math.min(total - 1, Math.max(1, this.at - this.way * (i * gap + (i > 0 && this.lead !== null ? 0.7 : 0)))); let k = 1; while (k < this.len.length - 1 && this.len[k]! < s) k++;
       const a = this.line[k - 1]!; const b = this.line[k]!; const u = (s - this.len[k - 1]!) / Math.max(1e-6, this.len[k]! - this.len[k - 1]!); const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const ox = (-(b[1] - a[1]) / l) * this.off; const oz = ((b[0] - a[0]) / l) * this.off;
       m.x = a[0] + (b[0] - a[0]) * u + ox; m.z = a[1] + (b[1] - a[1]) * u + oz;
       this.turn(m, Math.atan2((b[0] - a[0]) * this.way, (b[1] - a[1]) * this.way), dt, 1);
-      m.lift = 0.12 + 0.07 * Math.sin(this.t * 1.7 + i * 0.9); m.nodTo = 0.05 * Math.sin(this.t * 0.8 + i); m.lit = Math.max(0, 1 - this.fade * 1.4) * (0.82 + 0.18 * Math.sin(this.t * 2.3 + i * 1.7)); m.size = Math.max(0.02, (1 - this.fade) * Math.max(1.1, 0.6 / this.sp.heightM));
-      m.flying = true;
+      m.lift = this.lead !== null ? 0 : 0.12 + 0.07 * Math.sin(this.t * 1.7 + i * 0.9); m.nodTo = 0.05 * Math.sin(this.t * 0.8 + i); m.lit = Math.max(0, 1 - this.fade * 1.4) * (0.82 + 0.18 * Math.sin(this.t * 2.3 + i * 1.7)); m.size = Math.max(0.02, (1 - this.fade) * (i === 0 && this.lead !== null ? 1 : Math.max(1.1, 0.6 / this.sp.heightM)));
+      m.flying = this.lead === null;
     }
   }
   protected think(dt: number, w: WildWorld): void {
@@ -242,7 +243,7 @@ export function stage(s: SightDef, zoneId: string, w: WildWorld, land: Habitat, 
       let k = -1; let bs = Infinity; land.line.forEach(([x, z], i) => { if (i < 6 || i > land.line.length - 7) return; const q = ahead(x, z); if (q !== null && q < bs) { bs = q; k = i; } });
       if (k < 0) return null;
       // toward the trainer
-      const a = land.line[k - 1]!; const b = land.line[k + 1]!; return new Procession(def, k, (b[0] - a[0]) * (w.px - land.line[k]![0]) + (b[1] - a[1]) * (w.pz - land.line[k]![1]) > 0 ? 1 : -1, seed, land);
+      const a = land.line[k - 1]!; const b = land.line[k + 1]!; return new Procession(def, k, (b[0] - a[0]) * (w.px - land.line[k]![0]) + (b[1] - a[1]) * (w.pz - land.line[k]![1]) > 0 ? 1 : -1, seed, land, c.lead ?? null);
     }
     case 'serpent': return new Serpent(def, w.px, w.pz, w.lookX, w.lookZ, seed, land);
   }

@@ -64,6 +64,7 @@ const ROWS: Readonly<Record<string, readonly Row[]>> = {
     { s: 'gnashfin', w: 'u', m: 'water', t: 'night' }, { s: 'dreadmaw', w: 'f', m: 'water', t: 'night' }, { s: 'kygra', w: 'r', m: 'water' },
     { s: 'kykaiser', w: 'f', m: 'water', weather: 'rain' }, { s: 'tidalfang', w: 'u', m: 'water' }, { s: 'abyssrake', w: 'f', m: 'water' },
     { s: 'mudbub', w: 'c' }, { s: 'bogmaw', w: 'r' }, { s: 'wraithtide', w: 'r', m: 'water', t: 'night' },
+    { s: 'periwick', w: 'u' }, { s: 'glowhelk', w: 'r' }, { s: 'beaconch', w: 'f', t: 'night' },
     { s: 'ultraze', w: 'f', t: 'night', landmark: 'drone_throne' },
   ],
   lanternwood: [
@@ -185,6 +186,7 @@ const TEMPERAMENT_HAND: Readonly<Record<string, Temperament>> = {
   kygra: 'territorial', kykaiser: 'territorial', glowtent: 'docile', mossling: 'shy', twinklit: 'curious', lumistar: 'curious',
   gustuff: 'curious', cirrileap: 'curious', snowlet: 'shy', tuskling: 'docile', shagtusk: 'docile', rimetusk: 'territorial',
   blotkit: 'curious', sumistoat: 'curious', calligrave: 'territorial', dondon: 'curious', thundrum: 'aggressive', raikoni: 'aggressive',
+  periwick: 'curious', glowhelk: 'curious', beaconch: 'docile',
 };
 
 /**

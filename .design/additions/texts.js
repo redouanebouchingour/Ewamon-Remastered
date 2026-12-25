@@ -230,6 +230,7 @@ const ABILITIES = {
   'Last Name': 'Super-effective moves do 40% less damage to it. It gets a third of its HP back when you call it back.',
   'Levitate': 'Never touches the ground, so Ground moves miss it.',
   'Lightning Rod': 'Electric moves do nothing to it, and raise its Attack one stage.',
+  'Long Watch': 'Cannot be put to sleep or confused. Its moves hit 20% more often.',
   'Natural Cure': 'Call it back and whatever ails it is gone.',
   'Poison Spores': 'Whoever touches it has a 30% chance of being poisoned.',
   'Regenerator': 'Gets a third of its HP back when you call it back.',

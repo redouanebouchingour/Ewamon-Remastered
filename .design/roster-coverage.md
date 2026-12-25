@@ -239,6 +239,7 @@ Column order is fixed and machine-parsed: `zoneId | species | weight | levelMin 
 | tide_route | twinklit | 2 | 11 | 14 | night | rare | land |
 | tide_route | joeyjab | 5 | 12 | 15 | day | uncommon | land |
 | tide_route | dondon | 5 | 12 | 15 | any | uncommon | land |
+| tide_route | periwick | 5 | 11 | 15 | any | uncommon | land |
 | tide_route | mudbub | 1 | 15 | 15 | any | alpha | land |
 
 ### 6.4 galvan_route — storm, Electric, L15–20

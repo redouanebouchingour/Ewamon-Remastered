@@ -1,7 +1,7 @@
 {
-  "total": 432,
+  "total": 438,
   "actionable": 0,
-  "informational": 203,
+  "informational": 204,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -25,7 +25,7 @@
     }
   ],
   "counts": {
-    "clipped": 77,
+    "clipped": 78,
     "coverage": 1,
     "multiframe": 56,
     "nonsquare": 51,
@@ -191,6 +191,15 @@
         "multiframe"
       ],
       "source": "front/bankaiser(front).webp",
+      "actionable": []
+    },
+    {
+      "species": "beaconch",
+      "side": "front",
+      "flags": [
+        "clipped"
+      ],
+      "source": "front/beaconch(front).png",
       "actionable": []
     },
     {
@@ -2040,12 +2049,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 57544545
+        "totalBytes": 58025347
       }
     ],
     "thumbs": {
-      "count": 216,
-      "bytes": 1170326,
+      "count": 219,
+      "bytes": 1186254,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
@@ -2055,9 +2064,9 @@
         "q72/aq100/a8": 25,
         "q80/aq100/a16": 113,
         "q80/aq100/a8": 11,
-        "q80/aq90": 50
+        "q80/aq90": 53
       }
     }
   },
-  "totalBytes": 57544545
+  "totalBytes": 58025347
 }

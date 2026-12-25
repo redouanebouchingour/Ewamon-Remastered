@@ -61,6 +61,15 @@ const EWAMON_ABILITY_ADDITIONS = {
       { kind: "onSwitchOut", action: "healFraction", fraction: 0.3333 },
     ],
   },
+  // periwick, glowhelk, beaconch: whoever keeps a light does not nod off, does not get turned round, and finds what it points at
+  "Long Watch": {
+    name: "Long Watch",
+    desc: "Cannot be put to sleep or confused. Its moves hit 20% more often.",
+    hooks: [
+      { kind: "statusImmunity", statuses: ["sleep", "confuse"] },
+      { kind: "modifyAccuracy", side: "attacker", mul: 1.2 },
+    ],
+  },
 };
 
 module.exports = { EWAMON_ABILITY_ADDITIONS };

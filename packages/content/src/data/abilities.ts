@@ -119,6 +119,15 @@ export const ABILITIES: readonly AbilityDef[] = [
     ],
   },
   {
+    id: 'Long Watch',
+    name: 'Long Watch',
+    description: 'Cannot be put to sleep or confused. Its moves hit 20% more often.',
+    hooks: [
+      { kind: 'statusImmunity', statuses: ['sleep', 'confuse'] },
+      { kind: 'modifyAccuracy', side: 'attacker', mul: 1.2 },
+    ],
+  },
+  {
     id: 'Natural Cure',
     name: 'Natural Cure',
     description: 'Call it back and whatever ails it is gone.',

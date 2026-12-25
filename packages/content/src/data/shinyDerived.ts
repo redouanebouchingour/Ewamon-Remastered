@@ -59,6 +59,7 @@ export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>> = {
   noxmyth: { hue: 164, saturation: 1.6, lightness: 1.3 }, // jade from 348°, chroma 0.09, value 0.18
   pebblit: { hue: -115, saturation: 1.05, lightness: 1 }, // violet from 27°, chroma 0.12, value 0.49
   pebfist: { hue: 158, saturation: 1.05, lightness: 1 }, // cyan from 28°, chroma 0.13, value 0.41
+  periwick: { hue: -100, saturation: 1.05, lightness: 1 }, // violet from 12°, chroma 0.30, value 0.71
   puffinch: { hue: 54, saturation: 1.05, lightness: 1 }, // lime from 34°, chroma 0.32, value 0.71
   raidori: { hue: 165, saturation: 1.05, lightness: 1 }, // azure from 47°, chroma 0.18, value 0.47
   raikitsune: { hue: -50, saturation: 1.05, lightness: 1 }, // rose from 25°, chroma 0.34, value 0.53

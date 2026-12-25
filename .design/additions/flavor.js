@@ -181,6 +181,9 @@ const EWAMON_FLAVOR = {
   blotkit: "It laps the soot off burnt stones and keeps it as ink in the tip of its tail. Where it naps, it leaves a blot. A charcoal-burner looked at one for an hour once, and went and wrote to his brother.",
   sumistoat: "One flick of its tail, and whatever it saw is on the scroll for good. Nothing it has written down ever fades. Old people leave paper on the doorstep for it, and a biscuit.",
   calligrave: "It coils itself into a single brush stroke and writes with three tails at once. What it writes cannot be unsaid. The Office of Provision has asked for a sample of its handwriting, in writing, four times.",
+  periwick: "Every evening it climbs the harbour wall at Saltmourn to warn the ships, with a light the size of a match. It gets to the top at about sunrise. Then it blows the light out, very pleased, and starts down.",
+  glowhelk: "Follow its lantern over the marsh on Tide Route and you will get home. Not tonight. People take a blanket and a sandwich. In all these years it has not lost anybody.",
+  beaconch: "Two lights stand on the coast at Saltmourn, and only one is on the chart. When a ship is late, the other one sets out to meet it, a hand's width at a time, and half the harbour walks along.",
 
   // ─── the singular memories, in the Wardens' hand ───
   titanox: "The Held remembers that there were hands before there were words for what they did. Cosmic, because it is the memory that there was a body at all; Fighting, because the body insisted. Its shackles broke at the Spire.",
