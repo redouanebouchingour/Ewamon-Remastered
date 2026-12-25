@@ -792,10 +792,12 @@ class World implements World3D {
           for (const b of BADGE_ORDER) if (f.has(`badge:${b}`)) badges++;
           return utopiaLevel((WILD_TIERS[tier] || 'mid') as UtopiaTier, roll, badges, f.has('champion:zeon:beaten'));
         },
-        onMode: (_id, mode, x, z) => {
+        onMode: (id, mode, x, z) => {
           // a roamer charging nearby roars at you (the trainer-sight sting)
           if (WILD_MODES[mode] !== 'chase') return;
           if (Math.hypot(x - this.input.renderX, z - this.input.renderZ) < 18) this.audio.play('spotted', null);
+          const who = this.room?.state.spawns.get(id)?.speciesId;
+          if (who !== undefined) this.sound.creature(who, 'alarm', { x, y: this.stepCollider?.height(x, z) ?? 0, z }, { delayS: 0.18, gainDb: 3 });
         },
         onTouch: (id) => { if (this.ready && useUiStore.getState().battle === null && !this.input.flying) this.ws.send('engageSpawn', { spawnId: id }); },
       });
@@ -2972,7 +2974,7 @@ class World implements World3D {
       this.renderer.camera.setZoomStop(2);
       const p3 = part3Of(this.renderer);
       p3?.worldFx.field('updraftLift', this.input.renderX, this.stepCollider?.height(this.input.renderX, this.input.renderZ) ?? 0, this.input.renderZ);
-      this.audio.play('orb_throw', null);
+      this.sound.wingBeat(1);
       return;
     }
     if (this.stepCollider?.onWater(this.input.pose.x, this.input.pose.z) === true) return;

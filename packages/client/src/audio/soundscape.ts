@@ -77,7 +77,7 @@ const BIRD_BED: ReadonlySet<Biome> = new Set<Biome>(['grove']);
 
 /** The levels of the layers at full, on their file's own (`-20 LUFS`); the bed's on its own (`-16`). Set by measuring (`scripts/sound-render.mjs`). */
 export const LEVEL = Object.freeze({
-  bed: 0.2, wind: 0.4, brook: 0.7, shore: 0.65, lava: 0.6, rain: 0.6, hail: 0.6, sand: 0.6, fire: 0.7, night: 0.36, bike: 0.35, flight: 0.6,
+  bed: 0.2, wind: 0.4, brook: 0.75, shore: 0.65, lava: 0.6, rain: 0.6, hail: 0.6, sand: 0.6, fire: 0.7, night: 0.36, bike: 0.35, flight: 0.6,
 });
 
 /** One breath of the wind (0.7..1.3): three slow sines that never meet the same way twice. `t` seconds. Pure. */
@@ -150,7 +150,8 @@ export function callersOf(s: Spot): { readonly who: readonly Caller[]; readonly 
   if (s.indoor || s.battle || s.harvested || s.weather === 'rain' || s.weather === 'hail' || s.weather === 'sand') return NOBODY;
   const c = COUNTRY[s.biome];
   const night = nightOf(s.hour);
-  if (night > 0.5) return c.night.length === 0 ? NOBODY : { who: c.night, often: 1 };
+  // the birds are up before the light is
+  if (night > 0.5 && dawnOf(s.hour) < 0.3) return c.night.length === 0 ? NOBODY : { who: c.night, often: 1 };
   return c.day.length === 0 ? NOBODY : { who: c.day, often: 1 + 1.6 * dawnOf(s.hour) };
 }
 const NOBODY = { who: [], often: 0 } as const;

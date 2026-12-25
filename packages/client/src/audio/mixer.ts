@@ -84,6 +84,8 @@ export const MIXER = {
     /** a layer eases to a new level and colour with this time constant (s); a silent one gives its source back after `idleS` */
     easeS: 0.45,
     idleS: 3,
+    /** a brook or a fire is wide: it carries further than a step does */
+    panner: { refDistance: 6, rolloffFactor: 1, maxDistance: 60 },
     /** the bed of a new place comes in over this (ms) */
     bedFadeMs: 2600,
     /** beds and layers kept decoded that nobody hears (a bed is 23 MB) */

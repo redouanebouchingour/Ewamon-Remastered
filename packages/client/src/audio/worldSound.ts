@@ -101,6 +101,11 @@ export class WorldSound {
   private readonly battlers = new Map<string, string>();
   /** the lead at the trainer's heel, for the weight of its feet */
   private leadM = 1;
+  private lead: string | null = null;
+  private flapIn = 0;
+  private lastY = 0;
+  /** the lead says something to itself, long apart (s) */
+  private murmurIn = 30;
 
   constructor(private readonly audio: AudioDirector, private readonly d: WorldSoundDeps) {}
 
@@ -151,6 +156,7 @@ export class WorldSound {
   }
 
   setLead(speciesId: string | null): void {
+    this.lead = speciesId;
     this.leadM = (speciesId === null ? undefined : speciesDef(speciesId)?.heightM) ?? 1;
   }
 
@@ -185,6 +191,7 @@ export class WorldSound {
     a.bedTone(m.bedGain, m.bedLowpassHz);
     for (const id in m.layers) a.layer(id, m.layers[id]!);
     this.doors(f.indoor);
+    this.wings(dt, f);
     if (!f.still) this.calls(dt, f);
   }
 
@@ -195,7 +202,7 @@ export class WorldSound {
     this.inside = indoor;
     const z = this.zone;
     this.audio.setReverbZone(indoor ? 'interior' : z === null ? 'outdoor' : reverbKindFor(z.kind, z.biome));
-    if (!first && z !== null) this.audio.play(indoor ? 'door_open' : 'door_close', null, { rate: 0.94, gainDb: -3 });
+    if (!first && z !== null) this.audio.play(indoor ? 'door_open' : 'door_close', null, { rate: 0.94, gainDb: -7 });
   }
 
   /** The ears between the lens and what is looked at. In a battle that is the ring, a little nearer to the lens. */
@@ -287,6 +294,35 @@ export class WorldSound {
     }
     this.thunder(f);
     this.townBell(f);
+    this.murmur(dt, f);
+  }
+
+  /** It walks behind you and is content: a small sound of its own, once in a minute or two, when nothing else goes on. */
+  private murmur(dt: number, f: HereFrame): void {
+    if (this.lead === null || f.battle !== null || f.gait !== 'foot') return;
+    this.murmurIn -= dt;
+    if (this.murmurIn > 0) return;
+    this.murmurIn = this.between([45, 120]);
+    const a = Math.atan2(f.fx, f.fz) + Math.PI;
+    this.creature(this.lead, 'small', { x: f.x + Math.sin(a) * 1.5, y: f.y + 0.4, z: f.z + Math.cos(a) * 1.5 });
+  }
+
+  /** One stroke of the wings that carry the trainer, `k` hard (0..1). */
+  wingBeat(k: number): void {
+    const f = this.here;
+    if (f === null) return;
+    this.audio.play('wing_flap', { x: f.x, y: f.y, z: f.z }, { rate: Math.min(1.25, Math.max(0.7, (1.6 / this.leadM) ** 0.3)) * (0.94 + 0.12 * this.rnd()), gainDb: -13 + 6 * k, priority: 1, group: 'life', key: 'wing:self' });
+  }
+
+  /** In the air: strokes while it climbs, a glide with one now and then while it does not. */
+  private wings(dt: number, f: HereFrame): void {
+    const up = (f.y - this.lastY) / Math.max(0.02, dt);
+    this.lastY = f.y;
+    if (f.gait !== 'fly') { this.flapIn = 0.5; return; }
+    this.flapIn -= dt * (up > 0.8 ? 1 : 0.34);
+    if (this.flapIn > 0) return;
+    this.flapIn = 0.62 + 0.2 * this.rnd();
+    this.wingBeat(up > 0.8 ? 0.8 : 0.25);
   }
 
   private call(c: Caller, f: HereFrame): void {

@@ -171,9 +171,9 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
         const p = ctx.createPanner();
         p.panningModel = 'equalpower';
         p.distanceModel = 'inverse';
-        p.refDistance = MIXER.panner.refDistance;
-        p.maxDistance = MIXER.panner.maxDistance;
-        p.rolloffFactor = MIXER.panner.rolloffFactor;
+        p.refDistance = MIXER.ambience.panner.refDistance;
+        p.maxDistance = MIXER.ambience.panner.maxDistance;
+        p.rolloffFactor = MIXER.ambience.panner.rolloffFactor;
         p.positionX.value = l.at.x; p.positionY.value = l.at.y; p.positionZ.value = l.at.z;
         level.connect(p).connect(to);
         l.pan = p;
