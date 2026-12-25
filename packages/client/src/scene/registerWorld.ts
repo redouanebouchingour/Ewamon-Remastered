@@ -7,6 +7,12 @@ import { setWorldFactory } from './worldHost';
 let loading: Promise<void> | null = null;
 
 export function ensureWorldFactory(): Promise<void> {
-  loading ??= import('./World3D').then((m) => setWorldFactory(m.createWorld3D));
+  loading ??= import('./World3D').then(
+    (m) => setWorldFactory(m.createWorld3D),
+    (e: unknown) => {
+      loading = null;   // no connection for a moment: whoever asks next asks the network again
+      throw e;
+    },
+  );
   return loading;
 }

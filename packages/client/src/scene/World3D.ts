@@ -695,15 +695,11 @@ class World implements World3D {
     setWorldBoot({ label: 'Setting up the light' });
     await nextFrame();
     await nextFrame();
-    try {
-      // behind a form nobody waits: the ground is laid out a few ms at a time, not inside the renderer's first task
-      if (worldHint()?.opening === true) await warmSurfaces(surfacesOf(OPENING_EXIT.zoneId), () => this.disposed || worldHint() === null);
-      if (this.disposed || !(await this.bootRenderer(manifestP, true))) return;
-      performance.mark('ewa:renderer-ready');
-    } catch (e) {
-      setWorldBoot({ error: e instanceof Error ? e.message : String(e) });
-      throw e;
-    }
+    if (this.disposed) return;
+    // behind a form nobody waits: the ground is laid out a few ms at a time, not inside the renderer's first task
+    if (worldHint()?.opening === true) await warmSurfaces(surfacesOf(OPENING_EXIT.zoneId), () => this.disposed || worldHint() === null);
+    if (this.disposed || !(await this.bootRenderer(manifestP, true))) return;
+    performance.mark('ewa:renderer-ready');
     this.audio.armOnGesture(window);
     void loadAudioManifest().then(async (m) => {
       if (m !== null && this.dev) {
@@ -751,9 +747,10 @@ class World implements World3D {
       // a phone or a tablet starts on the lightest tier, whatever its chip is called; what is measured there decides the next start
       autoQuality: (adapter, guess) => (touchView().touch ? 'low' : chosenQuality(adapter, guess)),
       handheld: touchView().touch,
-      onCompileProgress: (p) => this.onCompileProgress(p),
-      onDeviceLost: (info) => void this.recovery.onLost(info),
-      beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
+      // given up while it starts (worldHost `letGo`): it says nothing any more, and builds no zone
+      onCompileProgress: (p) => { if (!this.disposed) this.onCompileProgress(p); },
+      onDeviceLost: (info) => { if (!this.disposed) void this.recovery.onLost(info); },
+      beforeWarmUp: (renderer) => { if (!this.disposed) this.prepareBootZone(renderer); },
       beside: () => worldHint() !== null,
       sketch: this.comesBack(),
       // first frame: step 8 compiles only what a first view draws; the rest follows the first zone's phase 1
@@ -814,6 +811,10 @@ class World implements World3D {
     );
     if (manifest !== null) {
       const cat = await manifest;
+      if (this.disposed) {
+        r.dispose();
+        return false;
+      }
       if (cat !== null) this.catalog = createSpriteCatalog(cat, speciesDef);
     }
     const p3 = part3Of(r);
@@ -4803,8 +4804,9 @@ class World implements World3D {
 }
 
 /** The factory `worldHost.setWorldFactory` receives (GameCanvas imports this module lazily). */
-export async function createWorld3D(canvas: HTMLCanvasElement): Promise<World3D> {
+export async function createWorld3D(canvas: HTMLCanvasElement, born: (w: World3D) => void): Promise<World3D> {
   const w = new World(canvas);
+  born(w);
   try {
     await w.boot();
   } catch (e) {

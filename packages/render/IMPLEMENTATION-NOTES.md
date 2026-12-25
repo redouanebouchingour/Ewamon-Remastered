@@ -4084,6 +4084,7 @@ colours (`sketch.ts`) and the real thing takes over from where the player stands
 - **No program inside a frame** (`installLatePipelines`): what a frame draws unasked is compiled beside it while the world fills in, and three leaves it out until then. Behind a
   driver that is busy with a zone, one such program was a frozen picture of one to three seconds.
 - `RendererOptions.sketch` tells the boot. WebGPU only. In the sandbox: `&sketch=1`.
+- What the boot left out stands on the gate layer (`Unready`), and only `remember` takes it off. Whoever stops it half way, or loads a zone without it, calls `freeUnready`.
 - New in a zone and solid? It needs the `color` attribute to be in the first picture. New among the warm objects and in every first picture? `FIRST_PICTURE`.
 
 ## A walk past 17 places at four hours (2026-12-25, not in the SPEC)

@@ -138,6 +138,13 @@ describe('what stands between a page and its reader', () => {
     expect(gate.textContent).toContain('rotation lock');
     expect(screen.getByText('world')).toBeTruthy();
   });
+
+  it.each(['/play', '/play/bag', '/register'])('a computer that cannot draw the world is told so at %s', (pathname) => {
+    setWorldCapabilityOverride(false);
+    width(1440);
+    render(<ViewportGate router={{ state: { location: { pathname } }, subscribe: () => () => undefined }}><p>world</p></ViewportGate>);
+    expect(screen.getByTestId('unsupportedviewport').dataset['gate']).toBe('cannot');
+  });
 });
 
 describe('the trailer', () => {

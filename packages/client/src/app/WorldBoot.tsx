@@ -6,6 +6,7 @@
  * canvas never looks broken. DOM, not the canvas HUD: the HUD cannot draw before the renderer exists.
  */
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Button } from '../ui/Button';
 import { KeyArt } from '../ui/KeyArt';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useWorldBoot } from './bootProgress';
@@ -45,7 +46,14 @@ export function WorldBoot() {
         )}
         <p className={s.label}>{boot.error !== null ? 'The world could not start' : line}</p>
         {boot.error !== null ? (
-          <p className={s.error}>{boot.error}</p>
+          <>
+            <p className={s.error}>{boot.error}</p>
+            <p className={s.act}>
+              <Button variant="primary" icon="refresh" onClick={() => window.location.reload()}>
+                Try again
+              </Button>
+            </p>
+          </>
         ) : part !== null ? (
           <ProgressBar value={part} label={boot.label} valueText={`${Math.round(part * 100)}%`} size="sm" />
         ) : (

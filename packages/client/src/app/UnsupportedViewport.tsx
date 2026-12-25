@@ -145,7 +145,7 @@ export function ViewportGate({ router, children }: { readonly router: GateRouter
   const wide = useWideEnough();
   const view = useTouchView();
   const path = useSyncExternalStore((cb) => router.subscribe(cb), () => router.state.location.pathname);
-  const gate = gateFor(path, wide, view, view.touch || path === '/register' ? worldCapability() : true);
+  const gate = gateFor(path, wide, view, view.touch || path === '/register' || path.startsWith('/play') ? worldCapability() : true);
   return (
     <>
       <div hidden={gate !== 'open'} className={s.app}>

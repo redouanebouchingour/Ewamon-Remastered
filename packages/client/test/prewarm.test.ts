@@ -8,6 +8,8 @@ import type { WorldInstance } from '../src/scene/worldHost';
 type Made = WorldInstance & { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn>; readonly canvas: HTMLCanvasElement };
 const made: Made[] = [];
 let hold: Promise<void> = Promise.resolve();
+/** the hook every world takes when it is made and clears when it goes, as World3D does with the battle's buttons */
+let hook: Made | null = null;
 const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 /** what GameCanvas does when it mounts */
 const mount = (): void => { const host = document.body.appendChild(document.createElement('div')); acquireWorld(showWorldCanvases(host).world); };
@@ -17,9 +19,12 @@ beforeEach(() => {
   made.length = 0;
   hold = Promise.resolve();
   setWorldCapabilityOverride(true);
-  setWorldFactory(async (canvas) => {
-    const w: Made = { canvas, start: vi.fn(), stop: vi.fn(), dispose: vi.fn() };
+  setWorldFactory(async (canvas, born) => {
+    let gone = false;
+    const w: Made = { canvas, start: vi.fn(), stop: vi.fn(), dispose: vi.fn(() => { if (!gone) hook = null; gone = true; }) };
     made.push(w);
+    hook = w;
+    born(w);
     await hold;
     return w;
   });
@@ -77,9 +82,9 @@ describe('a world warmed behind the form', () => {
     prewarmWorld({ opening: false });
     endPrewarm();
     vi.advanceTimersByTime(6000);
+    expect(made[1]!.dispose).toHaveBeenCalledTimes(1);   // still starting: it goes now, not when it is done
     go();
     await settle();
-    expect(made[1]!.dispose).toHaveBeenCalledTimes(1);
     mount();
     await settle();
     expect(made).toHaveLength(3);
@@ -95,5 +100,25 @@ describe('a world warmed behind the form', () => {
     vi.runAllTimers();
     expect(made).toHaveLength(1);
     expect(made[0]!.dispose).not.toHaveBeenCalled();
+  });
+
+  it('given up while it starts and done late, it takes nothing from the world that came after', async () => {
+    let go = (): void => undefined;
+    hold = new Promise<void>((r) => { go = r; });
+    prewarmWorld({ opening: true });
+    endPrewarm();                          // to "Forgot your password?"
+    vi.advanceTimersByTime(6000);
+    hold = Promise.resolve();
+    prewarmWorld({ opening: false });      // and back: another one warms
+    expect(made).toHaveLength(2);
+    mount();
+    await settle();
+    expect(currentWorld()).toBe(made[1]);
+    go();
+    await settle();
+    expect(made[0]!.start).not.toHaveBeenCalled();
+    expect(currentWorld()).toBe(made[1]);
+    expect(hook).toBe(made[1]);
+    expect(made[1]!.dispose).not.toHaveBeenCalled();
   });
 });

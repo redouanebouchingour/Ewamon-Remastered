@@ -20,7 +20,7 @@ export function warmGame(opening: boolean): () => void {
   if (!mayWarm()) return () => undefined;
   let gone = false;
   const start = (): void => {
-    // `/play` asks for it again, and says so when it cannot
+    // when it does not arrive, `/play` asks the network again (`registerWorld.ts`), and says so when it still cannot (`GameCanvas`)
     ensureWorldFactory().then(() => { if (!gone) prewarmWorld({ opening }); }, () => undefined);
   };
   if (document.readyState === 'complete') start();

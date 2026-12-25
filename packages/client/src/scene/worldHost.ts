@@ -12,6 +12,7 @@
  */
 
 import { dropWorldCanvases, parkWorldCanvases } from './worldCanvas';
+import { worldFailed } from './worldFailed';
 
 /** What part 2's World3D exposes to the host. `start()` begins the rAF loop; `dispose()` tears everything down. */
 export interface WorldInstance {
@@ -25,11 +26,14 @@ export interface WorldInstance {
 /** What is known of the player while the world warms: `opening`, a new account, whose first place is always the opening's. */
 export interface WorldHint { readonly opening: boolean }
 
-export type WorldFactory = (canvas: HTMLCanvasElement) => WorldInstance | Promise<WorldInstance>;
+/** `born`: called with the world as soon as it exists, long before it has started, so that it can be let go meanwhile. */
+export type WorldFactory = (canvas: HTMLCanvasElement, born: (w: WorldInstance) => void) => WorldInstance | Promise<WorldInstance>;
 
 let factory: WorldFactory | null = null;
 let world: WorldInstance | null = null;
 let pending: Promise<WorldInstance> | null = null;
+/** the world behind `pending`, once it exists */
+let starting: WorldInstance | null = null;
 let boundCanvas: HTMLCanvasElement | null = null;
 let refs = 0;
 let disposeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -95,11 +99,7 @@ export function watchPageCache(win: PageLike): void {
   win.addEventListener('pagehide', (e) => {
     if (!e.persisted || (world === null && pending === null)) return;
     gone = true;
-    const w = world;
-    world = null;
-    boundCanvas = null; // a world still booting is disposed when it arrives
-    w?.stop();
-    w?.dispose();
+    letGo();
   });
   win.addEventListener('pageshow', (e) => {
     if (e.persisted && gone) win.location.reload();
@@ -135,16 +135,27 @@ export function worldHint(): WorldHint | null {
   return warm;
 }
 
+/**
+ * The world goes now, started or still starting. A world holds the page's hooks (the battle's buttons, emotes, the loading screen) from its
+ * first moment, so the last one must be gone before the next begins: one that finished late used to take them from the world that ran.
+ */
+function letGo(): void {
+  const w = world ?? starting;
+  world = null;
+  starting = null;
+  pending = null;
+  boundCanvas = null;
+  w?.stop();
+  w?.dispose();
+}
+
 function scheduleDispose(ms: number): void {
   if (disposeTimer !== null) clearTimeout(disposeTimer);
   disposeTimer = setTimeout(() => {
     disposeTimer = null;
     if (refs > 0) return;
     warm = null;
-    world?.stop();
-    world?.dispose();
-    world = null;
-    boundCanvas = null;
+    letGo();
     dropWorldCanvases();
   }, ms);
 }
@@ -167,22 +178,26 @@ export function acquireWorld(canvas: HTMLCanvasElement): void {
 
 function begin(canvas: HTMLCanvasElement): void {
   if (factory === null) return;
+  letGo();
   boundCanvas = canvas;
-  const made = factory(canvas);
-  pending = Promise.resolve(made);
-  void pending.then(
+  const mine = Promise.resolve(factory(canvas, (w) => { starting = w; }));
+  pending = mine;
+  void mine.then(
     (w) => {
-      pending = null;
-      if ((refs === 0 && warm === null) || boundCanvas !== canvas) {
+      if (pending !== mine) {   // let go meanwhile
         w.dispose();
         return;
       }
+      pending = null;
+      starting = null;
       world = w;
       if (refs > 0) w.start();
     },
     (e: unknown) => {
-      pending = null;
-      console.error('world failed to start', e);
+      if (pending !== mine) return;
+      letGo();
+      if (refs > 0) worldFailed('start', e);
+      else dropWorldCanvases();   // behind a form: the page tries again, on canvases of its own, and says so when it cannot
     },
   );
 }

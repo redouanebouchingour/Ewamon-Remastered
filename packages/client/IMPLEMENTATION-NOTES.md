@@ -3713,6 +3713,15 @@ dreams and every later journey load as before.
 Measured (one bundle, old way and new in turn, laptop at `low`, mains): walking after 3.8 to 4.0 s instead of 8.0 and 8.3 with a warm cache, 5.1 to 7.2 instead of 10.5 and 11.8 with a cold
 one. The whole picture stands about ten seconds later. The longest frame meanwhile: 0.14 to 0.27 s warm; cold there is still one of 1 to 3 s while the driver takes its first programs.
 
+## A world that does not come says so (2026-12-25, not in the SPEC)
+
+`scene/worldFailed.ts` puts the line on the loading screen, with a button that loads the page again; what the browser said goes to the console. `GameCanvas` calls it when
+the world's scripts do not arrive (`registerWorld` forgets a failed import, so the next to ask asks the network again), `worldHost` when the world cannot start: after its
+`dispose()`, which clears the loading screen. A computer that cannot draw is told so at `/play` too.
+
+There is one world at a time. The factory hands it over as soon as it exists (`born`), and `worldHost.letGo` disposes it when it is given up, started or not, before the next is
+made. A world that finished late used to clear the battle's buttons, the emotes and the loading screen of the one that ran.
+
 ## The world starts behind the form (2026-12-25, not in the SPEC)
 
 Between "Create account" and the opening lay 13 to 19 seconds on a laptop, and nothing in the first 15 of them needed the account: the renderer, its

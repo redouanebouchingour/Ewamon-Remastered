@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import s from './GameCanvas.module.css';
 import { ensureWorldFactory } from './registerWorld';
 import { showWorldCanvases } from './worldCanvas';
+import { worldFailed } from './worldFailed';
 import { acquireWorld, releaseWorld, worldCapability } from './worldHost';
 
 export function GameCanvas() {
@@ -26,7 +27,7 @@ export function GameCanvas() {
         acquired = true;
         acquireWorld(canvas);
       })
-      .catch((e: unknown) => console.error('world module failed to load', e));
+      .catch((e: unknown) => { if (!cancelled) worldFailed('files', e); });
     return () => {
       cancelled = true;
       if (acquired) releaseWorld();

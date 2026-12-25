@@ -61,6 +61,10 @@
   line-height: var(--lh-body);
 }
 
+.act {
+  pointer-events: auto;
+}
+
 .activity {
   position: relative;
   block-size: 8px;
