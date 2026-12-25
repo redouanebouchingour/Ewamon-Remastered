@@ -134,11 +134,6 @@ export function sidesFor(g: SideInput): readonly Side[] {
     if (step === null || step.zoneId !== zoneId) continue;
     out.push({ id: `tale:${step.flag}`, icon: 'star', title: step.guide[0], note: step.guide[1], ...talePlace(step), rank: step === t.steps[0] ? 2 : 0, within: step === t.steps[0] ? TALE_WITHIN_M : null });
   }
-  if (zoneId === RING_FORGE.zoneId) {
-    const next = ringNext(flags); const say = next === null ? null : RINGS[next.flag];
-    const at = next?.npc == null ? RING_FORGE.stand : (z.npcs.find((n) => n.id === next.npc) ?? RING_FORGE.stand);
-    if (say != null) out.push({ id: `rings:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
-  }
   for (const [dir, to] of Object.entries(z.links) as [LinkDir, ZoneId][]) {
     const wild = zoneDef(to);
     if (wild.kind !== 'wild' || flags.has(visitedFlag(to)) || (wild.gate !== null && !p.badges.includes(wild.gate))) continue;
