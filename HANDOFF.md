@@ -88,6 +88,8 @@ Each line is written up under the same heading in the client's or the render pac
 - Read `.design/side-stories.md`: every quest marked, six small stories between the second badge and the Champion, how to add one. SPEC §3.35, canon in the story
   bible §5.6. The words are in content `data/tales.ts`; `taleProblems` walks every story; `tales-room.test.ts` tells all six over the wire.
 - What a town says about something a player did: `Townsperson.since`, one or more, also for a paid quest (`quest:<id>`).
+- **A release with something to tell** (`client/src/data/whatsNew.ts`): the welcome card says once what is new, five things at most. New release: a new `EDITION` (its `at` is
+  when the last release went out, so accounts made since never hear of it), new rows, the old ones out. Posts for it: `marketing/POSTS.md`, Dutch in `POSTS.nl.md`.
 - Spoken lines that are worded differently than before: `tools/voice-pipeline/CHANGED-LINES.md`, the one list.
 - Seen in the real client: *Two Lunches* from its first word to the reward, *Over Here* up to the murmink, the first step of *The Quiet Siege*. Not seen yet: *Tea for
   Two*, *The Same Minute*, *The Queue*, Wat's new place beside the mole, and the player's Ewamon stepping back while somebody talks.
