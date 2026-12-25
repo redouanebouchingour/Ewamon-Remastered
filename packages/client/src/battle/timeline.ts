@@ -249,6 +249,8 @@ const CHIP_TEXT: Readonly<Record<string, string>> = {
   confusion: 'hurt itself in its confusion!',
   contact: 'was hurt on contact!',
 };
+/** What an ability does right after it speaks up: one beat with its line. */
+const OUTCOMES: ReadonlySet<BattleEvent['t']> = new Set<BattleEvent['t']>(['statStage', 'statusApplied', 'statusCured', 'weatherSet']);
 const CHIP_VFX: Readonly<Record<string, string>> = {
   burn: 'status_burn', poison: 'status_poison', trap: 'trap', sand: 'weather_sand', hail: 'weather_hail', recoil: 'recoil', confusion: 'status_confuse', contact: 'impact_normal',
 };
@@ -389,7 +391,15 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     }
   };
   const tone = (r: Ref, goodForOwner: boolean): LogTone => ((r.side === seat) === goodForOwner ? 'good' : 'bad');
+  /** This event is one beat with the one before it (a storm over both, an ability and what it does): its line stands beside the other's, nobody waits for it. */
+  let joined = false;
+  let joinNext = false;
   const log = (text: string, tn: LogTone = 'neutral'): void => {
+    if (joined) {
+      joined = false;
+      push({ at: t, k: 'log', text, tone: tn });
+      return;
+    }
     const next = lastLog + dwell * scaleOf('dwell');
     if (t < next) t = next;
     push({ at: t, k: 'log', text, tone: tn });
@@ -511,6 +521,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   }
 
   for (const [n, e] of list.entries()) {
+    joined = joinNext;
+    joinNext = false;
+    const then = list[n + 1];
     switch (e.t) {
       case 'turnStart':
         flush();
@@ -573,7 +586,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
       case 'abilityTrigger':
         log(abilityText(cap(name(e.who)), e.ability, e.detail));
         push({ at: t, k: 'flash', who: e.who, color: '#ffffff', ms: 180 });
-        advance(STATUS_MS * 0.6, 'status');
+        if (then !== undefined && OUTCOMES.has(then.t)) joinNext = true;
+        else advance(STATUS_MS * 0.6, 'status');
         break;
       case 'moveUsed': {
         flush();
@@ -687,7 +701,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           push({ at: t, k: 'sfx', id: 'hit_weak', at3d: e.target, force: frac });
           hpFrame(e.target, e.hpAfter, e.maxHp, frac);
           log(`${cap(name(e.target))} ${CHIP_TEXT[e.cause] ?? 'was hurt!'}`, tone(e.target, false));
-          advance(STATUS_MS, 'status');
+          // a storm blows over everybody at once
+          if ((e.cause === 'sand' || e.cause === 'hail') && then?.t === 'damage' && then.cause === e.cause) joinNext = true;
+          else advance(STATUS_MS, 'status');
         }
         break;
       }

@@ -3872,3 +3872,5 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 
 - A fresh wild battle opens with the wild creature, then yours, and neither stands there before it has come out (`TimelineCtx.wildFirst`, `awaitEntrance`); the zone's own weather is a log line that costs no time. It opened the wrong way round, over two creatures already standing, and the weather held it up. Core's event order is unchanged.
 - "It's not very effective" is good news for the one it hits: the log wrote it as bad.
+
+- One beat for one thing (`timeline.ts` `joined`): a sandstorm or hail takes both sides at the same moment, and an ability and what it does right after (`OUTCOMES`) share their moment. Every line is still written. In a standing storm each turn ended on 2 to 3 s in which nobody did anything. A switch-out by `faint` draws nothing: the fallen creature stood up again and vanished a second time. An opening's own weather comes after its entrances, in a face-off as well.

@@ -56,6 +56,18 @@ describe('a wild battle opens', () => {
   it('any other battle keeps its order', () => { expect(buildTimeline(opening, c(false)).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : []))).toEqual([0, 1]); });
 });
 
+describe('the end of a turn in a storm', () => {
+  const A = { side: 0 as const, slot: 0 }; const B = { side: 1 as const, slot: 0 };
+  const chip = (target: typeof A | typeof B, cause = 'sand'): BattleEvent => ({ t: 'damage', target, amount: 2, hpAfter: 30, maxHp: 40, effectiveness: 1, crit: false, stab: false, cause, source: null, move: null }) as BattleEvent;
+  const boost = [{ t: 'abilityTrigger', who: B, ability: 'Speed Boost', detail: 'endOfTurn' }, { t: 'statStage', target: B, stat: 'spe', delta: 1, now: 1, clamped: false }] as BattleEvent[];
+  const at = (ev: BattleEvent[]): number[] => buildTimeline(ev, ctx()).frames.flatMap((x) => (x.k === 'log' ? [x.at] : []));
+  it('the storm takes both at once, and an ability and what it does are one beat: every line is still written', () => {
+    const l = at([chip(A), chip(B), ...boost]); expect(l).toHaveLength(4); expect(l[1]).toBe(l[0]); expect(l[2]).toBeGreaterThan(l[1]!); expect(l[3]).toBe(l[2]);
+    expect(buildTimeline([chip(A), chip(B), ...boost], ctx()).durationMs).toBeLessThan(1700);
+  });
+  it('two burns are two things', () => { const l = at([chip(A, 'burn'), chip(B, 'burn')]); expect(l[1]).toBeGreaterThan(l[0]!); });
+});
+
 describe('the next one after a knock-out', () => {
   it('comes in at once: the one that fell is not seen again', () => {
     const f = buildTimeline([{ t: 'switchOut', who: { side: 0, slot: 0 }, reason: 'faint' }, { t: 'switchIn', who: { side: 0, slot: 1 } }], ctx());
