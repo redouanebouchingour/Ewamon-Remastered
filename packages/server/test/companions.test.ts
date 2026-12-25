@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
+import { randomUUID } from 'node:crypto';
 import { COMPANION, campOf, campSeat, campWith, companionPoints, companionStage, getHeightfield, nearestWalkable } from '@ewa/content';
 import { calcMaxHp } from '@ewa/core';
 import type { BattleEvent, BattleState } from '@ewa/core';
@@ -125,6 +126,10 @@ describe('what is written', () => {
     for (const [i, sp] of ['thornback', 'thornback', 'rambull', 'mossling', 'ampmite', 'bloomduck', 'geoboxer'].entries()) await tx((t) => raidedTogether(t, s.repos, a.id, [c.id], sp, 'mire_route', at(i)));
     const b = await book(a, c.id);
     expect(b.wins).toBe(7);
+    // one that was let go and one of somebody else are passed over, and the round goes on for the rest
+    const other = await lead(await register(s));
+    await tx((t) => raidedTogether(t, s.repos, a.id, [randomUUID(), other.id, c.id], 'thornback', 'mire_route', at(9)));
+    expect((await book(a, c.id)).wins).toBe(8);
     expect(b.memories.filter((m) => m.kind === 'firstWin')).toHaveLength(1);
     expect(b.memories.flatMap((m) => (m.kind === 'raid' ? [m.species] : []))).toEqual(['thornback', 'rambull', 'mossling', 'ampmite', 'bloomduck']);
   });

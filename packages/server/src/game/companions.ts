@@ -130,7 +130,10 @@ export async function satTogether(tx: Tx, repos: Repos, a: { readonly id: string
 
 /** A giant brought down: a win for those of this trainer who fought it, and a page (each kind of giant once, a few in all). Inside the round's transaction. */
 export async function raidedTogether(tx: Tx, repos: Repos, ownerId: string, ids: readonly string[], species: string, zoneId: string, now: Date): Promise<void> {
-  const rows = await repos.companions.add(tx, ownerId, ids, { wins: 1 }, now);
+  // whoever was let go or changed hands since the lobby has no page here, and must not cost the others the round
+  const mine: string[] = [];
+  for (const id of ids) if ((await repos.creatures.byId(tx, id))?.ownerId === ownerId) mine.push(id);
+  const rows = await repos.companions.add(tx, ownerId, mine, { wins: 1 }, now);
   for (const r of rows) {
     if (r.whole && r.wins === 1) await repos.companions.remember(tx, ownerId, r.creatureId, { kind: 'firstWin', foeKind: 'wild', foe: species, zoneId }, '', now);
     await repos.companions.rememberFew(tx, ownerId, r.creatureId, { kind: 'raid', species, zoneId }, species, COMPANION.raids, now);
