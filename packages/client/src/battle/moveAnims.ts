@@ -47,7 +47,8 @@ export const MOVE_ANIMS: Readonly<Record<string, Partial<MoveAnimDef>>> = {
   // Grass
   'Vine Lash': { windupMs: 240, travelMs: 220, recoverMs: 300, vfx: 'type_grass', attackerPose: 'windup' },
   'Leaf Blade': { windupMs: 260, travelMs: 180, recoverMs: 300, vfx: 'type_grass', attackerPose: 'lunge' },
-  'Nature Drain': { windupMs: 260, travelMs: 260, recoverMs: 320, vfx: 'drain', attackerPose: 'windup' },
+  // its leaves strike; the `drain` trail is the health coming back (the `heal` event)
+  'Nature Drain': { windupMs: 260, travelMs: 260, recoverMs: 320, attackerPose: 'windup' },
   'Solar Absorb': { windupMs: 320, travelMs: 0, recoverMs: 300, vfx: 'heal', camera: 'attacker', attackerPose: 'idle' },
   Synthesis: { windupMs: 320, travelMs: 0, recoverMs: 300, vfx: 'heal', camera: 'attacker', attackerPose: 'idle' },
   'Sunny Day': { windupMs: 300, travelMs: 0, recoverMs: 300, vfx: 'weather_sun', camera: 'wide', attackerPose: 'windup' },
@@ -67,7 +68,7 @@ export const MOVE_ANIMS: Readonly<Record<string, Partial<MoveAnimDef>>> = {
   Acid: { windupMs: 240, travelMs: 240, recoverMs: 280, vfx: 'type_poison', attackerPose: 'windup' },
   'Cross Poison': { windupMs: 240, travelMs: 180, recoverMs: 300, vfx: 'type_poison', attackerPose: 'lunge' },
   'Venom Fang': { windupMs: 220, travelMs: 170, recoverMs: 300, vfx: 'type_poison', attackerPose: 'lunge' },
-  'Stink Cloud': { windupMs: 280, travelMs: 260, recoverMs: 300, vfx: 'status_poison', attackerPose: 'windup' },
+  'Stink Cloud': { windupMs: 280, travelMs: 260, recoverMs: 300, attackerPose: 'windup' },
   // Flying
   'Aerial Ace': { windupMs: 160, travelMs: 150, recoverMs: 260, vfx: 'type_flying', camera: 'defender', attackerPose: 'lunge' },
   'Sky Pierce': { windupMs: 300, travelMs: 180, recoverMs: 320, vfx: 'type_flying', attackerPose: 'lunge' },

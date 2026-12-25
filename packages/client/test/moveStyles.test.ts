@@ -9,6 +9,7 @@ import type { BattleEvent } from '@ewa/core';
 import { VFX_IDS } from '@ewa/render';
 import { MOVE_STYLE, styleVfxOf } from '../src/battle/moveStyles';
 import { createMoveAnimRegistry } from '../src/battle/moveAnims';
+import { signatureOf } from '../src/battle/signatures';
 import { buildTimeline } from '../src/battle/timeline';
 
 const content = createContentIndex();
@@ -33,6 +34,11 @@ describe('move motion styles', () => {
     expect(vfx('Tackle')).toBe('style_tackle');                // was impact_normal
     expect(vfx('Hollow Crescent')).toBe('form_rage');          // a battle form's special burst
     expect(vfx('Growl')).toBe('stat_down');                    // a status move keeps its effect
+  });
+
+  it('only a signature keeps an effect of its own: every other damaging move flies in its style, with what its type is made of', () => {
+    const reg = createMoveAnimRegistry(); const own = MOVES.filter((m) => m.power > 0 && !reg.get(m.id, m).vfx.startsWith('style_')).map((m) => m.id);
+    expect(own.filter((id) => signatureOf(id) === undefined)).toEqual([]);
   });
 
   it('the timeline hands the move’s type with its style', () => {
