@@ -73,7 +73,11 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'log'; readonly text: string; readonly tone: LogTone }
   // §20.5.8 the hit callout over the arena (crit, super effective …), in the move's type colour
   | { readonly at: number; readonly k: 'callout'; readonly who: Ref; readonly kinds: readonly CalloutKind[]; readonly type: TypeName }
-  | { readonly at: number; readonly k: 'sfx'; readonly id: string; readonly at3d: Ref | null }
+  /**
+   * `voice:<mood>` is the battler's own cry (audio/cries.ts). A blow says how much it took (`force`, the share of HP) and of what `type` it was:
+   * the weight in the ear.
+   */
+  | { readonly at: number; readonly k: 'sfx'; readonly id: string; readonly at3d: Ref | null; readonly force?: number; readonly type?: TypeName }
   | { readonly at: number; readonly k: 'weather'; readonly kind: string }
   // the catch: the HUD's shake pips and the orb on the stage (`who` the creature, `orb` the orb's item id on a throw, `ms`
   // the phase's length; a throw's `pullMs` the pull-in and the drop after its flight)
@@ -148,12 +152,20 @@ export interface TimelineCtx {
 /** The beat between two hits of a multi-hit move (MoveDef.hits): each later hit lands this long after the one before. */
 export const MULTI_HIT_GAP_MS = 220;
 
+/** One that comes out calls this long after it lands: theirs, then yours (ms). */
+const CALL_MS = [240, 620] as const;
+/** A hit that takes this share of its HP, or a critical one, is answered with its voice, this long after (ms). */
+const HURT_VOICE_FRAC = 0.3;
+const HURT_VOICE_MS = 110;
+/** The orb touches the ground this share into the pull (render `BATTLE_CATCH.pullShare` and the drop after it). */
+const ORB_LANDS = 0.82;
+
 /** Real time a crit slow-mo adds over its timeline span. */
 export const CRIT_EXTRA_MS = CRIT_SLOWMO.ms * (1 - CRIT_SLOWMO.scale);
 
 /** SFX ids the timeline can emit (the audio boot validation checks them against the manifest). */
 export const TIMELINE_SFX: readonly string[] = [
-  'hit_normal', 'hit_super', 'hit_weak', 'hit_crit', 'faint', 'switch', 'orb_throw', 'orb_shake', 'orb_catch', 'orb_break',
+  'hit_normal', 'hit_super', 'hit_weak', 'hit_crit', 'faint', 'switch', 'orb_throw', 'orb_pull', 'orb_land', 'orb_shake', 'orb_catch', 'orb_break',
   'status_burn', 'status_poison', 'status_paralyze', 'status_sleep', 'status_freeze', 'status_confuse', 'status_heal',
   'stage_up', 'stage_down', 'weather_sun', 'weather_rain', 'weather_sand', 'weather_hail', 'ui_levelup',
   ...BOND_SFX,
@@ -526,6 +538,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         } else push({ at: t, k: 'pose', who: e.who, pose: 'enter' });
         push({ at: t, k: 'vfx', id: 'switch_in', from: e.who, to: e.who, ms: SWITCH_IN_MS, type: typeOf(e.who) });
         push({ at: t, k: 'sfx', id: 'switch', at3d: e.who });
+        // it says so itself, theirs first
+        push({ at: t + CALL_MS[e.who.side === seat ? 1 : 0], k: 'sfx', id: 'voice:call', at3d: e.who });
         if (ctx.shinyOf?.(e.who) === true) shinies.push(e.who);
         if (n < thrown - 1) break;      // the next one lands with it
         advance(SWITCH_IN_MS, 'other');
@@ -626,7 +640,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
               if (e.effectiveness >= 2) push({ at: t, k: 'chroma', amount: CHROMA_SUPER.amount, ms: CHROMA_SUPER.ms });
               if (e.crit) push({ at: t, k: 'time', scale: CRIT_SLOWMO.scale, ms: CRIT_SLOWMO.ms });
             }
-            push({ at: t, k: 'sfx', id: e.crit ? 'hit_crit' : e.effectiveness >= 2 ? 'hit_super' : e.effectiveness < 1 ? 'hit_weak' : 'hit_normal', at3d: e.target });
+            push({ at: t, k: 'sfx', id: e.crit ? 'hit_crit' : e.effectiveness >= 2 ? 'hit_super' : e.effectiveness < 1 ? 'hit_weak' : 'hit_normal', at3d: e.target, force: frac, type: moveDef(e.move)?.type ?? typeOf(e.source) });
+            // a blow that takes a third brings its voice out; one that fells it leaves that to the fall
+            if (e.hpAfter > 0 && (frac >= HURT_VOICE_FRAC || e.crit)) push({ at: t + HURT_VOICE_MS, k: 'sfx', id: 'voice:hurt', at3d: e.target });
             // §20.5.8: the callout lands with the impact (text, not motion: kept under reduced effects)
             const kinds = calloutsOf(e.crit, e.effectiveness);
             if (kinds.length > 0) push({ at: t, k: 'callout', who: e.target, kinds, type: moveDef(e.move)?.type ?? typeOf(e.source) });
@@ -646,7 +662,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         } else {
           push({ at: t, k: 'vfx', id: CHIP_VFX[e.cause] ?? 'impact_normal', from: e.source, to: e.target, ms: 400, type: typeOf(e.target) });
           push({ at: t, k: 'pose', who: e.target, pose: 'hurt' });
-          push({ at: t, k: 'sfx', id: 'hit_normal', at3d: e.target });
+          push({ at: t, k: 'sfx', id: 'hit_weak', at3d: e.target, force: frac });
           hpFrame(e.target, e.hpAfter, e.maxHp, frac);
           log(`${cap(name(e.target))} ${CHIP_TEXT[e.cause] ?? 'was hurt!'}`, tone(e.target, false));
           advance(STATUS_MS, 'status');
@@ -820,6 +836,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         down.add(key(e.who));
         push({ at: t, k: 'vfx', id: 'faint', from: e.who, to: e.who, ms: KO_HOLD, type: typeOf(e.who) });
         push({ at: t, k: 'camera', shot: 'ko', ms: KO_HOLD });
+        push({ at: t, k: 'sfx', id: 'voice:faint', at3d: e.who });
         push({ at: t, k: 'sfx', id: 'faint', at3d: e.who });
         push({ at: t, k: 'log', text: `${cap(name(e.who))} fainted!`, tone: tone(e.who, false) });
         lastLog = t;
@@ -840,6 +857,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         push({ at: t, k: 'sfx', id: 'orb_throw', at3d: e.target });
         advance(ORB_THROW, 'fixed');
         struckAt = t;
+        push({ at: t, k: 'sfx', id: 'orb_pull', at3d: e.target });
+        push({ at: t + ORB_PULL * ORB_LANDS, k: 'sfx', id: 'orb_land', at3d: e.target });
         push({ at: t, k: 'pose', who: e.target, pose: 'exit' });
         advance(ORB_PULL, 'fixed');
         break;
@@ -857,6 +876,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         push({ at: t, k: 'orb', phase: e.caught ? 'catch' : 'break', n: e.shakes, who: e.target, orb: '', ms: e.caught ? ORB_CAUGHT : ORB_BREAK, pullMs: 0 });
         push({ at: t, k: 'sfx', id: e.caught ? 'orb_catch' : 'orb_break', at3d: e.target });
         if (!e.caught) push({ at: t, k: 'pose', who: e.target, pose: 'enter' });
+        push({ at: t + (e.caught ? ORB_CLICK + CALL_MS[1] : CALL_MS[0]), k: 'sfx', id: e.caught ? 'voice:glad' : 'voice:call', at3d: e.target });
         if (e.caught) advance(ORB_CLICK, 'fixed');
         push({ at: t, k: 'log', text: e.caught ? `Gotcha! ${cap(name(e.target))} was caught!` : BROKE_FREE[shakesSeen] ?? BROKE_FREE[0]!, tone: e.caught ? 'good' : 'bad' });
         lastLog = t;
@@ -948,8 +968,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   if (t < tail) t = tail;
   push({ at: t, k: 'inputLock', locked: false });
   push({ at: t, k: 'end' });
-  // stable sort by `at`
-  const indexed = frames.map((f, i) => ({ f, i }));
+  // stable sort by `at`; a cry that would come after the end comes with it
+  const indexed = frames.map((f, i) => ({ f: f.at > t ? { ...f, at: t } : f, i }));
   indexed.sort((a, b) => a.f.at - b.f.at || a.i - b.i);
   const sorted = indexed.map((x) => x.f);
   return { frames: sorted, durationMs: t + realExtra(sorted) };

@@ -16,7 +16,7 @@
  * state's `actives` and moved by a switch-in's `enter` pose frame (`pos`), and addresses every pose / hurt / VFX / sfx
  * at the battler's position. Singles keeps the one-battler-per-side mapping (stage slot 0).
  */
-import type { BandKind, HallCue, HallRuleKind, Ref } from '@ewa/core';
+import type { BandKind, HallCue, HallRuleKind, Ref, TypeName } from '@ewa/core';
 import type { BossBeat } from './boss';
 import type { CalloutKind, Keyframe, LogTone, Timeline } from './timeline';
 
@@ -37,7 +37,8 @@ export interface TimelineTargets {
   /** effect gates (settings; reduced effects already removed the frames) */
   hitstopEnabled(): boolean;
   slowmoEnabled(): boolean;
-  playSfx(id: string, at: BattlerRef | null): void;
+  /** `force`: the share of HP a blow took; `type`: what it was made of */
+  playSfx(id: string, at: BattlerRef | null, force?: number, type?: TypeName): void;
   /** hp / status / stage / orb → the canvas battle HUD */
   hp(who: Ref, to: number, max: number, ms: number): void;
   status(who: Ref, status: string | null): void;
@@ -389,7 +390,7 @@ export class TimelinePlayer {
         t.callout?.(f.who, f.kinds, f.type);
         return;
       case 'sfx':
-        t.playSfx(f.id, this.refOrNull(f.at3d));
+        t.playSfx(f.id, this.refOrNull(f.at3d), f.force, f.type);
         return;
       case 'weather':
         t.setWeather(f.kind);
