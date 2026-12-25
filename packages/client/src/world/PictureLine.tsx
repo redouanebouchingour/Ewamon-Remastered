@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { useWorldBoot } from '../app/bootProgress';
 import { useCutsceneStore } from '../cutscene/state';
-import { openPhotoMode, wishFor } from '../photo/state';
+import { openPhotoMode, usePhotoStore, wishFor } from '../photo/state';
 import { useCardTurn } from '../state/cards';
 import { useCompanionStore } from '../state/companions';
 import { SETTLE_AT_FIRE_MS, propose, usePictures, watchParty } from '../state/pictures';
@@ -28,6 +28,8 @@ export function PictureLine() {
   const busy = useUiStore((st) => st.battle !== null || st.dialogue !== null || st.evolution !== null || st.modal !== 'none' || st.prompts.length > 0 || st.trade !== null);
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null || st.credits);
   const petting = useCompanionStore((st) => st.petting);
+  // the last picture still lies where this line comes
+  const lies = usePhotoStore((st) => st.shot !== null);
   const { pathname } = useLocation();
   const up = useWorldBoot().ready;
   const { touch } = useTouchView();
@@ -42,7 +44,7 @@ export function PictureLine() {
 
   // at the fire only while they lie there
   const holds = offer !== null && (offer.moment !== 'team' || camping);
-  const turn = useCardTurn('picture', holds && up && !busy && !filming && !petting && (pathname === '/play' || pathname === '/play/'));
+  const turn = useCardTurn('picture', holds && up && !busy && !filming && !petting && !lies && (pathname === '/play' || pathname === '/play/'));
   const moment = offer?.moment ?? null;
   useEffect(() => {
     if (!turn || moment === null || account === null) return;

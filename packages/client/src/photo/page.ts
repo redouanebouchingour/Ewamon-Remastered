@@ -6,7 +6,7 @@
 import type { TypeName } from '@ewa/core';
 import { TYPE_ICON_PATHS } from '../ui/typeIcons';
 import type { BookPage } from '../companion/book';
-import { BLACK, CARBON, DIM, FACE, ORANGE, PAPER, dayLine, drawBrand, fit, fitSize } from './compose';
+import { BLACK, CARBON, DIM, FACE, ORANGE, PAPER, dayLine, drawBrand, fit, fitSize, pngNow } from './compose';
 import type { Ctx } from './compose';
 
 export const PAGE = Object.freeze({ width: 1080, height: 1350, art: 760, pad: 64 });
@@ -166,8 +166,7 @@ export async function pageFile(f: PageFacts, art: PageArt): Promise<Blob | null>
   if (c === null) return null;
   drawPage(c, f, art);
   // `toBlob` works in the browser's idle time, and behind a panel the world leaves none
-  const png = atob(canvas.toDataURL('image/png').split(',')[1] ?? '');
-  return png === '' ? null : new Blob([Uint8Array.from(png, (ch) => ch.charCodeAt(0))], { type: 'image/png' });
+  return pngNow(canvas);
 }
 
 export const pageName = (name: string): string => `ewamon-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page'}.png`;

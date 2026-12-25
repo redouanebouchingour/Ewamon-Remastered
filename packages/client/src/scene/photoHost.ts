@@ -5,13 +5,13 @@
  * While it is open the server's hour, weather and story changes wait (`SceneDirector.hold`), the player's keys are off
  * (`worldBlocked` reads `photoOpen`) and the canvas HUD is hidden; other players, creatures, wind and water go on. Nothing is
  * sent to the server. `close` gives everything back in one step, whoever asked for it: Esc, a battle, a scene, a lost
- * connection, a challenge that needs an answer.
+ * connection, a challenge that needs an answer. A picture that was taken and not kept yet outlives all of those but the player's own `leave`.
  */
 import { Vector3 } from 'three';
 import { PHOTO_CAMERA, createPhotoStudio, rendererInternals } from '@ewa/render';
 import type { CastBox, EmoteId, Part3, Renderer, WeatherKind } from '@ewa/render';
-import { ASPECTS, CAPTION_FONTS, OUT, composePhoto, photoName, plainCopy } from '../photo/compose';
-import { bindPhotoStage, captionOf, inPicture, isPhotoKey, PHOTO_KEYS, photoOpen, usePhotoStore } from '../photo/state';
+import { ASPECTS, CAPTION_FONTS, OUT, composePhoto, photoName, plainCopy, pngNow } from '../photo/compose';
+import { bindPhotoStage, captionOf, inPicture, isPhotoKey, PHOTO_KEYS, usePhotoStore } from '../photo/state';
 import type { PhotoMember, PhotoMove, PhotoShot, PhotoStage, PhotoWish } from '../photo/state';
 import { teamSetup } from './PhotoTeam';
 import type { PhotoTeam } from './PhotoTeam';
@@ -96,6 +96,8 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
   let pose = 0;
   let shots = 0;
   let developing = false;
+  /** ends the wait for the PNG that is being written: at once (true), or without it */
+  let finish: ((keep: boolean) => void) | null = null;
   let wish: PhotoWish | null = null;
   /** who is called out now: the team, the lead alone, or nobody */
   let out: '' | 'team' | 'lead' = '';
@@ -157,6 +159,15 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     d.director.hold(false);
     d.setHudVisible(d.hudVisible());
     usePhotoStore.getState().end();
+    // the world draws again from here on, and leaves `toBlob` no time to end
+    finish?.(true);
+  }
+
+  /** The player's own way out: nothing stays behind. */
+  function leave(): void {
+    finish?.(false);
+    close();
+    usePhotoStore.getState().setShot(null);
   }
 
   /** The held keys, as motion of this frame. */
@@ -282,7 +293,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
   const stage: PhotoStage = {
     request(w) {
       if (studio.active) {
-        close();
+        leave();
         return;
       }
       const why = d.refusal();
@@ -294,6 +305,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       wish = w ?? null;
     },
     close,
+    leave,
     orbit(dx, dy) {
       framed = false;
       // a long lens turns slower: the same drag moves the picture about as far
@@ -342,10 +354,14 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
         return out === null ? null : { out, plain: plainCopy(c, s.aspect) };
       });
       if (pic === null) return null;
+      const by = wish;
       developing = true;
-      const blob = await new Promise<Blob | null>((done) => pic.out.toBlob(done, 'image/png')).finally(() => { developing = false; });
-      if (blob === null || !photoOpen()) return null;
-      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: pic.out.width, height: pic.out.height, plain: pic.plain, name: photoName(info.zone, now), who: inPicture(info, s).map((m) => m.id), moment: wish?.moment ?? null, about: wish?.creatureId ?? null };
+      const blob = await new Promise<Blob | null>((done) => {
+        finish = (keep) => { finish = null; done(keep ? pngNow(pic.out) : null); };
+        pic.out.toBlob(done, 'image/png');
+      }).finally(() => { developing = false; finish = null; });
+      if (blob === null) return null;
+      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: pic.out.width, height: pic.out.height, plain: pic.plain, name: photoName(info.zone, now), who: inPicture(info, s).map((m) => m.id), moment: by?.moment ?? null, about: by?.creatureId ?? null };
       usePhotoStore.getState().setShot(shot);
       return shot;
     },

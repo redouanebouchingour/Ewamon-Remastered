@@ -47,6 +47,15 @@ describe('what is worth one', () => {
   });
 });
 
+describe('what was offered, in the browser', () => {
+  it('has a version, and what was stored before it had one still counts', async () => {
+    usePictures.getState().shown('me', 'shiny');
+    expect(JSON.parse(localStorage.getItem('ewa-pictures')!)).toEqual({ state: { told: { me: ['shiny'] } }, version: 1 });
+    localStorage.setItem('ewa-pictures', JSON.stringify({ state: { told: { me: ['team'] } }, version: 0 }));
+    await usePictures.persist.rehydrate(); expect(usePictures.getState().told).toEqual({ me: ['team'] });
+  });
+});
+
 describe('the line', () => {
   const party = ['mossling', 'rambull', 'ampmite'].map((sp, i) => c(`c${i}`, sp));
   const request = vi.fn();

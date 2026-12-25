@@ -98,9 +98,13 @@ export interface PhotoState {
   readonly open: boolean;
   readonly info: PhotoInfo | null;
   readonly setup: PhotoSetup;
+  /** the picture that was taken; it outlives photo mode when that is ended for the player (`end`) */
   readonly shot: PhotoShot | null;
+  /** that one was saved, copied or passed on */
+  readonly kept: boolean;
   set(p: Partial<PhotoSetup>): void;
   setShot(s: PhotoShot | null): void;
+  markKept(): void;
   begin(info: PhotoInfo, setup: Partial<PhotoSetup>): void;
   end(): void;
 }
@@ -114,19 +118,24 @@ export const usePhotoStore = create<PhotoState>()((set, get) => ({
   info: null,
   setup: DEFAULT_SETUP,
   shot: null,
+  kept: false,
   set: (p) => set({ setup: { ...get().setup, ...p } }),
   setShot: (shot) => {
     forget(get().shot);
-    set({ shot });
+    set({ shot, kept: false });
   },
+  markKept: () => set({ kept: true }),
   // the look, the frame and the shape are the photographer's taste: they are kept from one visit to the next
   begin: (info, p) => {
     const { look, strength, frame, mark, aspect, scale } = get().setup;
-    set({ open: true, info, shot: null, setup: { ...DEFAULT_SETUP, look, strength, frame, mark, aspect, scale: info.two === null ? 1 : scale, ...p } });
+    // one that nobody has decided about yet comes along
+    if (get().kept) get().setShot(null);
+    set({ open: true, info, setup: { ...DEFAULT_SETUP, look, strength, frame, mark, aspect, scale: info.two === null ? 1 : scale, ...p } });
   },
+  // a challenge or a lost connection never costs a picture: what was not kept yet stays until the player says so
   end: () => {
-    forget(get().shot);
-    set({ open: false, info: null, shot: null });
+    if (get().kept) get().setShot(null);
+    set({ open: false, info: null });
   },
 }));
 
@@ -150,7 +159,10 @@ export interface PhotoWish { readonly about: string; readonly who: PhotoWho; rea
 export interface PhotoStage {
   /** opens as soon as the menu has closed; says why when it cannot */
   request(wish?: PhotoWish): void;
+  /** the world needs the screen: a picture that was not kept yet stays */
   close(): void;
+  /** the player is done: so is the picture */
+  leave(): void;
   /** CSS px of a drag */
   orbit(dx: number, dy: number): void;
   pan(dx: number, dy: number): void;
@@ -201,9 +213,14 @@ export function openPhotoWith(wish?: PhotoWish): void {
   stage.request(wish);
 }
 
-/** Leaves at once and puts everything back; a no-op when it is not open. */
+/** For the world: ends at once and puts everything back; a no-op when it is not open. A picture that was not kept yet stays on the screen. */
 export function closePhotoMode(): void {
   stage?.close();
+}
+
+/** The player's own way out: the picture goes too. */
+export function leavePhotoMode(): void {
+  stage?.leave();
 }
 
 /** Keys that move the camera while they are held (physical places, as everywhere). */

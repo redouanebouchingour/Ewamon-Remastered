@@ -3440,6 +3440,9 @@ controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the wo
 - **Open** wherever nothing else holds the player: `World3D.photoRefusal`, asked again every frame, so a battle, a challenge, a
   dialogue or a lost connection ends it before the next frame is drawn. `closePhotoMode()` stands besides that at the start of a
   battle, a cutscene, the arena, a room change and a lost device: those take the camera or the zone in the same call.
+- **A picture outlives what ends photo mode** (2026-12-25): `closePhotoMode()` is the world's and keeps a shot nobody has decided about (`Loose` in `PhotoMode.tsx`: under the
+  modals, out of a battle's way, without the focus); `leavePhotoMode()` is the player's and drops it. One that is still being written is encoded on the spot (`pngNow`), because
+  the world draws again and `toBlob` would wait. Saved, copied or shared it goes by itself; opening photo mode again takes it along; unmounting the shell forgets it.
 - **Local.** `SceneDirector.hold` keeps the server's hour, weather and story changes waiting; the pose is an emote on the player's own
   actor only. Nothing goes to the server: others see the trainer stand there.
 - **Keys.** The overlay takes every keydown first (capture) and lets every keyup through, or a key that was down on opening would keep

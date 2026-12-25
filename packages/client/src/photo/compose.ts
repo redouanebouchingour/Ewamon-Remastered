@@ -227,3 +227,9 @@ export function paintGuide(canvas: HTMLCanvasElement, frame: PhotoFrame, caption
   const c = canvas.getContext('2d');
   if (c !== null) drawFrame(c, w, h, frame, caption, mark);
 }
+
+/** The PNG in this very task. `toBlob` works in the browser's idle time, and a world that draws leaves none. */
+export function pngNow(canvas: HTMLCanvasElement): Blob | null {
+  const png = atob(canvas.toDataURL('image/png').split(',')[1] ?? '');
+  return png === '' ? null : new Blob([Uint8Array.from(png, (ch) => ch.charCodeAt(0))], { type: 'image/png' });
+}

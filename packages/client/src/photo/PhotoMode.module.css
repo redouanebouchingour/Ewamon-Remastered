@@ -339,6 +339,12 @@
   transform: translateX(-50%);
 }
 
+.loose {
+  z-index: var(--z-chrome);
+  color: var(--text-hi);
+  pointer-events: auto;
+}
+
 .thumb {
   max-inline-size: 220px;
   max-block-size: 150px;
@@ -453,4 +459,11 @@
     inset-inline-start: var(--s-6);
     transform: none;
   }
+}
+
+/* on the glass the lower edge is the thumbs': over the world the picture lies at the top */
+:global(:root[data-touch]) .loose {
+  inset-block: calc(var(--hud-top) + var(--safe-t) + var(--s-3)) auto;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
 }

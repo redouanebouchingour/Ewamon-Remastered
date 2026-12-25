@@ -17,7 +17,7 @@ vi.mock('@ewa/render', async (load) => {
 import { PhotoCamera } from '@ewa/render';
 import { createPhotoHost } from '../src/scene/photoHost';
 import type { PhotoHostDeps } from '../src/scene/photoHost';
-import { closePhotoMode, openPhotoMode, openPhotoWith, photoStage, usePhotoStore } from '../src/photo/state';
+import { closePhotoMode, leavePhotoMode, openPhotoMode, openPhotoWith, photoStage, usePhotoStore } from '../src/photo/state';
 import { useNotificationsStore } from '../src/state/notifications';
 
 function make() {
@@ -54,7 +54,7 @@ const store = () => usePhotoStore.getState();
 const toasts = () => useNotificationsStore.getState().toasts.map((x) => x.text);
 
 beforeEach(() => { t = make(); });
-afterEach(() => { t.host.dispose(); });
+afterEach(() => { t.host.dispose(); store().setShot(null); });
 
 function opened(): void { openPhotoMode(); t.host.frame(16); }
 
@@ -196,6 +196,40 @@ describe('leaving', () => {
 
   it('a HUD the player had switched off stays off', () => { t.w.hud = false; opened(); closePhotoMode(); expect(t.log.at(-1)).toBe('hud false'); });
   it('closing what is not open touches nothing', () => { closePhotoMode(); expect(t.log).toEqual([]); });
+});
+
+describe('somebody comes while a picture is up', () => {
+  const written = (): void => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(), measureText: () => ({ width: 10 }), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn() } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(`data:image/png;base64,${btoa('png')}`);
+    URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = vi.fn();
+  };
+  /** the encoder answers, or (a busy machine) never does */
+  const encoder = (answers: boolean): void => void vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => { if (answers) cb(new Blob(['x'])); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('a challenge or a lost connection ends photo mode, never the picture; the player leaving ends both', async () => {
+    written(); encoder(true); opened();
+    const shot = (await photoStage()!.take())!;
+    t.w.refusal = 'Not right now.'; t.host.frame(16);
+    expect(t.host.active).toBe(false); expect(store()).toMatchObject({ open: false, shot }); expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    t.w.refusal = null; opened(); expect(store().shot).toBe(shot);
+    leavePhotoMode(); expect(store()).toMatchObject({ open: false, shot: null }); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('one that is still being written is finished on the spot, with its occasion', async () => {
+    written(); encoder(false);
+    openPhotoWith({ about: 'A shiny', who: 'lead', moment: 'shiny', creatureId: 'a' }); t.host.frame(16);
+    const p = photoStage()!.take(); t.w.refusal = 'Not right now.'; t.host.frame(16);
+    expect(t.host.active).toBe(false);
+    const shot = (await p)!; expect(shot).toMatchObject({ moment: 'shiny', about: 'a' }); expect(shot.blob.size).toBe(3); expect(store().shot).toBe(shot);
+  });
+
+  it('one the player walks away from is not', async () => {
+    written(); encoder(false); opened();
+    const p = photoStage()!.take(); leavePhotoMode();
+    expect(await p).toBeNull(); expect(store().shot).toBeNull();
+  });
 });
 
 describe('taking it', () => {

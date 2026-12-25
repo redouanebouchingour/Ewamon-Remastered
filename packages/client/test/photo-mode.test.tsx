@@ -5,13 +5,14 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO_LOOK_IDS } from '@ewa/render';
 import { OUT, cropRect, dayLine, drawFrame, photoName, whoLine } from '../src/photo/compose';
-import { LOOKS, POSES, PhotoMode, clock } from '../src/photo/PhotoMode';
-import { DEFAULT_SETUP, bindPhotoStage, captionOf, closePhotoMode, openPhotoMode, usePhotoStore } from '../src/photo/state';
+import { KEPT_MS, LOOKS, POSES, PhotoMode, clock } from '../src/photo/PhotoMode';
+import { DEFAULT_SETUP, bindPhotoStage, captionOf, closePhotoMode, leavePhotoMode, openPhotoMode, usePhotoStore } from '../src/photo/state';
 import type { PhotoInfo, PhotoStage } from '../src/photo/state';
 import { setNavigator } from '../src/app/navigation';
 import { MainMenu } from '../src/screens/MainMenu';
 import { startApplySettings } from '../src/state/applySettings';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../src/state/settings';
+import { useUiStore } from '../src/state/ui';
 import { setPanelOpen } from '../src/ui/overlays';
 
 const TEAM = [{ id: 'a', name: 'Mossling', speciesId: 'mossling', form: null, shiny: false }, { id: 'b', name: 'Biscuit', speciesId: 'rambull', form: null, shiny: true }];
@@ -20,7 +21,7 @@ const SHOT = { id: 1, blob: new Blob(['png'], { type: 'image/png' }), url: 'blob
 
 function fakeStage() {
   const st = {
-    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), kept: vi.fn(), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(), gather: vi.fn(), frameAll: vi.fn(),
+    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), leave: vi.fn(() => { usePhotoStore.getState().end(); usePhotoStore.getState().setShot(null); }), kept: vi.fn(), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(), gather: vi.fn(), frameAll: vi.fn(),
     subjectM: vi.fn(() => 4.2),
     take: vi.fn(async () => { usePhotoStore.getState().setShot(SHOT); return SHOT; }),
   } satisfies PhotoStage;
@@ -40,7 +41,7 @@ beforeEach(() => {
   undo = bindPhotoStage(stage);
   URL.revokeObjectURL = vi.fn();
   useSettingsStore.setState({ ...DEFAULT_SETTINGS });
-  usePhotoStore.setState({ open: false, info: null, shot: null, setup: DEFAULT_SETUP });
+  usePhotoStore.setState({ open: false, info: null, shot: null, kept: false, setup: DEFAULT_SETUP });
 });
 afterEach(() => {
   cleanup();
@@ -269,11 +270,11 @@ describe('mouse and keys', () => {
     fireEvent.keyDown(document.activeElement!, { code: 'Space' });
     await waitFor(() => screen.getByTestId('photo-taken'));
     fireEvent.keyDown(document.activeElement!, { code: 'Escape' });
-    expect(screen.queryByTestId('photo-taken')).toBeNull(); expect(stage.close).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('photo-taken')).toBeNull(); expect(stage.leave).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { code: 'Escape' });
-    expect(stage.close).toHaveBeenCalledTimes(1); expect(screen.queryByTestId('photo-mode')).toBeNull();
+    expect(stage.leave).toHaveBeenCalledTimes(1); expect(screen.queryByTestId('photo-mode')).toBeNull();
     open(); fireEvent.keyDown(document.body, { code: 'Digit0' });
-    expect(stage.close).toHaveBeenCalledTimes(2);
+    expect(stage.leave).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -286,7 +287,7 @@ describe('taking it', () => {
     await waitFor(() => screen.getByTestId('photo-taken'));
     expect(stage.take).toHaveBeenCalledTimes(1);
     for (const accessibility of [{ ...DEFAULT_SETTINGS.accessibility, reducedMotion: 'on' as const }, { ...DEFAULT_SETTINGS.accessibility, screenFlash: false }]) {
-      cleanup(); act(() => closePhotoMode()); useSettingsStore.setState({ accessibility });
+      cleanup(); act(() => leavePhotoMode()); useSettingsStore.setState({ accessibility });
       render(<PhotoMode />); open();
       fireEvent.click(screen.getByTestId('photo-shutter'));
       await waitFor(() => screen.getByTestId('photo-taken'));
@@ -319,10 +320,44 @@ describe('taking it', () => {
     act(() => usePhotoStore.getState().setShot({ ...SHOT, id: 2 }));
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    act(() => closePhotoMode());
+    act(() => leavePhotoMode());
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo');
     click.mockRestore(); vi.unstubAllGlobals();
     Reflect.deleteProperty(navigator, 'share'); Reflect.deleteProperty(navigator, 'canShare'); Reflect.deleteProperty(navigator, 'clipboard');
+  });
+});
+
+describe('somebody comes between', () => {
+  const taken = (): void => { render(<PhotoMode />); open(); act(() => usePhotoStore.getState().setShot(SHOT)); };
+
+  it('photo mode goes, the picture stays under what came, and takes no focus from it', () => {
+    taken(); act(() => closePhotoMode());
+    expect(screen.queryByTestId('photo-mode')).toBeNull(); expect(screen.getByTestId('photo-taken')).toBeTruthy();
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled(); expect(document.activeElement).toBe(document.body);
+    // out of the way of a battle, and there again after it
+    act(() => useUiStore.setState({ battle: {} as never })); expect(screen.queryByTestId('photo-taken')).toBeNull();
+    act(() => useUiStore.setState({ battle: null })); expect(screen.getByTestId('photo-taken')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Throw it away' }));
+    expect(screen.queryByTestId('photo-taken')).toBeNull(); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo');
+  });
+
+  it('kept over the world it says so and goes; kept before, it does not stay behind', () => {
+    vi.useFakeTimers(); vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    try {
+      taken(); act(() => closePhotoMode());
+      fireEvent.click(screen.getByRole('button', { name: 'Save' })); expect(stage.kept).toHaveBeenCalledTimes(1);
+      act(() => vi.advanceTimersByTime(KEPT_MS - 1)); expect(screen.getByRole('status').textContent).toMatch(/Saved/);
+      act(() => vi.advanceTimersByTime(1)); expect(screen.queryByTestId('photo-taken')).toBeNull();
+      open(); act(() => usePhotoStore.getState().setShot({ ...SHOT, id: 2 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' })); act(() => closePhotoMode());
+      expect(screen.queryByTestId('photo-taken')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('opening photo mode again finds it there; signing out does not', () => {
+    taken(); act(() => closePhotoMode()); open();
+    expect(screen.getByRole('button', { name: 'Back to the camera' })).toBeTruthy();
+    cleanup(); expect(usePhotoStore.getState().shot).toBeNull();
   });
 });
 

@@ -43,7 +43,8 @@ export const usePictures = create<PicturesState>()(
       },
       drop: () => set({ offer: null }),
     }),
-    { name: 'ewa-pictures', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ told: s.told }) },
+    // 0 = as it was before it had a number: the same shape
+    { name: 'ewa-pictures', version: 1, migrate: (s) => s as Pick<PicturesState, 'told'>, storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ told: s.told }) },
   ),
 );
 

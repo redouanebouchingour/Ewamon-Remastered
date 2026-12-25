@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent, WheelEvent } from 'react';
 import { getEffectiveSettings } from '../state/applySettings';
 import { useSettingsStore } from '../state/settings';
+import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { Segmented } from '../ui/Field';
 import { Icon } from '../ui/Icon';
@@ -25,7 +26,7 @@ import { ASPECTS, OUT, paintGuide } from './compose';
 import type { PhotoAspect, PhotoFrame } from './compose';
 import { LINEUP, TEAM_DEFAULT } from './lineup';
 import type { TeamLook, TeamPose, TeamSetup } from './lineup';
-import { captionOf, closePhotoMode, isPhotoKey, photoStage, usePhotoStore } from './state';
+import { captionOf, isPhotoKey, leavePhotoMode, photoStage, usePhotoStore } from './state';
 import type { PhotoInfo, PhotoPose, PhotoSetup, PhotoShot, PhotoWeather, PhotoWho } from './state';
 import s from './PhotoMode.module.css';
 
@@ -275,17 +276,19 @@ function Guide({ setup, info }: { readonly setup: PhotoSetup; readonly info: Pho
   );
 }
 
-/** The picture that was taken: keep it, or go back for another. */
-function Taken({ shot }: { readonly shot: PhotoShot }) {
+/** The picture that was taken: keep it, or go back for another. `loose`: photo mode was ended for the player and it lies over the world. */
+function Taken({ shot, loose = false }: { readonly shot: PhotoShot; readonly loose?: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => ref.current?.querySelector('button')?.focus(), [shot.id]);
+  // over the world it takes no key: the player may be walking, or answering whoever came between
+  useEffect(() => { if (!loose) ref.current?.querySelector('button')?.focus(); }, [shot.id, loose]);
+  const kept = (): void => { usePhotoStore.getState().markKept(); photoStage()?.kept(shot); };
   return (
-    <section ref={ref} className={s.taken} aria-label="Your picture" data-testid="photo-taken" data-photo-controls>
+    <section ref={ref} className={cx(s.taken, loose && s.loose)} aria-label="Your picture" data-testid="photo-taken" data-photo-controls>
       <img className={s.thumb} src={shot.url} alt="The picture you just took" />
       <div className={s.about}>
         <p className={s.size}>{shot.width} × {shot.height} PNG</p>
-        <PictureFile blob={shot.blob} url={shot.url} name={shot.name} onKept={() => photoStage()?.kept(shot)}>
-          <Button variant="ghost" onClick={() => usePhotoStore.getState().setShot(null)}>Back to the camera</Button>
+        <PictureFile blob={shot.blob} url={shot.url} name={shot.name} onKept={kept}>
+          <Button variant="ghost" onClick={() => usePhotoStore.getState().setShot(null)}>{loose ? 'Throw it away' : 'Back to the camera'}</Button>
         </PictureFile>
       </div>
     </section>
@@ -338,7 +341,7 @@ function PhotoScreen({ info }: { readonly info: PhotoInfo }) {
         stop();
         if (e.repeat) return;
         if (e.code === 'Escape' && usePhotoStore.getState().shot !== null) usePhotoStore.getState().setShot(null);
-        else closePhotoMode();
+        else leavePhotoMode();
         return;
       }
       if (e.code === 'Tab') return;
@@ -411,7 +414,7 @@ function PhotoScreen({ info }: { readonly info: PhotoInfo }) {
         <section className={s.panel} aria-label="Photo controls" data-photo-controls>
           <header className={s.head}>
             <h2 className={s.title}>Photo mode</h2>
-            <button type="button" className={s.close} aria-label="Close photo mode" onClick={closePhotoMode}>
+            <button type="button" className={s.close} aria-label="Close photo mode" onClick={leavePhotoMode}>
               <Icon name="close" />
             </button>
           </header>
@@ -444,7 +447,7 @@ function PhotoScreen({ info }: { readonly info: PhotoInfo }) {
           <button type="button" className={s.shutter} disabled={busy} onClick={() => void take()} data-sfx="none" data-testid="photo-shutter">
             <span className={s.shutterFace}><Icon name="camera" /> {busy ? 'Developing' : 'Take the picture'} {!touch && <kbd>Space</kbd>}</span>
           </button>
-          <button type="button" className={s.quiet} onClick={closePhotoMode}>{!touch && <kbd>Esc</kbd>} Leave</button>
+          <button type="button" className={s.quiet} onClick={leavePhotoMode}>{!touch && <kbd>Esc</kbd>} Leave</button>
         </div>
       )}
       {failed && shot === null && <p className={s.failed} role="alert">That picture did not come out. Try again.</p>}
@@ -453,7 +456,26 @@ function PhotoScreen({ info }: { readonly info: PhotoInfo }) {
   );
 }
 
+/** How long a picture that was kept lies over the world: long enough to copy it too (ms). */
+export const KEPT_MS = 4000;
+
+/** A picture that outlived photo mode (a challenge, a lost connection): it waits under whatever came between, and under a battle, until it is kept or thrown away. */
+function Loose({ shot }: { readonly shot: PhotoShot }) {
+  const kept = usePhotoStore((st) => st.kept);
+  const inBattle = useUiStore((st) => st.battle !== null);
+  useEffect(() => {
+    if (!kept) return;
+    const t = setTimeout(() => usePhotoStore.getState().setShot(null), KEPT_MS);
+    return () => clearTimeout(t);
+  }, [kept]);
+  return inBattle ? null : <Taken shot={shot} loose />;
+}
+
 export function PhotoMode() {
   const info = usePhotoStore((st) => st.info);
-  return info === null ? null : <PhotoScreen info={info} />;
+  const shot = usePhotoStore((st) => st.shot);
+  // whoever signs in next does not find it
+  useEffect(() => () => usePhotoStore.getState().setShot(null), []);
+  if (info !== null) return <PhotoScreen info={info} />;
+  return shot === null ? null : <Loose shot={shot} />;
 }
