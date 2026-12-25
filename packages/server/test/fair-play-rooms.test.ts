@@ -25,6 +25,7 @@ import type { DreamriftRoom } from '../src/rooms/DreamriftRoom';
 import { itemFlag, trainerBeatenFlag } from '../src/rooms/interactables';
 import type { SpawnRecord } from '../src/rooms/spawnDirector';
 import { completeBeatInTx } from '../src/rooms/storyBeats';
+import { OLD_TAB_AFTER_MS, OLD_TAB_TEXT } from '../src/rooms/ZoneRoom';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, joinSeat, ofType, placePlayer, rawQuery, register, sleep, startServer, uniqueName, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
@@ -258,6 +259,25 @@ describe('the zone room', () => {
     room.trades.tick = was;
     await waitFor(() => room.state.tick > t0 + 5, 5000);
     await j.room.leave(true);
+  }, 60_000);
+});
+
+describe('a tab left open over a release', () => {
+  it('that says nothing of itself is told once after it joined; one that names its build is not', async () => {
+    const first = await at('mirevale', 0, 6);
+    const env = (roomOf(first.j) as unknown as { deps: { env: { NODE_ENV: string } } }).deps.env;
+    const enterAs = async (build?: string): Promise<Joined> => {
+      const acc = await register(s);
+      env.NODE_ENV = 'production';
+      const r = await api(s, 'POST', '/zone/enter', acc.access, { zoneId: 'mirevale', ...(build === undefined ? {} : { build }) }).finally(() => { env.NODE_ENV = 'test'; });
+      expect(r.status).toBe(200);
+      return joinSeat(s, acc.access, r.body.seat as SeatReservation);
+    };
+    const [old, now] = [await enterAs(), await enterAs('/assets/index-abc.js')];
+    const told = (j: Joined): number => ofType(j.msgs, 'toast').filter((m) => m.text === OLD_TAB_TEXT).length;
+    await waitFor(() => told(old) === 1, OLD_TAB_AFTER_MS + 6_000);
+    expect(told(now)).toBe(0);
+    for (const j of [old, now, first.j]) await j.room.leave(true);
   }, 60_000);
 });
 

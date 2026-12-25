@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MAX_TOASTS, useNotificationsStore } from '../state/notifications';
 import type { ToastEntry } from '../state/notifications';
 import { useUiStore } from '../state/ui';
+import { later, useNewVersion } from '../state/newVersion';
+import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import { Toast } from '../ui/Toast';
 import { uiSound } from '../ui/sound';
@@ -46,12 +48,25 @@ function TimedToast({ t }: { readonly t: ToastEntry }) {
   );
 }
 
+/** A release came while this tab was open: said once, when nothing is being fought, and nobody has to. */
+function NewVersion() {
+  return (
+    <li className={s.newVersion} role="status" data-testid="new-version">
+      <p>There is a new version of Ewamon. Reload when it suits you.</p>
+      <Button size="sm" variant="primary" icon="refresh" onClick={() => window.location.reload()}>Reload</Button>
+      <Button size="sm" variant="ghost" onClick={later}>Later</Button>
+    </li>
+  );
+}
+
 export function NotificationHost() {
+  const newVersion = useNewVersion((st) => st.due);
   const toasts = useNotificationsStore((st) => st.toasts);
   const inBattle = useUiStore((st) => st.battle !== null);
   const visible = toasts.slice(-MAX_TOASTS);
   return (
     <ol className={cx(s.host, inBattle && s.inBattle)} data-battle={inBattle || undefined} aria-live="polite" aria-label="Notifications" data-testid="notificationhost">
+      {newVersion && !inBattle && <NewVersion />}
       {visible.map((t) => (
         <TimedToast key={t.id} t={t} />
       ))}

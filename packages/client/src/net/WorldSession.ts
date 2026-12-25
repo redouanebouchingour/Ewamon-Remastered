@@ -43,6 +43,7 @@ import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DEN, IN_DREAM, SERVER_MESS
 import type { ClientMessageType, ClientPayload, SeatReservation, ServerMessage, ServerMessageOf, ZoneId } from '@ewa/protocol';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
+import { ownBuild } from '../state/newVersion';
 import { useUiStore } from '../state/ui';
 import { ApiFailure, apiFetch } from './api';
 import { isReplayBattle } from '../battle/replayId';
@@ -794,7 +795,7 @@ export function getWorldSession(): WorldSession {
     singleton = createWorldSession({
       wsUrl: defaultWsUrl(),
       createClient: (url) => new Client(url),
-      fetchSeat: async (zoneId) => (await apiFetch('zoneEnter', { body: { zoneId } })).seat,
+      fetchSeat: async (zoneId) => (await apiFetch('zoneEnter', { body: { zoneId, build: ownBuild() } })).seat,
       rejoinArena: async () => (await apiFetch('arenaRejoin', { body: {} })).seat,
       rejoinDream: async () => {
         const res = await apiFetch('dreamriftRejoin', { body: {} });

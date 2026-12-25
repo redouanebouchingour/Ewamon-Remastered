@@ -18,6 +18,8 @@ export interface ZoneSeatOptions {
   readonly shard: number;
   readonly ticket: string;
   readonly handover?: { readonly fromRoomId: string; readonly x: number; readonly z: number };
+  /** the tab is from before a release and does not know it (`POST /zone/enter` without `build`): the room tells it once */
+  readonly oldTab?: true;
 }
 
 type RoomCache = Awaited<ReturnType<typeof matchMaker.createRoom>>;
@@ -57,12 +59,12 @@ export function pickZoneRoom(zoneId: ZoneId, ticket: string, friends: readonly s
 const SEAT_TRIES = 3;
 
 /** Steps 1 to 3 in one go: a room of the zone and a seat in it. */
-export function takeZoneSeat(zoneId: ZoneId, ticket: string, opts: { readonly friends?: readonly string[]; readonly handover?: ZoneSeatOptions['handover'] } = {}): Promise<SeatReservation> {
+export function takeZoneSeat(zoneId: ZoneId, ticket: string, opts: { readonly friends?: readonly string[]; readonly handover?: ZoneSeatOptions['handover']; readonly oldTab?: true } = {}): Promise<SeatReservation> {
   return inLine(zoneId, async () => {
     for (let i = 1; ; i++) {
       const room = await pick(zoneId, ticket, opts.friends ?? []);
       try {
-        return await reserveZoneSeat(room, { zoneId, shard: Number(room.metadata?.shard ?? 0), ticket, ...(opts.handover !== undefined ? { handover: opts.handover } : {}) });
+        return await reserveZoneSeat(room, { zoneId, shard: Number(room.metadata?.shard ?? 0), ticket, ...(opts.handover !== undefined ? { handover: opts.handover } : {}), ...(opts.oldTab === true ? { oldTab: true as const } : {}) });
       } catch (e) {
         if (i >= SEAT_TRIES) throw e;
       }

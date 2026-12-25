@@ -27,6 +27,7 @@ import { PhotoMode } from '../photo/PhotoMode';
 import { openPhotoMode, usePhotoStore } from '../photo/state';
 import { useArrivalStore } from '../scene/arrivalShot';
 import { useCompanionStore } from '../state/companions';
+import { watchVersion } from '../state/newVersion';
 import { useSessionStore } from '../state/session';
 import { startVoices } from '../voice/bindVoices';
 import { EvolutionBanner } from '../world/EvolutionBanner';
@@ -346,6 +347,8 @@ export function PlayShell() {
   useEffect(() => startVoices(), []);
   // hitch round: the panels' chunks load in idle time after the first world frame, so no first open waits for one
   useEffect(() => schedulePanelPrefetch(), []);
+  // a release while this tab is open
+  useEffect(() => watchVersion(getWorldSession()), []);
   const pendingPanel = usePendingPanel();
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);

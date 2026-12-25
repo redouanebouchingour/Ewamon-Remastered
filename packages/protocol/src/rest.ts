@@ -390,7 +390,8 @@ export const MeRes = PlayerProfileSchema.extend({
 });
 export type MeResponse = z.infer<typeof MeRes>;
 
-export const ZoneEnterReq = z.object({ zoneId: ZoneIdSchema });
+/** `build`: what the tab runs. A tab from before 2026-12-25 names nothing, and is told there is a newer version. */
+export const ZoneEnterReq = z.object({ zoneId: ZoneIdSchema, build: z.string().max(64).optional() });
 export const ZoneEnterRes = z.object({ seat: SeatReservationSchema });
 /**
  * `POST /zone/enter` 503 while the world is full (server rooms/door.ts): the caller has a place in the line and asks again after

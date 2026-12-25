@@ -188,6 +188,8 @@ export interface ZoneJoinOptions {
   /** server-only join ticket (R2) */
   readonly ticket?: string;
   readonly handover?: { readonly fromRoomId: string; readonly x: number; readonly z: number };
+  /** a tab from before a release that cannot find out for itself (matchmaking.ts) */
+  readonly oldTab?: true;
 }
 
 export interface ZoneAuth {
@@ -364,6 +366,9 @@ export const EMOTE_MS = 2_000;
 /** S8: `PlayerState.moving` is cleared this long after the last accepted input. */
 export const IDLE_MS = 250;
 export const RECONNECT_S = 20;
+/** What a tab from before a release reads after joining; newer ones notice by themselves (client state/newVersion.ts). */
+export const OLD_TAB_TEXT = 'There is a new version of Ewamon. Reload the page when it suits you.';
+export const OLD_TAB_AFTER_MS = 8_000;
 /** A connection that dies is noticed after a few unanswered pings (server.ts, 5 s each): what was said in this time before it is told again too. */
 const QUIET_LINE_MS = 20_000;
 /** Whoever comes to a friend stands no further from them than this. */
@@ -967,6 +972,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const resync = this.battles.resync(playerId, live.id);
       if (resync !== null) this.sendMsg(client, resync);
     }
+
+    // a tab left open over a release: a word, once its scene has had time to listen
+    if (options.oldTab === true) this.clock.setTimeout(() => this.sendTo(playerId, { type: 'toast', level: 'info', text: OLD_TAB_TEXT }), OLD_TAB_AFTER_MS);
 
     // 7. position write only for the fallback branches (handover writes are the ack's job)
     if (fallback && arrival === null) {

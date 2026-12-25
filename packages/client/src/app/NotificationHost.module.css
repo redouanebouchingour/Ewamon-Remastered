@@ -21,6 +21,26 @@
   pointer-events: auto;
 }
 
+.newVersion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  inline-size: 360px;
+  max-inline-size: calc(100vw - 2 * var(--s-3));
+  padding: var(--s-4);
+  background: var(--bg-0);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-1);
+  color: var(--text-hi);
+}
+
+.newVersion > p {
+  flex: 1 1 100%;
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
 /* a phone: at the top, where no thumb is */
 :global(:root[data-phone]) :is(.host, .inBattle) {
   inset-block: calc(var(--s-3) + var(--safe-t)) auto;

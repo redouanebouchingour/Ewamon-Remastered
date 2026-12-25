@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.2.6 · A tab left open over a release says so
+Why: after a release everybody comes back by themselves, on the game their tab once loaded.
+Evidence: client `new-version.test`; server `fair-play-rooms.test`.
+Affects: `packages/client/src/{state/newVersion.ts,app/{NotificationHost,PlayShell}.tsx,net/WorldSession.ts}`, `packages/protocol/src/rest.ts`, `packages/server/src/{rest/routes/me.ts,rooms/{matchmaking,ZoneRoom}.ts}`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Who was sent home hears of their share
 Why: the money came without a word, and the counter on screen stood still until the next login.
 Evidence: server `fair-play-rooms.test`.

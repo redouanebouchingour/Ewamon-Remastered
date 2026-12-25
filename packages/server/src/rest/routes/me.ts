@@ -143,17 +143,18 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
         return out(deps, ZoneEnterRes, { seat: { ...seat } });
       }
     }
+    const oldTab = body.build === undefined && deps.env.NODE_ENV === 'production' ? { oldTab: true as const } : {};
     // a reload: the room they are still standing in, while it has a seat (the avatar stays where it was)
     if (presence !== null && presence.zoneId === body.zoneId && presence.arena !== true && presence.dream !== true) {
       const room = await zoneRoomById(presence.roomId);
       if (room !== null && room.locked !== true && room.clients < room.maxClients) {
-        const seat = await reserveZoneSeat(room, { zoneId: body.zoneId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket }).catch(() => null);
+        const seat = await reserveZoneSeat(room, { zoneId: body.zoneId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket, ...oldTab }).catch(() => null);
         if (seat !== null) return out(deps, ZoneEnterRes, { seat: { ...seat } });
       }
     }
     // a zone with several rooms: into the one where friends already are
     const friends = (await repos.db.transaction((tx) => repos.social.friendLists(tx, id))).friends.flatMap((f) => deps.presenceStore.get(f.id)?.roomId ?? []);
-    const seat = await takeZoneSeat(body.zoneId, deps.ticket, { friends });
+    const seat = await takeZoneSeat(body.zoneId, deps.ticket, { friends, ...oldTab });
     return out(deps, ZoneEnterRes, { seat: { ...seat } });
   });
 
