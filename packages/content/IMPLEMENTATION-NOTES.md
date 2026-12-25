@@ -1360,3 +1360,18 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - Shiny: `SHINY_TUNING` periwick (hue 162, saturation 1.3, lightness 1.1), a coral snail with a turquoise stripe and an ice-blue lamp. The
   derived shift (-100) gave a green snail. Violet (hue 30 to 45) was the other candidate: good in the world, but the DOM's
   `hue-rotate` made its lamp lime and left its body close to the plain blue. Re-deriving `shinyDerived.ts` moved no other family.
+
+## Gampire #191 (2026-12-25)
+
+- `gampire` (86 / 84 / 86 / 116, 372 in all, 1.1 m, rare): an umbrella that is a bat, a single stage, the first Water/Flying species. Water
+  Absorb / Swift Swim, existing moves only, no battle form. Dex 175 (after the lighthouse line), so the legendaries and mythicals moved up
+  one: the legendaries start at 176, the Elemutt line is 188 to 190, kelvyre 191.
+- It spawns on galvan_route (`rare 3`, any time, L16 to 20, land), which now has 11 slots and 10 species. In Ewa Utopia it is in the
+  Thunderhead (rare) only while it rains.
+- `data/wildlife.ts`: the rain dance of galvan_route is danced by Gampires (it was ampmite), and a curious one follows walkers there.
+- galvan_route already bound 8 atlases. The sprite planner's own answer moved rimeidol and wooltug out of their migration targets, as it had
+  for corvlet, tuskling, joeyjab and dondon, so the build was steered by hand (sprite-pipeline README, "Steering a plan by hand").
+- 191 species, 94 families, 104 directly placed, 80 of the families complete by level; 33 abilities and 201 moves as before. The "all
+  species" achievement target is 191.
+- Shiny: `SHINY_TUNING` gampire (hue -46, saturation 1.15, lightness 1.02), a cherry-red umbrella over a steel-blue bat; the derived shift
+  (53) gave a lime one.
