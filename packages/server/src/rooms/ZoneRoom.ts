@@ -113,7 +113,7 @@ import { findNightEgg, readyAt } from '../game/nightEgg';
 import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/companions';
 import { Fireside } from './fireside';
 import { GuildLook } from './guildLook';
-import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, WAVE, WaveBook, besideAngles, callKey } from './meeting';
+import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook, besideAngles, callKey, waitKey } from './meeting';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -129,7 +129,7 @@ import type { RoundFlight } from '../game/windRound';
 import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
-import { purseOpen, RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
+import { RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
 import { LINE, LINE_NOT_YET, lineTalk } from '@ewa/content';
 import { NightLine } from './nightLine';
 import { RingForge } from './ringForge';
@@ -309,8 +309,6 @@ export interface ZoneUserData {
   tracesReady: boolean;
   guildId: string | null;
   /** playing together: when this trainer may go to a friend again, and call the guild again */
-  visitReadyAt: number;
-  callReadyAt: number;
   /** the egg by the fire: not asked for again before then (one is resting already) */
   eggAskAt: number;
 }
@@ -643,7 +641,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         },
         eligible: (fromId, toId) => this.challengeable(fromId, toId, true),
         tradeOf: (playerId) => this.clientOf(playerId)?.userData?.tradeId ?? null,
-        purse: (playerId) => purseOpen(this.clientOf(playerId)?.userData?.badges.length ?? 0),
         answered: (fromId, toId, yes) => (yes ? this.asked.yes(fromId, toId) : this.asked.no(fromId, toId, this.now())),
       },
     });
@@ -917,8 +914,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       restedAt: new Set(),
       tracesReady: false,
       guildId: loaded.guildId,
-      visitReadyAt: 0,
-      callReadyAt: 0,
       eggAskAt: 0,
     };
     // followers: the lead walks behind the player from the first frame (other players see it through the AOI view)
@@ -3723,20 +3718,23 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.sendMsg(client, { type: 'toast', level: 'warn', text });
       this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
     };
-    const now = this.now();
-    if (now < ud.visitReadyAt) return refuse('travelCooldown', `Catch your breath first: ${Math.ceil((ud.visitReadyAt - now) / 1000)} seconds.`);
+    const rest = await this.waitLeft(waitKey.visit(ud.playerId));
+    if (rest > 0) return refuse('travelCooldown', `Catch your breath first: ${Math.ceil(rest / 1000)} seconds.`);
     const busy = (): boolean => ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.arrival !== null || ud.spotted !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true;
     if (busy()) return refuse('travelBusy', 'You cannot travel right now.');
     const calling = ud.guildId !== null && (await this.presence.get(callKey(targetId))) === ud.guildId;
-    const { name, open } = await deps.repos.db.transaction(async (tx) => {
+    const { name, open, closed } = await deps.repos.db.transaction(async (tx) => {
       const row = await deps.repos.players.byId(tx, targetId);
       const blocked = await deps.repos.social.blockedEither(tx, ud.playerId, targetId);
-      return { name: row?.username ?? '', open: row !== null && row.bannedAt === null && !blocked && (calling || (await deps.repos.social.areFriends(tx, ud.playerId, targetId))) };
+      return { name: row?.username ?? '', closed: !calling && row?.visitsFrom === 'nobody', open: row !== null && row.bannedAt === null && !blocked && (calling || (await deps.repos.social.areFriends(tx, ud.playerId, targetId))) };
     });
     if (!open) return refuse('friendClosed', 'You can go to a friend, or to a guild mate who is calling.');
+    const again = await this.waitLeft(waitKey.pair(ud.playerId, targetId));
+    if (again > 0) return refuse('travelCooldown', `You were with ${name} a moment ago. Again in ${Math.ceil(again / 60_000)} min.`);
     const at = await deps.presenceMirror.lookup(targetId);
     if (at === null) return refuse('friendGone', `${name} is not in the world now.`);
-    if (at.arena === true || at.dream === true || at.den === true || at.scene === true || at.crossing === true) return refuse('friendBusy', `${name} is somewhere you cannot follow. Try again in a while.`);
+    // whoever wants no visits reads like whoever is in a battle: nobody has to explain themselves to a friend
+    if (closed || at.arena === true || at.dream === true || at.den === true || at.scene === true || at.crossing === true) return refuse('friendBusy', `${name} is somewhere you cannot follow. Try again in a while.`);
     const dest = zoneById(at.zoneId);
     if (!ud.flags.has(visitedFlag(dest.id))) return refuse('notVisited', `${name} is in ${dest.name}, and you have not been there yet.`);
     if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', barredText(dest.gate));
@@ -3745,15 +3743,27 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const room = at.roomId === this.roomId ? this : localRoom(at.roomId);
     const spot = room instanceof ZoneRoom ? room.besideSpot(targetId, ud.playerId) : null;
     if (spot === null) return refuse('friendBusy', `There is no room to stand beside ${name} right now.`);
-    ud.visitReadyAt = now + VISIT_COOLDOWN_MS;
-    const told = (): void => void this.presence.publish(arenaTopic(targetId), { type: 'toast', level: 'info', text: `${client.auth?.username ?? ps.name} came to you.` });
+    const told = async (): Promise<void> => {
+      await this.waitFrom(waitKey.visit(ud.playerId), VISIT_COOLDOWN_MS);
+      await this.waitFrom(waitKey.pair(ud.playerId, targetId), VISIT_PAIR_MS);
+      void this.presence.publish(arenaTopic(targetId), { type: 'toast', level: 'info', text: `${client.auth?.username ?? ps.name} came to you.` });
+    };
     if (at.roomId === this.roomId) {
       if (!this.teleport(ud, ps, spot.x, spot.z)) return refuse('travelBlocked', 'Something blocks the way.');
       return told();
     }
     if (await this.seatHandover(client, dest.id, spot, at.roomId)) return told();
-    ud.visitReadyAt = 0;
     refuse('travelFailed', 'Travel failed. You stay here.');
+  }
+
+  /** How long a waiting time in presence still runs (ms), 0 when it is over. */
+  private async waitLeft(key: string): Promise<number> {
+    const until = Number(await this.presence.get(key));
+    return Number.isFinite(until) ? Math.max(0, until - this.now()) : 0;
+  }
+
+  private async waitFrom(key: string, ms: number): Promise<void> {
+    await this.presence.setex(key, String(this.now() + ms), Math.ceil(ms / 1000));
   }
 
   /** `interact { kind: 'wave' }`: a wave meant for one trainer. Answered within half a minute, both cheer, or high five when they stand close. */
@@ -3778,8 +3788,17 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const day = new Date(Math.floor(now.getTime() / 86_400_000) * 86_400_000);
     const gifts = await deps.repos.db.transaction(async (tx) => {
       const out = new Map<string, number>();
+      const pair = [ud.playerId, targetId].sort();
+      // one at a time per trainer, or two meetings at once would both be the last of the day
+      await deps.repos.players.lockMany(tx, pair);
       if (!(await deps.repos.greetings.meet(tx, ud.playerId, targetId, this.zone.id, now))) return out;
-      for (const id of [ud.playerId, targetId].sort()) if ((await deps.repos.greetings.newSince(tx, id, day)) <= WAVE.giftsADay) out.set(id, await deps.repos.inventory.add(tx, id, WAVE.gift, 1));
+      for (const id of pair) {
+        if ((await deps.repos.greetings.newSince(tx, id, day)) > WAVE.giftsADay) continue;
+        // a full stack takes nothing, and the two have met all the same
+        const had = await deps.repos.inventory.qty(tx, id, WAVE.gift);
+        const have = await deps.repos.inventory.grant(tx, id, WAVE.gift, 1);
+        if (have > had) out.set(id, have);
+      }
       return out;
     });
     for (const [id, who] of [[ud.playerId, other], [targetId, ps]] as const) {
@@ -3800,13 +3819,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const say = (level: 'info' | 'success', text: string): void => this.sendMsg(client, { type: 'toast', level, text });
     const now = this.now();
     if (ud.guildId === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: null });
-    if (now < ud.callReadyAt) return say('info', `You called a moment ago. Again in ${Math.ceil((ud.callReadyAt - now) / 60_000)} min.`);
+    const wait = await this.waitLeft(waitKey.call(ud.playerId));
+    if (wait > 0) return say('info', `You called a moment ago. Again in ${Math.ceil(wait / 60_000)} min.`);
     const guildId = ud.guildId;
     const { members, blocked } = await deps.repos.db.transaction(async (tx) => ({ members: await deps.repos.social.guildMembers(tx, guildId), blocked: new Set(await deps.repos.social.blockPeers(tx, ud.playerId)) }));
     const here: string[] = [];
     for (const x of members) if (x.playerId !== ud.playerId && !blocked.has(x.playerId) && (await deps.presenceMirror.lookup(x.playerId)) !== null) here.push(x.playerId);
     if (here.length === 0) return say('info', 'Nobody else of your guild is in the world now.');
-    ud.callReadyAt = now + CALL.againMs;
+    await this.waitFrom(waitKey.call(ud.playerId), CALL.againMs);
     const until = now + CALL.lastsMs;
     await this.presence.setex(callKey(ud.playerId), guildId, CALL.lastsMs / 1000);
     const raid = this.raid === null ? null : this.raid.session.hotspot.boss.species;

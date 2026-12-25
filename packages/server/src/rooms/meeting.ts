@@ -17,6 +17,15 @@ export const WAVE = Object.freeze({
 
 export const CALL = Object.freeze({ lastsMs: 300_000, againMs: 600_000 });
 export const VISIT_COOLDOWN_MS = 60_000;
+/** To the same person again only after this long. */
+export const VISIT_PAIR_MS = 300_000;
+
+/** Waiting times. They hold the moment they end and stand in presence, so they go with the trainer from zone to zone and through a new login. */
+export const waitKey = Object.freeze({
+  call: (id: string): string => `ewa:called:${id}`,
+  visit: (id: string): string => `ewa:visited:${id}`,
+  pair: (from: string, to: string): string => `ewa:visit:${from}:${to}`,
+});
 
 /** `ewa:call:<playerId>`: the guild this trainer calls now, for `CALL.lastsMs`. Being in a guild is no consent to visitors, calling it is. */
 export const callKey = (playerId: string): string => `ewa:call:${playerId}`;

@@ -16,9 +16,14 @@ Why: two who start together should be able to swap an Ewamon on the first evenin
 Evidence: server `first-badge.test`, `market-routes.test`, `bounties.test`; client `trade-window.test`.
 Affects: `packages/content/src/data/{purse,bounties}.ts`; `packages/protocol/src/messages/server.ts`; `packages/server/src/{rest/routes/{market,bounties},rooms/{tradeSession,ZoneRoom}}.ts`; `packages/client/src/{state/{purse,ui}.ts,net/messageRouter.ts,world/TradeModal.tsx,screens/{MarketScreen,ListingDetail,BountyScreen}.tsx}`.
 
+## 2026-12-25 · `00-spine.md` §3.36, §4.7 · Who may come to me, and waiting times that last
+Why: going to a friend had no "rather not", and a waiting time should go with the trainer from zone to zone.
+Evidence: server `together.test` (a first meeting is once, a full stack, a visit and a call across a new login, the setting), `talk-watch.test`, `social.test`; `migrations.test`.
+Affects: `packages/persist/{drizzle/0044_visits.sql,src/{schema,repos}}`; `packages/protocol/src/rest.ts`; `packages/server/src/{rest/routes/social,rooms/{meeting,ZoneRoom}}.ts`; `packages/client/src/screens/SettingsScreen.tsx`.
+
 ## 2026-12-25 · `00-spine.md` §3.36, §4.3, §4.7; `10-render.md` §10.7.14; `20-client.md` §20.4.19, §20.9.16 · Playing together
 Why: the guild was a tag and a message, a friend a name in a list, and a wave from somebody's card told nobody that it was meant for them.
-Evidence: server `together.test` (one, two and three clients in a room: the week from deed to pay, going to a friend, the call, the wave, blocks), client `together.test`, `guild-friends.test`; two accounts in the real client (`.design/together.md`).
+Evidence: server `together.test` (one, two and three clients in a room: the week from deed to pay, going to a friend, the call, the wave, blocks), client `together.test`, `guild-friends.test`. Not yet seen in the real client.
 Affects: `packages/content/src/data/guildGround.ts`; `packages/persist/{drizzle/0041_together.sql,src/{schema,repos}/{guildWork,greetings}.ts}`; `packages/protocol/src/{rest,messages/**}.ts`; `packages/server/src/{game/{guildWork,quests}.ts,rooms/{guildLook,meeting,ZoneRoom,DenRoom,DreamriftRoom,matchmaking}.ts,rest/routes/social.ts}`; `packages/render/src/{contracts,zone/builder}.ts`; `packages/client/src/{state/together,scene/{GuildViews,World3D,zoneSpecFor,interaction},world/{TogetherPrompt,PlayerCard},screens/{GuildWeek,MyGuild,SocialScreen,payText},app/{actions,PlayShell},net/messageRouter}.ts(x)`.
 
 ## 2026-12-25 · `10-render.md` §10.5.4 · Four more towns with a face

@@ -31,11 +31,12 @@ import {
   REPORT_NOTE_MAX,
   ReportReq,
   SendMessageReq,
+  SocialPrefsReq,
   SocialPrefsSchema,
   UsernameParams,
   UsernameReq,
 } from '@ewa/protocol';
-import type { FriendView, GuildDetail, GuildView, MessageView, MetView, ZoneId } from '@ewa/protocol';
+import type { FriendView, GuildDetail, GuildView, MessageView, MetView, SocialPrefs, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DM_MAX, containsBlocked, sanitizeChat } from '../../chat/filter';
 import { nameRefusal } from '../../chat/names';
@@ -261,16 +262,22 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
 
   // ---- talking to other players: the DM preference, the player card's relation, blocks ----------------------------
 
-  app.get('/social/prefs', bearer, async (req) => {
-    const row = await repos.db.transaction((tx) => repos.players.byId(tx, req.user.sub));
+  async function prefs(tx: Tx, me: string): Promise<SocialPrefs> {
+    const row = await repos.players.byId(tx, me);
     if (row === null) throw new HttpError(404, 'NotFound');
-    return out(deps, SocialPrefsSchema, { dmsFrom: row.dmsFrom === 'friends' ? 'friends' : 'everyone' });
-  });
+    return { dmsFrom: row.dmsFrom === 'friends' ? 'friends' : 'everyone', visitsFrom: row.visitsFrom === 'nobody' ? 'nobody' : 'friends' };
+  }
+
+  app.get('/social/prefs', bearer, async (req) => out(deps, SocialPrefsSchema, await repos.db.transaction((tx) => prefs(tx, req.user.sub))));
 
   app.post('/social/prefs', bearer, async (req) => {
-    const body = SocialPrefsSchema.parse(req.body);
-    await repos.db.transaction((tx) => repos.social.setDmsFrom(tx, req.user.sub, body.dmsFrom));
-    return out(deps, SocialPrefsSchema, body);
+    const body = SocialPrefsReq.parse(req.body);
+    const now = await repos.db.transaction(async (tx) => {
+      if (body.dmsFrom !== undefined) await repos.social.setDmsFrom(tx, req.user.sub, body.dmsFrom);
+      if (body.visitsFrom !== undefined) await repos.social.setVisitsFrom(tx, req.user.sub, body.visitsFrom);
+      return prefs(tx, req.user.sub);
+    });
+    return out(deps, SocialPrefsSchema, now);
   });
 
   /** What the player card offers: friendship state, whether the caller blocked them, whether a DM would go through. */
@@ -303,7 +310,6 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
       const other = await target(tx, username, me);
       if ((await repos.social.blockList(tx, me)).length >= BLOCK_LIMIT) throw new HttpError(409, 'blockLimit');
       await repos.social.block(tx, me, other.id, now);
-      await repos.greetings.forget(tx, me, other.id);
       await repos.audit.write(tx, { actorId: me, action: 'social.block', subject: other.id, detail: {} }, now);
       return other.id;
     });

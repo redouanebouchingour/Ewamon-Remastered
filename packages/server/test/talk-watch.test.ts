@@ -31,7 +31,7 @@ describe('messages between players who are not friends', () => {
   it('open DMs by default; friends-only closes them; relation and conversations follow', async () => {
     const a = await register(s);
     const b = await register(s);
-    expect((await api(s, 'GET', '/social/prefs', b.access)).body).toEqual({ dmsFrom: 'everyone' });
+    expect((await api(s, 'GET', '/social/prefs', b.access)).body).toEqual({ dmsFrom: 'everyone', visitsFrom: 'friends' });
     expect((await api(s, 'GET', `/social/relation/${b.username}`, a.access)).body).toMatchObject({ id: b.id, friend: 'none', blocked: false, canMessage: true });
     const sent = await api(s, 'POST', `/messages/${b.username}`, a.access, { text: 'nice team!' });
     expect(sent.status).toBe(200);
@@ -40,7 +40,7 @@ describe('messages between players who are not friends', () => {
     expect(convB).toEqual([{ username: a.username, lastText: 'nice team!', lastAt: sent.body.sentAt, fromMe: false, unread: 1, friend: false }]);
     expect((await api(s, 'GET', '/conversations', a.access)).body.conversations[0]).toMatchObject({ username: b.username, fromMe: true, unread: 0 });
     // friends only: a stranger's DM is refused, a friend's still goes through
-    expect((await api(s, 'POST', '/social/prefs', b.access, { dmsFrom: 'friends' })).body).toEqual({ dmsFrom: 'friends' });
+    expect((await api(s, 'POST', '/social/prefs', b.access, { dmsFrom: 'friends' })).body).toEqual({ dmsFrom: 'friends', visitsFrom: 'friends' });
     expect((await api(s, 'GET', `/social/relation/${b.username}`, a.access)).body.canMessage).toBe(false);
     const closed = await api(s, 'POST', `/messages/${b.username}`, a.access, { text: 'hello?' });
     expect(closed).toMatchObject({ status: 409, body: { code: 'dmsClosed' } });
@@ -51,6 +51,7 @@ describe('messages between players who are not friends', () => {
     expect((await api(s, 'POST', `/messages/${b.username}`, a.access, { text: 'now?' })).status).toBe(200);
     expect((await api(s, 'GET', '/conversations', b.access)).body.conversations[0]).toMatchObject({ lastText: 'now?', unread: 2, friend: true });
     expect((await api(s, 'POST', '/social/prefs', b.access, { dmsFrom: 'nobody' })).status).toBe(400);
+    expect((await api(s, 'POST', '/social/prefs', b.access, {})).status).toBe(400);
   }, 60_000);
 
   it('a block ends the friendship and refuses DMs and friend requests both ways, with codes that do not say who blocked', async () => {

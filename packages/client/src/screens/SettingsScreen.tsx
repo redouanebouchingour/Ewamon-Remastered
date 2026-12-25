@@ -663,14 +663,17 @@ function ControlsTab() {
  * Talking to other players: who may DM the player is the server's (`players.dms_from`, GET / POST /social/prefs), so the
  * toggle reads it on open and writes it on change; the blocked trainers come from GET /social/blocks.
  */
-function useServerSocial(): { readonly blocked: readonly BlockView[] | null; unblock(username: string): void; setDmsFrom(v: 'everyone' | 'friends'): void } {
+function useServerSocial(): { readonly blocked: readonly BlockView[] | null; unblock(username: string): void; setDmsFrom(v: 'everyone' | 'friends'): void; readonly visits: boolean; setVisits(v: boolean): void } {
   const set = useSettingsStore((st) => st.set);
   const [blocked, setBlocked] = useState<readonly BlockView[] | null>(null);
+  const [visits, setVisits] = useState(true);
   useEffect(() => {
     let live = true;
     apiFetch('socialPrefs')
       .then((p) => {
-        if (live) set('social', { allowDmsFrom: p.dmsFrom });
+        if (!live) return;
+        set('social', { allowDmsFrom: p.dmsFrom });
+        setVisits(p.visitsFrom === 'friends');
       })
       .catch(() => undefined);
     apiFetch('socialBlocks')
@@ -702,6 +705,14 @@ function useServerSocial(): { readonly blocked: readonly BlockView[] | null; unb
         toast('warn', describeError(e));
       });
     },
+    visits,
+    setVisits: (v) => {
+      setVisits(v);
+      apiFetch('socialPrefsSet', { body: { visitsFrom: v ? 'friends' : 'nobody' } }).catch((e: unknown) => {
+        setVisits(!v);
+        toast('warn', describeError(e));
+      });
+    },
   };
 }
 
@@ -714,6 +725,7 @@ function SocialTab() {
       <Toggle label="Show world chat" checked={so.showChat} onChange={(v) => set('social', { showChat: v })} />
       <Toggle label="Allow battle challenges" checked={so.allowChallenges} onChange={(v) => set('social', { allowChallenges: v })} />
       <Toggle label="Allow trade requests" checked={so.allowTrades} onChange={(v) => set('social', { allowTrades: v })} />
+      <Toggle label="Friends may come to me" checked={server.visits} onChange={server.setVisits} />
       <div className={s.control}>
         <p className={s.controlLabel}>Direct messages from</p>
         <Segmented

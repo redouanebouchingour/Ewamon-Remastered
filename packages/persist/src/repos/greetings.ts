@@ -1,6 +1,6 @@
-import { and, count, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, notExists, or, sql } from 'drizzle-orm';
 import type { Tx } from '../db';
-import { greetings, players } from '../schema/index';
+import { greetings, playerBlocks, players } from '../schema/index';
 
 export interface Met { readonly playerId: string; readonly name: string; readonly body: string; readonly zoneId: string; readonly lastAt: Date }
 
@@ -28,20 +28,18 @@ export const greetingRepo = {
     return r?.n ?? 0;
   },
 
-  /** The latest first; whoever is banned is not in it. */
+  /** The latest first; whoever is banned, or blocked either way, is not in it. */
   async recent(tx: Tx, playerId: string, limit: number): Promise<Met[]> {
     return tx
       .select({ playerId: greetings.otherId, name: players.username, body: players.body, zoneId: greetings.zoneId, lastAt: greetings.lastAt })
       .from(greetings)
       .innerJoin(players, eq(players.id, greetings.otherId))
-      .where(and(eq(greetings.playerId, playerId), isNull(players.bannedAt)))
+      .where(and(eq(greetings.playerId, playerId), isNull(players.bannedAt), notExists(tx.select({ one: sql`1` }).from(playerBlocks).where(or(
+        and(eq(playerBlocks.blockerId, playerId), eq(playerBlocks.blockedId, greetings.otherId)),
+        and(eq(playerBlocks.blockedId, playerId), eq(playerBlocks.blockerId, greetings.otherId)),
+      )))))
       .orderBy(desc(greetings.lastAt))
       .limit(limit);
-  },
-
-  /** A block: neither is in the other's list any more. */
-  async forget(tx: Tx, a: string, b: string): Promise<void> {
-    await tx.delete(greetings).where(or(and(eq(greetings.playerId, a), eq(greetings.otherId, b)), and(eq(greetings.playerId, b), eq(greetings.otherId, a))));
   },
 };
 

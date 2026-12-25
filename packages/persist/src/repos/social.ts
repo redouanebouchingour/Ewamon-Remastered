@@ -293,6 +293,11 @@ export const socialRepo = {
     await tx.update(players).set({ dmsFrom }).where(eq(players.id, playerId));
   },
 
+  /** Who may come to the player with one press ('friends' | 'nobody'). */
+  async setVisitsFrom(tx: Tx, playerId: string, visitsFrom: 'friends' | 'nobody'): Promise<void> {
+    await tx.update(players).set({ visitsFrom }).where(eq(players.id, playerId));
+  },
+
   // ---- guilds ----------------------------------------------------------------------------------
   /** Creates a guild, charging `cost` from the leader in the same transaction. Throws AlreadyInGuild | GuildNameTaken | InsufficientFunds. */
   async createGuild(tx: Tx, p: { leaderId: string; name: string; tag: string; cost?: number }, now: Date): Promise<GuildView> {

@@ -41,6 +41,8 @@ export const players = pgTable(
     weatherCity: jsonb('weather_city').$type<WeatherCity>(),
     /** Talking to other players (migration 0026): who may DM the player, 'everyone' (minus blocks) or 'friends' */
     dmsFrom: varchar('dms_from', { length: 8 }).notNull().default('everyone'),
+    /** Playing together (migration 0044): who may come to the player with one press, 'friends' or 'nobody'. Calling the guild is a yes of its own. */
+    visitsFrom: varchar('visits_from', { length: 8 }).notNull().default('friends'),
   },
   (t) => [
     uniqueIndex('players_username_lower_uq').on(t.usernameLower),

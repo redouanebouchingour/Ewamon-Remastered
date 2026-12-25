@@ -595,8 +595,13 @@ export const MessagesRes = z.object({ messages: z.array(MessageViewSchema) });
  */
 export const DMS_FROM = ['everyone', 'friends'] as const;
 export type DmsFrom = (typeof DMS_FROM)[number];
-export const SocialPrefsSchema = z.object({ dmsFrom: z.enum(DMS_FROM) });
+/** Who may come to the player with one press (`players.visits_from`, migration 0044). A guild mate they call may come either way. */
+export const VISITS_FROM = ['friends', 'nobody'] as const;
+export type VisitsFrom = (typeof VISITS_FROM)[number];
+export const SocialPrefsSchema = z.object({ dmsFrom: z.enum(DMS_FROM), visitsFrom: z.enum(VISITS_FROM) });
 export type SocialPrefs = z.infer<typeof SocialPrefsSchema>;
+/** `POST /social/prefs`: only what changes; the answer is all of them. */
+export const SocialPrefsReq = SocialPrefsSchema.partial().refine((p) => p.dmsFrom !== undefined || p.visitsFrom !== undefined, 'nothing to change');
 /** `GET /social/relation/:username`: what the player card offers for that player. */
 export const RelationRes = z.object({
   id: Uuid,
@@ -1571,6 +1576,19 @@ export const ShopRes = z.object({
 
 // ---- admin / health -----------------------------------------------------------------------------------------------------
 
+/** The box for the Healers on every shop counter (content healersBox.ts): the season's list, everybody together, and what the caller gave. */
+export const HealersBoxSchema = z.object({
+  season: z.number().int().min(1),
+  endsAt: IsoDate,
+  all: z.number().int().min(0),
+  list: z.array(z.object({ name: z.string(), total: z.number().int().min(1) })).max(5),
+  you: z.object({ season: z.number().int().min(0), total: z.number().int().min(0) }),
+});
+export type HealersBoxView = z.infer<typeof HealersBoxSchema>;
+export const HealersBoxGiveReq = z.object({ amount: z.number().int().min(100).max(1_000_000) });
+/** `flags`: what this gift earned (a title's flag), else []. */
+export const HealersBoxGiveRes = HealersBoxSchema.extend({ money: Money, flags: z.array(z.string()) });
+
 /** The open reports, the player most people pointed at first; `context`: what the server saw when the report came in. */
 export const AdminReportSchema = z.object({
   id: z.number().int(),
@@ -1791,7 +1809,7 @@ export const ROUTES = {
   messagesRead: route({ method: 'POST', path: '/messages/read', auth: 'bearer', request: UsernameReq, response: null }),
   conversations: route({ method: 'GET', path: '/conversations', auth: 'bearer', response: ConversationsRes }),
   socialPrefs: route({ method: 'GET', path: '/social/prefs', auth: 'bearer', response: SocialPrefsSchema }),
-  socialPrefsSet: route({ method: 'POST', path: '/social/prefs', auth: 'bearer', request: SocialPrefsSchema, response: SocialPrefsSchema }),
+  socialPrefsSet: route({ method: 'POST', path: '/social/prefs', auth: 'bearer', request: SocialPrefsReq, response: SocialPrefsSchema }),
   socialRelation: route({ method: 'GET', path: '/social/relation/:username', auth: 'bearer', params: UsernameParams, response: RelationRes }),
   socialBlocks: route({ method: 'GET', path: '/social/blocks', auth: 'bearer', response: BlockListRes }),
   socialBlock: route({ method: 'POST', path: '/social/block', auth: 'bearer', request: UsernameReq, response: BlockListRes, limit: 'block' }),
@@ -1845,6 +1863,8 @@ export const ROUTES = {
   seasonTitles: route({ method: 'GET', path: '/seasons/titles/:username', auth: 'bearer', params: UsernameParams, response: SeasonTitlesRes }),
   // the battle tower's week: paid floors, the board, the asker's place
   tower: route({ method: 'GET', path: '/tower', auth: 'bearer', response: TowerRes }),
+  healersBox: route({ method: 'GET', path: '/healers-box', auth: 'bearer', response: HealersBoxSchema }),
+  healersBoxGive: route({ method: 'POST', path: '/healers-box', auth: 'bearer', request: HealersBoxGiveReq, response: HealersBoxGiveRes }),
   // spectator mode: the live arena matches and one match's feed (a turn behind)
   arenaLive: route({ method: 'GET', path: '/arena/live', auth: 'bearer', response: LiveListRes }),
   arenaLiveFeed: route({ method: 'GET', path: '/arena/live/:matchId', auth: 'bearer', params: LiveParams, response: LiveFeedRes }),

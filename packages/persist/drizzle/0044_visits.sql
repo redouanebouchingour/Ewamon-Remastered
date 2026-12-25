@@ -1,0 +1,1 @@
+ALTER TABLE "players" ADD COLUMN "visits_from" varchar(8) DEFAULT 'friends' NOT NULL;

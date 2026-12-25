@@ -7,7 +7,7 @@ import { GUILD_DAY_CAP, GUILD_GROUND, GUILD_STAGES, GUILD_WORK, GUILD_WORKS, bad
 import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
 import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
-import { CALL, VISIT_COOLDOWN_MS, WAVE, WaveBook } from '../src/rooms/meeting';
+import { CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook } from '../src/rooms/meeting';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, enter, joinSeat, ofType, placePlayer, register, startServer, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
@@ -221,6 +221,68 @@ describe('going to a friend', () => {
   }, 90_000);
 });
 
+describe('a waiting time goes with the trainer', () => {
+  it('a visit: neither a new login nor another friend shortens it, and the same friend only after five minutes', async () => {
+    const [a, b, c] = [await register(s), await register(s), await register(s)];
+    await befriend(a, b);
+    await befriend(a, c);
+    const jb = await at(b, 'mirevale', 0, 6);
+    const jc = await at(c, 'mirevale', -8, 6);
+    let ja = await at(a, 'mirevale', 10, 6);
+    const go = (to: Account): void => void ja.room.send('fastTravel', { zoneId: 'mirevale', beside: to.id });
+    const came = (j: Joined): number => ofType(j.msgs, 'toast').filter((t) => t.text === `${a.username} came to you.`).length;
+    go(b);
+    await waitFor(() => came(jb) === 1, 5000);
+    await ja.room.leave(true);
+    ja = await at(a, 'mirevale', 10, 6);
+    go(c);
+    await waitFor(() => refusals(ja).filter((r) => r === 'travelCooldown').length === 1, 5000);
+    s.time.advance(VISIT_COOLDOWN_MS + 1000);
+    go(b);
+    await waitFor(() => refusals(ja).filter((r) => r === 'travelCooldown').length === 2, 5000);
+    go(c);
+    await waitFor(() => came(jc) === 1, 5000);
+    expect(came(jb)).toBe(1);
+    s.time.advance(VISIT_PAIR_MS);
+    go(b);
+    await waitFor(() => came(jb) === 2, 5000);
+    for (const j of [ja, jb, jc]) await j.room.leave(true);
+  }, 90_000);
+
+  it('the call: a new login does not give it back early', async () => {
+    const [a, b] = [await register(s), await register(s)];
+    await guild(a, b);
+    const jb = await at(b, 'mirevale', 20, 6);
+    let ja = await at(a, 'mirevale', 0, 6);
+    ja.room.send('interact', { kind: 'call', targetId: 'guild' });
+    await waitFor(() => ofType(jb.msgs, 'guildCall').length === 1, 5000);
+    await ja.room.leave(true);
+    ja = await at(a, 'mirevale', 0, 6);
+    ja.room.send('interact', { kind: 'call', targetId: 'guild' });
+    await waitFor(() => ofType(ja.msgs, 'toast').some((t) => t.text.startsWith('You called a moment ago')), 5000);
+    s.time.advance(CALL.againMs + 1000);
+    ja.room.send('interact', { kind: 'call', targetId: 'guild' });
+    await waitFor(() => ofType(jb.msgs, 'guildCall').length === 2, 5000);
+    for (const j of [ja, jb]) await j.room.leave(true);
+  }, 90_000);
+
+  it('whoever wants no visits is somewhere a friend cannot follow, until they call their guild', async () => {
+    const [a, b] = [await register(s), await register(s)];
+    await befriend(a, b);
+    await guild(b, a);
+    expect((await api(s, 'POST', '/social/prefs', b.access, { visitsFrom: 'nobody' })).body).toEqual({ dmsFrom: 'everyone', visitsFrom: 'nobody' });
+    const jb = await at(b, 'mirevale', 0, 6);
+    const ja = await at(a, 'mirevale', 10, 6);
+    ja.room.send('fastTravel', { zoneId: 'mirevale', beside: b.id });
+    await waitFor(() => refusals(ja).includes('friendBusy'), 5000);
+    jb.room.send('interact', { kind: 'call', targetId: 'guild' });
+    await waitFor(() => ofType(ja.msgs, 'guildCall').length === 1, 5000);
+    ja.room.send('fastTravel', { zoneId: 'mirevale', beside: b.id });
+    await waitFor(() => ofType(jb.msgs, 'toast').some((t) => t.text === `${a.username} came to you.`), 5000);
+    for (const j of [ja, jb]) await j.room.leave(true);
+  }, 90_000);
+});
+
 describe('a wave', () => {
   it('the book: one until it is answered, an answer only while it is fresh', () => {
     const w = new WaveBook();
@@ -271,6 +333,42 @@ describe('a wave', () => {
     expect(ofType(jb.msgs, 'waved')).toHaveLength(n);
     expect(ofType(ja.msgs, 'error')).toHaveLength(e);
     expect((await api(s, 'GET', '/friends', a.access)).body.met).toEqual([]);
+
+    // the block is lifted: they know each other still, and it was the first time once
+    expect(await api(s, 'POST', '/social/unblock', b.access, { username: a.username })).toMatchObject({ status: 200, body: { blocked: [] } });
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await api(s, 'GET', '/friends', a.access)).body.met).toHaveLength(1);
+    s.time.advance(WAVE.againMs);
+    const back = ofType(ja.msgs, 'waved').length;
+    ja.room.send('interact', { kind: 'wave', targetId: b.id });
+    await waitFor(() => ofType(jb.msgs, 'waved').length === n + 1, 5000);
+    jb.room.send('interact', { kind: 'wave', targetId: a.id });
+    await waitFor(() => ofType(ja.msgs, 'waved').length === back + 1, 5000);
+    expect(ofType(ja.msgs, 'waved').at(-1)).toMatchObject({ back: true, gift: null });
+    expect(await orbs(a)).toBe(had + 1);
     for (const j of [ja, jb, jc]) await j.room.leave(true);
   }, 60_000);
+
+  it('a full stack takes no gift and the two meet all the same; a day pays three', async () => {
+    const [a, ...others] = [await register(s), await register(s), await register(s), await register(s), await register(s), await register(s)];
+    const full = others[0]!;
+    await tx((t) => s.repos.inventory.grant(t, full.id, WAVE.gift, 100_000));
+    const ja = await at(a!, 'mirevale', 0, 8);
+    const gifts: (string | null)[] = [];
+    for (const o of others) {
+      const jo = await at(o, 'mirevale', 1.5, 8);
+      ja.room.send('interact', { kind: 'wave', targetId: o.id });
+      await waitFor(() => ofType(jo.msgs, 'waved').length === 1, 5000);
+      jo.room.send('interact', { kind: 'wave', targetId: a!.id });
+      await waitFor(() => ofType(jo.msgs, 'waved').length === 2 && ofType(ja.msgs, 'waved').length === gifts.length + 1, 5000);
+      gifts.push(ofType(ja.msgs, 'waved').at(-1)!.gift);
+      expect(ofType(jo.msgs, 'waved')[1]!.gift).toBe(o === full ? null : WAVE.gift);
+      expect(ofType(jo.msgs, 'error')).toEqual([]);
+      await jo.room.leave(true);
+      s.time.advance(5_000);
+    }
+    expect(gifts).toEqual([WAVE.gift, WAVE.gift, WAVE.gift, null, null]);
+    expect((await api(s, 'GET', '/friends', a!.access)).body.met).toHaveLength(5);
+    await ja.room.leave(true);
+  }, 90_000);
 });

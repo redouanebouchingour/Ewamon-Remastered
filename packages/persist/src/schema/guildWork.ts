@@ -39,7 +39,7 @@ export const guildPaid = pgTable(
 
 /**
  * People who waved at each other (migration 0041; .design/together.md): one row each way, written only when a wave was answered, so nobody is in somebody's
- * list who did not mean to be. A block deletes both.
+ * list who did not mean to be. The rows stay for good, so two people meet for the first time once; a block only hides them.
  */
 export const greetings = pgTable(
   'greetings',

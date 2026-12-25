@@ -2080,9 +2080,10 @@ Design and decisions: `.design/together.md`. Content `data/guildGround.ts`, serv
 - **The guild's week.** Monday to Monday (UTC) a guild builds one of six works (`GUILD_WORKS`), in an order of its own (`guildWorkOf`). Every deed that passes `advanceQuests` adds `DEED_POINTS` in the same transaction: a wild win or a trade 1, a catch, evolution or find 2, a win against a trainer or leader or a paid floor of the Dreamrift or the Den 3, the bells 4, a raid 6; the week's own kind double; at most `GUILD_DAY_CAP` 40 a day per trainer, over all guilds of that day. PvP adds nothing.
 - **Stages** at 30, 80, 200, 500 and 1,200 points, whatever the size of the guild. Each pays every member with `GUILD_SHARE_MIN` 10 points of their own, once a week per trainer over all guilds (`guild_paid`), this week's and last week's; 6,000 money a week at most. From stage 2 (`GUILD_KEEP_STAGE`) the work stays on the ground for good.
 - **The ground**: `GUILD_GROUND`, a meadow in Mirevale. Everybody sees their own guild's. No `ZoneDef`, walk-through, a layer like the camps.
-- **Going to somebody**: `fastTravel { zoneId, beside }`: to an accepted friend, or to a guild mate who called within `CALL.lastsMs` (5 min). The zone has to be visited and its badge held; into the copy of the zone they are in, 1.8 m beside them, at the door of a hall. Once a minute. Never across a block.
+- **Going to somebody**: `fastTravel { zoneId, beside }`: to an accepted friend, or to a guild mate who called within `CALL.lastsMs` (5 min). The zone has to be visited and its badge held; into the copy of the zone they are in, 1.8 m beside them, at the door of a hall. Once a minute, to the same person once in five (`VISIT_PAIR_MS`). Never across a block. Whoever sets `visitsFrom: 'nobody'` (Settings, Social: "Friends may come to me", on by default; `players.visits_from`, migration 0044) is `friendBusy` to a friend, like somebody in a battle; a guild mate they call may still come.
+- **Waiting times** of travel and of the call stand in presence (`waitKey`), so a change of zone or a new login keeps them.
 - **The call**: `interact { kind: 'call' }`, once in ten minutes, tells every guild mate in the world, blocked ones apart.
-- **A wave**: `interact { kind: 'wave', targetId }` within 12 m. Answered within 30 s both cheer (emote 2), or high five (8) within 3.5 m. Unanswered it reaches the same person again after 10 minutes; whoever is blocked is not told. An answered wave puts each in the other's list (`GET /friends` `met`); the first between two people puts a Spark Orb in both bags, three such a day.
+- **A wave**: `interact { kind: 'wave', targetId }` within 12 m. Answered within 30 s both cheer (emote 2), or high five (8) within 3.5 m. Unanswered it reaches the same person again after 10 minutes; whoever is blocked is not told. An answered wave puts each in the other's list (`GET /friends` `met`); the first between two people, once and for good, puts a Spark Orb in both bags, three such a day; a full stack takes none, and the two have met all the same. A block hides the two from each other's list.
 
 ### 3.33 The night line of Stormrook <!-- added 2026-12-25: the night line -->
 
@@ -2458,7 +2459,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /messages/:username` | `{ text: 1..300 }` | `MessageView` | bearer |
 | `POST /messages/read` | `{ username }` | `204` | bearer |
 | `GET /conversations` <!-- added 2026-10-28: talking to other players --> | - | `{ conversations: { username, lastText, lastAt, fromMe, unread, friend }[] }` (≤ 50, newest first, friends or not) | bearer |
-| `GET /social/prefs` · `POST /social/prefs` | - · `{ dmsFrom: 'everyone' \| 'friends' }` | `{ dmsFrom }` | bearer |
+| `GET /social/prefs` · `POST /social/prefs` | - · `{ dmsFrom?: 'everyone' \| 'friends', visitsFrom?: 'friends' \| 'nobody' }`, one at least | `{ dmsFrom, visitsFrom }` | bearer |
 | `GET /social/relation/:username` | - | `{ id, username, friend: 'none' \| 'friends' \| 'outgoing' \| 'incoming', blocked, canMessage }` | bearer |
 | `GET /social/blocks` · `POST /social/block` · `POST /social/unblock` | - · `{ username }` | `{ blocked: { id, username, blockedAt }[] }` (409 `self`, `blockLimit` at 200) | bearer |
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
