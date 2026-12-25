@@ -68,6 +68,8 @@ export const SURFACE_EXTRAS: Readonly<Partial<Record<SurfaceId, SurfaceExtras>>>
   sky_marble: { albedoCal: 0.82, albedoSoft: 0.35 },
   cloud_stone: { albedoCal: 0.86, albedoSoft: 0.8 },
   barnacle_stone: { albedoSoft: 0.7 },
+  // the lichen lay on Vesperveil's roads and walls like spilt paint
+  lichen_stone: { albedoSoft: 0.45 },
   bone_chalk: { albedoCal: 0.86 },
   plaza_pale_stone: { albedoCal: 0.84 },
   sun_marble: { albedoCal: 0.86 },
