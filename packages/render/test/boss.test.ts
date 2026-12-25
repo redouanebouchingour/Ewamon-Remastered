@@ -158,6 +158,16 @@ describe('leaders\' halls', () => {
     stage.dispose();
   });
 
+  it('a rematch opens the hall part of the way into its second half; the turning point still takes it to the end, and the next battle starts from none', async () => {
+    const { stage, run, boss } = await hall();
+    const k = KINDS[0]!; await boss.prepare([k]); const power = (): number => (boss as unknown as { power: number }).power;
+    stage.setHall(k, undefined, 0.6); run(4000); expect(power()).toBeCloseTo(0.6, 1);
+    stage.setHall(k); run(500); expect(power()).toBeCloseTo(0.6, 1);         // a later state without it takes nothing away
+    boss.turn(false, null); run(4000); expect(power()).toBeCloseTo(1, 1);
+    boss.close(); run(3000); stage.setHall(k); run(2000); expect(power()).toBeLessThan(0.05);
+    stage.dispose();
+  });
+
   it('a room that changes: the set that goes sinks while the next one rises', async () => {
     const { stage, scene, run, boss } = await hall();
     const [a, b] = [KINDS[0]!, KINDS[1]!]; await boss.prepare([a, b]); stage.setHall(a); run(1800);

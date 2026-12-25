@@ -127,7 +127,8 @@ export class BossStage {
     this.root.position.copy(this.d.center); this.root.rotation.y = this.d.yaw(); this.root.updateMatrixWorld(true);
   }
 
-  sync(kind: HallKind, now: HallNow): void { this.now = now; this.enter(kind); this.cur?.set.sync(now); }
+  /** `floor`: the power (0..1) the hall stands at from its first moment, for who has been here before; the turning point still takes it to 1. */
+  sync(kind: HallKind, now: HallNow, floor = 0): void { this.now = now; this.enter(kind); this.powerTo = Math.max(this.powerTo, Math.min(1, floor)); this.cur?.set.sync(now); }
   beat(kind: HallKind, b: HallBeat): void {
     if (b.cue === 'open') { this.now = { clock: 0, marks: [0, 0], hot: false }; this.enter(kind); }
     this.track();

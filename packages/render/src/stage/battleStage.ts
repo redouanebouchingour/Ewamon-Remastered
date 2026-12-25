@@ -977,12 +977,13 @@ export class Stage implements BattleStage {
   /**
    * A leader's hall (stage/boss, core `hall.ts`): the set of the rule in force rises round the ring and stands as `now` says. The people
    * who stand round an ordinary ring make room for it; the benches are full. Null: the battle has no such hall (any more).
+   * `floor` (0..1): it opens this far into its second half (a rematch).
    */
-  setHall(kind: HallKind | null, now: HallNow = { clock: 0, marks: [0, 0], hot: false }): void {
+  setHall(kind: HallKind | null, now: HallNow = { clock: 0, marks: [0, 0], hot: false }, floor = 0): void {
     if (this.disposed || kind === null) return;
     for (const id of this.spectators) this.d.actors.despawn(id);
     this.spectators.length = 0;
-    this.boss.sync(kind, now);
+    this.boss.sync(kind, now, floor);
   }
 
   private readonly sigFrom = { feet: new Vector3(), height: 1.6, width: 1.6 };
