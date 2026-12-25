@@ -1,16 +1,18 @@
 /**
  * The world's own boot overlay (SPEC §20.10.3 / §20.10.4, IMPLEMENTATION-NOTES part 2 W2): drawn over the canvas
  * from the moment the canvas mounts until World3D renders its first zone frame, then fades out (--motion-banner).
- * It says one line of the world's own (loadingLine.ts), never what the machine is doing; the bar is real where bytes or
+ * It shows the player's own team (BootTeam.tsx) and says one line of the world's own (loadingLine.ts), never what the machine is doing; the bar is real where bytes or
  * compiled units are known, an activity sweep otherwise: the shader warm-up blocks the main thread, and the CSS sweep keeps moving on the compositor meanwhile, so the
  * canvas never looks broken. DOM, not the canvas HUD: the HUD cannot draw before the renderer exists.
  */
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { KeyArt } from '../ui/KeyArt';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useWorldBoot } from './bootProgress';
 import { loadingLine, nextLoadingLine } from './loadingLine';
 import s from './WorldBoot.module.css';
+
+const BootTeam = lazy(() => import('./BootTeam').then((m) => ({ default: m.BootTeam })));
 
 export function WorldBoot() {
   const boot = useWorldBoot();
@@ -36,6 +38,11 @@ export function WorldBoot() {
       <KeyArt dim />
       <div className={s.center}>
         <p className={s.brand}>Ewamon</p>
+        {boot.error === null && (
+          <Suspense fallback={null}>
+            <BootTeam />
+          </Suspense>
+        )}
         <p className={s.label}>{boot.error !== null ? 'The world could not start' : line}</p>
         {boot.error !== null ? (
           <p className={s.error}>{boot.error}</p>
