@@ -89,5 +89,8 @@ describe('a stall or a lamp post by the line', () => {
     for (let i = 0; i < 40; i++) stepAside(u, LIST, 16);
     expect(u.aside.value.x).toBe(0.2); expect(u.aside.value.w).toBe(1);
   });
+  it('goes up to what it carries: the leg of a gate, not the tower on it', () => {
+    const u = createOcclusionUniforms(); setOcclusion(u, v(3, 4, 6), v(3, 0, -4), 1, 1); stepAside(u, LIST, 16); expect(u.asideTop.value).toBeCloseTo(3 + OCCLUSION.stallOverM, 6);
+  });
   it('a zone without any', () => { const u = createOcclusionUniforms(); stepAside(u, [], 16); expect(u.aside.value.w).toBe(0); });
 });
