@@ -90,7 +90,7 @@ export function setSurfaces(s: BiomeSet): SurfaceId[] {
   const b = s.building; const p = s.props;
   const out = new Set<SurfaceId>([
     b.wall, b.upperWall, b.plinth, b.door, b.glass, b.litGlass, b.sill, b.trim, b.metal, ...Object.values(b.roofs),
-    p.wood, p.metal, p.stone, p.housingGlass, p.glow, p.crystal, p.candle, p.cloth, p.soil, p.leaf, p.rock, s.rock,
+    p.wood, p.metal, p.stone, p.housingGlass, p.glow, p.crystal, p.candle, p.cloth, p.canvas ?? p.cloth, p.soil, p.leaf, p.rock, s.rock,
   ]);
   for (const x of [b.banner?.surface ?? null, b.cornice !== undefined ? b.cornice.surface : null, b.snow === true ? 'snow' as const : null, b.frame, b.chimney, b.greenery, p.water, s.tallGrass, s.tuft, s.bushLeaf, s.flower, s.accent]) if (x) out.add(x);
   for (const x of s.dress ?? []) out.add(x);

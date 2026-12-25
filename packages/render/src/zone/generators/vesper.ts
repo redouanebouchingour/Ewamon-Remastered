@@ -40,7 +40,7 @@ export const VESPER_BUILDING: BuildingStyle = {
 
 export const VESPER_PROPS: PropStyle = {
   wood: 'vesper_bark_black', metal: 'wrought_iron', stone: 'lichen_stone', housingGlass: 'candle_wax', glow: 'candle_wax', crystal: 'mist_glass', candle: 'candle_wax',
-  cloth: 'plaster', awning: ['#5b4a78', '#c9bda8'], soil: 'grave_moss', leaf: 'willow_leaf', rock: 'lichen_stone', water: 'bog_water',
+  cloth: 'thatch', canvas: 'plaster', awning: ['#5b4a78', '#c9bda8'], soil: 'grave_moss', leaf: 'willow_leaf', rock: 'lichen_stone', water: 'bog_water',
 };
 
 /** One storey of the Medium's house: half its sides, its foot, its height, how it has turned and slid on the one below. */

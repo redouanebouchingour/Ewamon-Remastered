@@ -32,6 +32,8 @@ export interface PropStyle {
   readonly paving?: string;
   /** The two colours of a stall's striped awning (none = the cloth's own). */
   readonly awning?: readonly [string, string];
+  /** What awnings and sacks are made of where `cloth` (which the halls hang on their walls) is no plain weave: painted. */
+  readonly canvas?: SurfaceId;
 }
 
 /** Coal as it is looked into: the light of `coal_glow` painted down to a deep orange (its own is nearly white in the sun). */
@@ -349,23 +351,23 @@ export function buildCart(st: PropStyle, seed: number): PropGeo {
 }
 
 export function buildStall(st: PropStyle, seed: number): PropGeo {
-  const p = createPrng(seed);
+  const p = createPrng(seed); const cloth = st.canvas ?? st.cloth;
   return tiered((parts, tier) => {
     for (const [x, z] of [[-1.3, -0.6], [1.3, -0.6], [-1.3, 0.6], [1.3, 0.6]] as const) box(parts, st.wood, x, -0.1, z, 0.12, (z < 0 ? 2.5 : 2.1) + 0.1, 0.12, 0, 0.02);
     box(parts, st.wood, 0, 0.82, 0.2, 2.7, 0.08, 1.0, 0, 0.02);
     box(parts, st.wood, 0, 0, 0.62, 2.7, 0.84, 0.05, 0, 0.015);
     const X = new Vector3(1, 0, 0); const Y = new Vector3(0, -Math.sin(0.28), Math.cos(0.28)); const Z = new Vector3().crossVectors(X, Y);
     const roof = new Matrix4().makeBasis(X, Y, Z).setPosition(-1.5, 2.6, -0.95);
-    if (st.awning === undefined) extrude(parts, st.cloth, rectShapeLocal(0, 0, 3.0, 1.75), 0.05, 0.015, roof);
+    if (st.awning === undefined) extrude(parts, cloth, rectShapeLocal(0, 0, 3.0, 1.75), 0.05, 0.015, roof);
     else {
       // striped, with a scalloped valance over the counter
       const n = 6; const w = 3.0 / n; const e = new Vector3(0, 1.75, 0.02).applyMatrix4(roof);
       for (let k = 0; k < n; k++) {
         parts.paint(st.awning[k % 2]!);
-        extrude(parts, st.cloth, rectShapeLocal(k * w, 0, (k + 1) * w, 1.75), 0.05, 0.004, roof, { uvScale: 0.16, uvOffset: [0.3, 0.3] });
+        extrude(parts, cloth, rectShapeLocal(k * w, 0, (k + 1) * w, 1.75), 0.05, 0.004, roof, { uvScale: 0.16, uvOffset: [0.3, 0.3] });
         const x = -1.5 + k * w;
         for (const f of [1, -1]) {
-          const q = (a: readonly number[], b: readonly number[], c: readonly number[]): void => { parts.tri(st.cloth, f > 0 ? [...a, ...b, ...c] : [...a, ...c, ...b], [0, 0, f], [0.3, 0.7, 0.4, 0.3, 0.7, 0.7]); };
+          const q = (a: readonly number[], b: readonly number[], c: readonly number[]): void => { parts.tri(cloth, f > 0 ? [...a, ...b, ...c] : [...a, ...c, ...b], [0, 0, f], [0.3, 0.7, 0.4, 0.3, 0.7, 0.7]); };
           const [l, r, m] = [x, x + w, x + w / 2]; const [t0, t1] = [e.y, e.y - 0.2];
           q([l, t0, e.z], [l, t1, e.z], [r, t0, e.z]); q([r, t0, e.z], [l, t1, e.z], [r, t1, e.z]); q([l, t1, e.z], [m, t1 - 0.12, e.z], [r, t1, e.z]);
         }
@@ -377,7 +379,7 @@ export function buildStall(st: PropStyle, seed: number): PropGeo {
       lathe(parts, st.wood, [[0.16, 0], [0.19, 0.1], [0.16, 0.2]], { segments: 8, capTop: true }, trs(x, 0.86, 0.1 + (p.next() - 0.5) * 0.2));
       card(parts, st.leaf, x, 0.98, 0.1, 0.3, 0.25, p.next() * TAU, -0.8, [x, 0.9, 0.1], 0.5);
     }
-  }, [st.wood, st.cloth]);
+  }, [st.wood, cloth]);
 }
 
 export function buildSign(st: PropStyle, _seed: number): PropGeo {

@@ -38,7 +38,7 @@ export const FORGE_BUILDING: BuildingStyle = {
 
 export const FORGE_PROPS: PropStyle = {
   wood: 'charred_timber', metal: 'rivet_iron', stone: 'castle_granite', housingGlass: 'glass_warm', glow: 'coal_glow', crystal: 'coal_glow', candle: 'glass_warm',
-  cloth: 'plaster', awning: ['#8e2a26', '#c9c2b4'], soil: 'cinder_ash_soil', leaf: 'pine_needle', rock: 'castle_granite', water: 'water_pond',
+  cloth: 'banner_cloth', canvas: 'plaster', awning: ['#8e2a26', '#c9c2b4'], soil: 'cinder_ash_soil', leaf: 'pine_needle', rock: 'castle_granite', water: 'water_pond',
 };
 
 /**

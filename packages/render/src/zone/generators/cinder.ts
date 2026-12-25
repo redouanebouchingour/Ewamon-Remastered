@@ -17,19 +17,19 @@ import type { PropGeo } from '../types.js';
 const TAU = Math.PI * 2;
 
 export const CINDER_BUILDING: BuildingStyle = {
-  wall: 'forge_brick', upperWall: 'plaster', frame: null, plinth: 'cinder_basalt', door: 'charred_timber', glass: 'iron_grate', litGlass: 'glass_warm',
-  sill: 'cinder_basalt', trim: 'iron_grate', chimney: 'forge_brick', metal: 'iron_grate', greenery: null,
+  wall: 'forge_brick', upperWall: 'plaster', frame: null, plinth: 'cinder_basalt', door: 'timber', glass: 'iron_grate', litGlass: 'glass_warm',
+  sill: 'cinder_basalt', trim: 'charred_timber', chimney: 'forge_brick', metal: 'iron_grate', greenery: null,
   roofs: { slate: 'slate_roof', thatch: 'charred_timber', tile: 'slate_roof', plate: 'slate_roof' },
   storey: 2.8, pitchDeg: 34, overhang: 0.35, stoneBand: 0.9,
   // brick below, limewash above that the soot has got at, slates gone brown with iron; one bright door each, so people find home in the smoke
   paints: [
-    { forge_brick: '#7a4736', plaster: '#c99a5e', slate_roof: '#4d4246', charred_timber: '#2f6b70' },
-    { forge_brick: '#5e4a45', plaster: '#b7654a', slate_roof: '#5c4640', charred_timber: '#c9952f' },
-    { forge_brick: '#8a5b3f', plaster: '#a89a8a', slate_roof: '#46474f', charred_timber: '#a8452c' },
-    { forge_brick: '#6a3f38', plaster: '#d2ad79', slate_roof: '#544341', charred_timber: '#2f6b70' },
-    { forge_brick: '#74584c', plaster: '#8f5a48', slate_roof: '#474045', charred_timber: '#d0a444' },
+    { forge_brick: '#7a4736', plaster: '#c99a5e', slate_roof: '#4d4246', timber: '#2f6b70' },
+    { forge_brick: '#5e4a45', plaster: '#b7654a', slate_roof: '#5c4640', timber: '#c9952f' },
+    { forge_brick: '#8a5b3f', plaster: '#a89a8a', slate_roof: '#46474f', timber: '#a8452c' },
+    { forge_brick: '#6a3f38', plaster: '#d2ad79', slate_roof: '#544341', timber: '#2f6b70' },
+    { forge_brick: '#74584c', plaster: '#8f5a48', slate_roof: '#474045', timber: '#d0a444' },
   ],
-  grandPaint: { forge_brick: '#5a3d38', plaster: '#8e3f2c', slate_roof: '#3e383c', charred_timber: '#c9952f' },
+  grandPaint: { forge_brick: '#5a3d38', plaster: '#8e3f2c', slate_roof: '#3e383c', timber: '#c9952f' },
   cornice: { surface: 'forge_brick', color: '#4b3530' },
   banner: { surface: 'prayer_silk', cloth: '#8c2618', mark: '#f0ac34' },
   keepTrim: true,
@@ -38,7 +38,7 @@ export const CINDER_BUILDING: BuildingStyle = {
 
 export const CINDER_PROPS: PropStyle = {
   wood: 'charred_timber', metal: 'iron_grate', stone: 'cinder_basalt', housingGlass: 'glass_warm', glow: 'coal_glow', crystal: 'lava_glow', candle: 'glass_warm',
-  cloth: 'charred_timber', awning: ['#9c3d24', '#d9c39a'], soil: 'cinder_ash_soil', leaf: 'tall_grass', rock: 'cinder_scoria', water: 'lava_glow',
+  cloth: 'charred_timber', canvas: 'plaster', awning: ['#9c3d24', '#d9c39a'], soil: 'cinder_ash_soil', leaf: 'tall_grass', rock: 'cinder_scoria', water: 'lava_glow',
 };
 
 /**

@@ -6,6 +6,7 @@
 import { Matrix4, Shape, Vector3 } from 'three/webgpu';
 import type { Biome } from '../../contracts.js';
 import type { Steps } from '../../steps.js';
+import { hash2 } from '../prng.js';
 import { beam, box, extrude, lathe, strip, trs, type V3 } from '../geo.js';
 import { hangingLantern } from './common.js';
 import { EMBER } from './props.js';
@@ -95,7 +96,50 @@ const capital: Gate = (tiers, set, m, foot) => {
   for (const x of [-2.4, 2.4]) { const p = at(m, x, 7.4, 0); hangingLantern([tiers[0], tiers[1]], set, p[0], p[1] - 1.1, p[2], p[1] + 0.5); }
 };
 
-export const TOWN_GATES: Readonly<Partial<Record<Biome, Gate>>> = Object.freeze({ cinder, capital });
+/** Vesperveil: two mossy piers, a wrought arch between them, and a lantern in the middle of it that is lit for whoever is late. */
+const vesper: Gate = (tiers, set, m, foot) => {
+  const I = 'wrought_iron' as const;
+  for (const [k, parts] of tiers.entries()) {
+    const X = GATE_CLEAR_M + 0.75;
+    for (const s of [-1, 1]) {
+      box(parts, 'lichen_stone', s * X, -foot, 0, 1.35, foot + 3.9, 1.35, s * 0.06, 0.07, m); box(parts, 'lichen_stone', s * X, 3.85, 0, 1.7, 0.3, 1.7, s * 0.06, 0.06, m);
+      parts.paint('#40365a'); lathe(parts, 'slate_roof', [[1.3, 4.12], [0.72, 4.75], [0.26, 5.9], [0.001, 6.7]], { segments: 6, smooth: false, axis: (y) => [Math.max(0, y - 4.7) * 0.14 * s, 0] }, m.clone().multiply(trs(s * X, 0, 0))); parts.paint(null);
+    }
+    const n = k === 0 ? 14 : 7; const P = (u: number, r: number): V3 => { const a = Math.PI * u; return at(m, -Math.cos(a) * r, 3.7 + Math.sin(a) * (r * 0.62), 0); };
+    for (const r of [GATE_CLEAR_M + 0.2, GATE_CLEAR_M - 0.45]) for (let i = 0; i < n; i++) beam(parts, I, P(i / n, r), P((i + 1) / n, r), 0.11, 0.11, 0.02);
+    if (k < 2) for (let i = 1; i < n; i++) beam(parts, I, P(i / n, GATE_CLEAR_M - 0.45), P((i + (i % 2 === 0 ? 0.6 : -0.6)) / n, GATE_CLEAR_M + 0.2), 0.06, 0.06, 0.012);
+    // the lantern in the arch
+    const l = m.clone().multiply(trs(0, 5.15, 0));
+    parts.paint('#eda04c'); lathe(parts, 'candle_wax', [[0.001, -0.36], [0.24, -0.3], [0.32, 0.16], [0.001, 0.34]], { segments: 6, smooth: false }, l); parts.paint(null);
+    lathe(parts, I, [[0.26, 0.3], [0.44, 0.34], [0.2, 0.56], [0.001, 0.62]], { segments: 6, smooth: false }, l); lathe(parts, I, [[0.28, -0.28], [0.32, -0.34], [0.001, -0.5]], { segments: 6, smooth: false }, l);
+  }
+  void set;
+};
+
+/**
+ * Vesperveil's edge from `a` to `b`: iron bars on a kerb of stone, and past them, `out` away from the town, a headstone here and there that has
+ * sunk to one side. Bars are strips seen from both sides.
+ */
+export function railingRun(tiers: Tiers, a: V3, b: V3, out: readonly [number, number], ground: (x: number, z: number) => number, seed: number): void {
+  const I = 'wrought_iron' as const; const len = Math.hypot(b[0] - a[0], b[2] - a[2]); if (len < 0.1) return;
+  const d = [(b[0] - a[0]) / len, (b[2] - a[2]) / len] as const; const f: V3 = [out[0], 0, out[1]]; const back: V3 = [-out[0], 0, -out[1]]; const yaw = Math.atan2(-d[1], d[0]);
+  const q = (s: number, y: number): V3 => [a[0] + d[0] * s, a[1] + (b[1] - a[1]) * (s / len) + y, a[2] + d[1] * s];
+  for (const [k, parts] of tiers.entries()) {
+    const mid = q(len / 2, 0); box(parts, 'lichen_stone', mid[0], Math.min(a[1], b[1]) - 0.35, mid[2], len + 0.02, Math.abs(a[1] - b[1]) + 0.75, 0.42, yaw, 0.05);
+    const n = k === 0 ? Math.round(len / 0.3) : k === 1 ? Math.round(len / 0.6) : 0; const w = k === 0 ? 0.045 : 0.07;
+    for (const y of [0.62, 1.55]) for (const [u, v, face] of [[q(0, y), q(len, y), f], [q(len, y), q(0, y), back]] as const) strip(parts, I, u, v, 0.07, face);
+    for (let i = 0; i < n; i++) { const s = ((i + 0.5) * len) / n; const top = 1.86 + (i % 2) * 0.12; strip(parts, I, q(s, 0.35), q(s, top), w, f); strip(parts, I, q(s, top), q(s, 0.35), w, back); }
+    if (k === 0) box(parts, I, a[0], a[1] + 0.3, a[2], 0.12, 1.9, 0.12, yaw, 0.02);
+    if (k < 2) for (let i = 0; i < 2; i++) {
+      const h1 = hash2(seed, i, 83); if (h1 > 0.42) continue;
+      const s = len * hash2(seed, i, 89); const o = 1.3 + hash2(seed, i, 97) * 2.2; const x = a[0] + d[0] * s + out[0] * o; const z = a[2] + d[1] * s + out[1] * o; const h = 0.75 + h1;
+      const m = trs(x, ground(x, z) - 0.25, z, yaw + (hash2(seed, i, 101) - 0.5) * 0.5).multiply(new Matrix4().makeRotationZ((h1 - 0.21) * 0.8));
+      box(parts, 'lichen_stone', 0, 0, 0, 0.62, h + 0.1, 0.18, 0, 0.04, m); lathe(parts, 'lichen_stone', [[0.31, -0.09], [0.31, 0.09]], { segments: k === 0 ? 12 : 6, smooth: false, capTop: true, capBottom: true }, m.clone().multiply(trs(0, h + 0.1, 0)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
+    }
+  }
+}
+
+export const TOWN_GATES: Readonly<Partial<Record<Biome, Gate>>> = Object.freeze({ cinder, capital, vesper });
 /** Gates that stand in a town's own wall instead of on its boundary: how far out (m). */
 export const WALL_GATES: Readonly<Record<string, { readonly gate: Gate; readonly at: number }>> = Object.freeze({ forgewall: { gate: forge, at: 46 } });
 

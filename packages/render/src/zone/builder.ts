@@ -14,7 +14,7 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
-import type { BuildingSpec, CampTrophyKind, CampsHandle, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
+import type { BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
@@ -34,7 +34,7 @@ import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, horizonSteps, townLines } from './generators/townscape.js';
-import { TOWN_GATES, WALL_GATES, buildTownGate, inlaySteps, railSteps } from './generators/townGates.js';
+import { TOWN_GATES, WALL_GATES, buildTownGate, inlaySteps, railSteps, railingRun } from './generators/townGates.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
 import { Movers } from './movers.js';
@@ -527,6 +527,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const camps = yield* buildCampSteps(spec, set, mat, views, record, root);
   // 6e. traces: other trainers' fires and flowers, hidden until `traces.set`
   const traces = buildTraces(spec, set, mat, views, record, root);
+  const guildGround = buildGuildGround(spec, set, mat, views, record, root);
   releaseShapeCache();
   yield 'traces';
   const chunkKeys = [...staticParts.keys()].sort((a, b) => a - b);
@@ -645,6 +646,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     ...(obstacles ? { obstacles } : {}),
     ...(camps ? { camps } : {}),
     ...(traces ? { traces } : {}),
+    ...(guildGround ? { guildGround } : {}),
     scatterInstances: () => fields.map((f) => ({ kind: f.kind.name, matrices: f.instanceData() })),
     stats: () => (deps.stats ? deps.stats() : createRenderStats()),
     updateLod(camera: Vector3, cameraObject: Object3D): number {
@@ -947,6 +949,65 @@ function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) =>
   };
 }
 
+/** A guild's ground (§10.7.13): every piece built once and hidden, shown per viewer. null when the spec asks for none. */
+function buildGuildGround(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) => Material, views: BufferGeometry[], record: (g: BufferGeometry) => void, root: Group): GuildGroundHandle | null {
+  const ground = spec.guildGround;
+  if (ground === undefined) return null;
+  const h = spec.heightfield;
+  const made = new Map<string, PropGeo>();
+  const geoOf = (kind: string): PropGeo => {
+    let g = made.get(kind);
+    if (g === undefined) {
+      const seed = (spec.seed ^ idSeed(`guild:${kind}`)) >>> 0;
+      g = kind === 'lantern' ? buildHousing(set, 'lantern', seed) : kind === 'banner' ? buildCampBanner(set.props, seed) : buildPropKind(set, kind, seed)!;
+      made.set(kind, g);
+      record(g.lod0); record(g.lod1); record(g.lod2);
+    }
+    return g;
+  };
+  /** pieces in a frame at (x, z), each standing on the ground under it */
+  const place = (name: string, x: number, z: number, yaw: number, parts: readonly (readonly [kind: string, x: number, z: number, yaw: number, scale: number])[]): Group => {
+    const g = new Group();
+    g.name = `ewa:guild:${name}`;
+    const base = heightClamped(h, x, z);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    parts.forEach(([kind, px, pz, turn, scale], k) => {
+      const o = objectFromGeo(geoOf(kind), 0, material, `${g.name}:${k}`, views, true);
+      o.position.set(px, heightClamped(h, x + px * c + pz * s, z - px * s + pz * c) - base - 0.03, pz);
+      o.rotation.y = turn;
+      o.scale.setScalar(scale);
+      g.add(o);
+    });
+    g.position.set(x, base, z);
+    g.rotation.y = yaw;
+    g.visible = false;
+    root.add(g);
+    return g;
+  };
+  const PIECES: Readonly<Record<GuildPieceId, readonly (readonly [string, number, number, number, number])[]>> = {
+    table: [['bench', -1.1, 0.5, 0.25, 1], ['bench', 1.1, 0.5, -0.25, 1], ['crate', 0, -0.7, 0.3, 1]],
+    well: [['well', 0, 0, 0, 1]],
+    garden: [['garden', 0, 0, 0, 1], ['planter', 2.3, 0.9, 0.2, 0.8]],
+    stall: [['stall', 0, 0, 0, 1], ['barrel', 1.9, 0.5, 0, 1]],
+    cart: [['cart', 0, 0, 0.35, 1], ['crate', 1.7, 0.6, 0.5, 0.9]],
+    tents: [['tent', -1.4, 0, 0.2, 1], ['tent', 1.5, -0.5, -0.25, 0.9]],
+  };
+  const fire = place('fire', ground.x, ground.z, 0, [['campfire', 0, 0, 0, 1.25]]);
+  const works = new Map(ground.works.map((w) => [w.id, place(w.id, w.x, w.z, w.yaw, PIECES[w.id])] as const));
+  const sites = new Map(ground.works.map((w) => [w.id, place(`${w.id}:site`, w.x, w.z, w.yaw, [['crate', -0.6, 0, 0.2, 1], ['crate', 0.5, 0.2, 0.7, 0.8], ['log', 0, -1.1, 0.1, 0.8]])] as const));
+  const lanterns = place('lanterns', ground.x, ground.z, 0, [0, 1, 2, 3].map((k) => ['lantern', Math.cos(k * Math.PI / 2 + Math.PI / 4) * 3.6, Math.sin(k * Math.PI / 2 + Math.PI / 4) * 3.6, 0, 0.8] as const));
+  const banner = place('banner', ground.x, ground.z, 0, [['banner', 0, -2.4, 0, 1.1]]);
+  return {
+    set(g): void {
+      fire.visible = g !== null;
+      for (const [id, o] of works) o.visible = g?.built.includes(id) === true;
+      for (const [id, o] of sites) o.visible = g !== null && g.work === id && g.stage >= 1 && !g.built.includes(id);
+      lanterns.visible = g !== null && g.stage >= 3;
+      banner.visible = g !== null && g.stage >= 4;
+    },
+  };
+}
+
 /** Set-pieces the movement solver treats as solid (towers, huts, gates…); the rest are walkable or open. */
 const SOLID_SET_PIECES = new Set<string>(['cinder_caldera', 'salt_lighthouse', 'storm_coil_tower', 'marrow_mineshaft', 'vesper_witch_hut', 'siege_trebuchet', 'sky_shrine', 'solenne_cathedral', 'eclipse_engine', 'umbral_dome', 'celestial_spire', 'rift_maw', 'tide_wreck']);
 
@@ -1074,6 +1135,7 @@ function* boundarySteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, sty
       const ax = pc.x - along[0]! * pc.len / 2; const az = pc.z - along[1]! * pc.len / 2;
       const bx = pc.x + along[0]! * pc.len / 2; const bz = pc.z + along[1]! * pc.len / 2;
       const ya = heightClamped(h, ax, az); const yb = heightClamped(h, bx, bz);
+      if (spec.biome === 'vesper') { railingRun(t, [ax, ya, az], [bx, yb, bz], pc.yaw === 0 ? [0, Math.sign(pc.z)] : [Math.sign(pc.x), 0], (x, z) => heightClamped(h, x, z), pc.seed); continue; }
       for (const k of [0, 1] as const) box(t[k], wood, ax, ya - 0.25, az, 0.14, 1.4, 0.14, pc.yaw + (rnd() - 0.5) * 0.08, 0.02);
       for (const dy of [0.45, 0.95]) beam(t[0], wood, [ax, ya + dy, az], [bx, yb + dy, bz], 0.12, 0.06, 0.015, pc.yaw === 0 ? [0, 0, 1] : [1, 0, 0]);
       beam(t[1], wood, [ax, ya + 0.8, az], [bx, yb + 0.8, bz], 0.14, 0.07, 0.01, pc.yaw === 0 ? [0, 0, 1] : [1, 0, 0]);

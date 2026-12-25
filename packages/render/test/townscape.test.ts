@@ -1,24 +1,29 @@
 /**
- * What gives a town its face (`zone/generators/townscape.ts`, `Parts.paint`; IMPLEMENTATION-NOTES "Four towns with a face"):
+ * What gives a town its face (`zone/generators/townscape.ts`, `townGates.ts`, `zone/movers.ts`, `Parts.paint`; IMPLEMENTATION-NOTES "Four towns with a face", "Four more towns"):
  * paint survives every way a part is merged and never lies on the ground's surfaces, the lines hang over everybody's head,
  * the boats lie on water nobody walks, and the horizon stands outside the walkable square.
  */
 import { describe, expect, it } from 'vitest';
-import type { BufferGeometry } from 'three/webgpu';
-import type { ZoneId } from '@ewa/content';
+import { Box3, Object3D, Vector3, type BufferGeometry } from 'three/webgpu';
 import { linearRgb } from '../src/materials/graph.js';
 import { SURFACES } from '../src/materials/surfaces.js';
 import { heightClamped, walkableAt, waterAt } from '../src/terrain/field.js';
 import { Parts, box, propGeo, trs } from '../src/zone/geo.js';
 import { housePaint, wallTopOf } from '../src/zone/generators/buildings.js';
+import { SOLID_SET_PIECES, zonePlan, type ZoneId } from '@ewa/content';
 import { addPropTier } from '../src/zone/generators/common.js';
+import { hammerAt, HAMMER_S } from '../src/zone/generators/forge.js';
+import { GATE_CLEAR_M, GATE_UNDER_M, TOWN_GATES, WALL_GATES, buildTownGate, inlaySteps, railSteps } from '../src/zone/generators/townGates.js';
+import { toAndFro, type Pose } from '../src/zone/movers.js';
+import { drain } from '../src/steps.js';
 import { BIOME_GENERATORS } from '../src/zone/generators/index.js';
 import { setSurfaces } from '../src/zone/generators/set.js';
 import { CLEAR_M, HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, townLines, type Tiers } from '../src/zone/generators/townscape.js';
 import { layoutOf } from '../src/zone/layout.js';
 import { realSpec } from './zone-helpers.js';
 
-const TOWNS: ZoneId[] = ['saltmourn', 'skyrend', 'stormrook', 'marrowdig'];
+const NEW: ZoneId[] = ['cinderhold', 'vesperveil', 'forgewall', 'solenne'];
+const TOWNS: ZoneId[] = ['saltmourn', 'skyrend', 'stormrook', 'marrowdig', ...NEW];
 
 /** The distinct vertex colours of a geometry, in order of appearance. */
 function colours(g: BufferGeometry): string[] {
@@ -105,10 +110,94 @@ describe('over a town', () => {
     }
   });
 
+  it('a coloured column keeps its colour when the house round it is painted', () => {
+    const p = new Parts(); box(p, 'plaster', 0, 0, 0, 1, 1, 1); p.paint('#a03020'); box(p, 'plaster', 2, 0, 0, 1, 1, 1); p.paint(null);
+    p.tint('plaster', '#204060');
+    expect(colours(p.build().geometry)).toEqual([key('#204060'), key('#a03020')]);
+    const q = new Parts(); box(q, 'plaster', 0, 0, 0, 1, 1, 1); q.tint('plaster', '#204060');
+    expect(colours(q.build().geometry)).toEqual([key('#204060')]);
+  });
+
   it('the horizon stands outside the walkable square', () => {
     for (const [id, list] of Object.entries(HORIZON)) for (const q of list) {
       const at = q.kind === 'pylons' ? q.at : [[q.x, q.z] as const];
       for (const [x, z] of at) expect(Math.max(Math.abs(x), Math.abs(z)), id).toBeGreaterThan(65.5);
     }
+  });
+});
+
+/** Every lod0 vertex of some parts. */
+function* points(p: Parts): Generator<readonly [number, number, number]> { const a = p.build().geometry.getAttribute('position'); for (let i = 0; i < a.count; i++) yield [a.getX(i), a.getY(i), a.getZ(i)]; }
+
+describe('the landmarks of the last four towns', () => {
+  /** Under this height (m) a trainer would walk into it. */
+  const HEAD = 2.3;
+  it.each(NEW)('%s: what stands on the ground is inside the solid content gave it, and it is seen from afar', (id) => {
+    const spec = realSpec(id); const sp = zonePlan(id).setPiece; const set = BIOME_GENERATORS[spec.generators]; const h = spec.heightfield;
+    const y0 = heightClamped(h, sp.x, sp.z); const geo = set.setPieces[sp.id]!({ set, seed: spec.seed, ground: (x, z) => heightClamped(h, sp.x + x, sp.z + z) - y0 });
+    for (const g of [geo.lod0, geo.lod1, geo.lod2]) {
+      const p = g.getAttribute('position'); let top = 0; let wide = 0;
+      for (let i = 0; i < p.count; i++) {
+        const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]; top = Math.max(top, y);
+        if (y > HEAD || y < 0.15) continue;
+        if (SOLID_SET_PIECES.has(sp.id)) expect(Math.abs(x) <= sp.hw * 0.6 + 0.02 && Math.abs(z) <= sp.hd * 0.6 + 0.02, `${id} ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);
+        else wide = Math.max(wide, Math.min(Math.abs(Math.abs(x) - 6.4), Math.abs(z)) < 1.2 ? Infinity : 0);
+      }
+      // nothing solid for content: then only legs, never across the way under them
+      if (!SOLID_SET_PIECES.has(sp.id)) expect(wide, `${id}: something stands in the way under the gate`).toBe(0);
+      expect(top, id).toBeGreaterThan(15);
+    }
+  });
+
+  it.each(NEW)('%s: what moves on it stays over everybody\'s head and comes back', (id) => {
+    const spec = realSpec(id); const sp = zonePlan(id).setPiece; const set = BIOME_GENERATORS[spec.generators];
+    const list = set.movers![sp.id]!({ set, seed: spec.seed, ground: () => 0 });
+    expect(list.length).toBeGreaterThan(0); expect(new Set(list.map((m) => m.id)).size).toBe(list.length);
+    const o: Pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
+    for (const m of list) {
+      const own = [...points(m.parts)]; const box3 = new Box3(); const q = new Object3D(); q.rotation.order = 'YXZ'; const v = new Vector3(); let moved = 0; let first: string | null = null;
+      for (let t = 0; t < 60; t += 1.7) {
+        o.x = o.y = o.z = o.rx = o.ry = o.rz = 0; m.pose(t, o); q.position.set(o.x, o.y, o.z); q.rotation.set(o.rx, o.ry, o.rz); q.updateMatrixWorld();
+        for (const c of own) box3.expandByPoint(v.set(...c).applyMatrix4(q.matrixWorld));
+        const s = JSON.stringify(o); if (first === null) first = s; else if (s !== first) moved++;
+      }
+      expect(moved, m.id).toBeGreaterThan(20);
+      expect(box3.min.y, m.id).toBeGreaterThan(id === 'cinderhold' ? HEAD : 4.5);
+    }
+  });
+
+  it('the hammer rests on the anvil, goes up slowly and comes down fast', () => {
+    const at = (u: number): number => hammerAt(u * HAMMER_S);
+    expect(at(0.12)).toBe(0); expect(at(0.9)).toBe(1);
+    expect(at(0.5)).toBeGreaterThan(0.2); expect(at(0.5)).toBeLessThan(0.8);
+    let last = 0; for (let u = 0.16; u < 0.86; u += 0.01) { expect(at(u)).toBeGreaterThanOrEqual(last); last = at(u); }
+    for (let u = 0; u < 3; u += 0.01) { expect(at(u)).toBeGreaterThanOrEqual(0); expect(at(u)).toBeLessThanOrEqual(1); }
+    expect(toAndFro(0, 10, 0.1)).toBe(0); expect(toAndFro(5.5, 10, 0.1)).toBe(1); expect(toAndFro(3, 10, 0.1)).toBeCloseTo(toAndFro(8, 10, 0.1), 5);
+  });
+});
+
+describe('where a town ends', () => {
+  const tiers = (): Tiers => [new Parts(), new Parts(), new Parts()];
+  it('a gate leaves its road open, as wide as the gap and higher than a rider', () => {
+    for (const id of NEW) {
+      const spec = realSpec(id); const set = BIOME_GENERATORS[spec.generators]; const wall = WALL_GATES[id]; const gate = wall?.gate ?? TOWN_GATES[spec.biome];
+      if (gate === undefined) continue;
+      for (const side of ['n', 'e', 's', 'w'] as const) {
+        const t = tiers(); const out = wall?.at ?? 65.2; buildTownGate(gate, t, set, side, 2, out, () => 0);
+        for (const [x, y, z] of points(t[0])) {
+          const across = Math.abs((side === 'n' || side === 's' ? x : z) - 2);
+          if (across < GATE_CLEAR_M - 0.35) expect(y, `${id} ${side}`).toBeGreaterThan(GATE_UNDER_M - 0.75);
+          if (y < 2) expect(Math.abs(side === 'n' || side === 's' ? z : x), `${id} ${side}`).toBeGreaterThan(out - 2.5);
+        }
+      }
+    }
+  });
+
+  it('rails and the pattern of a square lie flush with the ground', () => {
+    const slope = (x: number, z: number): number => x * 0.03 - z * 0.02;
+    const t = tiers(); drain(railSteps([[4, 0], [20, 1], [40, -2], [64, 0]], slope, () => t));
+    for (const b of ['capital', 'forge'] as const) drain(inlaySteps(b, { x: 0, z: 0, r: 14 }, 8, slope, () => t));
+    let n = 0; for (const [x, y, z] of points(t[0])) { const up = y - slope(x, z); expect(up).toBeGreaterThan(-0.02); expect(up).toBeLessThan(0.13); n++; }
+    expect(n).toBeGreaterThan(900);
   });
 });

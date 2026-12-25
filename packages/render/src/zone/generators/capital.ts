@@ -43,7 +43,7 @@ export const CAPITAL_BUILDING: BuildingStyle = {
 
 export const CAPITAL_PROPS: PropStyle = {
   wood: 'timber', metal: 'gilt_bronze', stone: 'plaza_pale_stone', housingGlass: 'glass_warm', glow: 'glass_warm', crystal: 'glass_warm', candle: 'glass_warm',
-  cloth: 'plaster', awning: ['#2f5f9e', '#f1e6cd'], soil: 'dirt', leaf: 'grove_leaf_canopy', rock: 'plaza_pale_stone', water: 'fountain_water',
+  cloth: 'banner_cloth', canvas: 'plaster', awning: ['#2f5f9e', '#f1e6cd'], soil: 'dirt', leaf: 'grove_leaf_canopy', rock: 'plaza_pale_stone', water: 'fountain_water',
 };
 
 /**

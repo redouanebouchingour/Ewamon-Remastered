@@ -340,6 +340,9 @@ export function skirtPlacements(b: Pick<BuildingSpec, 'id' | 'x' | 'z' | 'yaw' |
   return out;
 }
 
+/** Sacks where the canvas is a painted one: jute, not eggshell. */
+const SACKING = ['#7d6a4c', '#8b7756', '#6d5c44'] as const;
+
 function skirtDepth(kind: SkirtKind): number {
   switch (kind) {
     case 'flowerbox': return 0.34;
@@ -393,10 +396,12 @@ export function buildSkirtItem(set: BiomeSet, kind: SkirtKind, seed: number): Pr
       for (const [k, parts] of t.entries()) {
         for (let q = 0; q < (k === 2 ? 1 : n); q++) {
           const r = 0.17 + p.next() * 0.04; const h = 0.5 + p.next() * 0.12;
-          lathe(parts, st.cloth, [[r * 0.7, 0], [r, h * 0.25], [r * 0.95, h * 0.7], [r * 0.45, h * 0.92], [0.04, h]], { segments: k === 0 ? 10 : 6, capBottom: false }, trs((q - (n - 1) / 2) * 0.38, 0, 0, p.next() * TAU));
+          parts.paint(st.canvas !== undefined ? SACKING[(seed + q) % SACKING.length]! : null);
+          lathe(parts, st.canvas ?? st.cloth, [[r * 0.7, 0], [r, h * 0.25], [r * 0.95, h * 0.7], [r * 0.45, h * 0.92], [0.04, h]], { segments: k === 0 ? 10 : 6, capBottom: false }, trs((q - (n - 1) / 2) * 0.38, 0, 0, p.next() * TAU));
+          parts.paint(null);
         }
       }
-      return propGeo(t[0]!, t[1]!, t[2]!, null, [st.cloth]);
+      return propGeo(t[0]!, t[1]!, t[2]!, null, [st.canvas ?? st.cloth]);
     }
     case 'pot': {
       for (const [k, parts] of t.entries()) {
