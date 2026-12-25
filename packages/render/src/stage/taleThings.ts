@@ -18,7 +18,7 @@ const SIZE: Readonly<Record<TaleThingKind, number>> = { clock: 2, sign: 2, tin: 
 // linear colours
 const WOOD: V = [0.26, 0.14, 0.065]; const PALE: V = [0.47, 0.31, 0.16]; const DARK: V = [0.09, 0.05, 0.03]; const CHALK: V = [0.72, 0.68, 0.58];
 const CHINA: V = [0.66, 0.66, 0.62]; const TEA: V = [0.2, 0.075, 0.02]; const BLUE: V = [0.08, 0.16, 0.32]; const BRASS: V = [0.5, 0.3, 0.07];
-const TIN: V = [0.3, 0.33, 0.35]; const BREAD: V = [0.55, 0.36, 0.16]; const CANVAS: V = [0.42, 0.36, 0.25]; const INK: V = [0.025, 0.022, 0.03]; const RED: V = [0.34, 0.045, 0.035]; const ENAMEL: V = [0.035, 0.12, 0.5];
+const TIN: V = [0.3, 0.33, 0.35]; const BREAD: V = [0.55, 0.36, 0.16]; const CANVAS: V = [0.42, 0.36, 0.25]; const INK: V = [0.025, 0.022, 0.03]; const RED: V = [0.34, 0.045, 0.035]; const ENAMEL: V = [0.03, 0.15, 0.6];
 
 class Parts {
   readonly pos: number[] = []; readonly nrm: number[] = []; readonly col: number[] = []; readonly idx: number[] = [];
@@ -43,11 +43,14 @@ class Parts {
     this.face([at(x, -y, z), at(x, -y, -z), at(x, y, -z), at(x, y, z)], shade(0.9)); this.face([at(-x, -y, -z), at(-x, -y, z), at(-x, y, z), at(-x, y, -z)], shade(0.9));
     this.face([at(-x, y, z), at(x, y, z), at(x, y, -z), at(-x, y, -z)], c); this.face([at(-x, -y, -z), at(x, -y, -z), at(x, -y, z), at(-x, -y, z)], shade(0.6));
   }
-  /** A round thing with eight sides, standing: r0 below, r1 above. */
-  tub(m: V, r0: number, r1: number, hy: number, c: V, top: V = c): void {
-    const N = 8; const ring = (r: number, y: number, i: number): V => { const a = ((i + 0.5) / N) * Math.PI * 2; return [m[0] + Math.sin(a) * r, m[1] + y, m[2] + Math.cos(a) * r]; };
+  /** A round thing with eight sides (or `N`), standing: r0 below, r1 above. `open`: no lid, but a rim this wide (m) and an inside `deep` (m), in its own colours. */
+  tub(m: V, r0: number, r1: number, hy: number, c: V, top: V = c, N = 8, open: { readonly rim: number; readonly deep: number; readonly wall: V; readonly floor: V } | null = null): void {
+    const ring = (r: number, y: number, i: number): V => { const a = ((i + 0.5) / N) * Math.PI * 2; return [m[0] + Math.sin(a) * r, m[1] + y, m[2] + Math.cos(a) * r]; };
     for (let i = 0; i < N; i++) this.face([ring(r0, -hy, i), ring(r0, -hy, i + 1), ring(r1, hy, i + 1), ring(r1, hy, i)], c);
-    this.face(Array.from({ length: N }, (_, i) => ring(r1, hy, i)), top);
+    if (open === null) { this.face(Array.from({ length: N }, (_, i) => ring(r1, hy, i)), top); return; }
+    const q = r1 - open.rim; const y = hy - open.deep;
+    for (let i = 0; i < N; i++) { this.face([ring(r1, hy, i), ring(r1, hy, i + 1), ring(q, hy, i + 1), ring(q, hy, i)], top); this.face([ring(q, hy, i), ring(q, hy, i + 1), ring(q * 0.88, y, i + 1), ring(q * 0.88, y, i)], open.wall); }
+    this.face(Array.from({ length: N }, (_, i) => ring(q * 0.88, y, i)), open.floor);
   }
 }
 
@@ -114,10 +117,10 @@ const BUILD: Readonly<Record<TaleThingKind, (p: Parts) => void>> = {
 const MUGS = { x: 0.29, z: 0.3, empty: 8 } as const;
 /** Blue enamel with a white rim, as big as the one with ears; `chip`: somebody dropped it. */
 function mug(p: Parts, x: number, y: number, z: number, turn: number, chip: boolean): void {
-  p.tub([x, y + 0.079, z], 0.104, 0.115, 0.079, ENAMEL, INK); p.tub([x, y + 0.158, z], 0.121, 0.121, 0.008, CHALK); p.tub([x, y + 0.167, z], 0.1, 0.1, 0.001, INK);
+  p.tub([x, y + 0.076, z], 0.104, 0.114, 0.076, ENAMEL, ENAMEL, 14, { rim: 0.002, deep: 0.135, wall: CHINA, floor: CHINA }); p.tub([x, y + 0.158, z], 0.119, 0.121, 0.008, CHINA, CHINA, 14, { rim: 0.013, deep: 0.13, wall: [0.36, 0.37, 0.38], floor: [0.16, 0.17, 0.19] });
   const c = Math.sin(turn); const s = Math.cos(turn); const at = (r: number, h: number): V => [x + c * r, y + h, z + s * r];
   p.box(at(0.165, 0.085), [0.012, 0.045, 0.014], ENAMEL, turn); p.box(at(0.137, 0.127), [0.012, 0.01, 0.036], ENAMEL, turn); p.box(at(0.137, 0.044), [0.012, 0.01, 0.036], ENAMEL, turn);
-  for (let i = 0; i < 5; i++) { const a = turn + 0.9 + i * 1.02; p.box([x + Math.sin(a) * 0.107, y + 0.04 + ((i * 53) % 9) * 0.01, z + Math.cos(a) * 0.107], [0.008, 0.008, 0.006], CHALK, a); }
+  for (let i = 0; i < 10; i++) { const a = turn + 0.55 + i * 0.52; const h = 0.026 + ((i * 53) % 11) * 0.011; const k = 0.0045 + 0.0012 * (i % 3); p.box([x + Math.sin(a) * (0.1025 + h * 0.066), y + h, z + Math.cos(a) * (0.1025 + h * 0.066)], [k, k, 0.003], CHINA, a); }
   if (chip) p.box([x + Math.sin(0.3) * 0.1, y + 0.02, z + Math.cos(0.3) * 0.1], [0.022, 0.016, 0.006], INK, 0.3);
 }
 
