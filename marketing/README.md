@@ -132,3 +132,53 @@ The share card of the site is `packages/client/public/keyart/og.jpg`, the pictur
 - Where: A giant raid, staged in Ewa Utopia, 18:20 (in the game Voidraxis is a giant of the Giant Den)
 - Files: `stills/raid-giant.jpg`, `stills/raid-giant-4x5.jpg`, `stills/raid-giant-9x16.jpg`
 - Alt: A row of Ewamon stands before a raid boss: Voidraxis, a purple dragon that towers over the trees.
+
+The pictures from here on were taken with the game's own photo mode, in the real client.
+
+## lighthouse-snail
+
+- Where: Saltmourn, the pier, 04:35
+- Files: `stills/lighthouse-snail.jpg`, `stills/lighthouse-snail-4x5.jpg`, `stills/lighthouse-snail-9x16.jpg`
+- Alt: Periwick, a small blue snail with big eyes and a tiny lit lantern on its red and white shell, on a wooden pier before sunrise. Boats and timbered houses behind it, out of focus.
+
+## lighthouse-snail-2
+
+- Where: Saltmourn, the pier, 19:30. The second picture of the snail's post
+- Files: `stills/lighthouse-snail-2.jpg`, `stills/lighthouse-snail-2-4x5.jpg`, `stills/lighthouse-snail-2-9x16.jpg`
+- Alt: Beaconch, a tired blue snail with a white moustache and a lit red and white lighthouse for a shell, on a pier under pink evening clouds. The lighthouse of the town stands behind it.
+
+## umbrella-bat
+
+- Where: Stormrook, 20:00, rain
+- Files: `stills/umbrella-bat.jpg`, `stills/umbrella-bat-4x5.jpg`, `stills/umbrella-bat-9x16.jpg`
+- Alt: Gampire, a violet bat with big amber eyes and a white shirt front, whose wings are an umbrella and whose tail is the handle, in the rain on a dark square. A stone tower with a glowing tube round it behind it.
+
+## team-picture
+
+- Where: Mirevale, 16:50
+- Files: `stills/team-picture.jpg`, `stills/team-picture-4x5.jpg`, `stills/team-picture-9x16.jpg`
+- Alt: A group photo under a big tree: a girl with a braid and her six Ewamon. A pink duck with its eyes shut, a marmot asleep in a blue mug, a tall ram, a small blue snail, a green cub and a bat with umbrella wings that looks the other way.
+
+## bells-with-socks
+
+- Where: Skyrend Peak, the great bell over the square, 09:35
+- Files: `stills/bells-with-socks.jpg`, `stills/bells-with-socks-4x5.jpg`, `stills/bells-with-socks-9x16.jpg`
+- Alt: A red and yellow knitted sock with a bobble is pulled over a big bell on a pole, high above snowy roofs, strings of flags and a forest of white firs.
+
+## ring-anvil
+
+- Where: Cinderhold, the anvil at the end of the lava jetty, 19:10
+- Files: `stills/ring-anvil.jpg`, `stills/ring-anvil-4x5.jpg`, `stills/ring-anvil-9x16.jpg`
+- Alt: A smiling trainer with goggles and ember-tipped hair looks at a glowing hot ring with small horns on an anvil. Lava lies behind them under a pink evening sky.
+
+## two-lunches
+
+- Where: Marrowdig, by the pithead, 12:30
+- Files: `stills/two-lunches.jpg`, `stills/two-lunches-4x5.jpg`, `stills/two-lunches-9x16.jpg`
+- Alt: A caldermole, a big dark beast with glowing cracks and flames on its head and tail, stands on a sunny square behind a small open lunch tin.
+
+## siege-of-one
+
+- Where: Siege Road, before Forgewall, 07:40
+- Files: `stills/siege-of-one.jpg`, `stills/siege-of-one-4x5.jpg`, `stills/siege-of-one-9x16.jpg`
+- Alt: One old man in a purple coat, seen from behind, stands beside a small tent with a red flag and looks up at the enormous walls and gate of a town.
