@@ -402,6 +402,22 @@ describe('BattleController raids', () => {
     expect(sent.some((m) => m.type === 'battleAction' || m.type === 'battleResync')).toBe(false);
   });
 
+  it('a connection that comes back in the middle of the fight goes on at the round it is at now', () => {
+    const { c, sent, setInfo } = setupRaid();
+    const st0 = raidBattle();
+    c.onBattleResync(resync(st0));
+    let st = st0;
+    for (let i = 0; i < 2; i++) st = { ...resolveTurn(st, [firstMove(st), null], content).state, ended: null };
+    const bar = st.sides[1].party[0]!;
+    st = { ...st, sides: [st.sides[0], { ...st.sides[1], party: [{ ...bar, creature: { ...bar.creature, hp: Math.max(2, bar.creature.hp) } }] }] };
+    setInfo({ phase: 2, hpPct: 0.2 });
+    c.onBattleResync(resync(st));
+    expect(useUiStore.getState().battle!).toMatchObject({ battleId: RAID, phase: 'selecting', result: null, turnLabel: `Round ${st.turn + 1}`, raid: { round: st.turn + 1, catchWindow: false } });
+    const a = firstMove(st);
+    c.submit(a);
+    expect(sent.at(-1)).toEqual({ type: 'raidAction', payload: { raidId: RAID, round: st.turn + 1, action: a } });
+  });
+
   it('boss down → the catch-window resync waits for the KO, orbs only, one raidCatch, then the summary card with the rewards', () => {
     const { c, sent, calls, playOut, setInfo } = setupRaid();
     const st0 = raidBattle(1); // the others left it at 1 HP

@@ -2125,6 +2125,9 @@ What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-
 - **The market** settles each expired listing in a savepoint of its own; one that cannot be settled is cancelled and its bid paid back (`listing.void`).
 - **A restart** ends battles between trainers undecided, leaves a tower run for the next visit, and pays a dream or a den as far as it came
   (`onBeforeShutdown`). A tick that throws is logged once a minute and the room goes on; a broken idle database connection is replaced.
+- **A trainer whose connection is away** (`RECONNECT_S`) is still in the room: `udOf(id)` gives their `userData`, `clientOf(id)` nothing. State goes through
+  `udOf`, messages through `sendTo`. A message whose loss would leave a client stuck belongs in `lastWord` too. Test: `short-drop.test.ts`, which cuts real
+  sockets.
 - **A save without an answer** (test: `crash.test.ts`, which cuts a transaction off before or after its commit). A battle's last turn that failed leaves
   `session.unsure`; `closeSaved` looks for the history row, which is written in the same transaction, and either ends the battle as saved or plays the turn
   again. Catches outside a battle do the same through `game/savedCatch.ts` and their audit row. A new way to win something outside a battle needs such a row

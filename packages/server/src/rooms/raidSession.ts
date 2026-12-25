@@ -503,6 +503,12 @@ export class RaidSession {
     return 'ok';
   }
 
+  /** In the catch window with a try of their own still to spend. */
+  mayTry(playerId: string): boolean {
+    const p = this.participants.get(playerId);
+    return p !== undefined && this.phase === 3 && !p.caughtAttempted && (this.earns(p.damage) || this.opts.catchAll === true);
+  }
+
   /** The try could not be written down: it did not happen. */
   catchFailed(playerId: string): void {
     const p = this.participants.get(playerId);
@@ -792,10 +798,18 @@ export class RaidRunner {
     return this.session.participants.has(playerId);
   }
 
-  /** In the lobby, on their feet in the fight, or before the fallen boss: no other battle starts for them. */
+  /** In the lobby, on their feet in the fight, or before the fallen boss with an orb still to throw: nothing else starts for them. */
   holds(playerId: string): boolean {
     const p = this.session.participants.get(playerId);
-    return p !== undefined && this.session.phase !== 4 && !p.spectator;
+    if (p === undefined || p.spectator || this.session.phase === 4) return false;
+    return this.session.phase !== 3 || (this.session.mayTry(playerId) && !this.catchSpent.has(playerId));
+  }
+
+  /** Where the raid stands for one trainer, for a connection that comes back: their fight, or the catch they have not tried yet. Null when it has nothing for them. */
+  resyncFor(playerId: string): ServerMessage | null {
+    const s = this.session;
+    const state = this.fighting(playerId) ? s.viewFor(playerId) : s.mayTry(playerId) ? s.catchStateFor(playerId, !this.catchSpent.has(playerId)) : null;
+    return state === null ? null : { type: 'battleResync', battleId: s.id, state, stateDigest: digestBattleState(state) };
   }
 
   fighting(playerId: string): boolean {

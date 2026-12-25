@@ -1301,8 +1301,14 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
 
     onBattleResync(m) {
       if (raid !== null && battleId === m.battleId) {
-        // Phase C1: the catch window — after the KO timeline, never over it
-        if (player.isPlaying) raid.pendingResync = m;
+        const boss = m.state.sides[seat === 0 ? 1 : 0].party[0]?.creature.hp ?? 0;
+        // back from a dropped connection in the middle of the fight: the round it is at now (a fallen boss stands at 1 HP)
+        if (!raid.bossDown && !raid.catchWindow && boss > 1) {
+          raid.round = m.state.turn + 1;
+          restoreFrom(m.state);
+        }
+        // Phase C1: the catch window: after the KO timeline, never over it
+        else if (player.isPlaying) raid.pendingResync = m;
         else applyRaidResync(m);
         return;
       }

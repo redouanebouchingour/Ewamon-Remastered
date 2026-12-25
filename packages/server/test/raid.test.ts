@@ -105,10 +105,12 @@ describe('RaidSession (pure)', () => {
     expect(s.participants.get(a)!.damage).toBeGreaterThan(0);
     // #14: one attempt per participant; the orb must be known
     expect(s.catchAttempt(a, 'not_an_orb')).toBe('unknownOrb');
+    expect([s.mayTry(a), s.mayTry('00000000-0000-4000-8000-00000000ffff')]).toEqual([true, false]);
     // Phase C1: the catch window's battle (battleResync) can catch until the attempt is spent
     expect(s.catchStateFor(a)).toMatchObject({ ended: null, sides: [{ canCatch: true, mustSwitch: false }, { party: [{ creature: { hp: 1 } }] }] });
     expect(s.catchStateFor('00000000-0000-4000-8000-00000000ffff')).toBeNull();
     expect(s.catchAttempt(a, 'spark_orb')).toBe('ok');
+    expect(s.mayTry(a)).toBe(false);
     expect(s.catchStateFor(a)!.sides[0].canCatch).toBe(false);
     const roll = s.rollCatch(a, 'spark_orb');
     expect(roll.events.some((e) => e.t === 'catchThrow')).toBe(true);

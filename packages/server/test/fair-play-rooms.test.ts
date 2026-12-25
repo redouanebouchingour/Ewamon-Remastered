@@ -268,8 +268,9 @@ describe('one player, one seat', () => {
     await tx((t) => s.repos.players.setAdmin(t, boss.id, true));
     // b's connection drops; the place is kept for it
     const token = b.j.room.reconnectionToken;
-    (b.j.room.connection as unknown as { transport: { ws: { terminate?: () => void; close: () => void } } }).transport.ws.terminate?.();
-    await sleep(400);
+    b.j.room.reconnection.enabled = false;
+    (roomOf(b.j).clientOf(b.acc.id) as unknown as { ref: { terminate(): void } }).ref.terminate();
+    await waitFor(() => roomOf(b.j).clientOf(b.acc.id) === undefined, 5000);
     for (const x of [a, b]) expect((await api(s, 'POST', '/admin/ban', boss.access, { username: x.acc.username, reason: 'test' })).status).toBe(204);
     await waitFor(() => a.j.left.code !== null, 5000);
     await waitFor(() => roomOf(a.j) === undefined || !roomOf(a.j).state.players.has(b.acc.id), 5000);

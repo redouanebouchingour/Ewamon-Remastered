@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.2.2, §30.7.5 · A short drop holds nobody, and a raid that is over keeps nobody
+Why: a phone that loses its signal for ten seconds came back to a battle that was over; the raids run all day.
+Evidence: server `short-drop.test`, `raid.test`; client `raid.test`.
+Affects: `packages/server/src/rooms/{ZoneRoom,raidSession,DenRoom,DreamriftRoom,ArenaRoom}.ts`, `packages/client/src/battle/BattleController.ts`.
+
 ## 2026-12-25 · `20-client.md` §20.7.2, §20.7.3 · The old music stays out, and sound comes back
 Why: a theme that was not loaded yet let the old one come back at full and stop dead; one lost file was silent for the whole visit, or asked for eight times a second; on an iPhone the sound stayed away after a call.
 Evidence: client `audio-scene.test` (eight new cases, seven of them red on the old code).

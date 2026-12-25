@@ -335,6 +335,8 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
       return;
     }
     this.run.setPresent(ud.playerId, true);
+    // the raid may have begun, or let go of them, while they were away
+    ud.battleId = this.raid?.fighting(ud.playerId) === true ? this.raid.id : null;
     this.dirty = true;
     this.resyncFor(client);
   }

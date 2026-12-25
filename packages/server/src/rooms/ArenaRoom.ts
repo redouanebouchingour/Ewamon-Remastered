@@ -203,6 +203,21 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
     this.held.keep(ud.playerId, kept as unknown as Reconnection);
   }
 
+  /** Back on a new connection: where the match stands, and the turn it is at. */
+  override onReconnect(client: ArenaClient): void {
+    const ud = client.userData;
+    if (ud === undefined) return;
+    if (ud.replaced || ud.closed === true || this.owner.get(ud.playerId) !== client.sessionId) {
+      ud.replaced = true;
+      client.leave(CLOSE_CODES.replaced);
+      return;
+    }
+    this.sendMsg(client, this.arenaState());
+    const live = this.battles.ofPlayer(ud.playerId);
+    const resync = live === null ? null : this.battles.resync(ud.playerId, live.id);
+    if (resync !== null) this.sendMsg(client, resync);
+  }
+
   override async onLeave(client: ArenaClient, _code?: number): Promise<void> {
     const ud = client.userData;
     if (ud === undefined) return;

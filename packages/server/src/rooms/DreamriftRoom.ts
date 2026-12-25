@@ -420,8 +420,12 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       return;
     }
     this.run.setPresent(ud.playerId, true);
+    // a battle or the raid may have begun, or ended, while they were away
+    ud.battleId = this.battles.ofPlayer(ud.playerId)?.id ?? (this.raid?.fighting(ud.playerId) === true ? this.raid.id : null);
     this.dirty = true;
     this.resyncFor(client);
+    const end = this.lastEnd.get(ud.playerId);
+    if (ud.battleId === null && end !== undefined) this.sendMsg(client, end);
   }
 
   override async onLeave(client: DreamClient, _code?: number): Promise<void> {
@@ -559,7 +563,11 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     return c !== undefined && c.userData !== undefined && !c.userData.replaced ? c : undefined;
   }
 
+  /** The end of each member's last battle here, for whoever was away when it came (a client that heard it lets it pass). */
+  private readonly lastEnd = new Map<string, ServerMessage>();
+
   private sendTo(playerId: string, msg: ServerMessage): void {
+    if (msg.type === 'battleEnd' && msg.battleId !== this.raid?.id) this.lastEnd.set(playerId, msg);
     const c = this.clientOf(playerId);
     if (c !== undefined) this.sendMsg(c, msg);
   }
