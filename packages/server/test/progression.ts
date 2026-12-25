@@ -94,7 +94,8 @@ function signatureOf(snap: Snapshot): Signature {
   return {
     zone: String(snap.rows.players[0]!['zone_id']),
     badges: snap.rows.badges.map((b) => String(b['badge_id'])).sort(),
-    flags: storyOnly(snap.rows.story_flags.map((f) => f['flag'])).sort(),
+    // the night egg's flag carries the day it was found: the day of the walk, not a point of the story
+    flags: storyOnly(snap.rows.story_flags.map((f) => f['flag'])).filter((f) => !f.startsWith('egg:last:')).sort(),
   };
 }
 
@@ -179,7 +180,10 @@ export async function playBeat(w: Walker, beatId: string, opts: { readonly targe
     expect(fight.end.rewards).toMatchObject({ money: trainer.reward, trainerExp: TRAINER_EXP.trainerWin });
   }
   const done = [...(fight?.after ?? []), ...out];
-  const completed = done.some((m) => m.type === 'storyBeat' && m.beatId === beatId && m.phase === 'complete') || w.msgs.some((m) => m.type === 'storyBeat' && m.beatId === beatId && m.phase === 'complete');
+  const completes = (m: Msg): boolean => m.type === 'storyBeat' && m.beatId === beatId && m.phase === 'complete';
+  // the start is sent before the write, the completion after it: on a busy machine that takes longer than the quiet an interact waits for
+  for (let i = 0; i < 200 && !done.some(completes) && !w.msgs.some(completes); i++) await new Promise((r) => setTimeout(r, 100));
+  const completed = done.some(completes) || w.msgs.some(completes);
   expect(completed, `${beatId} completes`).toBe(true);
   const flags = await storyFlags(w);
   for (const f of [...beat.set, beatDoneFlag(beatId)]) expect(flags, `${beatId} sets ${f}`).toContain(f);
@@ -245,9 +249,9 @@ export async function winStatic(w: Walker, species: string, via: LinkDir | 'here
   expect(r.end.outcome, `${species} is beaten`).toEqual({ winner: 0 });
   const flags = await storyFlags(w);
   expect(flags).toContain(`leg_${species}`);
-  // the static is gone for this player once its flag is held
+  // the static is gone for this player once its flag is held; a Champion finds it asleep until the next day (content `staticReturns`)
   const again = await w.interact('static', species);
-  expect(ofTypeIn(again, 'error')[0]).toMatchObject({ code: 'notAllowed', detail: 'staticLocked' });
+  expect(ofTypeIn(again, 'error')[0]).toMatchObject({ code: 'notAllowed', detail: flags.includes('champion:zeon:beaten') ? 'staticRests' : 'staticLocked' });
   w.note(`static ${species} ✓`);
 }
 
