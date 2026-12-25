@@ -15,7 +15,7 @@
  */
 import { Matrix4, Path, Shape, Vector3 } from 'three/webgpu';
 import type { BuildingSpec } from '../../contracts.js';
-import type { SurfaceId } from '../../materials/surfaces.js';
+import { SURFACES, type SurfaceId } from '../../materials/surfaces.js';
 import { isWindowSurface, windowCode } from '../../materials/windows.js';
 import { Parts, beam, box, card, extrude, lathe, propGeo, rectShape, strip, trs, type V3 } from '../geo.js';
 import { createPrng, type Prng } from '../prng.js';
@@ -44,6 +44,8 @@ export interface BuildingStyle {
   readonly stoneBand: number;
   /** The colours its houses are painted in, one house after the other (`Parts.paint`; none = the surfaces' own). */
   readonly paints?: readonly HousePaint[];
+  /** What is painted on purpose (a cornice, columns) keeps its colour when the house around it is painted. */
+  readonly keepTrim?: boolean;
   /** ... and its big houses: the gym. */
   readonly grandPaint?: HousePaint;
   /** A painted band under the eaves, studded in the style's metal. */
@@ -54,6 +56,18 @@ export interface BuildingStyle {
   readonly wheels?: boolean;
   /** Snow lies on its roofs. */
   readonly snow?: boolean;
+  /** Its chimneys: this much taller (m) than a cottage's, and thick, with iron round them. */
+  readonly stacks?: number;
+  /** A workshop's ventilator along the ridge, its louvres lit by the fire under them. */
+  readonly monitor?: { readonly light: SurfaceId };
+  /** Half-columns on its front under an entablature, a pediment over a plain door, gilt finials on the ridge. */
+  readonly classical?: { readonly column: string };
+  /** Stepped gables of dressed stone, in this colour, standing proud of the roof. */
+  readonly crowSteps?: string;
+  /** How far its houses lean (m to a metre of height), each its own way; their thresholds stay where they are. */
+  readonly crooked?: number;
+  /** A witch's hat on one end of the ridge: a pointed turret with a crooked tip. */
+  readonly spire?: boolean;
   /** The long banners on a gym's front. */
   readonly banner?: { readonly surface: SurfaceId; readonly cloth: string; readonly mark: string };
 }
@@ -395,27 +409,25 @@ function banners(tiers: readonly Parts[], b: NonNullable<BuildingStyle['banner']
     }
     for (const parts of tiers) {
       beam(parts, pole, [at - w / 2 - 0.12, top + 0.04, z], [at + w / 2 + 0.12, top + 0.04, z], 0.07, 0.07, 0.015);
-      drape(parts.paint(b.cloth), b.surface, at, top, z, w, h, 0.5);
+      const v = (y: number): number => { const d = (top - y) / h; return SURFACES[b.surface].wind !== undefined ? 0.15 + 0.6 * d : 0.8 - 0.6 * d; };
+      drape(parts.paint(b.cloth), b.surface, at, top, z, w, h, 0.5, v);
       // a band and a diamond in the other colour
       parts.paint(b.mark);
-      strip(parts, b.surface, [at - w / 2, top - 0.42, z + 0.03], [at + w / 2, top - 0.42, z + 0.03], 0.12, [0, 0, 1]);
+      const q = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): void => { parts.tri(b.surface, [x0, y0, z + 0.03, x1, y1, z + 0.03, x2, y2, z + 0.03], [0, 0, 1], [0.35, v(y0), 0.65, v(y1), 0.5, v(y2)]); };
+      q(at - w / 2, top - 0.48, at + w / 2, top - 0.48, at + w / 2, top - 0.36); q(at - w / 2, top - 0.48, at + w / 2, top - 0.36, at - w / 2, top - 0.36);
       const cy = top - h * 0.42;
-      parts.tri(b.surface, [at - 0.3, cy, z + 0.03, at + 0.3, cy, z + 0.03, at, cy + 0.48, z + 0.03], [0, 0, 1], CLOTH_UV);
-      parts.tri(b.surface, [at + 0.3, cy, z + 0.03, at - 0.3, cy, z + 0.03, at, cy - 0.48, z + 0.03], [0, 0, 1], CLOTH_UV);
+      q(at - 0.3, cy, at + 0.3, cy, at, cy + 0.48); q(at + 0.3, cy, at - 0.3, cy, at, cy - 0.48);
       parts.paint(null);
     }
   }
 }
 
-/** Texture coordinates of a triangle in the middle of a cloth card: weave, no hem and no cut edge. */
-const CLOTH_UV = [0.3, 0.3, 0.7, 0.3, 0.5, 0.7] as const;
-
-/** A cloth `w` × `h` hanging from (x, top) in front of z, its tail notched by `notch`. */
-function drape(parts: Parts, surface: SurfaceId, x: number, top: number, z: number, w: number, h: number, notch: number): void {
+/** A cloth `w` × `h` hanging from (x, top) in front of z, its tail notched by `notch`; `v(y)` = the texture's own height at y. */
+function drape(parts: Parts, surface: SurfaceId, x: number, top: number, z: number, w: number, h: number, notch: number, v: (y: number) => number): void {
   const n: V3 = [0, 0, 1]; const l = x - w / 2; const q = x + w / 2; const b = top - h;
-  parts.tri(surface, [l, b, z, q, top, z, l, top, z], n, [0.2, 0.2, 0.8, 0.8, 0.2, 0.8]);
-  parts.tri(surface, [l, b, z, x, b + notch, z, q, top, z], n, [0.2, 0.2, 0.5, 0.3, 0.8, 0.8]);
-  parts.tri(surface, [x, b + notch, z, q, b, z, q, top, z], n, [0.5, 0.3, 0.8, 0.2, 0.8, 0.8]);
+  parts.tri(surface, [l, b, z, q, top, z, l, top, z], n, [0.2, v(b), 0.8, v(top), 0.2, v(top)]);
+  parts.tri(surface, [l, b, z, x, b + notch, z, q, top, z], n, [0.2, v(b), 0.5, v(b + notch), 0.8, v(top)]);
+  parts.tri(surface, [x, b + notch, z, q, b, z, q, top, z], n, [0.5, v(b + notch), 0.8, v(b), 0.8, v(top)]);
 }
 
 /** Openings for a wall of `length`: a door (front) and 1–3 windows spaced evenly, seeded. */
@@ -554,6 +566,69 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     for (const sz of [-1, 1]) for (let x = -hw + 0.35; x < hw - 0.2; x += 0.7) box(L0, st.metal, x, wallTop - 0.35, sz * (roofDepth / 2 + 0.09), 0.14, 0.14, 0.05, 0, 0.02);
     for (const sx of [-1, 1]) for (let z = -roofDepth / 2 + 0.35; z < roofDepth / 2 - 0.2; z += 0.7) box(L0, st.metal, sx * (hw + 0.09), wallTop - 0.35, z, 0.05, 0.14, 0.14, 0, 0.02);
   }
+  if (st.classical !== undefined && !crypt) {
+    const front = walls[0]!; const z = hd + 0.04; const y1 = wallTop - 0.55;
+    const door = front.openings.find((op) => op.kind === 'door' || op.kind === 'arch');
+    const all = walls.filter((q) => q.m.elements[10]! > 0.99).flatMap((q) => q.openings);
+    const free = (x: number): boolean => all.every((o) => Math.abs(o.x - x) > o.w / 2 + 0.34);
+    const xs: number[] = [-hw + 0.32, hw - 0.32];
+    for (let x = -hw + 1.3; x < hw - 1.2; x += 0.1) if (free(x) && xs.every((q) => Math.abs(q - x) > 1.5)) xs.push(x);
+    for (const [k, parts] of [L0, L1, L2].entries()) {
+      parts.paint(st.classical.column);
+      for (const x of k === 2 ? xs.slice(0, 2) : xs) {
+        lathe(parts, st.wall, [[0.32, P], [0.3, P + 0.28], [0.23, P + 0.36], [0.2, y1 - 0.3]], { segments: k === 0 ? 10 : 6, smooth: true }, trs(x, 0, z));
+        box(parts, st.wall, x, y1 - 0.32, z, 0.62, 0.32, 0.5, 0, 0.04);
+      }
+      if (door !== undefined && !grand && k < 2) {
+        const s = new Shape(); const w2 = door.w / 2 + 0.55; s.moveTo(-w2, 0); s.lineTo(w2, 0); s.lineTo(0, 0.62); s.lineTo(-w2, 0);
+        const y = P + door.h + 0.34;
+        box(parts, st.wall, door.x, y - 0.18, hd + 0.16, 2 * w2 + 0.16, 0.2, 0.42, 0, 0.03); extrude(parts, st.wall, s, 0.34, k === 0 ? 0.03 : 0, trs(door.x, y + 0.02, hd));
+      }
+      parts.paint(null);
+      if (k < 2) for (const sx of [-1, 1]) lathe(parts, st.metal, [[0.16, 0], [0.07, 0.16], [0.2, 0.42], [0.12, 0.66], [0.03, 0.82], [0.001, 1.5]], { segments: k === 0 ? 8 : 5, smooth: false }, trs(sx * (hw + 0.1), r0.ridgeY + 0.1, 0));
+    }
+  }
+  if (st.crowSteps !== undefined && !crypt) {
+    const half = roofDepth / 2 + 0.18; const n = Math.max(3, Math.round(half / 0.72)); const T = r0.ridgeY - wallTop;
+    for (const [k, parts] of [L0, L1, L2].entries()) {
+      parts.paint(st.crowSteps);
+      for (const sx of [-1, 1]) {
+        for (let i = 0; i < n; i++) for (const sz of [-1, 1]) {
+          const z1 = half * (1 - i / n); const z0 = half * (1 - (i + 1) / n); const y1 = wallTop + T * ((i + 1) / n) + 0.34;
+          box(parts, 'plaster', sx * (hw + 0.13), wallTop - 0.25, sz * (z0 + z1) / 2, 0.42, y1 - wallTop + 0.25, z1 - z0 + 0.01, 0, k === 0 ? 0.03 : 0.01);
+          if (k === 0) box(parts, 'plaster', sx * (hw + 0.13), y1, sz * (z0 + z1) / 2, 0.56, 0.1, z1 - z0 + 0.1, 0, 0.02);
+        }
+        box(parts, 'plaster', sx * (hw + 0.13), r0.ridgeY + 0.3, 0, 0.5, 0.5, 0.62, 0, 0.03);
+      }
+      parts.paint(null);
+    }
+  }
+  if (st.spire === true && !crypt) {
+    const s = spec.seed % 2 === 0 ? 1 : -1; const lean = (spec.seed % 7) / 7 - 0.5;
+    for (const e of grand ? [-1, 1] : [s]) {
+      const m = trs(e * (hw - 1.05), r0.ridgeY - 1.15, 0); const big = grand ? 1.25 : 1;
+      for (const [k, parts] of [L0, L1, L2].entries()) {
+        const seg = k === 0 ? 8 : 6; const bend = (y: number): readonly [number, number] => { const u = Math.max(0, (y - 1.6) / 2.6); return [lean * u * u * 1.5, 0.25 * u * u]; };
+        lathe(parts, st.upperWall, [[0.86 * big, 0], [0.86 * big, 1.7]], { segments: seg, smooth: false, phase: Math.PI / seg }, m);
+        lathe(parts, roofSurface, [[0.7 * big, 1.62], [1.2 * big, 1.55], [0.7 * big, 2.25], [0.36 * big, 3.3], [0.1, 4.3], [0.001, 4.9]], { segments: seg, smooth: false, phase: Math.PI / seg, axis: (y) => bend(y) }, m);
+        if (k < 2) for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + Math.PI / 4; const pw = m.clone().multiply(trs(Math.sin(a) * 0.8 * big, 0.62, Math.cos(a) * 0.8 * big, a)); box(parts, st.glass, 0, 0, 0, 0.42, 0.72, 0.06, 0, 0.01, pw, paneUv(st.glass, spec.seed, 60 + i, 0.72)); if (st.frame !== null) { box(parts, st.frame, 0, -0.08, 0.02, 0.6, 0.09, 0.1, 0, 0.01, pw); box(parts, st.frame, 0, 0.72, 0.02, 0.6, 0.09, 0.1, 0, 0.01, pw); box(parts, st.frame, 0, 0, 0.03, 0.05, 0.72, 0.05, 0, 0.005, pw); } }
+      }
+    }
+  }
+  if (st.monitor !== undefined && !crypt) {
+    // a workshop's ventilator: a little roof along the ridge, the glow of the fire between its louvres
+    const mw = w * (grand ? 0.5 : 0.42); const y = r0.ridgeY - 0.28;
+    for (const [k, parts] of [L0, L1, L2].entries()) {
+      box(parts, st.trim, 0, y, 0, mw, 0.95, 0.96, 0, 0.03);
+      const n = Math.max(2, Math.round(mw / 0.62));
+      for (const s of [-1, 1]) {
+        if (k < 2) for (let i = 0; i < n; i++) { box(parts, st.monitor.light, -mw / 2 + ((i + 0.5) * mw) / n, y + 0.42, s * 0.47, mw / n - 0.2, 0.34, 0.06, 0, 0.01); if (k === 0) box(parts, st.trim, -mw / 2 + ((i + 0.5) * mw) / n, y + 0.55, s * 0.5, mw / n - 0.16, 0.05, 0.1, 0, 0.01); }
+        else box(parts, st.monitor.light, 0, y + 0.42, s * 0.47, mw - 0.3, 0.3, 0.06, 0, 0.01);
+        const m = new Matrix4().makeBasis(new Vector3(s, 0, 0), new Vector3(0, Math.sin(0.5), -Math.cos(0.5) * s), new Vector3(0, Math.cos(0.5), Math.sin(0.5) * s)).setPosition(0, y + 0.86, s * 0.68);
+        extrude(parts, roofSurface, rectShape(-mw / 2 - 0.2, 0, mw / 2 + 0.2, 0.8), 0.08, k === 0 ? 0.02 : 0, m, { bevelSegments: 1 });
+      }
+    }
+  }
   yield 'building:roof';
   roof(L1, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
   roof(L2, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
@@ -566,8 +641,9 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   if (st.chimney !== null && spec.kind !== 'shop' && p.next() < 0.85) {
     const cx = (p.next() < 0.5 ? -1 : 1) * (hw - 0.7);
     const cz = -roofDepth / 4;
-    const top = r0.ridgeY + 0.7;
+    const top = r0.ridgeY + 0.7 + (st.stacks ?? 0);
     chimney(L0, st, cx, cz, wallTop - 0.6, top);
+    if (st.stacks !== undefined) for (const parts of [L0, L1]) for (const y of [0.5, 1.5]) box(parts, st.metal, cx, top - y, cz, 0.88, 0.12, 0.76, 0, 0.015);
     smokes = [cx, top + 0.16, cz];
     box(L1, st.chimney, cx, wallTop - 0.6, cz, 0.78, top - wallTop + 0.6, 0.66, 0, 0.04);
   }
@@ -578,7 +654,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   if (doorOp) {
     steps(L0, st, doorOp.x, hd + (floors === 2 ? 0 : 0), P, drop, doorOp.w + 0.3);
     steps(L1, st, doorOp.x, hd, P, drop, doorOp.w + 0.3);
-    if (!grand) hood(L0, st, roofSurface, doorOp.x, P + doorOp.h + 0.32, hd, doorOp.w + 0.8, 0.85);
+    if (!grand && st.classical === undefined) hood(L0, st, roofSurface, doorOp.x, P + doorOp.h + 0.32, hd, doorOp.w + 0.8, 0.85);
   }
   if (spec.kind === 'shop') {
     const win = front.openings.find((op) => op.kind === 'window');
@@ -643,11 +719,19 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     for (const parts of [L0, L1]) box(parts, st.trim, 0, P - 0.16, 0, w + 0.5, 0.14, d + 0.5, 0, 0.03);
   }
   const paint = housePaint(st, spec);
-  if (paint !== null) for (const [s, hex] of Object.entries(paint)) for (const parts of [L0, L1, L2]) parts.repaint(s as SurfaceId, hex);
+  if (paint !== null) for (const [s, hex] of Object.entries(paint)) for (const parts of [L0, L1, L2]) { if (st.keepTrim === true) parts.tint(s as SurfaceId, hex); else parts.repaint(s as SurfaceId, hex); }
 
   yield 'building:dressing';
   const order: SurfaceId[] = [st.wall, st.upperWall, roofSurface, st.plinth, ...(st.frame ? [st.frame] : []), st.door, st.glass, st.litGlass, st.trim, st.sill, st.metal];
   const geo = propGeo(L0, L1, L2, null, order);
+  if (st.crooked !== undefined && !crypt) {
+    // a shear: what stands on the ground stays, the ridge has gone with the wind of some forgotten year
+    const a = ((spec.seed >>> 3) % 97) / 97 * Math.PI * 2; const k = st.crooked * (grand ? 0.5 : 1) * (0.6 + ((spec.seed >>> 9) % 41) / 80);
+    const [sx, sz] = [Math.cos(a) * k, Math.sin(a) * k];
+    const lean = new Matrix4().set(1, sx, 0, 0, 0, 1, 0, 0, 0, sz, 1, 0, 0, 0, 0, 1);
+    for (const g of [geo.lod0, geo.lod1, geo.lod2]) g.applyMatrix4(lean);
+    if (smokes !== null) smokes = [smokes[0] + sx * smokes[1], smokes[1], smokes[2] + sz * smokes[1]];
+  }
   if (smokes !== null) geo.lod0.userData['chimney'] = { building: spec.id, at: smokes };
   return geo;
 }

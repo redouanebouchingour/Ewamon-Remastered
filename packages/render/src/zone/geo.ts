@@ -204,6 +204,16 @@ export class Parts {
     a.runs.push([0, ...rgbOf(hex)]);
   }
 
+  /** Paints what is still its own colour of `surface`: a house's walls, and not the columns that were painted on purpose. */
+  tint(surface: SurfaceId, hex: string): void {
+    const a = this.map.get(surface);
+    if (a === undefined) return;
+    if (a.runs.length === 0) { a.runs.push([0, ...rgbOf(hex)]); return; }
+    const own = ownRgb(surface); const c = rgbOf(hex);
+    const runs = a.runs.map((r): (typeof a.runs)[number] => (samePaint(r, own[0], own[1], own[2]) ? [r[0], ...c] : r));
+    a.runs.length = 0; a.runs.push(...runs);
+  }
+
   /** Starts a run of the brush's colour at the end of `a` (a surface never painted keeps no runs). */
   private dip(s: SurfaceId, a: Acc): void {
     if (this.brush === null && a.runs.length === 0) return;

@@ -29,14 +29,14 @@ export const ARRIVAL_VIEWS: Readonly<Partial<Record<ZoneId, readonly ArrivalView
     { x: 0, z: 6, yawDeg: 75 },
     { x: 3.01, z: -10.54, yawDeg: 20 },
   ],
-  cinderhold: [{ x: 5.5, z: 9.5, yawDeg: 30 }],
+  cinderhold: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
   saltmourn: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
   stormrook: [{ x: 0, z: 11, yawDeg: 0, pitchDeg: -8 }],
   marrowdig: [{ x: 0, z: 11, yawDeg: 0, pitchDeg: -8 }],
-  vesperveil: [{ x: 5.5, z: 9.5, yawDeg: 30 }],
-  forgewall: [{ x: 5.5, z: 9.5, yawDeg: 30 }],
+  vesperveil: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
+  forgewall: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
   skyrend: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
-  solenne: [{ x: 5.5, z: 9.5, yawDeg: 30 }],
+  solenne: [{ x: 5.5, z: 9.5, yawDeg: 30, pitchDeg: -8 }],
 });
 
 /** The view for a player who appears at (x, z) in `zoneId`; null = the camera keeps its own. */

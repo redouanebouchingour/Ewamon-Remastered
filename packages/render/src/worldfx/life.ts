@@ -17,17 +17,20 @@ import { ChimneySmoke } from './smoke.js';
 const FLOWERS: ReadonlySet<string> = new Set(['flower_patch', 'garden', 'planter']);
 const _p = new Vector3();
 
-/** The tops of a built zone's chimneys (world m): the house generator notes each on its geometry (`userData.chimney`). */
-export function chimneyTops(z: ZoneHandleImpl): readonly (readonly [number, number, number])[] {
-  const out: [number, number, number][] = [];
+/**
+ * The tops of a built zone's chimneys (world m, and how many times a house's smoke each gives): the house generator notes each on its
+ * geometry (`userData.chimney`), and so does a landmark with a stack of its own.
+ */
+export function chimneyTops(z: ZoneHandleImpl): readonly (readonly [number, number, number, number])[] {
+  const out: [number, number, number, number][] = [];
   for (const g of z.geometries) {
-    const c = g.userData['chimney'] as { readonly building: string; readonly at: readonly [number, number, number] } | undefined;
+    const c = g.userData['chimney'] as { readonly building?: string; readonly setPiece?: string; readonly at: readonly [number, number, number]; readonly size?: number } | undefined;
     if (c === undefined) continue;
-    const o = z.group.getObjectByName(`ewa:building:${c.building}`);
+    const o = z.group.getObjectByName(c.setPiece !== undefined ? `ewa:setpiece:${c.setPiece}` : `ewa:building:${c.building}`);
     if (o === undefined) continue;
     o.updateMatrixWorld(true);
     _p.set(c.at[0], c.at[1], c.at[2]).applyMatrix4(o.matrixWorld);
-    out.push([_p.x, _p.y, _p.z]);
+    out.push([_p.x, _p.y, _p.z, c.size ?? 1]);
   }
   return out;
 }

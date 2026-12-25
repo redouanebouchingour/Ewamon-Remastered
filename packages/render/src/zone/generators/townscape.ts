@@ -9,8 +9,10 @@
  */
 import type { Biome, BuildingSpec } from '../../contracts.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
+import { windowCode } from '../../materials/windows.js';
 import { beam, box, lathe, strip, trs, trsEuler, type Parts, type V3 } from '../geo.js';
 import { hash2, valueNoise } from '../prng.js';
+import { Vector3 } from 'three/webgpu';
 import type { Steps } from '../../steps.js';
 import type { BiomeSet } from './set.js';
 import { hangingLantern } from './common.js';
@@ -22,7 +24,7 @@ export type Tiers = readonly [Parts, Parts, Parts];
 export const CLEAR_M = 2.7;
 
 /** What hangs on a town's lines. */
-export type LineKind = 'pennants' | 'flags' | 'cables' | 'ropeway';
+export type LineKind = 'pennants' | 'flags' | 'cables' | 'ropeway' | 'pipes' | 'names' | 'standards' | 'garland';
 
 export interface TownLines {
   readonly kind: LineKind;
@@ -33,6 +35,8 @@ export interface TownLines {
   readonly sag: number;
   /** Also from the landmark to the lamps round the square. */
   readonly lamps: boolean;
+  /** Masts of a wide landmark the lines leave from, the nearest to each house (x, z from its middle). */
+  readonly masts?: readonly (readonly [number, number])[];
 }
 
 export const TOWN_LINES: Readonly<Partial<Record<Biome, TownLines>>> = Object.freeze({
@@ -40,6 +44,10 @@ export const TOWN_LINES: Readonly<Partial<Record<Biome, TownLines>>> = Object.fr
   sky: { kind: 'flags', y: 6.75, r: 2.9, sag: 0.09, lamps: true },
   storm: { kind: 'cables', y: 6.9, r: 2.3, sag: 0.05, lamps: true },
   marrow: { kind: 'ropeway', y: 7.1, r: 1.0, sag: 0.045, lamps: false },
+  cinder: { kind: 'pipes', y: 6.4, r: 2.6, sag: 0.004, lamps: false },
+  capital: { kind: 'garland', y: 11.3, r: 3.4, sag: 0.06, lamps: true },
+  forge: { kind: 'standards', y: 9.6, r: 2.3, sag: 0.035, lamps: false, masts: [[-6.4, 0], [6.4, 0]] },
+  vesper: { kind: 'names', y: 7.3, r: 1.9, sag: 0.05, lamps: false },
 });
 
 /** Signal flags: the colours of a harbour. */
@@ -50,7 +58,7 @@ const FLAGS = ['#3565a8', '#ece4d2', '#b0362f', '#4d8a55', '#dfae3e'] as const;
 /** An ore ropeway ends on a trestle this far over the eaves (m): its tubs hang lower than flags do. */
 const ROPEWAY_UP = 1.25;
 
-export interface TownLine { readonly a: V3; readonly b: V3; readonly sag: number; readonly seed: number; readonly to: 'house' | 'lamp' }
+export interface TownLine { readonly a: V3; readonly b: V3; readonly sag: number; readonly seed: number; readonly to: 'house' | 'lamp'; /** Up to this share of its length something a metre long may hang from it. */ readonly free: number }
 
 /** Where a town's lines run: from its landmark at (cx, cz) to the front of every house near the square, and to its lamps. */
 export function townLines(
@@ -61,18 +69,22 @@ export function townLines(
   if (L === undefined) return [];
   const out: TownLine[] = [];
   const add = (x: number, y: number, z: number, to: TownLine['to'], seed: number): void => {
-    const a = Math.atan2(z - cz, x - cx);
-    const A: V3 = [cx + Math.cos(a) * L.r, y0 + L.y, cz + Math.sin(a) * L.r];
+    let mx = cx; let mz = cz;
+    for (const [i, [dx, dz]] of (L.masts ?? []).entries()) if (i === 0 || Math.hypot(cx + dx - x, cz + dz - z) < Math.hypot(mx - x, mz - z)) { mx = cx + dx; mz = cz + dz; }
+    const a = Math.atan2(z - mz, x - mx);
+    const A: V3 = [mx + Math.cos(a) * L.r, y0 + L.y, mz + Math.sin(a) * L.r];
     const len = Math.hypot(x - A[0], z - A[2]);
     let sag = L.sag * len;
     // never lower than a rider's head: a line over rising ground is drawn tighter
-    const drop = L.kind === 'ropeway' ? 1.0 : 0.6;
+    const drop = L.kind === 'ropeway' ? 1.0 : L.kind === 'pipes' ? 1.15 : 0.6;
     for (let k = 1; k < 12; k++) {
       const t = k / 12; const px = A[0] + (x - A[0]) * t; const pz = A[2] + (z - A[2]) * t;
       const free = A[1] + (y - A[1]) * t - drop - heightAt(px, pz) - CLEAR_M;
       if (t < 0.92) sag = Math.min(sag, Math.max(0.05, free / (4 * t * (1 - t))));
     }
-    out.push({ a: A, b: [x, y, z], sag, seed, to });
+    let open = 1;
+    for (let k = 0; k <= 24 && open === 1; k++) { const t = k / 24; if (A[1] + (y - A[1]) * t - 4 * sag * t * (1 - t) - 1.2 - CLEAR_M < heightAt(A[0] + (x - A[0]) * t, A[2] + (z - A[2]) * t)) open = Math.max(0, (k - 1) / 24); }
+    out.push({ a: A, b: [x, y, z], sag, seed, to, free: open });
   };
   for (const [i, b] of buildings.entries()) {
     if (b.kind === 'crypt' || Math.hypot(b.x - cx, b.z - cz) > 40) continue;
@@ -149,6 +161,68 @@ export function buildTownLine(line: TownLine, kind: LineKind, set: BiomeSet, at:
     }
     return;
   }
+  if (kind === 'garland') {
+    // laurel in swags from tie to tie, a lamp in gilt at every tie and ribbons in the city's colours under it
+    const ties = Math.max(3, Math.round(len / 2.6));
+    for (let k = 0; k < ties; k++) {
+      const u = p(k / ties); const v = p((k + 1) / ties); const mid = (s: number): V3 => [u[0] + (v[0] - u[0]) * s, u[1] + (v[1] - u[1]) * s - 0.34 * Math.sin(Math.PI * s), u[2] + (v[2] - u[2]) * s];
+      const tp = at(mid(0.5)[0], mid(0.5)[2]);
+      for (const [i, parts] of [tp[0], tp[1]].entries()) {
+        strip(parts, metal, u, v, 0.05, side); strip(parts, metal, v, u, 0.05, [-side[0], 0, -side[2]]);
+        const n = i === 0 ? 4 : 2; parts.paint('#4d6a36');
+        limb(parts, 'laurel_leaf', Array.from({ length: n + 1 }, (_, j) => mid(j / n)), 0.045, 0.045, 4);
+        // leaves in pairs along it, every one its own way: it is they that make it a garland
+        const leaves = i === 0 ? 14 : 7;
+        for (let j = 0; j < leaves; j++) {
+          const c = mid((j + 0.5) / leaves); const h1 = hash2(j, k, line.seed + 3); const h2 = hash2(j, k, line.seed + 7); const q = j * 2.4 + h1; const l = (i === 0 ? 0.24 : 0.34) + h2 * 0.08;
+          const out: V3 = [side[0] * Math.cos(q), Math.sin(q), side[2] * Math.cos(q)]; const tip: V3 = [c[0] + out[0] * l + dir[0] * l * 0.7, c[1] + out[1] * l, c[2] + out[2] * l + dir[2] * l * 0.7]; const w = 0.075 + h1 * 0.03;
+          // a laurel leaf: widest before its middle
+          const mx: V3 = [c[0] + (tip[0] - c[0]) * 0.42, c[1] + (tip[1] - c[1]) * 0.42, c[2] + (tip[2] - c[2]) * 0.42]; const wx: V3 = [-out[1] * side[0] + dir[0] * 0.5, Math.cos(q), -out[1] * side[2] + dir[2] * 0.5];
+          const a: V3 = [mx[0] - wx[0] * w, mx[1] - wx[1] * w, mx[2] - wx[2] * w]; const b: V3 = [mx[0] + wx[0] * w, mx[1] + wx[1] * w, mx[2] + wx[2] * w];
+          const nn: V3 = [side[0] * Math.sin(q) * 0.7, 0.7, side[2] * Math.sin(q) * 0.7];
+          parts.paint(h2 < 0.33 ? '#6f8f45' : h2 < 0.7 ? '#587a3b' : '#46642f');
+          const face = (u: V3, v: V3, z: V3): void => { parts.tri('laurel_leaf', [...u, ...v, ...z], nn, [0.1, 0.1, 0.18, 0.1, 0.14, 0.3]); parts.tri('laurel_leaf', [...u, ...z, ...v], [-nn[0], -nn[1], -nn[2]], [0.1, 0.1, 0.14, 0.3, 0.18, 0.1]); };
+          face(a, b, tip); face(b, a, c);
+        }
+        parts.paint(null);
+        if (k === 0) continue;
+        const m = trs(u[0], u[1] - 0.16, u[2]);
+        parts.paint('#dcae4e'); lathe(parts, metal, [[0.05, 0.2], [0.15, 0.13], [0.15, 0.07]], { segments: 6, smooth: false }, m); parts.paint(null);
+        lathe(parts, 'glass_warm', [[0.13, 0.08], [0.17, -0.04], [0.1, -0.17], [0.001, -0.2]], { segments: 6, smooth: false }, m);
+        if (k / ties > line.free && line.to === 'lamp') continue;
+        const hex = ['#2f5f9e', '#e6b955', '#f1e6cd'] as const;
+        for (const s of [-1, 0, 1]) hang(parts, hex[(k + s + 3) % 3]!, [u[0] + dir[0] * s * 0.13, u[1] - 0.28, u[2] + dir[2] * s * 0.13], dir, side, s * 0.12, 0.055, 0.6 + 0.2 * hash2(k, s, line.seed), 'banner_cloth');
+      }
+    }
+    return;
+  }
+  if (kind === 'standards') {
+    // a chain, and the colours of the wall's companies on it
+    for (const [o, dy] of [[-0.05, 0], [0.05, 0.03]] as const) wire(o, dy, 0.06);
+    const pitch = 1.15; const m = Math.floor((len - 2) / pitch); const every = 5;
+    for (let k = 0; k < m; k++) {
+      const f = (1 + (k + 0.5) * pitch) / len; const c = p(f); const tp = at(c[0], c[2]);
+      if (k % every === 2) { if (f < line.free) hangingLantern([tp[0], tp[1]], set, c[0], c[1] - 0.7, c[2], c[1]); continue; }
+      const [cloth, mark] = COMPANIES[(k + line.seed + 700) % COMPANIES.length]!;
+      const long = Math.min(1.25, Math.max(0, line.free - f) * len * 0.25 + 0.55);
+      for (const parts of [tp[0], tp[1]]) standard(parts, 'banner_cloth', cloth, mark, [c[0], c[1] - 0.05, c[2]], dir, side, 0.56, long);
+    }
+    return;
+  }
+  if (kind === 'names') {
+    // a cord of paper lanterns, and between them the slips people hang out at dusk: a name on each, so that somebody can find it back
+    wire(0, 0, 0.035);
+    const pitch = 0.36; const m = Math.floor((len - 1.4) / pitch); const every = 7;
+    for (let k = 0; k < m; k++) {
+      const c = p((0.7 + (k + 0.5) * pitch) / len); const tp = at(c[0], c[2]);
+      const r = hash2(k, line.seed, 61);
+      if (k % every === 3) { for (const [i, parts] of [tp[0], tp[1]].entries()) paperLantern(parts, trs(c[0], c[1] - 0.42, c[2], r * 3), 0.9 + r * 0.25, GHOST_PAPER[Math.floor(r * 23) % GHOST_PAPER.length]!, i === 0 ? 8 : 6); continue; }
+      if (r < 0.3) continue;
+      for (const parts of [tp[0], tp[1]]) hang(parts, r > 0.94 ? '#7d5fae' : r > 0.88 ? '#b8463c' : '#d9d3c4', c, dir, side, (r - 0.6) * 0.7, 0.062, 0.36 + r * 0.16);
+    }
+    return;
+  }
+  if (kind === 'pipes') { pipe(line, set, p, len, dir, side, at); return; }
   // an ore ropeway: a rope out, a rope back, tubs on both
   for (const o of [-0.45, 0.45]) wire(o, 0, 0.06);
   for (const end of [a, b]) {
@@ -178,6 +252,76 @@ export function buildTownLine(line: TownLine, kind: LineKind, set: BiomeSet, at:
   }
 }
 
+/** The companies of Forgewall: cloth and mark. */
+export const COMPANIES = [['#8e2a26', '#d9b45a'], ['#3c4f68', '#d8dade'], ['#8e2a26', '#d9b45a'], ['#b98a2e', '#3a2a22']] as const;
+
+/** A standard hanging from the line at `c`, seen from both sides: `w` wide, `h` long, notched at the foot, a chevron on it. The wind takes its tail (uv.y up = free). */
+export function standard(parts: Parts, surface: SurfaceId, cloth: string, mark: string, c: V3, dir: V3, side: V3, w: number, h: number): void {
+  const at = (s: number, d: number, o: number): V3 => [c[0] + dir[0] * w * 0.5 * s + side[0] * o, c[1] - h * d, c[2] + dir[2] * w * 0.5 * s + side[2] * o];
+  const uv = (s: number, d: number): readonly [number, number] => [0.5 + s * 0.28, 0.12 + d * 0.62];
+  const piece = (a: readonly [number, number], b: readonly [number, number], q: readonly [number, number], o: number): void => {
+    const [A, B, C] = [at(a[0], a[1], o), at(b[0], b[1], o), at(q[0], q[1], o)]; const n: V3 = o >= 0 ? side : [-side[0], 0, -side[2]];
+    parts.tri(surface, o >= 0 ? [...A, ...B, ...C] : [...A, ...C, ...B], n, o >= 0 ? [...uv(...a), ...uv(...b), ...uv(...q)] : [...uv(...a), ...uv(...q), ...uv(...b)]);
+  };
+  parts.paint(cloth);
+  piece([-1, 1], [0, 0.82], [-1, 0], 0); piece([0, 0.82], [1, 0], [-1, 0], 0); piece([0, 0.82], [1, 1], [1, 0], 0);
+  parts.paint(mark);
+  for (const o of [0.015, -0.015]) for (const s of [-1, 1]) { piece([s * 0.72, 0.36], [0, 0.6], [s * 0.72, 0.5], s * o > 0 ? o : o); piece([0, 0.46], [s * 0.72, 0.36], [0, 0.6], o); }
+  parts.paint(null);
+}
+
+/** The paper of Vesperveil's lanterns: most are warm, one in five burns the colour of whoever lit it. */
+export const GHOST_PAPER = ['#eda04c', '#f0b55c', '#e88a48', '#7a55e6', '#f0c07a'] as const;
+
+/** A paper lantern, its middle at the origin of `m`, about 0.5 m high at size 1: it shines all over, from dusk to dawn. */
+export function paperLantern(parts: Parts, m: ReturnType<typeof trs>, size: number, paper: string, seg: number): void {
+  const s = size;
+  parts.paint(paper); lathe(parts, 'candle_wax', [[0.09 * s, -0.24 * s], [0.18 * s, -0.15 * s], [0.21 * s, 0], [0.18 * s, 0.15 * s], [0.09 * s, 0.24 * s]], { segments: seg, smooth: false }, m); parts.paint(null);
+  lathe(parts, 'wrought_iron', [[0.001, 0.31 * s], [0.12 * s, 0.24 * s], [0.12 * s, 0.21 * s]], { segments: seg, smooth: false }, m);
+  lathe(parts, 'wrought_iron', [[0.11 * s, -0.21 * s], [0.11 * s, -0.25 * s], [0.001, -0.27 * s]], { segments: seg, smooth: false }, m);
+}
+
+/** What dries on a heat pipe: sheets that were white once, aprons, somebody's one good shirt. */
+const WASHING = ['#cfc8bb', '#b9b1a6', '#d8d2c4', '#7f8f9c', '#cfc8bb', '#a4553a'] as const;
+
+/**
+ * A heat pipe of the forge town: lagged iron on a pair of tie rods, a collar at every joint, a lamp under every other one. Its warmth is free,
+ * so the washing of the whole street hangs on it.
+ */
+function pipe(line: TownLine, set: BiomeSet, p: (t: number) => V3, len: number, dir: V3, side: V3, at: (x: number, z: number) => Tiers): void {
+  const n = Math.max(3, Math.round(len / 2.6)); const metal = set.building.metal;
+  const over = (v: V3, dy: number): V3 => [v[0], v[1] + dy, v[2]];
+  for (let k = 0; k < n; k++) {
+    const u = p(k / n); const v = p((k + 1) / n); const tp = at((u[0] + v[0]) / 2, (u[2] + v[2]) / 2);
+    for (const [i, parts] of [tp[0], tp[1]].entries()) {
+      const seg = i === 0 ? 8 : 5;
+      parts.paint(k % 2 === 0 ? '#6b5c50' : '#5a4c43'); limb(parts, 'plaster', [u, v], 0.14, 0.14, seg); parts.paint(null);
+      const j: V3 = [u[0] + dir[0] * 0.09, u[1], u[2] + dir[2] * 0.09];
+      limb(parts, metal, [[u[0] - dir[0] * 0.09, u[1], u[2] - dir[2] * 0.09], j], 0.21, 0.21, seg);
+      // the rods it hangs from: up from the joint, tight over the span
+      if (k > 0) beam(parts, metal, over(u, 0.2), over(u, 0.62), 0.05, 0.05, 0.01);
+    }
+    if (k % 2 === 1 && (k + 1) / n < line.free) hangingLantern([tp[0], tp[1]], set, v[0], v[1] - 0.72, v[2], v[1] - 0.18);
+  }
+  const [a, b] = [p(0), p(1)];
+  const tp = at((a[0] + b[0]) / 2, (a[2] + b[2]) / 2);
+  for (const parts of [tp[0], tp[1]]) for (const f of [1, -1]) strip(parts, 'lantern_metal', over(a, 0.62), over(b, 0.62), 0.05, [side[0] * f, 0, side[2] * f]);
+  // into the wall it warms, through a plate
+  const w: V3 = [b[0] + dir[0] * 0.5, b[1], b[2] + dir[2] * 0.5];
+  for (const parts of [at(b[0], b[2])[0], at(b[0], b[2])[1]]) { parts.paint('#5a4c43'); limb(parts, 'plaster', [b, w], 0.14, 0.14, 6); parts.paint(null); limb(parts, metal, [[b[0] + dir[0] * 0.26, b[1], b[2] + dir[2] * 0.26], [b[0] + dir[0] * 0.38, b[1], b[2] + dir[2] * 0.38]], 0.34, 0.34, 8); }
+  // the washing, in twos and threes between the joints
+  const m = Math.floor((len - 3) / 0.92);
+  for (let k = 0; k < m; k++) {
+    if (hash2(Math.floor(k / 3), line.seed, 41) < 0.5) continue;
+    const f = (1.6 + (k + 0.5) * 0.92) / len; if (f > line.free) break;
+    const c = p(f); const t = at(c[0], c[2]); const r = hash2(k, line.seed, 43);
+    for (const parts of [t[0], t[1]]) {
+      const w2 = r < 0.6 ? 0.4 : 0.25; const h = r < 0.6 ? 0.85 + r * 0.25 : 0.62;
+      hang(parts, WASHING[Math.floor(r * 47) % WASHING.length]!, [c[0], c[1] - 0.15, c[2]], dir, side, (r - 0.5) * 0.3, w2, h);
+    }
+  }
+}
+
 /** The ore of Marrowdig: amber in the rock, not a lamp. */
 export const ORE = '#45280a';
 
@@ -196,12 +340,17 @@ function pennant(tiers: readonly Parts[], cloth: SurfaceId, hex: string, c: V3, 
 
 /** A prayer flag, its cord edge at `c`. The wind takes its hem (uv.y up = free, `materials/wind.ts`). */
 function flag(parts: Parts, hex: string, c: V3, dir: V3, side: V3, sway: number): void {
-  const w = 0.2; const h = 0.5; const u0 = 0.03; const u1 = 0.17; const v0 = 0.4; const v1 = 0.86;
+  hang(parts, hex, c, dir, side, sway, 0.2, 0.5);
+}
+
+/** Cloth `2w` wide and `h` long over the line at `c`, both sides of it one skin: the wind takes its hem. */
+function hang(parts: Parts, hex: string, c: V3, dir: V3, side: V3, sway: number, w: number, h: number, surface: SurfaceId = 'prayer_silk'): void {
+  const [u0, u1, v0, v1] = surface === 'prayer_silk' ? [0.03, 0.17, 0.4, 0.86] : [0.35, 0.65, 0.2, 0.75];
   const at = (s: number, d: number): V3 => [c[0] + dir[0] * w * s + side[0] * sway * d, c[1] - h * d, c[2] + dir[2] * w * s + side[2] * sway * d];
   const [A, B, C, D] = [at(-1, 0), at(1, 0), at(1, 1), at(-1, 1)];
   parts.paint(hex);
-  parts.tri('prayer_silk', [...D, ...C, ...B], side, [u0, v1, u1, v1, u1, v0]);
-  parts.tri('prayer_silk', [...D, ...B, ...A], side, [u0, v1, u1, v0, u0, v0]);
+  parts.tri(surface, [...D, ...C, ...B], side, [u0, v1, u1, v1, u1, v0]);
+  parts.tri(surface, [...D, ...B, ...A], side, [u0, v1, u1, v0, u0, v0]);
   parts.paint(null);
 }
 
@@ -299,9 +448,18 @@ export const HARBOUR: readonly { readonly x: number; readonly z: number; readonl
 
 // ---- the horizon -----------------------------------------------------------------------------------------------------
 
+/** How a mountain is dressed: snow on marble (none), or a fire mountain, cut off at its crater, with lava in its gullies, or bare rock the colour of the evening or of ore. */
+export type PeakLook = 'fire' | 'dusk' | 'iron';
+
 /** What stands past the edge of a town's land. Positions are world metres, outside the walkable square (|x| or |z| > 66). */
 export type HorizonPiece =
-  | { readonly kind: 'peak'; readonly x: number; readonly z: number; readonly r: number; readonly h: number }
+  | { readonly kind: 'peak'; readonly x: number; readonly z: number; readonly r: number; readonly h: number; readonly look?: PeakLook }
+  /** A quarter of the capital: `n` houses in terraces round (x, z), looking at the square; `tall` = a dome or a tower stands among them. */
+  | { readonly kind: 'quarter'; readonly x: number; readonly z: number; readonly w: number; readonly d: number; readonly n: number; readonly tall: 'dome' | 'tower' | null }
+  /** A watch-tower in the hills, its fire lit. */
+  | { readonly kind: 'watch'; readonly x: number; readonly z: number; readonly h: number }
+  /** The Umbral Observatory on its crag, a mile off: a drum, a dome, the slit of the lens room with its light on. */
+  | { readonly kind: 'dome'; readonly x: number; readonly z: number; readonly r: number; readonly h: number }
   /** A line of lattice pylons, wires between them. */
   | { readonly kind: 'pylons'; readonly at: readonly (readonly [number, number])[]; readonly h: number; readonly x: number; readonly z: number }
   /** The ribs of something that died here before there were people: `n` pairs along `yaw`, the tallest `h`; a skull at the head end. */
@@ -318,6 +476,26 @@ export const HORIZON: Readonly<Record<string, readonly HorizonPiece[]>> = Object
     { kind: 'pylons', x: 0, z: -84, h: 24, at: [[-104, -66], [-62, -84], [-18, -88], [26, -84], [66, -78], [104, -62]] },
     { kind: 'pylons', x: 84, z: 30, h: 22, at: [[84, -34], [88, 6], [84, 46], [72, 86]] },
   ],
+  // the mountain the Emberlitt burns on, and two that went out
+  cinderhold: [
+    { kind: 'peak', x: -52, z: -142, r: 58, h: 62, look: 'fire' }, { kind: 'peak', x: 66, z: -134, r: 40, h: 34, look: 'fire' }, { kind: 'peak', x: -142, z: 62, r: 44, h: 40, look: 'fire' },
+  ],
+  // the city goes on: its quarters climb the hills all round, but for the two roads out
+  solenne: [
+    { kind: 'quarter', x: 52, z: -88, w: 40, d: 26, n: 16, tall: 'dome' }, { kind: 'quarter', x: 92, z: -66, w: 34, d: 34, n: 15, tall: 'tower' }, { kind: 'quarter', x: 96, z: -20, w: 30, d: 40, n: 15, tall: null },
+    { kind: 'quarter', x: 94, z: 26, w: 32, d: 40, n: 15, tall: 'dome' }, { kind: 'quarter', x: 82, z: 80, w: 36, d: 32, n: 14, tall: 'tower' }, { kind: 'quarter', x: 34, z: 94, w: 42, d: 26, n: 15, tall: null },
+    { kind: 'quarter', x: -14, z: 96, w: 42, d: 26, n: 15, tall: 'dome' }, { kind: 'quarter', x: -62, z: 88, w: 40, d: 30, n: 14, tall: null }, { kind: 'quarter', x: -94, z: 50, w: 32, d: 36, n: 13, tall: 'tower' },
+    { kind: 'quarter', x: -52, z: -88, w: 40, d: 26, n: 15, tall: 'tower' }, { kind: 'quarter', x: -92, z: -56, w: 34, d: 38, n: 14, tall: 'dome' },
+  ],
+  // the hills the ore came out of, and the watch on them
+  forgewall: [
+    { kind: 'peak', x: -76, z: -136, r: 52, h: 42, look: 'iron' }, { kind: 'peak', x: 58, z: -146, r: 56, h: 50, look: 'iron' }, { kind: 'peak', x: 146, z: -52, r: 46, h: 36, look: 'iron' }, { kind: 'peak', x: -146, z: 48, r: 48, h: 38, look: 'iron' },
+    { kind: 'watch', x: -92, z: -84, h: 17 }, { kind: 'watch', x: 90, z: -90, h: 19 }, { kind: 'watch', x: 96, z: 74, h: 16 },
+  ],
+  // "every window facing east": what Nyx Hollow looks at, and the hills it stands among
+  vesperveil: [
+    { kind: 'dome', x: 112, z: -44, r: 15, h: 34 }, { kind: 'peak', x: 134, z: 34, r: 46, h: 40, look: 'dusk' }, { kind: 'peak', x: 74, z: -140, r: 48, h: 44, look: 'dusk' }, { kind: 'peak', x: -58, z: 142, r: 50, h: 38, look: 'dusk' },
+  ],
   marrowdig: [
     { kind: 'bones', x: -25, z: -90, yaw: 0, n: 10, step: 7, w: 12, h: 22, skull: true },
     // the gates of the east and the west road go through two ribs each
@@ -331,10 +509,10 @@ export const HORIZON: Readonly<Record<string, readonly HorizonPiece[]>> = Object
  * rock and snow: those are sampled along three axes, and a peak fills a good part of the sky (2 ms a frame at `low`).
  */
 function peak(tiers: readonly Parts[], q: Extract<HorizonPiece, { kind: 'peak' }>, y: number, seed: number): void {
-  const seg = 18; const rows = 9;
+  const seg = 18; const rows = 9; const fire = q.look === 'fire'; const cut = fire ? 0.8 : 1;
   // ridges: |sin| of the angle, their feet wider than their tops
   const at = (i: number, j: number): V3 => {
-    const a = (i / seg) * Math.PI * 2; const f = j / rows;
+    const a = (i / seg) * Math.PI * 2; const f = (j / rows) * cut;
     const ridge = 0.72 + 0.5 * Math.abs(Math.sin(a * 2.5 + seed + f * 0.7)) + 0.22 * valueNoise(Math.cos(a) * 2 + seed, Math.sin(a) * 2 + f * 3, 7 + seed);
     const r = q.r * Math.pow(1 - f, 1.25) * (f > 0.98 ? 0 : ridge);
     const h = q.h * f * (1 + (f < 1 ? 0.07 * valueNoise(i * 0.9, j * 0.8, 11 + seed) : 0));
@@ -346,14 +524,36 @@ function peak(tiers: readonly Parts[], q: Extract<HorizonPiece, { kind: 'peak' }
       const nx = (p1[1] - p0[1]) * (p2[2] - p0[2]) - (p1[2] - p0[2]) * (p2[1] - p0[1]); const ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]); const nz = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
       const l = Math.hypot(nx, ny, nz); if (l < 1e-6) continue;
       const up = ny / l; const high = (p0[1] + p1[1] + p2[1]) / 3 - y;
+      const uv = [p0[0] * 0.2, p0[1] * 0.2, p1[0] * 0.2, p1[1] * 0.2, p2[0] * 0.2, p2[1] * 0.2]; const nm = [nx / l, up, nz / l];
+      if (fire) {
+        // two gullies run red from the crater's lip, broken where the crust has closed over them; the rest is old lava
+        const run = (i === FIRE_GULLY[0] || i === FIRE_GULLY[1]) && j >= 4 && hash2(i, j, seed + 3) < 0.35 + j * 0.08;
+        const grey = 0.75 + 0.5 * hash2(i * 2, j * 3, seed + 17) + 0.35 * (j / rows);
+        for (const t of tiers) t.paint(run ? '#8a2408' : shade('#3f322e', grey)).tri(run ? 'lava_glow' : 'plaster', [...p0, ...p1, ...p2], nm, uv).paint(null);
+        continue;
+      }
+      if (q.look !== undefined) {
+        const k = 0.8 + 0.35 * hash2(i * 2, j * 3, seed + 23) + 0.3 * up;
+        for (const t of tiers) t.paint(shade(q.look === 'dusk' ? '#575268' : '#5b6068', k)).tri('plaster', [...p0, ...p1, ...p2], nm, uv).paint(null);
+        continue;
+      }
       const snow = high > q.h * 0.72 || up > 0.62 - (high / q.h) * 0.25;
-      for (const t of tiers) t.paint(snow ? '#dfe5ec' : '#8a94a4').tri('sky_marble', [...p0, ...p1, ...p2], [nx / l, up, nz / l], [p0[0] * 0.2, p0[1] * 0.2, p1[0] * 0.2, p1[1] * 0.2, p2[0] * 0.2, p2[1] * 0.2]).paint(null);
+      for (const t of tiers) t.paint(snow ? '#dfe5ec' : '#8a94a4').tri('sky_marble', [...p0, ...p1, ...p2], nm, uv).paint(null);
     }
   }
 }
 
+/** Which two of a fire mountain's eighteen gullies carry lava: those that look south, at the town. */
+const FIRE_GULLY = [3, 6] as const;
+
+/** `hex` made `k` times as bright. */
+export function shade(hex: string, k: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `#${[16, 8, 0].map((s) => Math.min(255, Math.round(((n >> s) & 255) * k)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** A tapering, bending limb of bone through `pts`, `r0` thick at its foot and `r1` at its tip. */
-function limb(parts: Parts, surface: SurfaceId, pts: readonly V3[], r0: number, r1: number, seg: number): void {
+export function limb(parts: Parts, surface: SurfaceId, pts: readonly V3[], r0: number, r1: number, seg: number): void {
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i]!; const b = pts[i + 1]!;
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(d[0]!, d[1]!, d[2]!);
@@ -420,6 +620,84 @@ function* bones(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'bones' }>, groun
   }
 }
 
+/** The walls and roofs of the capital from afar. */
+const CITY_WALLS = ['#ecdcb9', '#e2c3ab', '#ece4d2', '#c9d2d6', '#e6d19c', '#dcd0bb'] as const;
+const CITY_ROOFS = ['#3a679f', '#b05a3e', '#35608f', '#bc6847', '#416f9e'] as const;
+
+/** A quarter of the capital from afar (see `HorizonPiece`): houses as a box and a gable with lit windows toward the square, on terraces, one great building among them. */
+function* quarter(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'quarter' }>, ground: (x: number, z: number) => number, seed: number): Steps<void> {
+  const W: SurfaceId = 'plaster'; const cols = Math.max(2, Math.round(Math.sqrt((q.n * q.w) / q.d))); const rows = Math.ceil(q.n / cols);
+  for (let i = 0; i < q.n; i++) {
+    const c = i % cols; const r = Math.floor(i / cols); const h1 = hash2(i, seed, 71); const h2 = hash2(i, seed, 73); const h3 = hash2(i, seed, 79);
+    const x = q.x + ((c + 0.5 + (h1 - 0.5) * 0.5) / cols - 0.5) * q.w; const z = q.z + ((r + 0.5 + (h2 - 0.5) * 0.5) / rows - 0.5) * q.d;
+    if (Math.max(Math.abs(x), Math.abs(z)) < 70) continue;                     // never on ground somebody walks
+    const y = ground(x, z); const yaw = Math.atan2(-x, -z) + (h3 - 0.5) * 0.5; const m = trs(x, y, z, yaw);
+    const big = q.tall !== null && i === Math.floor(q.n / 2);
+    const w = big ? 11 : 6 + h1 * 4.5; const d = big ? 11 : 6 + h2 * 3; const h = big ? 11 : 5.5 + h3 * 7; const wall = CITY_WALLS[Math.floor(h2 * 29) % CITY_WALLS.length]!; const roof = CITY_ROOFS[Math.floor(h3 * 31) % CITY_ROOFS.length]!;
+    const e = m.elements; const P = (px: number, py: number, pz: number): V3 => [e[0]! * px + e[8]! * pz + e[12]!, e[13]! + py, e[2]! * px + e[10]! * pz + e[14]!]; const N = (nx: number, ny: number, nz: number): V3 => [e[0]! * nx + e[8]! * nz, ny, e[2]! * nx + e[10]! * nz];
+    const rise = big ? 0 : (d / 2 + 0.4) * 0.7;
+    for (const parts of tiers) {
+      const quad = (s: SurfaceId, a: V3, b: V3, f: V3, g: V3, n: V3, uv: readonly number[] = [0, 0, 1, 0, 1, 1, 0, 1]): void => { parts.tri(s, [...a, ...b, ...f], n, [uv[0]!, uv[1]!, uv[2]!, uv[3]!, uv[4]!, uv[5]!]); parts.tri(s, [...a, ...f, ...g], n, [uv[0]!, uv[1]!, uv[4]!, uv[5]!, uv[6]!, uv[7]!]); };
+      const [hw, hd] = [w / 2, d / 2];
+      parts.paint(wall);
+      quad(W, P(-hw, -5, hd), P(hw, -5, hd), P(hw, h, hd), P(-hw, h, hd), N(0, 0, 1)); quad(W, P(hw, -5, hd), P(hw, -5, -hd), P(hw, h, -hd), P(hw, h, hd), N(1, 0, 0)); quad(W, P(-hw, -5, -hd), P(-hw, -5, hd), P(-hw, h, hd), P(-hw, h, -hd), N(-1, 0, 0));
+      if (!big) { parts.tri(W, [...P(hw, h, hd), ...P(hw, h, -hd), ...P(hw, h + hd * 0.7, 0)], N(1, 0, 0), [0, 0, 1, 0, 0.5, 1]); parts.tri(W, [...P(-hw, h, -hd), ...P(-hw, h, hd), ...P(-hw, h + hd * 0.7, 0)], N(-1, 0, 0), [0, 0, 1, 0, 0.5, 1]); }
+      parts.paint(roof);
+      if (!big) { const o = 0.4; const nr = [0, 0.82, 0.573] as const; quad(W, P(-hw - o, h - 0.28, hd + o), P(hw + o, h - 0.28, hd + o), P(hw + o, h - 0.28 + rise, 0), P(-hw - o, h - 0.28 + rise, 0), N(...nr)); quad(W, P(hw + o, h - 0.28, -hd - o), P(-hw - o, h - 0.28, -hd - o), P(-hw - o, h - 0.28 + rise, 0), P(hw + o, h - 0.28 + rise, 0), N(0, 0.82, -0.573)); }
+      else {
+        parts.paint('#f4ecda'); box(parts, W, 0, h - 0.4, 0, w + 1.2, 1.0, d + 1.2, 0, 0.05, m);
+        if (q.tall === 'dome') {
+          lathe(parts, W, [[w * 0.36, h], [w * 0.36, h + 3.4], [w * 0.41, h + 3.6], [w * 0.41, h + 4.2]], { segments: 14, smooth: true }, m);
+          parts.paint('#3a6ca8'); lathe(parts, W, Array.from({ length: 6 }, (_, j) => [Math.max(0.01, Math.cos((j / 5) * Math.PI / 2) * w * 0.38), h + 4.2 + Math.sin((j / 5) * Math.PI / 2) * w * 0.42] as [number, number]), { segments: 14, smooth: true }, m);
+          parts.paint('#e0b45a'); lathe(parts, W, [[0.7, h + 4.1 + w * 0.42], [0.6, h + 5.6 + w * 0.42], [0.9, h + 5.8 + w * 0.42], [0.001, h + 8.4 + w * 0.42]], { segments: 6, smooth: false }, m);
+        } else {
+          parts.paint(wall); box(parts, W, 0, h, 0, w * 0.5, 13, d * 0.5, 0, 0.05, m); parts.paint('#f4ecda'); box(parts, W, 0, h + 13, 0, w * 0.6, 0.9, d * 0.6, 0, 0.05, m);
+          parts.paint('#3a6ca8'); lathe(parts, W, [[w * 0.38, h + 13.9], [w * 0.1, h + 19.5], [0.001, h + 22]], { segments: 4, smooth: false, phase: Math.PI / 4 }, m); parts.paint('#e0b45a'); lathe(parts, W, [[0.001, h + 21.4], [0.55, h + 22.2], [0.001, h + 23.6]], { segments: 6, smooth: false }, m);
+          parts.paint(null); for (const s of [0, 1]) quadWindow(quad, P, N, 0, h + 8.2 + s * 2.4, d * 0.25 + 0.06, 1.1, 1.7, seed * 31 + i, 9 + s);
+        }
+      }
+      parts.paint(null);
+      // two or three rows of windows toward the square, one end's too
+      const floors = Math.max(2, Math.floor((h - 1.2) / 2.7)); const per = Math.max(2, Math.floor(w / 2.1)); let pane = 0;
+      for (let f = 0; f < floors; f++) for (let k = 0; k < per; k++) quadWindow(quad, P, N, ((k + 0.5) / per - 0.5) * (w - 0.8), 1.2 + f * 2.7, hd + 0.05, 0.95, 1.5, seed * 31 + i, 1 + (pane++ % 15));
+    }
+    if ((i & 3) === 3) yield 'townscape:horizon';
+  }
+}
+
+/** One far window: a pane that knows when its house goes to bed. */
+function quadWindow(quad: (s: SurfaceId, a: V3, b: V3, f: V3, g: V3, n: V3, uv?: readonly number[]) => void, P: (x: number, y: number, z: number) => V3, N: (x: number, y: number, z: number) => V3, x: number, y: number, z: number, w: number, h: number, house: number, pane: number): void {
+  const u = windowCode(house, pane); const v0 = -h / 2; const v1 = h / 2;
+  quad('mist_glass', P(x - w / 2, y, z), P(x + w / 2, y, z), P(x + w / 2, y + h, z), P(x - w / 2, y + h, z), N(0, 0, 1), [u - w / 2, v0, u + w / 2, v0, u + w / 2, v1, u - w / 2, v1]);
+}
+
+/** A watch-tower from afar (see `HorizonPiece`): a shaft, a wider head, a roof of plate, fire under it. */
+function watchTower(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'watch' }>, y: number): void {
+  const m = trs(q.x, y, q.z, Math.atan2(-q.x, -q.z)); const { h } = q;
+  for (const parts of tiers) {
+    parts.paint('#767a80'); lathe(parts, 'plaster', [[h * 0.2, -4], [h * 0.15, h * 0.12], [h * 0.125, h * 0.68], [h * 0.2, h * 0.76], [h * 0.2, h * 0.84]], { segments: 8, smooth: false }, m);
+    parts.paint('#2a1608'); lathe(parts, 'coal_glow', [[h * 0.13, h * 0.84], [h * 0.12, h * 0.93]], { segments: 8, smooth: false }, m);
+    parts.paint(null); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39; beam(parts, 'rivet_iron', [Math.cos(a) * h * 0.18 + q.x, y + h * 0.83, Math.sin(a) * h * 0.18 + q.z], [Math.cos(a) * h * 0.18 + q.x, y + h * 0.95, Math.sin(a) * h * 0.18 + q.z], h * 0.03, h * 0.03, 0.02); }
+    parts.paint('#7c2f2a'); lathe(parts, 'forge_steel_plate', [[h * 0.24, h * 0.94], [h * 0.1, h * 1.1], [0.001, h * 1.24]], { segments: 8, smooth: false }, m); parts.paint(null);
+  }
+}
+
+/** The Umbral Observatory from afar (see `HorizonPiece`): a crag, its drum and dome, the lens room's light toward the town. */
+function observatory(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'dome' }>, y: number, seed: number): void {
+  for (const parts of tiers) {
+    const m = trs(q.x, y, q.z, Math.atan2(-q.x, -q.z)); const { r, h } = q;
+    // the crag, flat on top, steeper on the town's side
+    parts.paint('#4f4a5c'); lathe(parts, 'plaster', [[r * 2.5, -8], [r * 1.9, h * 0.22], [r * 1.45, h * 0.5], [r * 1.12, h * 0.6], [r * 1.05, h * 0.66], [0.001, h * 0.67]], { segments: 14, smooth: false, radial: (a, j) => 1 + 0.16 * Math.sin(a * 3 + j * 1.7 + seed) + 0.1 * Math.sin(a * 7 - j) }, m);
+    parts.paint('#8d889b'); lathe(parts, 'plaster', [[r * 0.72, h * 0.62], [r * 0.7, h * 0.86], [r * 0.76, h * 0.87], [r * 0.76, h * 0.9]], { segments: 18, smooth: true }, m);
+    parts.paint('#4a4664'); lathe(parts, 'plaster', Array.from({ length: 7 }, (_, i) => [Math.max(0.01, Math.cos((i / 6) * Math.PI / 2) * r * 0.72), h * 0.9 + Math.sin((i / 6) * Math.PI / 2) * r * 0.7] as [number, number]), { segments: 18, smooth: true }, m);
+    // the slit, and windows round the drum: a cold light, not a candle's
+    parts.paint('#c9d2ff');
+    for (let i = 0; i < 5; i++) { const at = (k: number): V3 => { const a = (k / 5) * 1.25; const e = m.elements; const z = Math.cos(a) * r * 0.735; return [e[8]! * z + e[12]!, y + h * 0.9 + Math.sin(a) * r * 0.715, e[10]! * z + e[14]!]; }; const f = new Vector3(0, 0, 1).transformDirection(m); strip(parts, 'candle_wax', at(i), at(i + 1), r * 0.2, [f.x, f.y, f.z]); }
+    for (let i = -2; i <= 2; i++) box(parts, 'candle_wax', Math.sin(i * 0.42) * r * 0.715, h * 0.72, Math.cos(i * 0.42) * r * 0.715, r * 0.09, h * 0.07, 0.2, i * 0.42, 0.01, m);
+    parts.paint(null);
+  }
+}
+
 /** Pylons over the hills, the wires between them hanging: each carries a lamp of lightning on its head. */
 function* pylons(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: Extract<HorizonPiece, { kind: 'pylons' }>, ground: (x: number, z: number) => number): Steps<void> {
   const feet = q.at.map(([x, z]) => [x, ground(x, z), z] as const);
@@ -455,6 +733,9 @@ function* pylons(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: Ext
 /** One piece of a town's horizon, in world space, as resumable steps (steps.ts): a yield between pylons, and in every tier of bones. */
 export function* horizonSteps(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: HorizonPiece, ground: (x: number, z: number) => number, seed: number): Steps<void> {
   if (q.kind === 'peak') peak(tiersAt(q.x, q.z), q, ground(q.x, q.z), seed);
+  else if (q.kind === 'quarter') yield* quarter(tiersAt(q.x, q.z), q, ground, seed);
+  else if (q.kind === 'watch') watchTower(tiersAt(q.x, q.z), q, ground(q.x, q.z));
+  else if (q.kind === 'dome') observatory(tiersAt(q.x, q.z), q, ground(q.x, q.z), seed);
   else if (q.kind === 'bones') yield* bones(tiersAt(q.x, q.z), q, ground, seed);
   else yield* pylons(tiersAt, set, q, ground);
 }

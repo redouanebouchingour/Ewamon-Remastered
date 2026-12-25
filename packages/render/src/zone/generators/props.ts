@@ -34,6 +34,9 @@ export interface PropStyle {
   readonly awning?: readonly [string, string];
 }
 
+/** Coal as it is looked into: the light of `coal_glow` painted down to a deep orange (its own is nearly white in the sun). */
+export const EMBER = '#2a1608';
+
 /** Three tiers from one builder callback `(parts, tier)`. */
 function tiered(build: (p: Parts, tier: number) => void, order?: readonly SurfaceId[]): PropGeo {
   const t = [new Parts(), new Parts(), new Parts()];
@@ -79,7 +82,10 @@ export function buildBrazier(st: PropStyle, _seed: number): PropGeo {
   const cy = HOUSING_LOCAL.brazier[1];
   return tiered((parts, tier) => {
     lathe(parts, st.metal, [[0.001, cy - 0.34], [0.12, cy - 0.34], [0.34, cy - 0.12], [0.44, cy - 0.02], [0.46, cy + 0.04], [0.4, cy + 0.02], [0.3, cy - 0.08]], { segments: tier === 0 ? 12 : 8, smooth: false });
-    lathe(parts, st.glow, [[0.001, cy + 0.02], [0.34, cy - 0.06], [0.2, cy + 0.04], [0.001, cy + 0.09]], { segments: 8, smooth: false, phase: 0.3 });
+    const coal = st.glow === 'coal_glow';
+    lathe(coal ? parts.paint(EMBER) : parts, st.glow, [[0.001, cy + 0.02], [0.34, cy - 0.06], [0.2, cy + 0.04], [0.001, cy + 0.09]], { segments: 8, smooth: false, phase: 0.3 }); parts.paint(null);
+    // lumps that have not caught yet lie on the bed: it was a yellow plate
+    if (coal) for (let k = 0; k < (tier === 0 ? 9 : 5); k++) { const a = k * 2.4 + 0.4; const r = 0.07 + 0.25 * Math.sqrt((k + 0.4) / 9); const s = 0.075 + (k % 3) * 0.018; lathe(parts, st.metal, [[0.001, -s * 0.5], [s, 0], [s * 0.7, s * 0.7], [0.001, s * 0.85]], { segments: 5, smooth: false, phase: k }, trs(Math.cos(a) * r, cy + 0.05 - r * 0.2, Math.sin(a) * r)); }
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * TAU;
       beam(parts, st.metal, [Math.cos(a) * 0.12, cy - 0.3, Math.sin(a) * 0.12], [Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36], 0.05, 0.05, 0.012);

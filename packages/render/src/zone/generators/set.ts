@@ -10,6 +10,7 @@ import type { SurfaceId } from '../../materials/surfaces.js';
 import { SET_PIECE_LIGHTS } from '../layout.js';
 import type { Parts } from '../geo.js';
 import type { PropGeo, TreeKind } from '../types.js';
+import type { MoverSpec } from '../movers.js';
 import type { BuildingStyle } from './buildings.js';
 import { buildRock, buildTree, type RockShape, type TreeShape } from './nature.js';
 import type { PropStyle } from './props.js';
@@ -62,6 +63,8 @@ export interface BiomeSet {
   /** Emissive surface for the gym's type emblem (null = none). */
   readonly accent: SurfaceId | null;
   readonly setPieces: Partial<Readonly<Record<SetPieceId, SetPieceBuilder>>>;
+  /** What moves on a landmark (`movers.ts`), in its local frame. */
+  readonly movers?: Partial<Readonly<Record<SetPieceId, (ctx: SetPieceContext) => readonly MoverSpec[]>>>;
   /** What its landmarks and its town's lines wear beside the styles above (`townscape.ts`): preloaded with the rest. */
   readonly dress?: readonly SurfaceId[];
   /**

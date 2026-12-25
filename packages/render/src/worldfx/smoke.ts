@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, CustomBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { Discard, Fn, attribute, cameraPosition, cross, float, fract, length, min, mix, normalize, sin, smoothstep, step, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, attribute, cameraPosition, cross, float, floor, fract, length, min, mix, normalize, sin, smoothstep, step, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { Biome } from '../contracts.js';
 import type { WeatherKind } from '../descriptors.js';
 import { LAYERS } from '../descriptors.js';
@@ -85,15 +85,17 @@ export class ChimneySmoke {
     this.mesh = m;
   }
 
-  /** The loaded zone's chimney tops (world x, y, z per chimney). */
-  setChimneys(tops: readonly (readonly [number, number, number])[], biome: Biome | null): void {
+  /** The loaded zone's chimney tops (world x, y, z per chimney, and how many times a house's smoke it gives: halves, 1 to 5). */
+  setChimneys(tops: readonly (readonly [number, number, number, number?])[], biome: Biome | null): void {
     this.biome = biome;
     this.count = Math.min(SMOKE.chimneys, tops.length);
     const a = this.at.array as Float32Array;
     for (let c = 0; c < this.count; c++) for (let k = 0; k < SMOKE.puffs; k++) {
       const o = (c * SMOKE.puffs + k) * 4;
       a[o] = tops[c]![0]; a[o + 1] = tops[c]![1]; a[o + 2] = tops[c]![2];
-      a[o + 3] = ((c * 0.618034) % 1) * 0.86;                                  // which hearths are the first to be lit
+      // which hearths are the first to be lit; whole numbers on top of it are the size, in halves. A great stack never goes out
+      const size = Math.round((Math.min(5, tops[c]![3] ?? 1) - 1) * 2);
+      a[o + 3] = (size > 0 ? 0 : ((c * 0.618034) % 1) * 0.86) + size;
     }
     this.at.needsUpdate = true;
     this.geometry.instanceCount = Math.max(1, this.count * SMOKE.puffs);
@@ -131,21 +133,23 @@ export class ChimneySmoke {
     const q = attribute('position', 'vec3') as unknown as V3;
     const st = this.state as unknown as V4;
     const spark = r.z.mul(st.z) as unknown as F;
+    const big = floor(top.w).mul(0.5).add(1);
     // a spark lives a third as long and climbs straighter
     const age = fract(st.x.div(SMOKE.lifeS).mul(mix(float(1), float(3), spark)).add(r.x)) as unknown as F;
     const wob = sin(st.x.mul(0.8).add(r.y.mul(40)).add(age.mul(5))) as unknown as F;
-    const up = age.mul(mix(float(1.5), float(1), age)).mul(SMOKE.riseM).mul(r.w.mul(0.3).add(0.85));
-    const carried = age.mul(age).mul(SMOKE.driftM).mul(r.w.mul(0.5).add(0.75));
+    const up = age.mul(mix(float(1.5), float(1), age)).mul(SMOKE.riseM).mul(r.w.mul(0.3).add(0.85)).mul(big);
+    const carried = age.mul(age).mul(SMOKE.driftM).mul(r.w.mul(0.5).add(0.75)).mul(big);
     const w = this.wind as unknown as V3;
     const c = vec3(top.x.add(w.x.mul(carried)).add(wob.mul(age).mul(0.35)), top.y.add(up), top.z.add(w.z.mul(carried)).add(wob.mul(age).mul(-0.3)));
     const toCam = cameraPosition.sub(c);
     const dist = length(toCam);
-    const lit = smoothstep(top.w, top.w.add(0.14), st.y) as unknown as F;
+    const first = fract(top.w);
+    const lit = smoothstep(first, first.add(0.14), st.y) as unknown as F;
     const far = smoothstep(SMOKE.fadeM[1], SMOKE.fadeM[0], dist);
     const smokeA = smoothstep(0, 0.1, age).mul(float(1).sub(age).pow(1.25)).mul(SMOKE.alpha);
     const a = mix(smokeA, float(1).sub(age).mul(1.6), spark).mul(lit).mul(far) as unknown as F;
     const shown = step(0.004, a);
-    const size = mix(mix(float(SMOKE.sizeM[0]), float(SMOKE.sizeM[1]), age.sqrt()), float(0.075), spark).mul(shown);
+    const size = mix(mix(float(SMOKE.sizeM[0]), float(SMOKE.sizeM[1]), age.sqrt()).mul(big), float(0.075), spark).mul(shown);
     const view = normalize(toCam);
     const side = normalize(cross(vec3(0, 1, 0), view));
     const above = cross(view, side);

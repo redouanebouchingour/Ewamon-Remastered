@@ -26,7 +26,7 @@ import { SCATTER_MAX_SLOPE, heightClamped, slopeAt } from '../terrain/field.js';
 import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainFields, type TerrainLayers } from '../terrain/mesh.js';
 import { createSliceStats, drain, runSliced, type SliceStats, type Steps } from '../steps.js';
 import type { Parts} from './geo.js';
-import { Digest, box, beam, card, keepBlocks, lathe, propGeoSteps, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
+import { Digest, box, beam, card, keepBlocks, lathe, propGeo, propGeoSteps, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
 import { LAMP_GLASS, LAMP_U, LANDMARK_GLASS, WINDOW_CELL } from '../materials/windows.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, tiers3, tower } from './generators/common.js';
@@ -34,8 +34,10 @@ import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, horizonSteps, townLines } from './generators/townscape.js';
+import { TOWN_GATES, WALL_GATES, buildTownGate, inlaySteps, railSteps } from './generators/townGates.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
+import { Movers } from './movers.js';
 import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet, type ScatterTree } from './generators/set.js';
 import { REGION_LOOKS, lookSurfaces } from './generators/looks.js';
 import { buildCloudSea } from './cloudSea.js';
@@ -363,6 +365,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   }
 
   // 5. set-piece
+  let movers: Movers | null = null;
   {
     const sp = plan.setPiece;
     const y0 = heightClamped(h, sp.x, sp.z);
@@ -386,6 +389,19 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       record(geo.lod0); record(geo.lod1); record(geo.lod2);
       if (sp.id === 'grove_heart_tree') collider.addFootprint({ kind: 'circle', x: sp.x, z: sp.z, r: 4.45 + MOVER_R });
       else if (SOLID_SET_PIECES.has(sp.id)) collider.addFootprint({ kind: 'rect', x: sp.x, z: sp.z, hw: sp.hw * 0.6, hd: sp.hd * 0.6, yaw: sp.yaw });
+      // what moves on it: one mesh each, whichever tier the landmark is at
+      const moving = set.movers?.[sp.id]?.({ set, seed: spec.seed ^ 0x5e7, ground }) ?? [];
+      if (moving.length > 0) {
+        movers = new Movers(sp.x, y0, sp.z, sp.yaw);
+        for (const m of moving) {
+          const g = propGeo(m.parts, m.parts, m.parts);
+          shiftSurfaceU(g, LANDMARK_GLASS, LAMP_U, WINDOW_CELL);
+          movers.add(objectFromGeo(g, 0, mat, `ewa:mover:${m.id}`, views, false), m.pose);
+          record(g.lod0);
+          yield 'set-piece:mover';
+        }
+        root.add(movers.root);
+      }
     }
   }
   yield 'set-piece';
@@ -638,6 +654,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
         if (interiorSystem.step(lastStepMs < 0 ? 0 : now - lastStepMs)) touch();
         lastStepMs = now;
       }
+      if (movers !== null) movers.step((typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000);
       const far = chunks.update(camera, (cameraObject as Object3D & { isCamera?: boolean }).isCamera ? cameraObject as never : null);
       for (let i = 0; i < fields.length; i++) fields[i]!.sync(chunks);
       if (detailState.lodScale !== lodScale) {
@@ -996,7 +1013,19 @@ function* boundarySteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, sty
   if (spec.layout !== 'town' || set.boundary === 'hedge' || set.boundary === 'crystal') return;
   const h = spec.heightfield;
   const ih = plan.half - 16 + 1.2;
-  const pieces = boundaryPieces(ih, exitGaps(plan, ih), style, spec.seed);
+  const gaps = exitGaps(plan, ih); const gate = TOWN_GATES[spec.biome];
+  const pieces = boundaryPieces(ih, gaps, style, spec.seed);
+  const own = WALL_GATES[spec.id];
+  for (const g of own !== undefined ? exitGaps(plan, own.at) : []) {
+    const [x, z] = g.side === 'n' ? [g.at, -own!.at] : g.side === 's' ? [g.at, own!.at] : g.side === 'e' ? [own!.at, g.at] : [-own!.at, g.at];
+    buildTownGate(own!.gate, partsAt(x, z), set, g.side, g.at, own!.at, (px, pz) => heightClamped(h, px, pz));
+    yield 'boundary:gate';
+  }
+  for (const g of gate !== undefined ? gaps : []) {
+    const [x, z] = g.side === 'n' ? [g.at, -ih] : g.side === 's' ? [g.at, ih] : g.side === 'e' ? [ih, g.at] : [-ih, g.at];
+    buildTownGate(gate!, partsAt(x, z), set, g.side, g.at, ih, (px, pz) => heightClamped(h, px, pz));
+    yield 'boundary:gate';
+  }
   const stone = set.props.stone;
   const wood = set.props.wood;
   const rocks = set.boundary === 'rocks'
@@ -1010,6 +1039,7 @@ function* boundarySteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, sty
     const y = heightClamped(h, pc.x, pc.z);
     const t = partsAt(pc.x, pc.z);
     if (pc.kind === 'pier') {
+      if (gate !== undefined) continue;                    // the gate's own legs stand there
       const top = set.boundary === 'fence' ? 1.55 : 1.9;
       if (set.boundary === 'fence') {
         box(t[0], wood, pc.x, y - 0.3, pc.z, 0.32, top + 0.3, 0.32, pc.yaw, 0.04);
@@ -1385,6 +1415,11 @@ function* townscapeSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, pa
     const there = partsAt(q.x, q.z, false);
     yield* horizonSteps(() => there, set, q, skirtY, k);
     yield 'townscape:horizon';
+  }
+  if ((spec.id === 'solenne' || spec.id === 'forgewall') && plan.plaza !== null) yield* inlaySteps(spec.biome, plan.plaza, plan.setPiece.hw + 0.4, (x, z) => heightClamped(h, x, z), at);
+  if (spec.id === 'cinderhold') {
+    // the tram from both gates to the forge's hearth
+    for (const r of plan.roads) if (r.kind === 'road') yield* railSteps([[Math.sign(r.points[0]![0]) * 4.3, 0], [Math.sign(r.points[0]![0]) * 9, 0], ...r.points], (x, z) => heightClamped(h, x, z), (x, z) => partsAt(x, z, false));
   }
   if (spec.biome === 'storm' && plan.plaza !== null) yield* circuitSteps(h, plan.plaza, plan.setPiece.hw + 0.7, at);
   if (spec.id === 'saltmourn') {
