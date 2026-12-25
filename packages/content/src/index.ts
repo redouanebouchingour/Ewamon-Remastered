@@ -807,6 +807,7 @@ export {
   withBountyBoard,
 } from './data/bounties';
 export type { BountyKind, BountyRefusal } from './data/bounties';
+export { BOX_AMOUNTS, BOX_LIST, BOX_MAX, BOX_MIN, BOX_TITLES, boxFlags, nextBoxTitle } from './data/healersBox';
 export { PURSE_BADGES, PURSE_HELD_TEXT, PURSE_TEXT, PURSE_TRADE_TEXT, purseOpen } from './data/purse';
 
 // ─── the rumour board (LLM feature 8) ────────────────────────────────────────

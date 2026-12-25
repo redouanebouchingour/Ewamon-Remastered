@@ -42,6 +42,7 @@ import { useDraft } from '../ui/useDraft';
 import l from './layout.module.css';
 import s from './ShopScreen.module.css';
 import { useClosePanel, useIntent } from './shared';
+import { HealersBox } from './shop/HealersBox';
 
 type Tab = 'buy' | 'sell';
 
@@ -412,6 +413,7 @@ export function ShopScreen() {
           )
         }
       />
+      <HealersBox />
       {asking !== null && askRow !== undefined && (
         <ConfirmDeal
           intent={asking.intent}

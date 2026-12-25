@@ -6,6 +6,7 @@
  * through, most stand on ground nobody walks. The rules (wind, bells passed, story steps) are pure functions in `../windRound.ts`.
  */
 import { TOWER_TITLES } from './tower';
+import { BOX_TITLES } from './healersBox';
 import type { EncounterSlot, InteriorDef } from '../types';
 import { LINE_TITLES } from './nightLine';
 import { RING_TITLES } from './ringForge';
@@ -176,4 +177,5 @@ export const FLAG_TITLES: readonly { readonly title: string; readonly flag: stri
   { title: 'Downwind', flag: F.downwind },
   ...RING_TITLES,
   ...LINE_TITLES,
+  ...BOX_TITLES,
 ]);

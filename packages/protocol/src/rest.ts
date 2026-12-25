@@ -1589,6 +1589,19 @@ export const HealersBoxGiveReq = z.object({ amount: z.number().int().min(100).ma
 /** `flags`: what this gift earned (a title's flag), else []. */
 export const HealersBoxGiveRes = HealersBoxSchema.extend({ money: Money, flags: z.array(z.string()) });
 
+/** The box for the Healers on every shop counter (content healersBox.ts): the season's list, everybody together, and what the caller gave. */
+export const HealersBoxSchema = z.object({
+  season: z.number().int().min(1),
+  endsAt: IsoDate,
+  all: z.number().int().min(0),
+  list: z.array(z.object({ name: z.string(), total: z.number().int().min(1) })).max(5),
+  you: z.object({ season: z.number().int().min(0), total: z.number().int().min(0) }),
+});
+export type HealersBoxView = z.infer<typeof HealersBoxSchema>;
+export const HealersBoxGiveReq = z.object({ amount: z.number().int().min(100).max(1_000_000) });
+/** `flags`: what this gift earned (a title's flag), else []. */
+export const HealersBoxGiveRes = HealersBoxSchema.extend({ money: Money, flags: z.array(z.string()) });
+
 /** The open reports, the player most people pointed at first; `context`: what the server saw when the report came in. */
 export const AdminReportSchema = z.object({
   id: z.number().int(),
@@ -1863,6 +1876,8 @@ export const ROUTES = {
   seasonTitles: route({ method: 'GET', path: '/seasons/titles/:username', auth: 'bearer', params: UsernameParams, response: SeasonTitlesRes }),
   // the battle tower's week: paid floors, the board, the asker's place
   tower: route({ method: 'GET', path: '/tower', auth: 'bearer', response: TowerRes }),
+  healersBox: route({ method: 'GET', path: '/healers-box', auth: 'bearer', response: HealersBoxSchema }),
+  healersBoxGive: route({ method: 'POST', path: '/healers-box', auth: 'bearer', request: HealersBoxGiveReq, response: HealersBoxGiveRes }),
   healersBox: route({ method: 'GET', path: '/healers-box', auth: 'bearer', response: HealersBoxSchema }),
   healersBoxGive: route({ method: 'POST', path: '/healers-box', auth: 'bearer', request: HealersBoxGiveReq, response: HealersBoxGiveRes }),
   // spectator mode: the live arena matches and one match's feed (a turn behind)

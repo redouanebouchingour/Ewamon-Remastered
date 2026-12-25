@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §4.7 · The box for the Healers
+Why: a week after the title a trainer has bought everything there is; money needs somewhere to go that has no end and makes nobody stronger.
+Evidence: server `healers-box.test`; client `healers-box.test`; the amounts from `pnpm --filter @ewa/server sim:money`.
+Affects: `packages/content/src/data/healersBox.ts`; `packages/persist/src/repos/healerGifts.ts`; `packages/protocol/src/rest.ts`; `packages/server/src/rest/routes/healersBox.ts`; `packages/client/src/screens/shop/HealersBox.tsx`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · A crew may go on without who stands still
 Why: three who came to dream should not wait for a fourth who fell asleep, and a depth is for who was there.
 Evidence: server `crew.test`, `dreamrift.test`, `den.test`; client `dreamrift.test`, `giant-den.test`.

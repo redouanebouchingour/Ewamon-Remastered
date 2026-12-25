@@ -21,6 +21,8 @@ import { legendRepo } from './legends';
 import type { LegendRepo } from './legends';
 import { ghostRepo } from './ghosts';
 import type { GhostRepo } from './ghosts';
+import { healerGiftRepo } from './healerGifts';
+import type { HealerGiftRepo } from './healerGifts';
 import { moderationRepo } from './moderation';
 import type { ModerationRepo } from './moderation';
 import { traceRepo } from './traces';
@@ -109,6 +111,8 @@ export interface Repos {
   readonly ghosts: GhostRepo;
   /** reports, mutes, a banned player's name (chat/speech.ts, rest/routes/admin.ts) */
   readonly moderation: ModerationRepo;
+  /** the box for the Healers on every shop counter (content healersBox.ts) */
+  readonly healerGifts: HealerGiftRepo;
   /** traces of other trainers: guests at a fire, flowers (migration 0035) */
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
@@ -179,6 +183,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     legends: legendRepo,
     ghosts: ghostRepo,
     moderation: moderationRepo,
+    healerGifts: healerGiftRepo,
     traces: traceRepo,
     companions: companionRepo,
     nightLines: nightLineRepo,

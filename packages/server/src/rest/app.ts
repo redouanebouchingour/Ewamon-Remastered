@@ -22,6 +22,7 @@ import { registerReplayRoutes } from './routes/replay';
 import { registerWeatherRoutes } from './routes/weather';
 import { registerSeasonRoutes } from './routes/seasons';
 import { registerTowerRoutes } from './routes/tower';
+import { registerHealersBoxRoutes } from './routes/healersBox';
 import { registerFactionRoutes } from './routes/factions';
 import { registerDaycareRoutes } from './routes/daycare';
 import { registerNemesisRoutes } from './routes/nemeses';
@@ -100,6 +101,7 @@ export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestO
   registerWeatherRoutes(app, deps);
   registerSeasonRoutes(app, deps);
   registerTowerRoutes(app, deps);
+  registerHealersBoxRoutes(app, deps);
   registerFactionRoutes(app, deps);
   registerDaycareRoutes(app, deps);
   registerNemesisRoutes(app, deps);
