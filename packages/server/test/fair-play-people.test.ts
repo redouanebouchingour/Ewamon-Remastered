@@ -12,7 +12,7 @@ import { newCreature } from '../src/game/creatures';
 import { ASK_WAIT_MS, Asked } from '../src/rooms/asked';
 import { mailbox } from '../src/rest/routes/auth';
 import { STRANGER_DMS } from '../src/rest/routes/social';
-import { api, content, enter, ofType, placePlayer, register, sleep, startServer, uniqueName, waitFor } from './helpers';
+import { api, content, enter, ofType, placePlayer, registerBadged as register, sleep, startServer, uniqueName, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
 const HELD = 'Charcoal';
@@ -104,7 +104,7 @@ describe('asking', () => {
 
 describe('a trade', () => {
   it('shows both sides what is given; a creature changed after that is shown again, and nobody has agreed to it', async () => {
-    const [a, b] = [await inTown(), await inTown()];
+    const [a, b] = [await inTown(), await inTown()]; // both wear a badge: money and a held item may change hands
     const cid = await tx(async (t) => {
       const c = await s.repos.creatures.insert(t, { ...newCreature(content, 'titanox', 44, { ownerId: a.acc.id }), heldItem: HELD }, { kind: 'box', index: 'nextBox' });
       return c.id;
@@ -117,7 +117,9 @@ describe('a trade', () => {
     await waitFor(() => updates(a.j).at(-1)?.phase === 'open', 5000);
     a.j.room.send('tradeOffer', { tradeId, creatureIds: [cid], money: 0 });
     b.j.room.send('tradeOffer', { tradeId, creatureIds: [], money: 500 });
-    await waitFor(() => updates(b.j).at(-1)?.offers.some((o) => o.creatureIds.length === 1) === true && updates(b.j).at(-1)!.offers.some((o) => o.money === 500), 5000);
+    const refused = () => [...errors(a.j), ...errors(b.j)];
+    await waitFor(() => refused().length > 0 || (updates(b.j).at(-1)!.offers.some((o) => o.creatureIds.length === 1) && updates(b.j).at(-1)!.offers.some((o) => o.money === 500)), 5000);
+    expect(refused()).toEqual([]); // a refusal says so here, and not as a wait that runs out
     expect(updates(b.j).at(-1)!.creatures).toMatchObject([{ id: cid, speciesId: 'titanox', level: 44, heldItem: HELD }]);
     // b agrees; a takes the item off and agrees to the same ids
     b.j.room.send('tradeConfirm', { tradeId, offerHash: updates(b.j).at(-1)!.offerHash });
