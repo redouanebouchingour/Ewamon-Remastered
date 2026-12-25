@@ -77,6 +77,13 @@ describe('the end of a turn in a storm', () => {
   it('two burns are two things', () => { const l = at([chip(A, 'burn'), chip(B, 'burn')]); expect(l[1]).toBeGreaterThan(l[0]!); });
 });
 
+describe('a move that does nothing', () => {
+  it('names who it does nothing to', () => {
+    const f = buildTimeline([{ t: 'moveFailed', who: { side: 0, slot: 0 }, reason: 'immune' } as BattleEvent], ctx({ speciesOf: (r) => (r.side === 0 ? 'glimfin' : 'pebfist') }));
+    expect(f.frames.flatMap((x) => (x.k === 'log' ? [x.text] : [])).join()).toMatch(/affect .*Pebfist…$/);
+  });
+});
+
 describe('the next one after a knock-out', () => {
   it('comes in at once: the one that fell is not seen again', () => {
     const f = buildTimeline([{ t: 'switchOut', who: { side: 0, slot: 0 }, reason: 'faint' }, { t: 'switchIn', who: { side: 0, slot: 1 } }], ctx());

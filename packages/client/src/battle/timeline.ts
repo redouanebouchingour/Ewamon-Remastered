@@ -653,8 +653,11 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         break;
       case 'moveFailed':
         // Phase D6: a spread move's per-target failure names the target
-        if (e.target !== undefined && e.reason === 'immune') log(`It doesn’t affect ${name(e.target)}…`, tone(e.who, false));
-        else log(FAIL_TEXT[e.reason] ?? 'But it failed!', tone(e.who, false));
+        // (in singles the core leaves the target out: it is the one across)
+        if (e.reason === 'immune' && (e.target !== undefined || field === null)) {
+          const across = e.who.side === 0 ? 1 : 0;
+          log(`It doesn’t affect ${name(e.target ?? { side: across, slot: active[across] })}…`, tone(e.who, false));
+        } else log(FAIL_TEXT[e.reason] ?? 'But it failed!', tone(e.who, false));
         break;
       case 'damage': {
         // a multi-hit move's later hits land one beat apart (the first lands on the impact frame)
