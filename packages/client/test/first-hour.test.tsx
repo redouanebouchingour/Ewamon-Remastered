@@ -19,6 +19,7 @@ import { useTutorialStore } from '../src/state/tutorial';
 import { useUiStore } from '../src/state/ui';
 import { MOMENT_MS, MomentCard } from '../src/world/MomentCard';
 import { ReturnCard } from '../src/world/ReturnCard';
+import { NEW_MAX, editionTold } from '../src/data/whatsNew';
 import { PLAYER_ID, creature, inOneHour, json, makeJwt, meFixture } from './fixtures';
 
 const NEW = new Date(UNLOCKS_SINCE + 3_600_000).toISOString();
@@ -210,6 +211,7 @@ describe('the First Day', () => {
 
 describe('coming back', () => {
   it('after a few hours: the news, what is ready, and it leaves on its own word; not after a short break', async () => {
+    editionTold(PLAYER_ID);
     enter({ flags: ['met_wynn'], badges: ['bloom'], quests: [quest('ach_catch_1', ['catch', 1])] });
     useTutorialStore.getState().finish(PLAYER_ID);
     render(<MemoryRouter initialEntries={['/play']}><ReturnCard /></MemoryRouter>);
@@ -228,5 +230,22 @@ describe('coming back', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Off we go' }));
     expect(screen.queryByTestId('return-card')).toBeNull();
     expect([awayText(5 * HOUR), awayText(30 * HOUR), awayText(80 * HOUR)]).toEqual(['5 hours', 'a day', '3 days']);
+  });
+
+  it('the first time after a release it tells what is new instead of the news of the day, and never again', async () => {
+    localStorage.clear();
+    enter({ flags: ['met_wynn'], badges: ['bloom'], quests: [quest('ach_catch_1', ['catch', 1])] });
+    useTutorialStore.getState().finish(PLAYER_ID);
+    render(<MemoryRouter initialEntries={['/play']}><ReturnCard /></MemoryRouter>);
+    const now = Date.now();
+    const back = async (): Promise<HTMLElement> => { act(() => useReturnStore.getState().arrived(now - 30 * HOUR, now, 'mirevale')); await tick(50); return screen.getByTestId('return-card'); };
+    const card = await back();
+    expect(card.textContent).toContain('New since you were here');
+    expect(card.textContent).toContain('You can forge the ring round your own orbs.');
+    expect(card.textContent).not.toContain('all over Mire Route');
+    expect(card.textContent).not.toContain('Worth doing now');
+    expect(within(card).getAllByRole('listitem').length).toBeLessThanOrEqual(NEW_MAX + 2);
+    fireEvent.click(within(card).getByRole('button', { name: 'Off we go' }));
+    expect((await back()).textContent).toContain('all over Mire Route');
   });
 });

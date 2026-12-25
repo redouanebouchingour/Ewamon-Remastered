@@ -1,15 +1,18 @@
 /**
  * Welcome back (state/returnVisit.ts): what happened, what is ready, one thing worth doing now. On the left edge where
- * Prof. Wynn's card used to be; it steps aside for everything, and goes for good on Close, after a while, or with the
+ * Prof. Wynn's card used to be. After a release with something to tell (data/whatsNew.ts) it tells that, once, instead of the news of the day. It steps aside for everything, and goes for good on Close, after a while, or with the
  * first battle.
  */
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useWorldBoot } from '../app/bootProgress';
 import { useGuideStore } from '../guide/state';
 import { useCutsceneStore } from '../cutscene/state';
 import { noteVisit } from '../cutscene/welcomeBack';
-import { unlockFacts } from '../data/unlocks';
+import { PHOTO, unlockFacts } from '../data/unlocks';
+import { editionDue, editionTold, whatsNew } from '../data/whatsNew';
+import type { NewsRow } from '../data/whatsNew';
+import { openPhotoMode } from '../photo/state';
 import { useCardTurn } from '../state/cards';
 import { useDaycareStore } from '../state/daycare';
 import { daycareNews } from '../state/daycareLessons';
@@ -22,11 +25,34 @@ import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { cx } from '../ui/cx';
+import type { BadgeId } from '@ewa/content';
+import { isChampion } from '../data/whatsLeft';
+import { storyFlagSet } from '../scene/dialogue';
 import s from './ReturnCard.module.css';
 
 export const RETURN_MS = 60_000;
 /** the greeting's camera first */
 const PASSING_MS = 2500;
+
+/** What waits for them stands under the news, two rows of it: the card is no taller for having something to tell. */
+const READY_BESIDE_NEW = 2;
+
+/** One thing that is new, and where it is: a link when there is a page for it, else only the words. */
+function NewRow({ row }: { readonly row: NewsRow }) {
+  const inside = (
+    <>
+      <Icon name={row.icon} size="sm" />
+      <span>
+        {row.text}
+        <span className={s.where}>{row.where}</span>
+      </span>
+    </>
+  );
+  if (row.to === null) return <p className={cx(s.row, s.out)}>{inside}</p>;
+  const more = <Icon name="chevronRight" size="sm" />;
+  return row.to === PHOTO ? <button type="button" className={s.row} onClick={openPhotoMode}>{inside}{more}</button> : <Link to={row.to} className={s.row}>{inside}{more}</Link>;
+}
 
 export function ReturnCard() {
   const away = useReturnStore((st) => st.away);
@@ -67,6 +93,9 @@ export function ReturnCard() {
 
   // "away" counts from when a visit ended, not from when it began
   const me = profile?.id ?? null;
+  const born = profile?.createdAt ?? null;
+  const fresh = useMemo(() => open && me !== null && born !== null && editionDue(me, born), [open, me, born]);
+  useEffect(() => { if (fresh && turn && me !== null) editionTold(me); }, [fresh, turn, me]);
   useEffect(() => {
     if (!up || me === null) return;
     const note = (): void => void noteVisit(me, Date.now());
@@ -90,7 +119,9 @@ export function ReturnCard() {
   }, [passing, heard]);
 
   if (away === null || progression === null || !turn) return null;
-  const rows = readyRows(progression, { passClaims, unread, requests, eggs, daycare, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
+  const told: readonly NewsRow[] = fresh ? whatsNew({ badges: progression.badges.length, champion: isChampion(progression), flags: storyFlagSet(progression.flags, progression.badges as readonly BadgeId[]) }) : [];
+  const rows = readyRows(progression, { passClaims, unread, requests, eggs, daycare, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() }).slice(0, told.length > 0 ? READY_BESIDE_NEW : undefined);
+  const said = told.length > 0 ? heard : [...heard, ...news].slice(0, Math.max(NEWS_MAX, heard.length));
   return (
     <aside className={s.card} aria-label="Welcome back" data-testid="return-card">
       <header className={s.head}>
@@ -98,10 +129,22 @@ export function ReturnCard() {
         <span>{awayText(away)} away</span>
       </header>
       <div className={s.body}>
-        {heard.length + news.length > 0 && (
+        {told.length > 0 && (
+          <section className={s.part}>
+            <h3 className={s.label}>New since you were here</h3>
+            <ul className={s.rows}>
+              {told.map((r) => (
+                <li key={r.id}>
+                  <NewRow row={r} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {said.length > 0 && (
           <section className={s.part}>
             <h3 className={s.label}>While you were away</h3>
-            {[...heard, ...news].slice(0, Math.max(NEWS_MAX, heard.length)).map((n) => (
+            {said.map((n) => (
               <p key={n} className={s.text}>
                 {n}
               </p>
@@ -124,7 +167,7 @@ export function ReturnCard() {
             </ul>
           </section>
         )}
-        {objective !== null && (
+        {told.length === 0 && objective !== null && (
           <section className={s.part}>
             <h3 className={s.label}>Worth doing now</h3>
             <p className={s.now}>{objective.title}</p>
