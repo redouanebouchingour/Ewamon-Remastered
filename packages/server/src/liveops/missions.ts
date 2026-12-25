@@ -25,8 +25,8 @@ export const DAILY_MISSIONS: readonly DailyMission[] = [
   { id: 'daily-wild-wins', title: 'Win 3 wild battles', metric: 'wildWins', target: 3, reward: { money: 150, items: { potion: 2 } } },
   { id: 'daily-trainer-win', title: 'Win 1 trainer battle', metric: 'trainerWins', target: 1, reward: { money: 200, items: { potion: 1 } } },
   { id: 'daily-pvp', title: 'Beat a raid giant, or battle another trainer', metric: 'pvpBattles', target: 1, reward: { money: 200, items: { crest_orb: 1 } } },
-  { id: 'daily-sightings', title: 'Register 2 new sightings', metric: 'newSpeciesSeen', target: 2, reward: { money: 100, items: { spark_orb: 1 } } },
-  { id: 'daily-zone-scout', title: 'Visit 2 zones', metric: 'zonesVisited', target: 2, reward: { money: 100, items: { potion: 1 } } },
+  { id: 'daily-sightings', title: 'Meet 2 species new to you', metric: 'newSpeciesSeen', target: 2, reward: { money: 100, items: { spark_orb: 1 } } },
+  { id: 'daily-zone-scout', title: 'Visit 2 places', metric: 'zonesVisited', target: 2, reward: { money: 100, items: { potion: 1 } } },
   { id: 'daily-trade', title: 'Make a trade, or buy at the market stall', metric: 'tradesCompleted', target: 1, reward: { money: 150, items: { crest_orb: 1 } } },
 ];
 

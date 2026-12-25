@@ -244,7 +244,7 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
       const h = RAID_HOTSPOTS.find((x) => x.id === str(d['hotspot']));
       if (h !== undefined) {
         seenZone(h.zoneId);
-        put('raid', h.id, () => ({ text: `I helped clear a ${spName(h.boss.species)} raid on ${placeName(h.zoneId)}.`, speciesId: h.boss.species, zoneId: h.zoneId, type: spType(h.boss.species) }));
+        put('raid', h.id, () => ({ text: `I helped bring down the giant ${spName(h.boss.species)} on ${placeName(h.zoneId)}.`, speciesId: h.boss.species, zoneId: h.zoneId, type: spType(h.boss.species) }));
       }
     } else if (a.action === 'dreamrift.end') {
       // the Dreamrift: the day's deepest run (a clear says it best; the fastest clear wins among clears)
