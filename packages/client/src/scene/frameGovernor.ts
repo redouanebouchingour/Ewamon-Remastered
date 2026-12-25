@@ -43,6 +43,12 @@ const WINDOW_MS = 1500;
 const MIN_FRAMES = 20;
 /** Windows in a row that must fail before anything is given up. */
 const BAD_WINDOWS = 2;
+/**
+ * A GPU that says it has room while frames keep coming late is shared: another window, a video, the desktop itself. After this many
+ * failed windows a frame that takes more than this part of the period gives a step anyway.
+ */
+const STUCK_WINDOWS = 4;
+const STUCK_GPU = 0.55;
 const HOLD_MS = 3000;
 const UP_CALM_MS = 6000;
 const UP_CALM_MAX_MS = 300_000;
@@ -87,6 +93,8 @@ export class FrameGovernor {
   private late = 0;
   private windowMs = 0;
   private bad = 0;
+  /** failed windows in a row, whoever was to blame */
+  private lateRun = 0;
   private lastChange = -Infinity;
   private lastUp = -Infinity;
   private calmSince = Number.NaN;
@@ -142,10 +150,16 @@ export class FrameGovernor {
     const gpuFull = gpu === null ? late > BAD && !cpuFull : gpu > period * FIT;
     if (late > BAD) {
       this.calmSince = now;
-      if (!cpuFull && !gpuFull) { this.bad = 0; return false; }   // somebody else's fault: a compile, a build, the machine
+      this.lateRun++;
+      const slower = !this.slowOn && !settling && slowMs > fastMs * 1.5;
+      if (!cpuFull && !gpuFull) {   // somebody else's fault: a compile, a build, the machine
+        this.bad = 0;
+        if (settling || gpu === null || gpu < period * STUCK_GPU || this.lateRun < STUCK_WINDOWS || now - this.lastChange < HOLD_MS) return false;
+        const next = this.nextDown(floor);
+        return next !== null ? this.down(now, next) : slower ? this.goSlow(now, gpu, slowMs) : false;
+      }
       if (++this.bad < BAD_WINDOWS || now - this.lastChange < HOLD_MS) return false;
       this.bad = 0;
-      const slower = !this.slowOn && !settling && slowMs > fastMs * 1.5;
       if (cpuFull && slower) return this.goSlow(now, gpu, slowMs);
       if (cpuFull && (gpu === null || !gpuFull)) return false;   // fewer pixels do not help the main thread
       const step = gpu === null ? this.nextDown(floor) : stepFor(gpu, this.scale, period * FIT, floor);
@@ -157,6 +171,7 @@ export class FrameGovernor {
       return step > this.level ? this.down(now, step) : false;
     }
     this.bad = 0;
+    this.lateRun = 0;
     if (now - this.calmSince < this.upWait || now - this.lastChange < HOLD_MS) return false;
     if (this.slowOn) {
       if (cpu < fastMs * CPU_FREE) {
@@ -194,11 +209,12 @@ export class FrameGovernor {
     this.lastChange = now;
     this.calmSince = now;
     this.bad = 0;
+    this.lateRun = 0;
     return true;
   }
 
   private clear(): void {
-    this.n = 0; this.g = 0; this.late = 0; this.windowMs = 0; this.bad = 0;
+    this.n = 0; this.g = 0; this.late = 0; this.windowMs = 0; this.bad = 0; this.lateRun = 0;
     this.calmSince = Number.NaN;
   }
 }

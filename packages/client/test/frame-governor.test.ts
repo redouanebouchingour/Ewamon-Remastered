@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOOR_FAST, FLOOR_SLOW, FrameGovernor, SCALE_STEPS, costAt, slowRefreshes, stepFor } from '../src/scene/frameGovernor';
 
-interface Machine { readonly gpu: number | ((t: number) => number); readonly cpu?: number; readonly clock?: boolean; readonly hz?: number; readonly per?: number; readonly noise?: number; readonly hitch?: (t: number) => number }
+interface Machine { readonly gpu: number | ((t: number) => number); readonly cpu?: number; readonly clock?: boolean; readonly hz?: number; readonly per?: number; readonly noise?: number; readonly hitch?: (t: number) => number; /** what others take of the GPU: the frame waits, the clock does not count it */ readonly shared?: number }
 
 /** Plays `seconds`; the shown intervals, the changes, and what was on at the end. */
 function play(m: Machine, seconds: number, gov = new FrameGovernor(), from = 0) {
@@ -18,7 +18,7 @@ function play(m: Machine, seconds: number, gov = new FrameGovernor(), from = 0) 
     const at = typeof m.gpu === 'number' ? m.gpu : m.gpu(t);
     const g = costAt(at, 1, gov.scale) * (1 + rnd() * (m.noise ?? 0.08));
     const c = (m.cpu ?? 5) * (1 + rnd() * 0.2);
-    const need = Math.max(g, c) + (m.hitch?.(t) ?? 0);
+    const need = Math.max(g * (m.shared ?? 1), c) + (m.hitch?.(t) ?? 0);
     const n = Math.max(gov.slow ? slowN : per, Math.ceil(need / refresh));
     const ms = n * refresh;
     t += ms;
@@ -92,6 +92,14 @@ describe('the frame governor', () => {
   it('hitches that are not the GPU\'s change nothing', () => {
     const r = play({ gpu: 9, hitch: (t) => (t % 400 < 40 ? 60 : 0) }, 60);
     expect(r.changes).toEqual([]);
+  });
+
+  it('a GPU shared with another window: late frames are answered though the clock sees room', () => {
+    for (const m of [{ gpu: 25, shared: 1.5 }, { gpu: 13, shared: 1.5 }]) {
+      const r = play(m, 180);
+      expect(r.late, `${m.gpu} ms`).toBeLessThan(0.1);   // under what the governor calls a failed window
+      expect(r.changes.filter((c) => c.t > 90_000).length, `${m.gpu} ms`).toBeLessThanOrEqual(3);
+    }
   });
 
   it('no pumping: a cost that sits between two steps, or swings around one, settles', () => {
