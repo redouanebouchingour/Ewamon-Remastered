@@ -407,7 +407,7 @@ export class WorldSound {
   creature(speciesId: string, mood: CryMood, at: Vec3 | null, o: PlayOpts = {}): void {
     const sp: SpeciesDef | undefined = speciesDef(speciesId);
     if (sp === undefined) return;
-    this.audio.playLayers(voiceLayers(sp, mood).layers, at, { priority: mood === 'small' ? 0 : 2, group: 'cry', key: `cry:${speciesId}`, ...o, gainDb: MOOD_DB[mood] + (o.gainDb ?? 0) });
+    this.audio.playLayers(voiceLayers(sp, mood).layers, at, { priority: mood === 'small' ? 0 : 2, group: 'cry', key: `cry:${speciesId}`, cut: true, ...o, gainDb: MOOD_DB[mood] + (o.gainDb ?? 0) });
   }
 
   /** A hand on its head: a word of pleasure, the hand through its fur, and under it, from anything with a chest to do it with, a purr. */
@@ -523,11 +523,11 @@ export class WorldSound {
   orb(id: string, at: Vec3 | null, pullMs = 600): void {
     switch (id) {
       case 'orb_throw': this.shakes = 0; this.audio.play(id, at, { priority: 2 }); return;
-      case 'orb_pull': this.audio.play(id, at, { rate: Math.min(1.7, Math.max(0.7, 950 / pullMs)), priority: 2 }); return;
-      case 'orb_land': this.audio.play(id, at, { priority: 2 }); return;
+      case 'orb_pull': this.audio.play(id, at, { rate: Math.min(1.7, Math.max(0.7, 950 / pullMs)), gainDb: -7, priority: 2 }); return;
+      case 'orb_land': this.audio.play(id, at, { gainDb: -3, priority: 2 }); return;
       case 'orb_shake':
         this.hush(true);
-        this.audio.play(id, at, { rate: 1.02 - 0.045 * this.shakes, gainDb: 1.5 * this.shakes, priority: 3 });
+        this.audio.play(id, at, { rate: 1.02 - 0.045 * this.shakes, gainDb: 1 + 1.5 * this.shakes, priority: 3 });
         this.shakes = Math.min(3, this.shakes + 1);
         return;
       default:

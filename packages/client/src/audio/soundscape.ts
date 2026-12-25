@@ -77,7 +77,7 @@ const BIRD_BED: ReadonlySet<Biome> = new Set<Biome>(['grove']);
 
 /** The levels of the layers at full, on their file's own (`-20 LUFS`); the bed's on its own (`-16`). Set by measuring (`scripts/sound-render.mjs`). */
 export const LEVEL = Object.freeze({
-  bed: 0.2, wind: 0.4, brook: 0.75, shore: 0.65, lava: 0.6, rain: 0.6, hail: 0.6, sand: 0.6, fire: 0.7, night: 0.36, bike: 0.35, flight: 0.6,
+  bed: 0.2, wind: 0.4, brook: 0.5, shore: 0.45, lava: 0.42, rain: 0.38, hail: 0.36, sand: 0.4, fire: 0.45, night: 0.17, bike: 0.3, flight: 0.45,
 });
 
 /** One breath of the wind (0.7..1.3): three slow sines that never meet the same way twice. `t` seconds. Pure. */

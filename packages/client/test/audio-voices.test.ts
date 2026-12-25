@@ -85,6 +85,15 @@ describe('voices', () => {
     expect(step()).toBe(MIXER.groups.step + 1);
   });
 
+  it('the layers of a cry are one of its group, and one that has to go goes whole', () => {
+    const cry = (n: number) => Array.from({ length: 4 }, (_, i) => ({ id: `s${n * 4 + i}`, opts: { delayS: i * 0.1 } }));
+    for (let n = 0; n < MIXER.groups.cry; n++) d.playLayers(cry(n), null, { key: `cry:${n}`, group: 'cry', gainDb: n === 1 ? -9 : 0 });
+    expect(step()).toBe(MIXER.groups.cry * 4);
+    d.playLayers(cry(MIXER.groups.cry), null, { key: 'cry:new', group: 'cry' });
+    expect(step()).toBe(MIXER.groups.cry * 4);          // the softest made room with all four of its layers, nobody else lost one
+    expect(d.state.dropped).toBe(0);
+  });
+
   it('what would arrive too soft is not started, unless it matters', () => {
     d.setListener(0, 0, 0, 0, 0, -1);
     d.play('s1', { x: 58, y: 0, z: 0 }, { gainDb: -20 });
@@ -119,6 +128,17 @@ describe('voices', () => {
     f.ctx.currentTime += 0.2;
     d.playLayers(cry, null, { key: 'cry', group: 'cry' });
     expect(d.state.played).toBe(4);
+  });
+
+  it('one throat says one thing at a time: the new word cuts the old one off', () => {
+    const say = (id: string) => d.playLayers([{ id, opts: {} }], null, { key: 'cry:x', group: 'cry', cut: true });
+    say('s1');
+    f.ctx.currentTime += 0.1;
+    say('s2');
+    expect(d.state.played).toBe(2);
+    expect(step()).toBe(2);          // the old one is on its way out
+    f.ctx.currentTime += 0.1;
+    expect(step()).toBe(1);
   });
 
   it('distance: nothing lost near, about 12 dB at 12 m, and the air takes the top off far away', () => {

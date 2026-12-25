@@ -2,7 +2,7 @@
  * SPEC §20.7 — AudioDirector: the WebAudio graph (§20.7.1), the mixer (§20.7.2) and the director surface (§20.7.3).
  *
  *   stems → stem gain → music ──────────────────────────────┐
- *   sfx → voice gain → air → HRTF panner ─┬→ sfx ───────────┼→ master → compressor → destination
+ *   sfx → voice gain → air → panner ──────┬→ sfx ───────────┼→ master → compressor → destination
  *                                         └→ reverb send → convolver(zone IR) → sfx
  *   ui → ui ────────────────────────────────────────────────┤
  *   ui_stinger_* → stinger (the music slider) → world music ┤
@@ -488,6 +488,26 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     for (const c of manifest?.sfx[id]?.clips ?? []) void fetchBuffer(urlOf(c));
   }
 
+  /** Fades out whatever sounds under `key` (the slots are free a moment later). */
+  function letGo(key: string): void {
+    const t = now();
+    for (const v of voices) {
+      if (!v.live || v.id !== key || v.gain === null) continue;
+      const g = v.gain.gain;
+      if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(t);
+      else g.cancelScheduledValues(t);
+      g.setTargetAtTime(0, t, 0.012);
+      try {
+        v.src?.stop(t + 0.07);
+      } catch (_e) {
+        // it was over
+      }
+      v.id = '';
+      v.group = '';
+      v.endsAt = t + 0.08;
+    }
+  }
+
   /** The cooldown and the count of a sound: whether another one may start. */
   function admitted(key: string, sfxId: string): boolean {
     const def = manifest?.sfx[sfxId];
@@ -499,11 +519,12 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   }
 
   /** A voice for a sound that arrives at `db`: a free one, else that of the least important and then the softest; null when all of them matter more. */
-  function voiceFor(db: number, priority: number, group: SoundGroup | null): Voice | null {
+  function voiceFor(key: string, db: number, priority: number, group: SoundGroup | null): Voice | null {
     let free: Voice | null = null;
     let worst: Voice | null = null;
     let worstOfGroup: Voice | null = null;
     let inGroup = 0;
+    let joins = false;
     const under = (a: Voice, b: Voice | null): boolean => b === null || a.priority < b.priority || (a.priority === b.priority && a.db < b.db);
     for (const v of voices) {
       if (!v.live) {
@@ -512,13 +533,23 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       }
       if (under(v, worst)) worst = v;
       if (group === null || v.group !== group) continue;
-      inGroup++;
-      if (under(v, worstOfGroup)) worstOfGroup = v;
+      if (v.id === key) joins = true;
+      else if (under(v, worstOfGroup)) worstOfGroup = v;
+      // the layers of one sound are one of the group: counted at the first of them
+      let first = true;
+      for (const o of voices) {
+        if (o === v) break;
+        if (o.live && o.id === v.id) { first = false; break; }
+      }
+      if (first) inGroup++;
     }
-    const give = group !== null && inGroup >= MIXER.groups[group] ? worstOfGroup : free === null ? worst : null;
+    const give = group !== null && !joins && inGroup >= MIXER.groups[group] ? worstOfGroup : free === null ? worst : null;
     if (give === null) return free;
     if (give.priority > priority || (give.priority === priority && give.db > db)) return null;
-    freeVoice(give);
+    // half a cry is no cry: one that has to go goes whole
+    const gone = give.id;
+    if (give === worstOfGroup) for (const v of voices) if (v.live && v.id === gone) freeVoice(v);
+    if (give.live) freeVoice(give);
     return give;
   }
 
@@ -550,7 +581,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     const priority = o.priority ?? 1;
     const db = def.gainDb + (o.gainDb ?? 0) + (placed ? distanceDb(dist) : 0);
     if (db < MIXER.inaudibleDb && priority < 2) return;
-    const slot = voiceFor(db, priority, o.group ?? null);
+    const slot = voiceFor(key, db, priority, o.group ?? null);
     if (slot === null) {
       st.dropped++;
       return;
@@ -559,8 +590,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     let out: AudioNode = stinger ? stingerBus! : ui ? uiBus! : sceneNodes!.worldSfx;
     if (placed) {
       const p = ctx.createPanner();
-      // the ear's own filter costs a convolution per voice: only what the player attends to gets it
-      p.panningModel = priority > 0 ? MIXER.panner.panningModel : 'equalpower';
+      p.panningModel = MIXER.panner.panningModel;
       p.distanceModel = MIXER.panner.distanceModel;
       p.refDistance = MIXER.panner.refDistance;
       p.maxDistance = MIXER.panner.maxDistance;
@@ -721,6 +751,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const first = layers[0];
       if (first === undefined) return;
       const key = opts.key ?? first.id;
+      if (opts.cut === true) letGo(key);
       // one sound: the cooldown and the count are its key's, not each layer's
       if (!admitted(key, first.id)) return;
       for (const l of layers) {

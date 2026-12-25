@@ -548,13 +548,13 @@ Amended 2026-12-10: the legendary trio of Body, Mind and Soul replaced Galaxion,
 | master | 0 dB; compressor −12 dB threshold, knee 6, ratio 4, attack 3 ms, release 250 ms | catches stinger + battle peaks; nothing is mastered louder to fight it |
 | music | −6 dB | the four stems |
 | surroundings | −9 dB, a slider of its own | the beds and the `loop_*` layers (§13) |
-| sfx | −3 dB | everything not `ui_*`, positional through the HRTF panner |
+| sfx | −3 dB | everything not `ui_*`, positional through the panner |
 | ui | −8 dB | `ui_*` including every stinger; non-positional |
 | duck | music −9 dB while dialogue or a modal is open; 250 ms attack, 600 ms release | `ui_stinger_beat` plays inside a duck, so it is written soft (§6.5) |
 | battle swap | world theme out 400 ms, battle theme in 400 ms; victory cue on the ui bus | intro stinger covers the swap; victory stingers resolve into the `victory` loop (§3.6) |
 | stems | threat 0 world / 1 battle / 1 raid phase ≥ 1; night by time of day; biome 1, 0 during handover; base 1 | the layer roles of §3.1 are written for exactly these gains |
 | harvested | all stems low-passed 1 200 Hz, Q 0.7; night 0 | §2.2 |
-| panner, listener | HRTF, inverse, ref 4, max 60, rolloff 1.5; the ears 3.2 m from the trainer toward the lens (§13) | sfx are mono and dry so the panner and reverb place them |
+| panner, listener | equal power (HRTF until 2026-12-25: it dulled what is in front), inverse, ref 4, max 60, rolloff 1.5; the ears 3.2 m from the trainer toward the lens (§13) | sfx are mono and dry so the panner and reverb place them |
 | reverb send | outdoor 0.12, plaza 0.18, interior 0.35, cave/shrine/rift 0.50; algorithmic IRs 0.5 / 1.2 / 2.4 s | every sfx prompt asks for "dry, no room reverb" — the room comes from here, per zone |
 | polyphony | 24 voices, 40 ms per-id cooldown, ≤ 4 per id, least important then softest stolen (§13.6) | `maxConcurrent` per id ≤ 4 (§6.5) |
 | ui levels | hover 0 (silent — no `ui_hover` clip exists), click −14, error −10, toast −12 dB | transcribed as those ids' `gainDb` |

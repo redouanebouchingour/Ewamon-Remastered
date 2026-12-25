@@ -34,4 +34,6 @@ export interface PlayOpts {
   readonly group?: SoundGroup;
   /** sounds of the same key count as one sound for the cooldown and the count (default: id and rate) */
   readonly key?: string;
+  /** what still sounds under this key is let go first: one throat says one thing at a time */
+  readonly cut?: boolean;
 }

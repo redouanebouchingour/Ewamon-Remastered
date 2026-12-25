@@ -23,30 +23,32 @@ export interface Step {
   readonly u: number;
 }
 
-interface Under { readonly id: string; readonly gainDb: number; readonly rate?: number; readonly lowpassHz?: number; readonly highpassHz?: number }
+interface Under { readonly id: string; readonly gainDb: number; readonly rate?: number; readonly lowpassHz?: number; readonly highpassHz?: number; readonly formant?: PlayOpts['formant'] }
 
-const GRASS: Under = { id: 'step_grass', gainDb: 0 };
-/** One recording for the ground, at most one more for what lies on it. */
+/**
+ * One recording for the ground, at most one more for what lies on it. Every one of these recordings is mostly the same thud under 600 Hz; what
+ * tells gravel from snow is above it, so the thud is held back and the grain, the crust or the heel brought out.
+ */
 const UNDER: Readonly<Record<StepGround, readonly Under[]>> = {
-  none: [{ id: 'step_stone', gainDb: -1 }],
-  dust: [{ id: 'step_gravel', gainDb: 0 }],
-  canyon: [{ id: 'step_dirt', gainDb: 0 }, { id: 'step_gravel', gainDb: -9, rate: 0.85 }],
-  sand: [{ id: 'step_sand', gainDb: 0 }],
-  snow: [{ id: 'step_snow', gainDb: 0 }],
-  ash: [{ id: 'step_ash', gainDb: 0 }],
-  soil: [{ id: 'step_dirt', gainDb: -1 }],
-  stone: [{ id: 'step_stone', gainDb: 0 }],
-  grass: [GRASS, { id: 'step_grass', gainDb: -4, rate: 1.4, highpassHz: 1500 }],
-  shallow: [{ id: 'step_water', gainDb: 0 }],
-  mud: [{ id: 'step_dirt', gainDb: 0, rate: 0.86, lowpassHz: 1800 }, { id: 'step_water', gainDb: -7, rate: 0.8 }],
-  deck: [{ id: 'step_wood', gainDb: 0 }],
+  none: [{ id: 'step_stone', gainDb: 2, highpassHz: 170, formant: { hz: 1900, q: 0.8, db: 8 } }],
+  dust: [{ id: 'step_gravel', gainDb: 1, highpassHz: 280, formant: { hz: 3400, q: 0.7, db: 7 } }],
+  canyon: [{ id: 'step_dirt', gainDb: 0, rate: 0.92, highpassHz: 120 }, { id: 'step_gravel', gainDb: -4, rate: 0.8, highpassHz: 1100 }],
+  sand: [{ id: 'step_sand', gainDb: 1, highpassHz: 260, formant: { hz: 1300, q: 0.6, db: 7 } }, { id: 'step_salt', gainDb: -9, rate: 1.2, highpassHz: 1800 }],
+  snow: [{ id: 'step_snow', gainDb: 0, highpassHz: 240, formant: { hz: 2800, q: 0.6, db: 10 } }],
+  ash: [{ id: 'step_ash', gainDb: 1, rate: 0.9, lowpassHz: 900 }],
+  soil: [{ id: 'step_dirt', gainDb: 0 }],
+  stone: [{ id: 'step_stone', gainDb: 3, highpassHz: 190, formant: { hz: 2300, q: 0.9, db: 11 } }],
+  grass: [{ id: 'step_grass', gainDb: 5, highpassHz: 420, formant: { hz: 3600, q: 0.6, db: 7 } }, { id: 'step_grass', gainDb: 10, rate: 1.4, highpassHz: 2200 }],
+  shallow: [{ id: 'step_water', gainDb: 2 }],
+  mud: [{ id: 'step_dirt', gainDb: 0, rate: 0.82, lowpassHz: 1300 }, { id: 'step_water', gainDb: -4, rate: 0.72, lowpassHz: 2400 }],
+  deck: [{ id: 'step_wood', gainDb: 0, highpassHz: 80, formant: { hz: 430, q: 1.1, db: 13 } }],
 };
 /** Moss and turf: green country is soft underfoot. */
 const TURF: ReadonlySet<Biome> = new Set<Biome>(['grove', 'vesper', 'capital', 'shrine']);
 
-const SALT: readonly Under[] = [{ id: 'step_salt', gainDb: 0 }, { id: 'step_sand', gainDb: -5 }];
-const MOSS: readonly Under[] = [{ ...GRASS, gainDb: -2, rate: 0.9, lowpassHz: 5200 }, { id: 'step_dirt', gainDb: -8 }];
-const METAL: readonly Under[] = [{ id: 'step_metal', gainDb: -5 }, { id: 'step_stone', gainDb: -3 }];
+const SALT: readonly Under[] = [{ id: 'step_salt', gainDb: 0, highpassHz: 300 }, { id: 'step_sand', gainDb: -4 }];
+const MOSS: readonly Under[] = [{ id: 'step_grass', gainDb: 2, rate: 0.86, highpassHz: 150, lowpassHz: 4200 }, { id: 'step_grass', gainDb: 0, rate: 1.15, highpassHz: 1600 }];
+const METAL: readonly Under[] = [{ id: 'step_metal', gainDb: -7 }, { id: 'step_stone', gainDb: 0, highpassHz: 190 }];
 
 function under(g: StepGround, b: Biome): readonly Under[] {
   if (g === 'sand' && b === 'salt') return SALT;
@@ -62,6 +64,9 @@ export function stepIds(b: Biome): readonly string[] {
   return [...out];
 }
 
+/** Some of the recordings begin on a hard edge, which the filters above would turn into a tick. */
+const EDGE_S = { in: 0.003, out: 0.02 } as const;
+
 /** The layers of one step. */
 export function stepLayers(s: Step): SoundLayer[] {
   const creature = s.who === 'creature';
@@ -74,9 +79,10 @@ export function stepLayers(s: Step): SoundLayer[] {
   const soft = s.sneaking ? 1700 : creature && s.heightM < 0.6 ? 4200 : null;
   return under(s.ground, s.biome).map((x) => {
     const lp = soft === null ? x.lowpassHz : Math.min(soft, x.lowpassHz ?? 20000);
-    const opts: { -readonly [K in keyof PlayOpts]: PlayOpts[K] } = { rate: pace * (x.rate ?? 1), gainDb: level + x.gainDb };
+    const opts: { -readonly [K in keyof PlayOpts]: PlayOpts[K] } = { rate: pace * (x.rate ?? 1), gainDb: level + x.gainDb, attackS: EDGE_S.in, releaseS: EDGE_S.out };
     if (lp !== undefined) opts.lowpassHz = lp;
     if (x.highpassHz !== undefined) opts.highpassHz = x.highpassHz;
+    if (x.formant !== undefined) opts.formant = x.formant;
     return { id: x.id, opts };
   });
 }

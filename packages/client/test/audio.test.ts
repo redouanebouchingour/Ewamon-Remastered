@@ -19,7 +19,7 @@ describe('mixer (§20.7.2)', () => {
     expect(MIXER.ui).toBeCloseTo(0.398, 3);
     expect(MIXER.compressor).toEqual({ threshold: -12, knee: 6, ratio: 4, attack: 0.003, release: 0.25 });
     expect(MIXER.duck).toEqual({ db: -9, attackMs: 250, releaseMs: 600 });
-    expect(MIXER.panner).toMatchObject({ panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 4, maxDistance: 60, rolloffFactor: 1.5 });
+    expect(MIXER.panner).toMatchObject({ panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 4, maxDistance: 60, rolloffFactor: 1.5 });
     expect(MIXER.reverbSend).toEqual({ outdoor: 0.12, plaza: 0.18, interior: 0.35, cave: 0.5 });
     expect(MIXER.irSeconds).toMatchObject({ outdoor: 0.5, interior: 1.2, cave: 2.4 });
     expect([MIXER.voices, MIXER.perIdCooldownMs, MIXER.perIdConcurrency]).toEqual([24, 40, 4]);

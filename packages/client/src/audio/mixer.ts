@@ -57,15 +57,20 @@ export const MIXER = {
     held: { threat: 0.45 },
     turned: { threat: 1.35, base: 1.1 },
   },
-  panner: { panningModel: 'HRTF' as PanningModelType, distanceModel: 'inverse' as DistanceModelType, refDistance: 4, maxDistance: 60, rolloffFactor: 1.5 },
+  /**
+   * Left and right, and nearness. Not 'HRTF': measured in Chrome (2026-12-25), its ear takes 5 dB off a sound before you between 2 and 5 kHz and 8 to 12 above that,
+   * which is all of a small creature's voice and what tells gravel from turf; it costs a convolution per voice, and nothing placed is heard for
+   * the seconds a busy machine needs to work it out.
+   */
+  panner: { panningModel: 'equalpower' as PanningModelType, distanceModel: 'inverse' as DistanceModelType, refDistance: 4, maxDistance: 60, rolloffFactor: 1.5 },
   reverbSend: { outdoor: 0.12, plaza: 0.18, interior: 0.35, cave: 0.5 },
   /** algorithmic IR lengths (s): exponentially decaying white noise generated once at boot */
   irSeconds: { outdoor: 0.5, plaza: 0.5, interior: 1.2, cave: 2.4 },
   voices: 24,
   perIdCooldownMs: 40,
   perIdConcurrency: 4,
-  /** voices a group of sounds may hold at once (`PlayOpts.group`): a crowd's steps never take the whole table */
-  groups: { step: 7, cry: 6, hit: 8, life: 6, ui: 6 },
+  /** sounds of a group at once (`PlayOpts.group`; the layers of one count as one): a crowd's steps never take the whole table */
+  groups: { step: 5, cry: 3, hit: 7, life: 6, ui: 6 },
   /** a sound whose file is still on its way plays when it arrives within this (s), and is let go after */
   lateS: 0.25,
   /** a sound that would arrive this far under its own level (dB, by distance and gain) is not started unless its priority is 2 or more */
