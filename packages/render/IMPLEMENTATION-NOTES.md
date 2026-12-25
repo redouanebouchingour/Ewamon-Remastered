@@ -4297,7 +4297,11 @@ warp changed; what a landmark puts on the ground lies inside the solid content a
   | Cinderhold | +0.18 | +0.01 | |
   | Vesperveil | -0.19 | 0.00 | |
   | Forgewall | +0.34 | +0.25 | +0.12 |
+  | Forgewall, 25 December in the afternoon (6847bc9f) | +0.15 | +0.58 | +0.08 |
   | Solenne | +0.20 | +0.05 | |
+
+  The afternoon's road is the middle of 110 pairs right before the gate; with the earlier series on that spot (+0.25 of 40, +0.98 of 60) it is about +0.6, give or take 0.15, and the wall and the gate are what costs there: a hair
+  over the budget, in that one place, in a frame of 24 ms.
 
   The budget was half a millisecond. Forgewall was over it (+0.6 and +0.9): its wall and round towers were the paving's granite, sampled along three axes, and stood in and behind the new gate. They are
   the gate's painted `stone_wall` now (`WALL_STONE`, `GRANITE`), which takes that surface on things from 40 % of the road's pixels drawn to 8 %. The cogs and the hammer wear one surface each (ten draws
