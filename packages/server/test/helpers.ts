@@ -108,7 +108,7 @@ export async function register(s: TestServer, starter: 'bramblecub' | 'glimfin' 
     payload: { username: name, email: `${name}@test.ewa`, password: 'correct horse battery', starter },
     remoteAddress: `10.0.${seq % 250}.${(seq * 7) % 250}`,
   });
-  if (res.statusCode !== 200) throw new Error(`register failed ${res.statusCode}: ${res.body}`);
+  if (res.statusCode !== 200) throw new Error(`register ${name} failed ${res.statusCode}: ${res.body}`);
   const body = res.json() as { access: string; refresh: string; player: { id: string; username: string } };
   return { id: body.player.id, username: body.player.username, access: body.access, refresh: body.refresh };
 }

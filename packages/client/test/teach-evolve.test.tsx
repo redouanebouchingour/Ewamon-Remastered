@@ -23,6 +23,9 @@ import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { creature, inOneHour, json, makeJwt, meFixture } from './fixtures';
 
+// the pages arrive lazily: read from a cold disk they take longer than a test waits for a page
+beforeAll(async () => { await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/app/loaders'), import('../src/app/actions'), import('../src/screens/PartyScreen')]); }, 180_000);
+
 beforeAll(() => {
   try {
     new Request('http://localhost/', { signal: new AbortController().signal });

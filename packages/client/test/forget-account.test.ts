@@ -32,6 +32,7 @@ const STAYS: Readonly<Record<string, string>> = {
   useFarewellStore: 'the farewell is read on the log-in page',
   useCardTurns: 'the cards on the screen count themselves in and out',
   useQuietHud: 'the HUD on the screen sets it',
+  useNewVersion: 'this tab runs an old version, whoever plays on it',
 };
 /** Fields kept by account in a store that is emptied otherwise. */
 const KEPT: Readonly<Record<string, readonly string[]>> = { useMomentsStore: ['told'], usePictures: ['told'] };
