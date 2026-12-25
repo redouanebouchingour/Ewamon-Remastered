@@ -46,6 +46,10 @@ describe('habits', () => {
     expect(n / 780).toBeGreaterThan(0.2); expect(n / 780).toBeLessThan(0.45);
   });
 
+  it('the pup in the mug is asleep first, every one of them', () => {
+    for (let n = 0; n < 50; n++) expect(habitsOf(id(n), 'marmug').camp).toBe('early');
+  });
+
   it('one that cannot be put to sleep keeps the watch at a camp, whoever it is', () => {
     const snails = SPECIES.filter((s) => s.abilities.includes('Long Watch'));
     expect(snails.length).toBeGreaterThan(0);
