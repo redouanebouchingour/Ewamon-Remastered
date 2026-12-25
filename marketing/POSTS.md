@@ -55,7 +55,7 @@ Longer (YouTube, itch.io, a Discord server):
 | 16 | Four towns, four hours | `skyrend-snow`, `saltmourn-pier`, `cinderhold-sunset`, `vesperveil-night` | Instagram as a carousel, X as four pictures |
 | 18 | The whole team | to be made: `team-picture` | Instagram, X |
 | 19 | Short 3 | `trailer/short-3` | TikTok, Reels, Shorts |
-| 20 | Bring a towel | to be made: `hall-under-water` | X, Bluesky |
+| 20 | Bring a towel | `hall-under-water-above` | X, Bluesky |
 | 21 | How it was made | `mirevale-folk`, `vesperveil-roofs` | Reddit, X as a thread |
 
 After that, in any order: The siege (to be made: `siege-of-one`), Foxfire (`battle-foxfire`), On the back of an owl (`utopia-flight`), Bring three
@@ -146,7 +146,8 @@ Picture, to be made in photo mode by the owner of the team, not staged: six of t
 
 ### 10. Bring a towel
 
-Picture, to be made as a still from a filmed battle (photo mode is shut during one): Maren's hall at high water.
+Picture: `hall-under-water-above`, the whole hall with the crowd up to its knees and the dinghy afloat. `hall-under-water` is the same moment from the water. Both
+show the creatures in 3D; the game draws battles with the 2D sprites until somebody turns that on in the settings. Say so if somebody asks.
 
 > The third gym leader fights in a hall with a tide. Two turns dry, two turns under water.
 >
