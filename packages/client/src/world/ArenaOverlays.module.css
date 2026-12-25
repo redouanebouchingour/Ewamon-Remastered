@@ -239,3 +239,26 @@
   display: inline-block;
   margin-inline-end: var(--s-2);
 }
+
+/* a phone: the name plates of a fight stand in both corners, the strip has only what is between them: the kind and who it is */
+:global(:root[data-phone]) .strip {
+  max-inline-size: calc(100vw - 504px - var(--safe-l) - var(--safe-r));
+  white-space: nowrap;
+}
+
+:global(:root[data-phone]) :is(.stripLabel, .stripLevel, .stripRating) {
+  display: none;
+}
+
+:global(:root[data-phone]) .stripMode {
+  flex: none;
+}
+
+:global(:root[data-phone]) .stripVs {
+  min-inline-size: 0;
+}
+
+:global(:root[data-phone]) .stripName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

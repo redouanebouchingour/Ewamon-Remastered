@@ -56,6 +56,11 @@ function context2d(canvas: HTMLCanvasElement | null): CanvasRenderingContext2D |
   }
 }
 
+/** Not during a talk, as their keys: its box would lie over the panel. */
+function open(to: string): void {
+  if (useUiStore.getState().dialogue === null) navigateTo(to);
+}
+
 export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [label, setLabel] = useState<string | null>(null);
@@ -186,7 +191,7 @@ export function Minimap() {
   return (
     <aside className={s.minimap} aria-label={label === null ? 'Minimap' : `Minimap: ${label}`} data-testid="minimap">
       {touch ? (
-        <button type="button" className={s.tap} aria-label="Open the map" onClick={() => navigateTo('/play/map')}>
+        <button type="button" className={s.tap} aria-label="Open the map" onClick={() => open('/play/map')}>
           {picture}
         </button>
       ) : (
@@ -212,7 +217,7 @@ function MenuRow() {
   if (bar) return null;
   const waiting = Object.entries(counts).reduce((sum, [to, n]) => sum + (locked.has(to) ? 0 : n), 0);
   return (
-    <button type="button" className={cx(s.view, s.menu)} onClick={() => navigateTo('/play/menu')} data-testid="minimap-menu">
+    <button type="button" className={cx(s.view, s.menu)} onClick={() => open('/play/menu')} data-testid="minimap-menu">
       <span className={s.label}>Menu</span>
       {waiting > 0 && (
         <span className={s.waiting} aria-label={`${waiting} waiting`}>

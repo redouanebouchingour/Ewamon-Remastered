@@ -27,6 +27,11 @@
   opacity: 0.8;
 }
 
+/* a talk has begun under a thumb that still lies there */
+.layer:not([data-live]) .stick {
+  opacity: 0;
+}
+
 .knob {
   position: absolute;
   inset: 32px;
