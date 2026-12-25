@@ -4109,7 +4109,9 @@ tenths of the GPU's frame was the one scene pass, and four fifths of that the ar
   solenne 61, 18; forgewall 60, 4.5; cinderhold 54, 21; mirevale 44, 8.8; marrowdig 42, 19; vesperveil 35, 5.4; mire_route 30, 16; ash_route 25, 11;
   hollow_route 22, 21; deepcut_route 20, 13; tide_route 16, 10; eclipse_shrine 15, 9.1; the_rift 13, 6.5; celestial_spire 13, 4.3; galvan_route 11, 7.1;
   siege_route 6.8, 4.6; umbral_observatory 4.6, 3.4; ascent_route 7.6, 9.6. All but the landmark is under 8 now: the set-piece builders (`cinder.ts`,
-  `capital.ts`, `marrow.ts`, ...) are plain functions, one step each, and so is the later `leagueRoom` in Solenne (13). Not counted: `terrain:chunk` (`terrain/mesh.ts`), 5 to 20 before and after.
+  `capital.ts`, `marrow.ts`, ...) are plain functions, one step each, and so is the later `leagueRoom` in Solenne (13).
+  The ground (`terrain/mesh.ts`) followed on 2026-12-25: vertices are numbered slots instead of strings in a Map, and a chunk yields inside its rows. All 22
+  zones 16.2 s to 5.6 s, the longest step 24 to 2.7 ms (Ewa Utopia's fields 7.4), the same to the bit (`terrain-mesh.test`).
   `zone-steps.test` counts vertices and points between two yields, and holds the shortcuts to three and to the plain loops.
 
 ## Companions (2026-12-24, SPEC §10.7.9)
