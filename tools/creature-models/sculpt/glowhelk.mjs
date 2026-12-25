@@ -17,7 +17,7 @@ const size = (t) => Math.max(0.09, (1 - t) ** 1.22 * 0.9 + 0.1 * (1 - t) ** 0.3)
 export const SHELL = whorls({ centre: [0, 0, 0], turns: 6.2, R0: (t) => mix(3.4, 1.1, ss(0.1, 0.6, t)), r0: 10.6, start: 1.0 * Math.PI, along: bend, size, mirror: true });
 export const TIP = SHELL.f(1).p; export const HOOK = add(TIP, [0, -0.5, -0.9]); const K = 1.12; export const LAMP = add(HOOK, [0, 0, -12.3 * K]);
 export const E = { L: [5.0, -12.0, 27.6], R: [-5.0, -12.0, 27.6] }; export const ER = [4.1, 4.0, 4.1];
-export const J = { neck: [0, -3.5, 6], head: [0, -8.4, 15.4], stalk: { L: [3.2, -10.2, 22.4], R: [-3.2, -10.2, 22.4] }, shell: [0, 7.4, 7.0], spire: [1.6, 14.4, 32], lamp: HOOK, flame: add(LAMP, [0, 0, 1.6 * K]), mouth: [0, -18.6, 17.2], tail: [[0, 14, 2.6], [0, 21, 2.0]], foot: [[0, -9, 0], [0, 2, 0], [0, 13, 0]], feel: { L: [2.6, -17.0, 14.4], R: [-2.6, -17.0, 14.4] } };
+export const J = { glass: true, neck: [0, -3.5, 6], head: [0, -8.4, 15.4], stalk: { L: [3.2, -10.2, 22.4], R: [-3.2, -10.2, 22.4] }, shell: [0, 7.4, 7.0], spire: [1.6, 14.4, 32], lamp: HOOK, flame: add(LAMP, [0, 0, 1.6 * K]), mouth: [0, -18.6, 17.2], tail: [[0, 14, 2.6], [0, 21, 2.0]], foot: [[0, -9, 0], [0, 2, 0], [0, 13, 0]], feel: { L: [2.6, -17.0, 14.4], R: [-2.6, -17.0, 14.4] } };
 
 export const bodyW = (p) => {
   const [x, y, z] = p; const o = x > 0 ? 'L' : 'R';

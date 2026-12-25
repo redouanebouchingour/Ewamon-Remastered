@@ -14,7 +14,7 @@ const TILT = unit([0.26, 0.40, 1]); export const AXIS = [-TILT[0], TILT[1], TILT
 export const SHELL = whorls({ centre: [-4.0, 6.4, 11.8], axis: TILT, turns: 3.05, R0: 5.7, r0: 9.7, w: 0.545, H: 24, start: 1.02 * Math.PI, mirror: true });
 const TIP = SHELL.f(1).p; export const LAMP = add(TIP, mul(AXIS, -0.4)); export const UPRIGHT = unit([0.02, 0.22, 1]);
 export const E = { L: [5.6, -11.6, 29.4], R: [-5.4, -11.0, 31.2] }; export const ER = [4.7, 4.5, 4.9];
-export const J = { neck: [0, -4.5, 6], head: [0, -7.6, 13.4], stalk: { L: [3.5, -9.8, 21.6], R: [-3.5, -9.6, 21.6] }, shell: [0.4, 6.0, 7.0], lamp: LAMP, flame: add(LAMP, mul(UPRIGHT, 1.7)), mouth: [0, -17.6, 14.4], tail: [[0, 9, 2.4], [0, 15, 1.8]], foot: [[0, -9, 0], [0, 0, 0], [0, 9, 0]] };
+export const J = { glass: true, neck: [0, -4.5, 6], head: [0, -7.6, 13.4], stalk: { L: [3.5, -9.8, 21.6], R: [-3.5, -9.6, 21.6] }, shell: [0.4, 6.0, 7.0], lamp: LAMP, flame: add(LAMP, mul(UPRIGHT, 1.7)), mouth: [0, -17.6, 14.4], tail: [[0, 9, 2.4], [0, 15, 1.8]], foot: [[0, -9, 0], [0, 0, 0], [0, 9, 0]] };
 
 /** Weights: the sole in three stretches that creep, the neck over it, then the head; the stalks come out of the head. */
 export const bodyW = (p) => {

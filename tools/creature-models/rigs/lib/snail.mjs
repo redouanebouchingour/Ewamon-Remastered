@@ -2,7 +2,7 @@
 // their own, a shell that rolls a beat behind, and a lantern that hangs or stands true whatever is under it. `snail` writes every clip of the contract; a creature
 // says how heavy it is, how its lids sit and what it does when nobody is looking.
 //
-// Joints: root > foot1..3 (front to back), tail1, tail2 off foot3; neck > head > stalkL/R > eye, lid?, shut, happy; head > smile, mouth; root > shell > lamp > flame.
+// Joints: root > foot1..3 (front to back), tail1, tail2 off foot3; neck > head > stalkL/R > eye, lid?, shut, happy; head > smile, mouth; root > shell > lamp > flame, glass? (a lantern's lit panes: `J.glass`, dark when the flame is out).
 import { HIDE, K, both, merge, osc, rigDef, shake, win } from './anim.mjs';
 import { eyeJointsOf } from '../../sculpt/lib/snail.mjs';
 
@@ -11,7 +11,7 @@ export const snailJoints = ({ J, E }, { lid = false, extra = [], lampOn = 'shell
   ...[1, 2, 3].map((i) => ({ name: `foot${i}`, parent: 'root', at: J.foot[i - 1] })), { name: 'tail1', parent: 'foot3', at: J.tail[0] }, { name: 'tail2', parent: 'tail1', at: J.tail[1] },
   { name: 'neck', parent: 'root', at: J.neck }, { name: 'head', parent: 'neck', at: J.head }, { name: 'stalkL', parent: 'head', at: J.stalk.L }, { name: 'stalkR', parent: 'head', at: J.stalk.R }, ...eyeJointsOf(E, lid),
   { name: 'smile', parent: 'head', at: J.mouth }, { name: 'mouth', parent: 'head', at: J.mouth, scale: HIDE },
-  { name: 'shell', parent: 'root', at: J.shell }, ...extra, { name: 'lamp', parent: lampOn, at: J.lamp }, { name: 'flame', parent: 'lamp', at: J.flame },
+  { name: 'shell', parent: 'root', at: J.shell }, ...extra, { name: 'lamp', parent: lampOn, at: J.lamp }, { name: 'flame', parent: 'lamp', at: J.flame }, ...(J.glass ? [{ name: 'glass', parent: 'lamp', at: J.flame }] : []),
 ];
 
 /**
@@ -32,7 +32,7 @@ export function snail({ J, E, w = 0, lids = null, home = [[0, 0, 0], [0, 0, 0]],
   const neck = ({ up = 0, fwd = 0, side = 0, turn = 0, level = 0.7, nod = 0, p = [0, 0, 0] } = {}) => { const z = 1 + up; const q = 1 / Math.sqrt(z); return { neck: { r: [fwd, side, turn * 0.45], s: [q, q, z], p }, head: { r: [-fwd * level + nod, -side * 0.5, turn * 0.55], s: [1 / q, 1 / q, 1 / z] } }; };
   /** The shell rolls; the lamp on it gives `hold` of that back and trails by `lag`. */
   const shell = ([rx, ry, rz] = [0, 0, 0], lag = [0, 0], p = [0, 0, 0], s = 1) => ({ shell: { r: [rx, ry, rz], p, s }, lamp: { r: [-rx * hold + lag[0] * swing, -ry * hold + lag[1] * swing, 0] } });
-  const flame = (u, size = 1, beats = 5) => { const f = 0.5 * osc(u, beats) + 0.3 * osc(u, beats * 2, 0.3) + 0.2 * osc(u, beats * 3, 0.6); const k = Math.max(HIDE, size); return { flame: { s: size < 0.02 ? HIDE : [k * (1 - 0.06 * f), k * (1 - 0.06 * f), k * (1 + 0.13 * f)], r: [3.5 * osc(u, beats, 0.2), 3.5 * osc(u, beats - 1, 0.5), 0] } }; };
+  const flame = (u, size = 1, beats = 5) => { const f = 0.5 * osc(u, beats) + 0.3 * osc(u, beats * 2, 0.3) + 0.2 * osc(u, beats * 3, 0.6); const k = Math.max(HIDE, size); return { flame: { s: size < 0.02 ? HIDE : [k * (1 - 0.06 * f), k * (1 - 0.06 * f), k * (1 + 0.13 * f)], r: [3.5 * osc(u, beats, 0.2), 3.5 * osc(u, beats - 1, 0.5), 0] }, ...(J.glass ? { glass: { s: size < 0.35 ? HIDE : 1 } } : {}) }; };
   const mouth = (o = 0) => ({ smile: { s: o > 0.12 ? HIDE : 1 }, mouth: { s: o > 0.12 ? [0.55 + 0.45 * o, 1, 0.35 + 0.65 * o] : HIDE } });
   /** The sole: a wave of `amp` running back along it (whole `cycles` a clip), the tail behind. */
   const sole = (u, amp = 0, cycles = 1, tail = 5) => ({ ...Object.fromEntries([1, 2, 3].map((i) => [`foot${i}`, { p: [0, -0.55 * amp * osc(u, cycles, -0.3 * i + 0.25), Math.max(0, amp * osc(u, cycles, -0.3 * i))], r: [amp * 2.2 * osc(u, cycles, -0.3 * i + 0.25), 0, 0] }])), tail1: { r: [0, 0, tail * osc(u, cycles, -0.1)] }, tail2: { r: [0, 0, tail * 1.4 * osc(u, cycles, -0.28)] } });

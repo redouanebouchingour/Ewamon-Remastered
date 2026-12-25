@@ -384,6 +384,7 @@ CAST='[{"id":"witness","x":0,"z":0,"yaw":0.3,"h":1.69,"clip":"walk","t":0.2},{"e
 | Fur like teardrops stuck on a tail | Locks on a surface that still widens are buried but for their tips. Put the hair in the sweep itself |
 | Gold turns olive, cream and white blue, brown grey-green | The game's light is cool. Paint warmer and more saturated than the sprite (cream and tan well towards orange, violet towards red); judge only in the game renderer |
 | Pale eyes and gems bloom white | `glow` over 0.5 on a pale ramp. Darken the ramp, 0.3 to 0.5 |
+| A lamp that looks unlit after dark | An open cage with a small flame in it. Give it lit panes, as the pixel art has them: `flame` ramp 0.5 to 0.8, `glow` near 1, on a joint of their own that hides when the flame goes out (`lantern`) |
 | A forearm tears the thigh when it lifts | Two limbs in one field, closer than the blend. Give the arms a field of their own |
 | Toes stretched into planks in the walk | The "is this a leg" test is narrower than the stance. Test by height first |
 | Saw teeth along a cape's side | Normals flipped per point. Judge the side once per sheet |

@@ -105,10 +105,10 @@ export function skirt(S, name, { c: [cx, cy], rx, ry, inner = 0.55, top = 2.6, a
 // ---- lamps ---------------------------------------------------------------------------------------------------------------
 
 /** A flame: a drop with a heart, licking up from `at` along A. Its own joint; glows only at the heart. */
-export function flame(S, name, { at, A = Z, h, r, joint, lean = [0, 0, 0] }) {
+export function flame(S, name, { at, A = Z, h, r, joint, lean = [0, 0, 0], glow = [0.28, 0.42] }) {
   const [x] = stand(A); const pt = (k) => add(at, add(mul(unit(A), h * k), mul(lean, k * k)));
   const shape = (t) => Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.08) ** 0.62) ** 0.9 * (1 - 0.55 * t);
-  for (const [n, k, m0, m1, g] of [['outer', 1, 0.34, 0.72, 0.28], ['heart', 0.62, 0.86, 1, 0.42]]) S.sweep(`${name} ${n}`, { pts: [0, 0.3, 0.6, 1].map((q) => pt(n === 'heart' ? 0.06 + q * 0.6 : q)), seg: 9, sides: 9, up: x, caps: false, ao: 0, occludes: false, whole: true, width: (t) => r * k * shape(t) + 0.02, paint: ({ t }) => ({ m: 'flame', s: mix(m1, m0, t), glow: g }), skin: () => [[joint, 1]] });
+  for (const [n, k, m0, m1, g] of [['outer', 1, 0.34, 0.72, glow[0]], ['heart', 0.62, 0.86, 1, glow[1]]]) S.sweep(`${name} ${n}`, { pts: [0, 0.3, 0.6, 1].map((q) => pt(n === 'heart' ? 0.06 + q * 0.6 : q)), seg: 9, sides: 9, up: x, caps: false, ao: 0, occludes: false, whole: true, width: (t) => r * k * shape(t) + 0.02, paint: ({ t }) => ({ m: 'flame', s: mix(m1, m0, t), glow: g }), skin: () => [[joint, 1]] });
 }
 
 /**
@@ -124,7 +124,10 @@ export function lantern(S, name, { at, A = Z, k = 1, joint, fire, sides = 6, til
   // two hoops round the bars
   for (const h of [2.0, 5.2]) S.sweep(`${name} hoop ${h}`, { pts: Array.from({ length: sides + 3 }, (_, i) => P(2.86, tilt + ((i - 1) / sides) * Math.PI * 2, h)), seg: sides * 2 + 4, sides: 4, up: z, caps: false, ao: 0.2, whole: true, width: () => 0.17 * k, paint: () => ({ m: 'brass', s: 0.62 }), skin: sk });
   if (glass) lathe(S, `${name} wick`, { at, A, sides: 7, skin: sk, paint: () => ({ m: 'ink', s: 0.4 }), prof: [[0.55, 1.1], [0.4, 2.0], [0, 2.0]].map((q) => mul([...q, 0], k)) });
-  flame(S, `${name} flame`, { at: P(0, 0, 1.55), A, h: 4.3 * k, r: 1.55 * k, joint: fire });
+  // a lamp that is carried through the night: small, so it may burn brighter than a flame of the skin does (seen in the game after dark)
+  flame(S, `${name} flame`, { at: P(0, 0, 1.55), A, h: 4.3 * k, r: 1.55 * k, joint: fire, glow: [0.6, 0.85] });
+  // the panes, warm all over as in the pixel art: an open cage with a small flame in it does not read as a light after dark. On a joint of their own: they go dark with the flame
+  lathe(S, `${name} glass`, { at, A, turn: tilt, sides, flat: true, ghost: true, skin: () => [['glass', 1]], paint: ({ h }) => { const q = Math.min(1, Math.abs(h / k - 3.3) / 2.4); return { m: 'flame', s: 0.8 - 0.34 * q, glow: 0.95 - 0.4 * q }; }, prof: [[2.42, 1.15], [2.42, 2.2], [2.42, 3.3], [2.42, 4.6], [2.42, 6.05]].map((q) => mul([...q, 0], k)) });
   if (ring) { const c = P(0, 0, 10.5); S.sweep(`${name} ring`, { pts: Array.from({ length: 11 }, (_, i) => { const a = ((i - 1) / 8) * Math.PI * 2; return add(c, add(mul(x, Math.cos(a) * 1.0 * k), mul(z, Math.sin(a) * 1.0 * k))); }), seg: 12, sides: 5, up: y, caps: false, ao: 0.2, whole: true, width: () => 0.26 * k, paint: ({ top }) => ({ m: 'brass', s: 0.62 + 0.15 * top }), skin: sk }); }
   if (bail) for (const o of [1, -1]) S.sweep(`${name} bail ${o}`, { pts: [P(2.9, o > 0 ? 0 : Math.PI, 6.2), P(3.3, o > 0 ? 0 : Math.PI, 8.6), P(1.6, o > 0 ? 0 : Math.PI, 11.2), P(0, 0, 12.0)], seg: 7, sides: 5, up: y, caps: false, ao: 0.2, whole: true, width: () => 0.22 * k, paint: ({ top }) => ({ m: 'brass', s: 0.6 + 0.15 * top }), skin: sk });
 }
