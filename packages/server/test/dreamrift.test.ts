@@ -21,6 +21,8 @@ import type { Action, BattleState, CreatureInstance } from '@ewa/core';
 import { DreamStateMsg } from '@ewa/protocol';
 import type { SeatReservation, ServerMessage } from '@ewa/protocol';
 import type { DreamriftRoom } from '../src/rooms/DreamriftRoom';
+import { CREW_IDLE_MS, SENT_HOME_TEXT } from '../src/rooms/crew';
+import type { DreamRun } from '../src/rooms/dreamriftRun';
 import { DREAM_CLEAR_EXP, DREAM_LUCID_FLAG, dreamDayKey, dreamRewardFor } from '../src/game/dreamrift';
 import { newCreature } from '../src/game/creatures';
 import { inTallGrass } from '../src/rooms/encounters';
@@ -487,5 +489,43 @@ describe('the Dreamrift (live)', () => {
     expect(order.indexOf('end')).toBeLessThan(order.indexOf('result'));
     await jf.room.leave(true);
     await jg.room.leave(true);
+  }, 120_000);
+
+  it('goes on without who stands still: paid for what they did; whom the leader sent home before the start stays out', async () => {
+    const [a, b, c, d] = [await register(s), await register(s), await register(s), await register(s)];
+    const first = new Map<string, string>();
+    for (const p of [a, b, c, d]) first.set(p.id, (await equip(p))[0]!.id);
+    const o = await openCrew(a);
+    const ja = await intoDream(a, null, o.seat);
+    const join = async (p: Account): Promise<Joined> => intoDream(p, null, (await api(s, 'POST', '/dreamrift/join', p.access, { code: o.code })).body.seat as SeatReservation);
+    const [jb, jc, jd] = [await join(b), await join(c), await join(d)];
+    await send(jd, 'dream', { action: 'sendHome', playerId: b.id });
+    await waitFor(() => ofType(jd.msgs, 'error').some((e) => e.detail === 'notLeader'), 5000);
+    await send(ja, 'dream', { action: 'sendHome', playerId: d.id });
+    await waitFor(() => lastDream(ja)?.crew.length === 3 && ofType(jd.msgs, 'toast').some((t) => t.text === SENT_HOME_TEXT.gathering), 5000);
+    await expect(join(d)).rejects.toThrow();
+
+    for (const [j, p] of [[ja, a], [jb, b], [jc, c]] as const) await pickAll(j, p, [first.get(p.id)!]);
+    await send(ja, 'dream', { action: 'begin' });
+    await waitFor(() => lastDream(jc)?.phase === 'floor', 5000);
+    // b does something on the first floor, c nothing at all; then neither moves
+    await send(jb, 'dream', { action: 'descend' });
+    const room = serverRoom(ja) as unknown as { readonly run: DreamRun };
+    room.run.beatAllEchoes();
+    const zid = dreamZoneId(dreamDayKey(s.time.clock()), 0);
+    const stair = zoneById(zid as ZoneId).warps.find((w) => w.id === `${zid}.stair`)!;
+    await teleport(ja, a.id, stair.x, stair.z);
+    await send(ja, 'dream', { action: 'descend' });
+    await waitFor(() => lastDream(ja)?.floor === 1, 8000);
+    s.time.advance(CREW_IDLE_MS);
+    await waitFor(() => lastDream(ja)?.crew.filter((m) => m.idle === true).length === 3, 5000);
+    for (const p of [b, c]) await send(ja, 'dream', { action: 'sendHome', playerId: p.id });
+    await waitFor(() => [jb, jc].every((j) => ofType(j.msgs, 'toast').some((t) => t.text === SENT_HOME_TEXT.run)), 5000);
+    await waitFor(() => lastDream(ja)?.crew.filter((m) => m.present).length === 1, 5000);
+    expect((await api(s, 'GET', '/dreamrift', b.access)).body.live).toBeNull();
+    await ja.room.leave(true);
+    const paid = (p: Account): Promise<Record<string, unknown>[]> => rawQuery(s.db, 'select depth from dreamrift_rewards where player_id = $1', [p.id]);
+    for (let i = 0; i < 50 && (await paid(b)).length === 0; i++) await sleep(100);
+    expect([await paid(b), await paid(c)]).toEqual([[{ depth: 1 }], []]);
   }, 120_000);
 });

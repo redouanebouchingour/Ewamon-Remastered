@@ -105,7 +105,7 @@ export function DreamHud({ view }: { readonly view: DreamStateView }) {
       <aside className={s.side} aria-label="The crew">
         <ol className={s.crew} data-testid="dreamcrew">
           {view.crew.map((m) => (
-            <CrewRow key={m.playerId} m={m} self={m.playerId === selfId} gathering={view.phase === 'gathering'} />
+            <CrewRow key={m.playerId} m={m} self={m.playerId === selfId} gathering={view.phase === 'gathering'} lead={me?.leader === true} />
           ))}
         </ol>
         {me !== null && me.relics.length > 0 && (
@@ -139,7 +139,9 @@ function copyName(c: DreamCopyView): string {
   return c.nickname ?? speciesName(c.speciesId);
 }
 
-function CrewRow({ m, self, gathering }: { readonly m: DreamMemberView; readonly self: boolean; readonly gathering: boolean }) {
+function CrewRow({ m, self, gathering, lead }: { readonly m: DreamMemberView; readonly self: boolean; readonly gathering: boolean; readonly lead: boolean }) {
+  // before the start the leader chooses who comes; after it, whoever stood still for a while may be sent home (anybody may, when that is the leader)
+  const mayGo = !self && (gathering ? lead : m.idle === true && (lead || m.leader));
   return (
     <li className={cx(s.member, m.woken && s.memberWoken, !m.present && s.memberAway, self && s.memberSelf)} data-testid="dreamcrew-row">
       <span className={s.memberHead}>
@@ -153,6 +155,7 @@ function CrewRow({ m, self, gathering }: { readonly m: DreamMemberView; readonly
         {m.woken && <span className={s.badgeDim}>Awake</span>}
         {!m.present && !m.woken && <span className={s.badgeDim}>Away</span>}
         {gathering && m.ready && <span className={s.badge}>Ready</span>}
+        {m.idle === true && <span className={s.badgeDim}>Still</span>}
       </span>
       <span className={s.pips} aria-label={`${m.picks.filter((c) => c.hp > 0).length} of ${m.picks.length} standing`}>
         {Array.from({ length: DREAMRIFT_PICKS }, (_, i) => {
@@ -169,6 +172,11 @@ function CrewRow({ m, self, gathering }: { readonly m: DreamMemberView; readonly
           );
         })}
       </span>
+      {mayGo && (
+        <Button size="sm" variant="ghost" onClick={() => sendDream({ action: 'sendHome', playerId: m.playerId })} aria-label={`Send ${m.name} home`}>
+          Send home
+        </Button>
+      )}
     </li>
   );
 }

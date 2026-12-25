@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · A crew may go on without who stands still
+Why: three who came to dream should not wait for a fourth who fell asleep, and a depth is for who was there.
+Evidence: server `crew.test`, `dreamrift.test`, `den.test`; client `dreamrift.test`, `giant-den.test`.
+Affects: `packages/protocol/src/{dreamrift,giantDen}.ts`; `packages/server/src/rooms/{crew,dreamriftRun,denRun,DreamriftRoom,DenRoom}.ts`; `packages/client/src/world/{DreamriftOverlays,DenOverlays}.tsx`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Money between trainers from the first badge on
 Why: two who start together should be able to swap an Ewamon on the first evening; money is for who has played for it.
 Evidence: server `first-badge.test`, `market-routes.test`, `bounties.test`; client `trade-window.test`.

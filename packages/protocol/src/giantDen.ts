@@ -23,7 +23,7 @@ export const DEN_PHASES = ['gathering', 'fork', 'chamber', 'ended'] as const;
 export type DenPhase = (typeof DEN_PHASES)[number];
 export const DEN_END_REASONS = ['cleared', 'lost', 'faded', 'abandoned'] as const;
 export type DenEndReason = (typeof DEN_END_REASONS)[number];
-export const DEN_REFUSALS = ['notLeader', 'notReady', 'badPicks', 'phase', 'inBattle', 'noOffer', 'badCopy', 'legendCaught'] as const;
+export const DEN_REFUSALS = ['notLeader', 'notReady', 'badPicks', 'phase', 'inBattle', 'noOffer', 'badCopy', 'legendCaught', 'notIdle'] as const;
 export type DenRefusal = (typeof DEN_REFUSALS)[number];
 export const DEN_REST_REFUSALS = ['locked', 'busy', 'noParty', 'noCode', 'full', 'started', 'noRun'] as const;
 export type DenRestRefusal = (typeof DEN_REST_REFUSALS)[number];
@@ -38,6 +38,8 @@ export const DenMsg = z.discriminatedUnion('action', [
   z.object({ action: z.literal('ready'), ready: z.boolean() }),
   /** gathering, the leader */
   z.object({ action: z.literal('begin') }),
+  /** gathering: the leader sends a member home; in a run: the leader sends home whoever has stood still too long (anybody may, when that is the leader) */
+  z.object({ action: z.literal('sendHome'), playerId: Id }),
   /** fork: this member's tunnel (changeable until the vote closes) */
   z.object({ action: z.literal('vote'), tunnel: Tunnel }),
   /** after a catch: give up one copy (its id) for a copy of the caught giant, or keep the team (null) */
@@ -82,6 +84,8 @@ export const DenMemberSchema = z.object({
   caught: z.array(DenCatchSchema).max(DEN_CHAMBERS),
   /** a copy of the giant this member just caught, on offer for one of their copies (null: none) */
   swapOffer: DenCopySchema.nullable(),
+  /** has done nothing for a while (server rooms/crew.ts): the crew may send them home */
+  idle: z.literal(true).optional(),
 });
 export type DenMemberView = z.infer<typeof DenMemberSchema>;
 

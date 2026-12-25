@@ -2126,6 +2126,8 @@ What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-
   (`onBeforeShutdown`). A tick that throws is logged once a minute and the room goes on; a broken idle database connection is replaced.
 - **What villagers give** ends for the day (`NPC_GIFT_MONEY_PER_DAY` beyond what the player gave, `NPC_GIFT_CREATURES_PER_DAY`,
   `NPC_QUESTS_PER_DAY`), counted from the audit rows, so a restart changes nothing.
+- **A crew** (`rooms/crew.ts`, both runs): `acted` is called for every message that is taking part, and a depth pays who `tookPart` in it. A new message
+  of a run belongs in `CREW_ACTS`. The crew may send home who has been still for `CREW_IDLE_MS`; the leader anybody before the start. Test: `crew.test.ts`.
 - **Money between trainers** starts with the first badge, on both sides (content `purse.ts`, one number): trades, the market, bounties. A way for money
   or an item to reach another player that is added later asks `purseOpen` too. Test: `first-badge.test.ts`.
 - **Two trainers who pick each other** are paid for `PVP_PAID_PER_PAIR` battles a day (exp, rating, faction points); ranked matches always move the rating.

@@ -41,10 +41,10 @@ export type DreamEchoState = (typeof DREAM_ECHO_STATES)[number];
  * distinct party creatures; `phase` wrong phase for that action; `woken` the sender is out; `inBattle` the sender (or,
  * for descend, a crewmate) is fighting; `echoBusy` a crewmate is fighting that echo; `beaten` already beaten / taken;
  * `sealed` the stair is still sealed; `tooFar` not near it; `noRelic` not offered / already chosen; `badHolder` a
- * held relic needs one of the sender's living copies.
+ * held relic needs one of the sender's living copies; `notIdle` somebody who is awake is not sent home.
  */
 export const DREAM_REFUSALS = [
-  'notLeader', 'notReady', 'badPicks', 'phase', 'woken', 'inBattle', 'echoBusy', 'beaten', 'sealed', 'tooFar', 'noRelic', 'badHolder',
+  'notLeader', 'notReady', 'badPicks', 'phase', 'woken', 'inBattle', 'echoBusy', 'beaten', 'sealed', 'tooFar', 'noRelic', 'badHolder', 'notIdle',
 ] as const;
 export type DreamRefusal = (typeof DREAM_REFUSALS)[number];
 
@@ -62,6 +62,8 @@ export const DreamMsg = z.discriminatedUnion('action', [
   z.object({ action: z.literal('ready'), ready: z.boolean() }),
   /** gathering, the leader: start the run (every present member picked and ready) */
   z.object({ action: z.literal('begin') }),
+  /** gathering: the leader sends a member home; in a run: the leader sends home whoever has stood still too long (anybody may, when that is the leader) */
+  z.object({ action: z.literal('sendHome'), playerId: Id }),
   /** the stair is open: take one of the floor's offered relics; a held relic names one of the sender's copies */
   z.object({ action: z.literal('relic'), relicId: Id, holderId: Id.nullable() }),
   /** a living member at the open stair: start the descend countdown */
@@ -102,6 +104,8 @@ export const DreamMemberSchema = z.object({
   relics: z.array(z.string().max(40)).max(8),
   /** the stair is open and this member has not chosen this floor's relic yet */
   relicPending: z.boolean(),
+  /** has done nothing for a while (server rooms/crew.ts): the crew may send them home */
+  idle: z.literal(true).optional(),
 });
 export type DreamMemberView = z.infer<typeof DreamMemberSchema>;
 

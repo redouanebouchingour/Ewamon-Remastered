@@ -74,6 +74,7 @@ import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { rollWild } from './spawnDirector';
 import { RoomLoop } from './timestep';
+import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT } from './crew';
 import { HeldSeats, KICK_TOPIC } from './seat';
 import type { KickPush, Reconnection } from './seat';
 
@@ -160,6 +161,7 @@ const REFUSAL_TEXT: Readonly<Record<DreamRefusal, string>> = {
   tooFar: 'Too far away.',
   noRelic: 'That relic is not on offer.',
   badHolder: 'Give it to one of your creatures that can still fight.',
+  notIdle: 'They are awake. You can send somebody home when they have stood still for three minutes.',
 };
 
 function roomLimitKey(type: ClientMessageType): LimitKey {
@@ -203,6 +205,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private readonly blockPeers = new Map<string, Set<string>>();
   private readonly onBlocksCb = (m: BlocksPush): void => this.onBlocks(m);
   private dirty = false;
+  /** who stood still when the crew last heard (`idleOnes`) */
+  private stillOnes = '';
   /** server IMPLEMENTATION-NOTES N1 (as ZoneRoom): tick, then its patch, in one callback on a drift-free 20 Hz timeline */
   private readonly loop = new RoomLoop(this, DREAM_TICK_MS, (dtMs) => this.tick(dtMs), null, undefined, (e) => this.deps.log.error({ err: e }, 'dream tick failed'));
   private finishing = false;
@@ -301,7 +305,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     if (m === undefined) {
       if (options.joinAs !== claims.sub) throw new ServerError(403, 'notInCrew');
       if (this.run.phase !== 'gathering') throw new ServerError(409, 'started');
-      if (this.run.full) throw new ServerError(409, 'full');
+      if (this.run.closedTo(claims.sub)) throw new ServerError(409, 'full');
     } else if (m.left) throw new ServerError(403, 'left');
     const row = await deps.repos.db.transaction((tx) => deps.repos.players.byId(tx, claims.sub));
     if (row === null || row.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
@@ -604,6 +608,18 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: refusal });
   }
 
+  /** The crew sent somebody home: the seat is deaf at once, and they wake where they stood in the world. */
+  private closeSeat(playerId: string, text: string): void {
+    const c = this.clientOf(playerId);
+    if (c?.userData === undefined) {
+      this.held.drop(playerId);
+      return;
+    }
+    c.userData.closed = true;
+    this.sendMsg(c, { type: 'toast', level: 'info', text });
+    c.leave(CLOSE_CODES.consented);
+  }
+
   private answer(client: DreamClient, r: DreamResultOf): boolean {
     if (!r.ok) {
       this.refuse(client, r.refusal);
@@ -631,6 +647,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       return;
     }
     const data = parsed.data as never;
+    if (CREW_ACTS.has(type)) this.run.acted(ud.playerId, now);
+    else if (CREW_WORDS.has(type)) this.run.acted(ud.playerId, now, false);
     const run = (): void | Promise<void> => {
       switch (type) {
         case 'input':
@@ -703,6 +721,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       ps.seq = input.seq;
       ud.lastSeq = input.seq;
       ud.lastInputAt = now;
+      if (dist > 0.01) this.run.acted(ud.playerId, now);
       this.grassStep(client, ud, ps, dist);
       return;
     }
@@ -865,6 +884,11 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
         return;
       case 'begin':
         return this.begin(client);
+      case 'sendHome': {
+        const gathering = this.run.phase === 'gathering';
+        if (this.answer(client, this.run.sendHome(playerId, m.playerId, this.now()))) this.closeSeat(m.playerId, SENT_HOME_TEXT[gathering ? 'gathering' : 'run']);
+        return;
+      }
       case 'relic':
         this.answer(client, this.run.chooseRelic(playerId, m.relicId, m.holderId));
         return;
@@ -1156,6 +1180,11 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       if (t.ended) void this.finishRun();
       else this.raidPass(now);
     }
+    const still = this.run.idleOnes(now);
+    if (still !== this.stillOnes) {
+      this.stillOnes = still;
+      this.dirty = true;
+    }
     if (this.dirty) this.broadcastState();
   }
 
@@ -1240,7 +1269,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     const { repos } = deps;
     const run = this.run;
     const now = new Date(nowMs);
-    const staying = run.inRun().map((m) => m.playerId).sort();
+    const staying = run.toBePaid().map((m) => m.playerId).sort();
     return repos.db.transaction(async (tx) => {
       await repos.players.lockMany(tx, run.crew.map((m) => m.playerId));
       await repos.dreamrift.record(
@@ -1260,7 +1289,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       const out = new Map<string, { result: DreamResult; messages: ServerMessage[] }>();
       for (const pid of staying) {
         const messages: ServerMessage[] = [];
-        const fresh = await repos.dreamrift.markRewarded(tx, pid, run.dayKey, depthsOf(outcome.depth), run.runId, now);
+        const fresh = await repos.dreamrift.markRewarded(tx, pid, run.dayKey, depthsOf(outcome.depth).filter((d) => run.tookPart(pid, d)), run.runId, now);
         const pay = dreamRewardFor(fresh, (await repos.progress.badges(tx, pid)).length);
         let rewards: RewardsSummary | null = null;
         if (fresh.length > 0) {
@@ -1277,7 +1306,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
             messages.push(progressionOnly({ trainerExp: exp.trainerExp, trainerLevel: exp.trainerLevel }));
           }
         }
-        if (outcome.cleared) {
+        if (outcome.cleared && run.tookPart(pid, outcome.depth)) {
           const flags = [DREAM_LUCID_FLAG];
           if ((await repos.dreamrift.clearDays(tx, pid)) >= DREAM_DEEP_SLEEPER_DAYS) flags.push(DREAM_DEEP_SLEEPER_FLAG);
           const have = await repos.progress.flags(tx, pid);

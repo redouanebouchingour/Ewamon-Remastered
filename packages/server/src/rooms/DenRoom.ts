@@ -46,6 +46,7 @@ import type { RejectReason } from './movement';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { RoomLoop } from './timestep';
+import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT } from './crew';
 import { HeldSeats, KICK_TOPIC } from './seat';
 import type { KickPush, Reconnection } from './seat';
 
@@ -129,6 +130,7 @@ const REFUSAL_TEXT: Readonly<Record<DenRefusal, string>> = {
   noOffer: 'Nothing to swap.',
   badCopy: 'That creature is not in your den team.',
   legendCaught: 'You already caught this week’s legend.',
+  notIdle: 'They are awake. You can send somebody home when they have stood still for three minutes.',
 };
 
 function roomLimitKey(type: ClientMessageType): LimitKey {
@@ -158,6 +160,8 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
   private readonly worldZone = new Map<string, string>();
   private readonly emoteSetAt = new Map<string, number>();
   private dirty = false;
+  /** who stood still when the crew last heard (`idleOnes`) */
+  private stillOnes = '';
   private readonly loop = new RoomLoop(this, DEN_TICK_MS, (dtMs) => this.tick(dtMs), null, undefined, (e) => this.deps.log.error({ err: e }, 'den tick failed'));
   override maxMessagesPerSecond = 400;
   private readonly held = new HeldSeats();
@@ -229,7 +233,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     if (m === undefined) {
       if (options.joinAs !== claims.sub) throw new ServerError(403, 'notInCrew');
       if (this.run.phase !== 'gathering') throw new ServerError(409, 'started');
-      if (this.run.full) throw new ServerError(409, 'full');
+      if (this.run.closedTo(claims.sub)) throw new ServerError(409, 'full');
     } else if (m.left) throw new ServerError(403, 'left');
     const row = await deps.repos.db.transaction((tx) => deps.repos.players.byId(tx, claims.sub));
     if (row === null || row.bannedAt !== null || deps.bans.isBanned(claims.sub)) throw new ServerError(401, 'banned');
@@ -503,6 +507,18 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: refusal });
   }
 
+  /** The crew sent somebody home: the seat is deaf at once, and they wake where they stood in the world. */
+  private closeSeat(playerId: string, text: string): void {
+    const c = this.clientOf(playerId);
+    if (c?.userData === undefined) {
+      this.held.drop(playerId);
+      return;
+    }
+    c.userData.closed = true;
+    this.sendMsg(c, { type: 'toast', level: 'info', text });
+    c.leave(CLOSE_CODES.consented);
+  }
+
   private answer(client: DenClient, r: DenResultOf): boolean {
     if (!r.ok) {
       this.refuse(client, r.refusal);
@@ -535,6 +551,8 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
       return;
     }
     const data = parsed.data as never;
+    if (CREW_ACTS.has(type)) this.run.acted(ud.playerId, now);
+    else if (CREW_WORDS.has(type)) this.run.acted(ud.playerId, now, false);
     const run = (): void | Promise<void> => {
       switch (type) {
         case 'input':
@@ -595,6 +613,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
       ps.seq = input.seq;
       ud.lastSeq = input.seq;
       ud.lastInputAt = now;
+      if (dist > 0.01) this.run.acted(ud.playerId, now);
       return;
     }
     const reason: RejectReason = verdict.reason;
@@ -633,6 +652,11 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
         return;
       case 'begin':
         return this.begin(client);
+      case 'sendHome': {
+        const gathering = this.run.phase === 'gathering';
+        if (this.answer(client, this.run.sendHome(playerId, m.playerId, this.now()))) this.closeSeat(m.playerId, SENT_HOME_TEXT[gathering ? 'gathering' : 'run']);
+        return;
+      }
       case 'vote': {
         const before = this.run.phase;
         if (this.answer(client, this.run.vote(playerId, m.tunnel, this.now())) && before === 'fork' && this.run.phase === 'chamber') this.enterChamber(this.now());
@@ -916,6 +940,11 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
         this.raidPass(now);
       }
     }
+    const still = this.run.idleOnes(now);
+    if (still !== this.stillOnes) {
+      this.stillOnes = still;
+      this.dirty = true;
+    }
     if (this.dirty) this.broadcastState();
   }
 
@@ -968,7 +997,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     const run = this.run;
     const now = new Date(nowMs);
     const day = new Date(nowMs).toISOString().slice(0, 10);
-    const staying = run.inRun().map((m) => m.playerId).sort();
+    const staying = run.toBePaid().map((m) => m.playerId).sort();
     const founder = run.founderId ?? run.leaderId;
     return repos.db.transaction(async (tx) => {
       await repos.players.lockMany(tx, run.crew.map((m) => m.playerId));
@@ -989,7 +1018,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
       const out = new Map<string, { result: DenResult; messages: ServerMessage[] }>();
       for (const pid of staying) {
         const messages: ServerMessage[] = [];
-        const fresh = await repos.giantDen.markRewarded(tx, pid, day, depthsOf(outcome.depth), run.runId, now);
+        const fresh = await repos.giantDen.markRewarded(tx, pid, day, depthsOf(outcome.depth).filter((d) => run.tookPart(pid, d)), run.runId, now);
         const pay = dreamRewardFor(fresh, (await repos.progress.badges(tx, pid)).length);
         let rewards: RewardsSummary | null = null;
         if (fresh.length > 0) {

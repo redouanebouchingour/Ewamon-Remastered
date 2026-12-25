@@ -23,6 +23,8 @@ import type { ContentIndex, CreatureInstance } from '@ewa/core';
 import { DREAMRIFT_CREW_MAX, DREAMRIFT_FLOORS, DREAMRIFT_LEVEL, DREAMRIFT_PICKS } from '@ewa/protocol';
 import type { DreamCopyView, DreamEchoState, DreamEndReason, DreamMemberView, DreamPhase, DreamRefusal, DreamResult, DreamStateView } from '@ewa/protocol';
 import { toInstance } from './battleSession';
+import { CREW_IDLE_MS, newWork } from './crew';
+import type { CrewWork } from './crew';
 
 /** The defaults of content `DREAMRIFT` (the room passes content's values). */
 export const DREAM_DESCEND_MS = 8_000;
@@ -104,6 +106,8 @@ export interface DreamRunOptions {
 
 export interface DreamMember {
   readonly playerId: string;
+  /** what they did in this run, and when last (rooms/crew.ts) */
+  readonly work: CrewWork;
   name: string;
   body: string;
   ready: boolean;
@@ -228,21 +232,77 @@ export class DreamRun {
   }
 
   /** Gathering: a new member (refusals for the lobby: `full`, `started`). */
+  /** Somebody the leader sent home does not walk back in by the code. */
+  private readonly sentHome = new Set<string>();
+
+  /** No place for this player: the crew is full, or they were sent home. */
+  closedTo(playerId: string): boolean {
+    return this.full || this.sentHome.has(playerId);
+  }
+
   join(p: { readonly playerId: string; readonly name: string; readonly body: string }): 'ok' | 'full' | 'started' | 'already' {
     if (this.member(p.playerId) !== undefined) return 'already';
     if (this.phase !== 'gathering') return 'started';
-    if (this.full) return 'full';
+    if (this.closedTo(p.playerId)) return 'full';
     this.addMember(p);
     return 'ok';
   }
 
   private addMember(p: { readonly playerId: string; readonly name: string; readonly body: string }): void {
-    this.crew.push({ playerId: p.playerId, name: p.name, body: p.body, ready: false, present: false, left: false, inBattle: false, picks: [], copies: [], relics: [], relicPending: false });
+    this.crew.push({ work: newWork(), playerId: p.playerId, name: p.name, body: p.body, ready: false, present: false, left: false, inBattle: false, picks: [], copies: [], relics: [], relicPending: false });
   }
 
   setPresent(playerId: string, present: boolean): void {
     const m = this.member(playerId);
     if (m !== undefined) m.present = present;
+  }
+
+  /**
+   * The member did something: a step, a word, a choice, a turn. `part`: it counts as taking part in the floor the crew is on, which is
+   * what a depth pays for (a word alone does not).
+   */
+  acted(playerId: string, now: number, part = true): void {
+    const m = this.member(playerId);
+    if (m === undefined || m.left) return;
+    m.work.lastAct = now;
+    if (part && (this.phase === 'floor' || this.phase === 'deep')) m.work.did.add(this.floor);
+  }
+
+  /** In the run, here, not fighting, and nothing from them for `CREW_IDLE_MS`. */
+  idle(m: DreamMember, now: number): boolean {
+    return (this.phase === 'floor' || this.phase === 'deep') && !m.left && m.present && !m.inBattle && now - m.work.lastAct >= CREW_IDLE_MS;
+  }
+
+  /** Who stands still, as one word: the room sends the crew a new view when it changes. */
+  idleOnes(now: number): string {
+    return this.crew.filter((m) => this.idle(m, now)).map((m) => m.playerId).join();
+  }
+
+  /** `by` sends `playerId` home. The room closes the seat; the leave that follows takes them out of the crew. */
+  sendHome(by: string, playerId: string, now: number): DreamResultOf {
+    const from = this.member(by);
+    const m = this.member(playerId);
+    if (from === undefined || from.left || m === undefined || m.left || m === from || this.phase === 'ended') return no('phase');
+    const leads = by === this.leaderId;
+    if (this.phase === 'gathering') {
+      if (!leads) return no('notLeader');
+      this.sentHome.add(playerId);
+      return OK;
+    }
+    if (!leads && playerId !== this.leaderId) return no('notLeader');
+    if (!this.idle(m, now)) return no('notIdle');
+    m.work.sentHome = true;
+    return OK;
+  }
+
+  /** Whom the end pays: everybody still in the run, and whoever was sent home from it (for what they did). */
+  toBePaid(): DreamMember[] {
+    return this.crew.filter((m) => !m.left || m.work.sentHome);
+  }
+
+  /** Whether they took part in the floor that made this depth (1..4). */
+  tookPart(playerId: string, depth: number): boolean {
+    return this.member(playerId)?.work.did.has(depth - 1) === true;
   }
 
   setInBattle(playerId: string, inBattle: boolean): void {
@@ -327,6 +387,7 @@ export class DreamRun {
     }
     this.phase = 'floor';
     this.startedAt = now;
+    for (const m of this.crew) m.work.lastAct = now;
     this.reachedAt[0] = now;
     this.founderId = playerId;
     return OK;
@@ -704,7 +765,7 @@ export class DreamRun {
     };
   }
 
-  private memberView(m: DreamMember, parties: ReadonlyMap<string, readonly CreatureInstance[]>): DreamMemberView {
+  private memberView(m: DreamMember, parties: ReadonlyMap<string, readonly CreatureInstance[]>, now: number): DreamMemberView {
     let picks: DreamCopyView[];
     if (this.phase === 'gathering') {
       // before the start: what each pick will be (a level-50 healed copy), from the member's party as last read
@@ -721,6 +782,7 @@ export class DreamRun {
       leader: m.playerId === this.leaderId,
       ready: m.ready,
       present: m.present && !m.left,
+      ...(this.idle(m, now) ? { idle: true as const } : {}),
       woken: this.woken(m) || m.left,
       inBattle: m.inBattle,
       picks,
@@ -742,7 +804,7 @@ export class DreamRun {
       startedAt: this.startedAt,
       now,
       fadesAt: this.startedAt === null ? null : this.startedAt + this.maxRunMs,
-      crew: this.crew.map((m) => this.memberView(m, parties)),
+      crew: this.crew.map((m) => this.memberView(m, parties, now)),
       echoes: [...this.echoes.entries()].map(([id, e]) => ({ id, state: e.state, by: e.by })),
       caches: [...this.caches.entries()].map(([id, takenBy]) => ({ id, takenBy })),
       stairOpen: this.stairOpen,

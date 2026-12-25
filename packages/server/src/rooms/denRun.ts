@@ -22,6 +22,8 @@ import type { ContentIndex, CreatureInstance } from '@ewa/core';
 import { DEN_CHAMBERS, DEN_CREW_MAX, DEN_LEVEL, DEN_PICKS } from '@ewa/protocol';
 import type { DenCatchView, DenCopyView, DenEndReason, DenMemberView, DenPhase, DenRefusal, DenResult, DenStateView } from '@ewa/protocol';
 import { toInstance } from './battleSession';
+import { CREW_IDLE_MS, newWork } from './crew';
+import type { CrewWork } from './crew';
 
 export const DEN_MAX_RUN_MS = GIANT_DEN.maxRunMs;
 export const DEN_VOTE_MS = GIANT_DEN.voteMs;
@@ -37,6 +39,8 @@ export interface DenRunOptions {
 
 export interface DenMember {
   readonly playerId: string;
+  /** what they did in this run, and when last (rooms/crew.ts) */
+  readonly work: CrewWork;
   name: string;
   body: string;
   ready: boolean;
@@ -123,21 +127,77 @@ export class DenRun {
     return this.crew.length >= DEN_CREW_MAX;
   }
 
+  /** Somebody the leader sent home does not walk back in by the code. */
+  private readonly sentHome = new Set<string>();
+
+  /** No place for this player: the crew is full, or they were sent home. */
+  closedTo(playerId: string): boolean {
+    return this.full || this.sentHome.has(playerId);
+  }
+
   join(p: { readonly playerId: string; readonly name: string; readonly body: string }): 'ok' | 'full' | 'started' | 'already' {
     if (this.member(p.playerId) !== undefined) return 'already';
     if (this.phase !== 'gathering') return 'started';
-    if (this.full) return 'full';
+    if (this.closedTo(p.playerId)) return 'full';
     this.addMember(p);
     return 'ok';
   }
 
   private addMember(p: { readonly playerId: string; readonly name: string; readonly body: string }): void {
-    this.crew.push({ playerId: p.playerId, name: p.name, body: p.body, ready: false, present: false, left: false, inBattle: false, picks: [], copies: [], vote: null, caught: [], swapOffer: null });
+    this.crew.push({ work: newWork(), playerId: p.playerId, name: p.name, body: p.body, ready: false, present: false, left: false, inBattle: false, picks: [], copies: [], vote: null, caught: [], swapOffer: null });
   }
 
   setPresent(playerId: string, present: boolean): void {
     const m = this.member(playerId);
     if (m !== undefined) m.present = present;
+  }
+
+  /**
+   * The member did something: a step, a word, a choice, a turn. `part`: it counts as taking part in the chamber the crew is on, which is
+   * what a depth pays for (a word alone does not).
+   */
+  acted(playerId: string, now: number, part = true): void {
+    const m = this.member(playerId);
+    if (m === undefined || m.left) return;
+    m.work.lastAct = now;
+    if (part && (this.phase === 'fork' || this.phase === 'chamber')) m.work.did.add(this.chamber);
+  }
+
+  /** In the run, here, not fighting, and nothing from them for `CREW_IDLE_MS`. */
+  idle(m: DenMember, now: number): boolean {
+    return (this.phase === 'fork' || this.phase === 'chamber') && !m.left && m.present && !m.inBattle && now - m.work.lastAct >= CREW_IDLE_MS;
+  }
+
+  /** Who stands still, as one word: the room sends the crew a new view when it changes. */
+  idleOnes(now: number): string {
+    return this.crew.filter((m) => this.idle(m, now)).map((m) => m.playerId).join();
+  }
+
+  /** `by` sends `playerId` home. The room closes the seat; the leave that follows takes them out of the crew. */
+  sendHome(by: string, playerId: string, now: number): DenResultOf {
+    const from = this.member(by);
+    const m = this.member(playerId);
+    if (from === undefined || from.left || m === undefined || m.left || m === from || this.phase === 'ended') return no('phase');
+    const leads = by === this.leaderId;
+    if (this.phase === 'gathering') {
+      if (!leads) return no('notLeader');
+      this.sentHome.add(playerId);
+      return OK;
+    }
+    if (!leads && playerId !== this.leaderId) return no('notLeader');
+    if (!this.idle(m, now)) return no('notIdle');
+    m.work.sentHome = true;
+    return OK;
+  }
+
+  /** Whom the end pays: everybody still in the run, and whoever was sent home from it (for what they did). */
+  toBePaid(): DenMember[] {
+    return this.crew.filter((m) => !m.left || m.work.sentHome);
+  }
+
+  /** Whether they took part in the chamber that made this depth (1..4). */
+  tookPart(playerId: string, depth: number): boolean {
+    return this.member(playerId)?.work.did.has(depth - 1) === true;
   }
 
   setInBattle(playerId: string, inBattle: boolean): void {
@@ -226,6 +286,7 @@ export class DenRun {
       m.copies = m.picks.map((id) => this.copyOf(party.find((x) => x.id === id)!));
     }
     this.startedAt = now;
+    for (const m of this.crew) m.work.lastAct = now;
     this.founderId = playerId;
     this.openFork(0, now);
     return OK;
@@ -433,7 +494,7 @@ export class DenRun {
     };
   }
 
-  private memberView(m: DenMember, parties: ReadonlyMap<string, readonly CreatureInstance[]>): DenMemberView {
+  private memberView(m: DenMember, parties: ReadonlyMap<string, readonly CreatureInstance[]>, now: number): DenMemberView {
     let picks: DenCopyView[];
     if (this.phase === 'gathering') {
       const party = parties.get(m.playerId) ?? [];
@@ -449,6 +510,7 @@ export class DenRun {
       leader: m.playerId === this.leaderId,
       ready: m.ready,
       present: m.present && !m.left,
+      ...(this.idle(m, now) ? { idle: true as const } : {}),
       out: m.left || (this.phase !== 'gathering' && !this.living(m)),
       inBattle: m.inBattle,
       picks,
@@ -481,7 +543,7 @@ export class DenRun {
       legend: { species: this.plan.legend.species, type: this.plan.legend.type, level: this.plan.legend.level },
       voteEndsAt: this.voteEndsAt,
       giant: giant === null ? null : { species: giant.species, level: giant.level },
-      crew: this.crew.map((m) => this.memberView(m, parties)),
+      crew: this.crew.map((m) => this.memberView(m, parties, now)),
       legendCaught: this.legendHeld.has(playerId),
       result: this.phase === 'ended' ? (this.results.get(playerId) ?? null) : null,
     };
