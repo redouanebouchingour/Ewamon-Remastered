@@ -316,6 +316,13 @@
       "when": 1798184624098,
       "tag": "0045_home_walks",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798200897009,
+      "tag": "0046_roamer_caught_before",
+      "breakpoints": true
     }
   ]
 }

@@ -2515,7 +2515,7 @@ their own (content `roamerTrail.ts`; until 2026-12-25 it was one encounter in si
 - **Following it**: tracks are read in order, from within `reachM` 3 m; after the third the creature stands at the lair. The fight is an ordinary wild one (flee and catch allowed, repel does not matter).
 - **Not caught**: it gets away: `leg + 1`, a new route, tracks from the first. It keeps what was done to it: what was left of its HP plus `mends` 15 hundredths, at least `least` 10 (`trailMends`); beaten down, it comes back whole.
 - **Caught**: the trail ends for that trainer until the next season, and for nobody else. The season's first catcher is recorded once (`season_legends`, the Dex names them).
-- Kept in `roamer_trails` (migration 0038). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
+- Kept in `roamer_trails` (migration 0038; 0046 gives whoever caught a season's roamer before that their catch, out of `season_legends` <!-- amended 2026-12-25 -->). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
 
 ### 3.36 Playing together <!-- added 2026-12-25: playing together -->
 

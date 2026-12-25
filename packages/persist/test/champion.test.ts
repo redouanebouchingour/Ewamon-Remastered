@@ -1,4 +1,6 @@
 /** After the title (migration 0038): the tower by the week, a trainer's own trail of the roamer, the Daycare's stays. */
+import { readFileSync } from 'node:fs';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AnyDb } from '../src/db';
 import { championRepo as repo } from '../src/repos/champion';
@@ -40,6 +42,28 @@ describe('after the title', () => {
       expect(await repo.trail(tx, a, 3)).toEqual({ leg: 1, found: 2, hpPct: 40, caughtAt: at(9) });
       expect(await repo.trail(tx, b, 3)).toEqual({ leg: 0, found: 0, hpPct: 100, caughtAt: null });
       expect(await repo.trail(tx, a, 4)).toEqual({ leg: 0, found: 0, hpPct: 100, caughtAt: null });
+    });
+  });
+
+  it('0046: whoever caught a roamer before the trails has caught it, and nobody else; twice is the same as once', async () => {
+    const step = readFileSync(new URL('../drizzle/0046_roamer_caught_before.sql', import.meta.url), 'utf8');
+    await db.transaction(async (tx) => {
+      const trails = async (): Promise<number> => (await tx.execute(sql`select 1 from roamer_trails`)).rows.length;
+      const before = await trails();
+      // no catches at all: nothing happens
+      await tx.execute(sql.raw(step));
+      expect(await trails()).toBe(before);
+      const [a, b, c] = [await mkPlayer(tx, 'caught_a'), await mkPlayer(tx, 'caught_b'), await mkPlayer(tx, 'caught_c')];
+      // the last one belongs to an account that is gone
+      await tx.execute(sql`insert into season_legends (season, species, player_id, player_name, caught_at) values (3, 'hyoryu', ${a}, 'a', ${at(5)}), (2, 'sunjaw', ${b}, 'b', ${at(1)}), (1, 'sunjaw', null, 'gone', ${at(0)})`);
+      await repo.setTrail(tx, b, 2, { leg: 2, found: 1, hpPct: 40, caughtAt: null }, at(0));
+      await repo.setTrail(tx, c, 3, { leg: 1, found: 2, hpPct: 60, caughtAt: null }, at(0));
+      for (let i = 0; i < 2; i++) await tx.execute(sql.raw(step));
+      expect((await repo.trail(tx, a, 3)).caughtAt).toEqual(at(5));
+      expect(await repo.trail(tx, b, 2)).toEqual({ leg: 2, found: 1, hpPct: 40, caughtAt: at(1) });
+      expect(await repo.trail(tx, b, 3)).toEqual({ leg: 0, found: 0, hpPct: 100, caughtAt: null });
+      expect(await repo.trail(tx, c, 3)).toEqual({ leg: 1, found: 2, hpPct: 60, caughtAt: null });
+      expect(await trails()).toBe(before + 3);
     });
   });
 
