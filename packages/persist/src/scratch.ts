@@ -1,7 +1,8 @@
 /**
  * Databases on a Postgres server that this code creates itself: the dev database (`ensureDatabase`) and the
  * throwaway ones tests run on (`openScratchDb`). A scratch database is a copy of a template that already holds every
- * committed migration (`ewa_tpl_<hash of ./drizzle>`, built once per migration set under an advisory lock), so a test
+ * committed migration (`ewa_tpl_<hash of ./drizzle>`, built once per migration set under an advisory lock; two checkouts
+ * with different migrations each keep their own for a day), so a test
  * file gets an isolated, migrated database in one `CREATE DATABASE … TEMPLATE` and test files keep running in
  * parallel. `close()` drops it again.
  */
@@ -27,6 +28,8 @@ const TEMPLATE_PREFIX = 'ewa_tpl_';
 const TEMPLATE_LOCK = 0x657761;
 /** Scratch databases a crashed run left behind are dropped once they are this old. */
 const STALE_MS = 6 * 60 * 60 * 1000;
+/** The template of another set of migrations (another branch, another copy of the repo) is dropped this long after it was built. */
+const TEMPLATE_KEEP_MS = 24 * 60 * 60 * 1000;
 
 function databaseName(url: string): string {
   return decodeURIComponent(new URL(url).pathname.slice(1));
@@ -97,8 +100,14 @@ async function ensureTemplate(base: string): Promise<string> {
     await c.query('select pg_advisory_lock($1)', [TEMPLATE_LOCK]);
     try {
       if (await exists(c, template)) return;
-      const old = await c.query<{ datname: string }>(`select datname from pg_database where datname like $1`, [startsWith(TEMPLATE_PREFIX)]);
-      for (const r of old.rows) await c.query(`drop database if exists ${ident(r.datname)} with (force)`);
+      // a template says in its comment when it was built; one without a comment is given today's
+      const now = Date.now();
+      const old = await c.query<{ datname: string; built: string | null }>(`select datname, shobj_description(oid, 'pg_database') as built from pg_database where datname like $1`, [startsWith(TEMPLATE_PREFIX)]);
+      for (const r of old.rows) {
+        const at = Number(r.built ?? NaN);
+        if (r.datname.endsWith('_b') || now - at > TEMPLATE_KEEP_MS) await c.query(`drop database if exists ${ident(r.datname)} with (force)`);
+        else if (!Number.isFinite(at)) await c.query(`comment on database ${ident(r.datname)} is '${now}'`);
+      }
       // built under another name and renamed when complete, so a failed build never leaves a half-migrated template
       const building = `${template}_b`;
       await c.query(`create database ${ident(building)}`);
@@ -108,6 +117,7 @@ async function ensureTemplate(base: string): Promise<string> {
       } finally {
         await db.close();
       }
+      await c.query(`comment on database ${ident(building)} is '${now}'`);
       await c.query(`alter database ${ident(building)} rename to ${ident(template)}`);
     } finally {
       await c.query('select pg_advisory_unlock($1)', [TEMPLATE_LOCK]);
@@ -128,8 +138,20 @@ function scratchName(): string {
  */
 export async function openScratchDb(opts: { readonly url?: string; readonly poolMax?: number } = {}): Promise<AnyDb> {
   const base = opts.url ?? testDatabaseUrl();
-  const template = await ensureTemplate(base);
   const name = scratchName();
+  await copyTemplate(base, name, await ensureTemplate(base)).catch(async (e: unknown) => {
+    // an older checkout, which keeps one template only, dropped ours in this very moment
+    if ((e as { code?: string }).code !== '3D000') throw e; // invalid_catalog_name
+    await copyTemplate(base, name, await ensureTemplate(base));
+  });
+  return createDb({
+    url: withDatabase(base, name),
+    poolMax: opts.poolMax ?? 10,
+    onClose: () => onServer(base, async (c) => void (await c.query(`drop database if exists ${ident(name)} with (force)`))),
+  });
+}
+
+async function copyTemplate(base: string, name: string, template: string): Promise<void> {
   await onServer(base, async (c) => {
     // a copy needs the template to have no open sessions; another file's build or copy can hold it for a moment
     for (let attempt = 0; ; attempt++) {
@@ -141,11 +163,6 @@ export async function openScratchDb(opts: { readonly url?: string; readonly pool
         await new Promise((res) => setTimeout(res, 50 + attempt * 50));
       }
     }
-  });
-  return createDb({
-    url: withDatabase(base, name),
-    poolMax: opts.poolMax ?? 10,
-    onClose: () => onServer(base, async (c) => void (await c.query(`drop database if exists ${ident(name)} with (force)`))),
   });
 }
 
