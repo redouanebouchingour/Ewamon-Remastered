@@ -11,6 +11,8 @@ import { join } from 'node:path';
 const SLOTS = 3;
 const ROOM_MB = 2200;
 const LEAST_MB = 1000;
+/** With nothing else running a patient command goes with this little: slow beats never. */
+const ALONE_MB = 500;
 const PATIENCE_MS = 6 * 60_000;
 /** What starts needs a moment before its memory shows: no second start within this time. */
 const SETTLE_MS = 8_000;
@@ -38,7 +40,7 @@ for (let told = ''; ;) {
   const before = list(QUEUE).indexOf(mine);
   const busy = list(RUNNING).length;
   const free = freemem() / 1048576;
-  const need = Date.now() - since > PATIENCE_MS ? LEAST_MB : ROOM_MB;
+  const need = Date.now() - since <= PATIENCE_MS ? ROOM_MB : busy === 0 ? ALONE_MB : LEAST_MB;
   if (before === 0 && busy < SLOTS && free >= need && Date.now() - lastStart() > SETTLE_MS) break;
   const why = before > 0 ? `${before} before me` : busy >= SLOTS ? `${busy} running` : free < need ? `not enough memory yet` : 'next';
   if (why !== told) { console.error(`heavy: waiting, ${why}`); told = why; }
