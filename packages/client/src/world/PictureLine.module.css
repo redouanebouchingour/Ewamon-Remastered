@@ -1,7 +1,7 @@
 /* One quiet line over the hint strip: black slab, hairline, no accent. */
 .layer {
   position: absolute;
-  inset-block-end: calc(var(--s-6) + 72px);
+  inset-block-end: var(--s-6);
   inset-inline: var(--s-5);
   z-index: var(--z-chrome);
   display: flex;

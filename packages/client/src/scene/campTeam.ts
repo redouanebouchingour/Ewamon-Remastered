@@ -15,6 +15,8 @@ import { sideFor } from './creatureTextures';
 
 /** A pose every this many frames for one that sleeps, and one that lies there awake. */
 const RATE = { sleep: 3, lie: 2 } as const;
+/** One lower than this (m) throws no shadow into the picture: it lies in the grass, with the soft spot under it. */
+const CASTS_M = 0.6;
 /** Bodies still on their way are waited for this long (ms) before the team comes out. */
 const BODIES_MS = 2500;
 const NIGHT: ReadonlySet<TypeName> = new Set(['Ghost', 'Dark']);
@@ -69,7 +71,7 @@ export class CampTeam {
       this.waited += dt * 1000;
       if (this.waited < BODIES_MS && this.bodies.some((b) => !b.bb.arrived)) return false;
       this.mind = new CampMind(this.x, this.z, this.bodies.map((b, i) => this.camper(b, i)), (x, z) => this.d.passable(x, z), e.px, e.pz, e.cx, e.cz, this.outer);
-      for (const b of this.bodies) b.bb.rigPlayer?.setRestless(true);
+      for (const b of this.bodies) { b.bb.rigPlayer?.setRestless(true); b.bb.setCasts(b.bb.extent(_box).h > CASTS_M); }
     }
     this.mind.step(dt, e);
     for (let i = 0; i < this.bodies.length; i++) {

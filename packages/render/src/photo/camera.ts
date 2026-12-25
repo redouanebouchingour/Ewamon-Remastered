@@ -25,6 +25,9 @@ export const PHOTO_CAMERA = Object.freeze({
   start: Object.freeze({ distanceM: 3.6, yaw: 24 * DEG, pitch: 6 * DEG, fov: 38, aimUpM: 1.05 }),
 });
 
+/** Somebody who is to be in the picture: their feet, half their width and their height (m). */
+export interface CastBox { readonly x: number; readonly y: number; readonly z: number; readonly r: number; readonly h: number }
+
 /** Ground height (m) under a point; null = none known there. */
 export type PhotoGround = (x: number, z: number) => number | null;
 
@@ -95,6 +98,36 @@ export class PhotoCamera {
     this.axes();
     this.target.addScaledVector(_right, right).addScaledVector(_up, up);
     this.target.y += lift;
+    this.solve();
+  }
+
+  /**
+   * Stands so that all of `cast` is in a picture `aspect` wide per high (of the middle of a screen `screen` wide per high), seen from `yaw` and `pitch`:
+   * nearer than that somebody would be cut off. `low` keeps the bottom of the picture free for words (share of its height).
+   */
+  frameCast(cast: readonly CastBox[], yaw: number, pitch: number, aspect: number, screen: number, low = 0.2): void {
+    if (cast.length === 0) return;
+    let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
+    for (const c of cast) { x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); z0 = Math.min(z0, c.z - c.r); z1 = Math.max(z1, c.z + c.r); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y + c.h); }
+    this.yaw = yaw; this.pitch = pitch; this.roll = 0;
+    const tanV = Math.tan((this.fov * DEG) / 2) * Math.min(1, screen / aspect); const tanH = tanV * aspect;
+    this.axes();
+    const mid = new Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    let far: number = PHOTO_CAMERA.nearM; let up = 0;
+    for (let round = 0; round < 3; round++) {
+      far = PHOTO_CAMERA.nearM;
+      let top = -Infinity; let bottom = Infinity;
+      for (const c of cast) for (const h of [0, c.h]) {
+        _d.set(c.x, c.y + h, c.z).sub(mid).addScaledVector(_up, up);
+        const deep = _d.dot(_fwd); const side = Math.abs(_d.dot(_right)) + c.r; const v = _d.dot(_up);
+        far = Math.max(far, side / (tanH * 0.92) - deep, (v > 0 ? v / (tanV * 0.86) : -v / (tanV * (1 - 2 * low))) - deep);
+      }
+      for (const c of cast) for (const h of [0, c.h]) { _d.set(c.x, c.y + h, c.z).sub(mid).addScaledVector(_up, up); const k = _d.dot(_up) / Math.max(0.1, far + _d.dot(_fwd)) / tanV; top = Math.max(top, k); bottom = Math.min(bottom, k); }
+      // what room is left over goes above and below them alike
+      up += ((0.86 + (-1 + 2 * low)) / 2 - (top + bottom) / 2) * tanV * far;
+    }
+    this.target.copy(mid).addScaledVector(_up, -up);
+    this.distance = far;
     this.solve();
   }
 

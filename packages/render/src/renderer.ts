@@ -2026,9 +2026,9 @@ class RendererHost implements Renderer, HostContext {
     // first person (the rig posed the eye this same update, so the toggle never shows a frame of dither)
     const occ = this.materials.uniforms.occlusion;
     if (occ !== undefined) {
-      const rig = this.camera as CameraRig & { shotBlend?: number; currentMode?: string; firstPersonActive?: boolean; adventureBlend?: number; cine?: { readonly k: number; readonly free: boolean } };
+      const rig = this.camera as CameraRig & { shotBlend?: number; currentMode?: string; firstPersonActive?: boolean; adventureBlend?: number; cine?: { readonly k: number; readonly free: boolean; readonly clear?: boolean } };
       // (a battle shot stands low behind the ring: it keeps the fade, toward the ring's centre)
-      const shot = Math.max(rig.currentMode === 'battle' ? 0 : rig.shotBlend ?? 0, rig.cine?.free === true ? Math.min(1, rig.cine.k) : 0);
+      const shot = rig.cine?.clear === true ? 0 : Math.max(rig.currentMode === 'battle' ? 0 : rig.shotBlend ?? 0, rig.cine?.free === true ? Math.min(1, rig.cine.k) : 0);
       setOcclusion(occ, this.camera3.position, focus, occlusionStrength(shot, rig.firstPersonActive === true), rig.adventureBlend ?? 0);
     }
     this.settleHarvest(dt);

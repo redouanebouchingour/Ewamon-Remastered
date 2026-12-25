@@ -16,11 +16,11 @@ import { setPanelOpen } from '../src/ui/overlays';
 
 const TEAM = [{ id: 'a', name: 'Mossling', speciesId: 'mossling', form: null, shiny: false }, { id: 'b', name: 'Biscuit', speciesId: 'rambull', form: null, shiny: true }];
 const INFO: PhotoInfo = { zone: 'Mirevale', trainer: 'Noor', hour: 0.5, team: TEAM, lead: true, gather: true, fire: false, about: null, indoors: false, riding: false, one: { width: 1440, height: 900 }, two: { width: 2880, height: 1800 } };
-const SHOT = { id: 1, blob: new Blob(['png'], { type: 'image/png' }), url: 'blob:photo', width: 900, height: 900, name: 'ewamon-mirevale.png', who: ['a'], moment: null, about: null };
+const SHOT = { id: 1, blob: new Blob(['png'], { type: 'image/png' }), url: 'blob:photo', width: 900, height: 900, name: 'ewamon-mirevale.png', who: ['a'], moment: null, about: null, plain: null };
 
 function fakeStage() {
   const st = {
-    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), kept: vi.fn(), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(), gather: vi.fn(),
+    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), kept: vi.fn(), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(), gather: vi.fn(), frameAll: vi.fn(),
     subjectM: vi.fn(() => 4.2),
     take: vi.fn(async () => { usePhotoStore.getState().setShot(SHOT); return SHOT; }),
   } satisfies PhotoStage;

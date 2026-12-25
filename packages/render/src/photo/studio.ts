@@ -59,6 +59,8 @@ export interface PhotoLens {
   readonly focusM: number | null;
   /** 0..1 */
   readonly blur: number;
+  /** trees between the lens and the trainer step aside */
+  readonly clear?: boolean;
 }
 
 export interface PhotoStudio {
@@ -136,6 +138,7 @@ export function createPhotoStudio(r: Renderer, ground: PhotoGround): PhotoStudio
       if (kept === null) return;
       camera.follow(feet);
       camera.write(cine);
+      cine.clear = lens.clear === true;
       const blur = Math.min(1, Math.max(0, lens.blur));
       // the pass itself only once somebody asks for blur: on `low` it is not in the graph (a short stall, once)
       if (blur > 0) post.setLensDof(true);
@@ -197,6 +200,7 @@ export function createPhotoStudio(r: Renderer, ground: PhotoGround): PhotoStudio
       kept = null;
       cine.pos.copy(b.shot.pos); cine.look.copy(b.shot.look); cine.focus.copy(b.shot.focus);
       cine.fov = b.shot.fov; cine.roll = b.shot.roll; cine.k = b.shot.k; cine.free = b.shot.free;
+      cine.clear = false;
       setLook(post.uniforms.look, null, 0);
       post.uniforms.vignette.value = b.vignette;
       shared.wetness.value = b.wetness;

@@ -28,6 +28,8 @@ export interface PhotoSetup {
   readonly blur: number;
   /** m from the lens; null = on the trainer */
   readonly focus: number | null;
+  /** trees between the lens and the trainer step aside, as they do while playing */
+  readonly clear: boolean;
   readonly trainer: boolean;
   readonly trainerLooks: boolean;
   readonly pose: PhotoPose;
@@ -48,7 +50,7 @@ export interface PhotoSetup {
 }
 
 export const DEFAULT_SETUP: PhotoSetup = {
-  fov: 38, roll: 0, blur: 0, focus: null, trainer: true, trainerLooks: false, pose: 0, who: 'lead', team: {},
+  fov: 38, roll: 0, blur: 0, focus: null, clear: true, trainer: true, trainerLooks: false, pose: 0, who: 'lead', team: {},
   time: null, weather: 'live', look: null, strength: 1, frame: 'none', mark: true, aspect: 'free', scale: 1,
 };
 
@@ -88,6 +90,8 @@ export interface PhotoShot {
   readonly who: readonly string[];
   readonly moment: string | null;
   readonly about: string | null;
+  /** the same picture small and without a frame, for the book */
+  readonly plain: HTMLCanvasElement | null;
 }
 
 export interface PhotoState {
@@ -157,8 +161,10 @@ export interface PhotoStage {
   letGo(): void;
   /** the camera back in front of the trainer */
   reset(): void;
-  /** the team takes its places again, for where the lens is now */
+  /** the team (or the one that walks along) takes its places beside the trainer, for where the lens is now, and the lens takes them all in */
   gather(): void;
+  /** the lens moves until everybody is in the picture */
+  frameAll(): void;
   /** m from the lens to the trainer */
   subjectM(): number;
   take(): Promise<PhotoShot | null>;

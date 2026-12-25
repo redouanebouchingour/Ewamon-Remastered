@@ -84,6 +84,24 @@ describe('the free camera', () => {
     expect(Math.atan2(d.y, Math.hypot(d.x, d.z))).toBeCloseTo(p.pitch, 6);
   });
 
+  it('takes everybody in, as near as that goes, in every shape and from every side', () => {
+    const cast = [{ x: 0, y: 0, z: 0, r: 0.35, h: 1.6 }, { x: 2.2, y: 0.1, z: -1.5, r: 1, h: 2.6 }, { x: -1.7, y: 0, z: 0.4, r: 0.4, h: 0.5 }, { x: -2.6, y: 0.2, z: -1.6, r: 1.1, h: 2.9 }];
+    for (const [w, h] of [[1080, 1920], [1080, 1080], [1920, 1080], [1280, 800]] as const) for (const yaw of [0, 1.2, -2.4]) {
+      const p = new PhotoCamera(flat); p.reset(new Vector3(), 0); p.setFov(38);
+      const screen = 1280 / 800; p.frameCast(cast, yaw, 0.16, w / h, screen);
+      // the picture that is saved: its own aspect, the lens `photoFov` gives it
+      const cam = new PerspectiveCamera(photoFov(38, { width: 1280, height: 800 }, { width: w, height: h }), w / h, 0.1, 100);
+      cam.position.copy(p.position); cam.lookAt(p.target); cam.updateMatrixWorld(true);
+      let most = 0;
+      for (const c of cast) for (const [dx, dy] of [[-c.r, 0], [c.r, 0], [-c.r, c.h], [c.r, c.h]] as const) {
+        const v = new Vector3(c.x + Math.cos(yaw) * dx, c.y + dy, c.z - Math.sin(yaw) * dx).project(cam);
+        expect(Math.abs(v.x), `${w}x${h} ${yaw}`).toBeLessThan(1); expect(v.y).toBeLessThan(1); expect(v.y).toBeGreaterThan(-0.75);
+        most = Math.max(most, Math.abs(v.x), Math.abs(v.y));
+      }
+      expect(most, 'no farther than it has to be').toBeGreaterThan(0.6);
+    }
+  });
+
   it('starts over in front of the trainer, looking at their face side', () => {
     const p = new PhotoCamera(flat);
     const angle = 0.9;                                                        // they face (sin, cos)

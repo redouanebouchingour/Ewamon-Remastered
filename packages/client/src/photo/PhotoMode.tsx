@@ -97,7 +97,11 @@ function CameraTab({ setup }: { readonly setup: PhotoSetup }) {
           )}
         </>
       )}
-      <Button size="sm" icon="refresh" className={s.start} onClick={() => photoStage()?.reset()}>Face the trainer</Button>
+      <Toggle label="Trees step aside" checked={setup.clear} onChange={(clear) => set({ clear })} />
+      <div className={s.two}>
+        <Button size="sm" icon="refresh" onClick={() => photoStage()?.reset()}>Face the trainer</Button>
+        <Button size="sm" onClick={() => photoStage()?.frameAll()}>Everybody in</Button>
+      </div>
     </>
   );
 }
@@ -181,6 +185,7 @@ function TeamTab({ setup, info }: { readonly setup: PhotoSetup; readonly info: P
         </>
       )}
       {all && !info.fire && <Button size="sm" icon="refresh" className={s.start} onClick={() => photoStage()?.gather()}>Line up for the camera</Button>}
+      {setup.who === 'lead' && info.gather && !info.fire && <Button size="sm" icon="refresh" className={s.start} onClick={() => photoStage()?.gather()}>{`Call ${lead.name} over`}</Button>}
       {all && info.fire && <p className={s.hint}>They stay where they lie.</p>}
     </>
   );

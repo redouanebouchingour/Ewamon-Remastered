@@ -3,7 +3,7 @@
  * panel gives it (`photo/lineup.ts`). `photoHost` opens and closes it; while it is open the camp's own life waits.
  */
 import { Vector3 } from 'three/webgpu';
-import type { CreatureBillboard } from '@ewa/render';
+import type { CastBox, CreatureBillboard } from '@ewa/render';
 import { POSE_BODY, SHOW_CLIPS, TEAM_DEFAULT, lineUp } from '../photo/lineup';
 import type { Spot, TeamSetup } from '../photo/lineup';
 import { CampTeam } from './campTeam';
@@ -49,8 +49,10 @@ export class PhotoTeam {
   get ids(): readonly string[] { return this.ones.map((o) => o.id); }
   get bodies(): boolean { return this.ones.length > 0; }
 
-  /** Everybody out: from where they lie at the fire, or called up round the trainer for a lens at `yaw`. */
-  gather(tx: number, tz: number, yaw: number): void {
+  private only: string | null = null;
+
+  /** Everybody out (or `only` one of them): from where they lie at the fire, or called up round the trainer for a lens at `yaw`. */
+  gather(tx: number, tz: number, yaw: number, only: string | null = null): void {
     const camp = this.d.camp();
     if (camp?.mind != null) {
       if (this.atFire) return;
@@ -62,9 +64,10 @@ export class PhotoTeam {
       this.yaw = yaw;
       return;
     }
-    if (this.out === null) {
+    if (this.out === null || this.only !== only) {
       this.dismiss();
-      this.out = new CampTeam(this.d, this.d.members(), tx, tz, 'photo');
+      this.only = only;
+      this.out = new CampTeam(this.d, this.d.members().filter((m) => only === null || m.id === only), tx, tz, 'photo');
       this.ones = this.out.bodies.map((b) => ({ id: b.m.id, bb: b.bb, x: tx, z: tz, yaw, shownIn: 0 }));
     }
     this.yaw = yaw; this.feet = { x: tx, z: tz };
@@ -92,7 +95,7 @@ export class PhotoTeam {
   /** Every frame: poses the team, with the lens and the trainer's face where they are now. */
   frame(dt: number, setup: (id: string) => TeamSetup, lens: Vector3, face: Vector3): void {
     this.letLeadGo();
-    if (this.out !== null && !this.settled && this.arrived) this.gather(this.feet.x, this.feet.z, this.yaw);
+    if (this.out !== null && !this.settled && this.arrived) this.gather(this.feet.x, this.feet.z, this.yaw, this.only);
     const fx = Math.sin(this.yaw); const fz = Math.cos(this.yaw); const rx = fz; const rz = -fx;
     for (const [i, o] of this.ones.entries()) {
       const s = setup(o.id); const at = this.spots[i]!;
@@ -157,6 +160,11 @@ export class PhotoTeam {
     if (look !== null) t.look.copy(look);
     t.lookW = look !== null && p.looks ? 1 : 0;
     t.turn = 0; t.nose = p.nose; t.tilt = p.tilt; t.shut = p.shut; t.smile = p.smile; t.ears = p.ears; t.wag = p.wag; t.wagHz = p.wagHz;
+  }
+
+  /** Room each of them takes in the picture. */
+  cast(setup: (id: string) => TeamSetup): CastBox[] {
+    return this.ones.filter((o) => !o.bb.isDisposed && setup(o.id).on).map((o) => { const e = o.bb.extent(_box); return { x: o.x, y: this.d.height(o.x, o.z), z: o.z, r: Math.min(1.6, e.w * 0.55), h: e.h }; });
   }
 
   /** Whether everybody who is meant to be there has a body. */

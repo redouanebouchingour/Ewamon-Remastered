@@ -197,6 +197,19 @@ export function composePhoto(source: HTMLCanvasElement, aspect: PhotoAspect, fra
   return out;
 }
 
+/** The picture alone, its long side `long` px: what the memory book keeps. */
+export function plainCopy(source: HTMLCanvasElement, aspect: PhotoAspect, long = 720): HTMLCanvasElement | null {
+  const r = cropRect(source.width, source.height, aspect);
+  const k = Math.min(1, long / Math.max(r.w, r.h));
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(r.w * k));
+  out.height = Math.max(1, Math.round(r.h * k));
+  const c = out.getContext('2d', { alpha: false });
+  if (c === null) return null;
+  c.drawImage(source, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
+  return out;
+}
+
 /** ewamon-mirevale-20261224-143205.png */
 export function photoName(zone: string, at: Date): string {
   const two = (n: number): string => String(n).padStart(2, '0');

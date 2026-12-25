@@ -236,6 +236,8 @@ export interface CineShot {
    * `focus` instead of `look`, so a lens on the horizon leaves them with the cast, and nothing before it is dithered away.
    */
   free: boolean; readonly focus: Vector3;
+  /** Photo mode: a tree between this free lens and `focus` steps aside, as it does while playing. */
+  clear?: boolean;
 }
 
 /** Feet lookup (ActorPool.feetOf). */

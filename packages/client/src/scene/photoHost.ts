@@ -9,8 +9,8 @@
  */
 import { Vector3 } from 'three';
 import { PHOTO_CAMERA, createPhotoStudio, rendererInternals } from '@ewa/render';
-import type { EmoteId, Part3, Renderer, WeatherKind } from '@ewa/render';
-import { CAPTION_FONTS, OUT, composePhoto, photoName } from '../photo/compose';
+import type { CastBox, EmoteId, Part3, Renderer, WeatherKind } from '@ewa/render';
+import { ASPECTS, CAPTION_FONTS, OUT, composePhoto, photoName, plainCopy } from '../photo/compose';
 import { bindPhotoStage, captionOf, inPicture, isPhotoKey, PHOTO_KEYS, photoOpen, usePhotoStore } from '../photo/state';
 import type { PhotoMember, PhotoMove, PhotoShot, PhotoStage, PhotoWish } from '../photo/state';
 import { teamSetup } from './PhotoTeam';
@@ -46,7 +46,9 @@ export interface PhotoHostDeps {
   /** the party on its feet, the lead first */
   members(): readonly PhotoMember[];
   /** its bodies in the picture (null: test fakes, a zone without them) */
-  readonly team: Pick<PhotoTeam, 'gather' | 'dismiss' | 'frame' | 'frameLead' | 'arrived'> | null;
+  readonly team: Pick<PhotoTeam, 'gather' | 'dismiss' | 'frame' | 'frameLead' | 'arrived' | 'cast'> | null;
+  /** nothing solid stands between two points */
+  clearLine(ax: number, az: number, bx: number, bz: number): boolean;
   /** the player sits at a fire with the team */
   atFire(): boolean;
   /** the camera is inside the trainer's head: a picture starts in front of them instead */
@@ -93,7 +95,13 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
   let shots = 0;
   let developing = false;
   let wish: PhotoWish | null = null;
-  let out = false;
+  /** who is called out now: the team, the lead alone, or nobody */
+  let out: '' | 'team' | 'lead' = '';
+  let called = false;
+  /** the lens is where `frameAll` put it: a new shape is framed again */
+  let framed = false;
+  let frameNext = false;
+  let shape = '';
 
   const feetNow = (): Vector3 => {
     const p = d.selfPose();
@@ -108,6 +116,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     shown = { time: hour, weather };
     pose = 0;
     held.clear();
+    called = wish?.who === 'lead';
     const own = d.selfPose();
     d.director.hold(true);
     d.setHudVisible(false);
@@ -133,7 +142,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     studio.end();
     if (shown !== null && shown.weather !== weather) r.setWeather(weather);
     d.team?.dismiss();
-    out = false;
+    out = ''; called = framed = frameNext = false;
     p3.followers.setPosed(null);
     p3.actors.setHidden(id, false);
     p3.actors.setSceneLook(id, null);
@@ -191,18 +200,38 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     }
     // at a fire they lie there whatever is chosen: nobody in the picture is everybody out of sight
     const all = info?.gather === true && (s.who === 'team' || info.fire);
-    if (d.team !== null && all !== out) {
-      out = all;
-      if (all) d.team.gather(at.x, at.z, studio.camera.yaw); else d.team.dismiss();
+    if (s.who !== 'lead') called = false;
+    const want2 = all ? 'team' : called && info?.gather === true ? 'lead' : '';
+    if (d.team !== null && want2 !== out) {
+      out = want2;
+      if (out === '') d.team.dismiss(); else { d.team.gather(at.x, at.z, studio.camera.yaw, out === 'lead' ? (info?.team[0]?.id ?? null) : null); frameNext = true; }
     }
     const lead = info?.team[0];
     const own = lead === undefined ? null : teamSetup(s.team, lead.id);
-    p3.followers.setPosed(id, own === null || own.look === 'lens', s.who === 'lead');
+    p3.followers.setPosed(id, own === null || own.look === 'lens', s.who === 'lead' && out === '');
     if (d.team === null) return;
     head.set(at.x, (ground(at.x, at.z) ?? 0) + (p3.actors.heightOf?.(id) ?? 1.6) * 0.86, at.z);
-    const dt = Math.min(100, dtMs) / 1000; const of = (k: string): TeamSetup => (s.who === 'team' ? teamSetup(s.team, k) : { ...teamSetup(s.team, k), on: false });
-    if (all) d.team.frame(dt, of, lens, head);
+    const dt = Math.min(100, dtMs) / 1000; const of = (k: string): TeamSetup => (s.who === 'team' || out === 'lead' ? teamSetup(s.team, k) : { ...teamSetup(s.team, k), on: false });
+    if (out !== '') d.team.frame(dt, of, lens, head);
     else if (s.who === 'lead' && lead !== undefined && info?.lead === true) d.team.frameLead(dt, (k) => teamSetup(s.team, k), lens, head);
+  }
+
+  /** Everybody who is in it, in it: from where the lens looks now, or at a fire from over the flames, and never from inside a rock. */
+  function frameCast(): void {
+    const { setup: s, info } = usePhotoStore.getState();
+    const at = d.selfPose(); const y = ground(at.x, at.z) ?? 0;
+    const cast: CastBox[] = s.trainer ? [{ x: at.x, y, z: at.z, r: 0.35, h: p3.actors.heightOf?.(d.selfId()) ?? 1.6 }] : [];
+    if (out !== '') cast.push(...(d.team?.cast((k) => (s.who === 'none' ? { ...teamSetup(s.team, k), on: false } : teamSetup(s.team, k))) ?? []));
+    else if (s.who === 'lead' && p3.followers.positionOf(d.selfId(), head) !== null) cast.push({ x: head.x, y: head.y, z: head.z, r: 0.5, h: 0.9 });
+    if (cast.length === 0) return;
+    const screen = canvas.clientWidth > 0 && canvas.clientHeight > 0 ? canvas.clientWidth / canvas.clientHeight : canvas.width / Math.max(1, canvas.height); const c = studio.camera;
+    const from = info?.fire === true && !framed ? at.angle : c.yaw;
+    for (const off of info?.fire === true && !framed ? [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 3.1] : [0]) {
+      c.frameCast(cast, from + off, 0.16, ASPECTS[s.aspect] ?? screen, screen, s.frame === 'title' || s.frame === 'broadcast' ? 0.24 : 0.08);
+      if (d.clearLine(c.position.x, c.position.z, c.target.x, c.target.z)) break;
+    }
+    usePhotoStore.getState().set({ roll: 0 });
+    framed = true; shape = `${s.aspect}:${s.frame}:${s.fov}`;
   }
 
   function applyLight(): void {
@@ -236,31 +265,37 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     },
     close,
     orbit(dx, dy) {
+      framed = false;
       // a long lens turns slower: the same drag moves the picture about as far
       const k = DRAG_RAD * Math.min(1, studio.camera.fov / 45);
       studio.camera.orbit(-dx * k, dy * k);
     },
     pan(dx, dy) {
+      framed = false;
       const m = studio.camera.metresPerPx(canvas.clientHeight);
       studio.camera.pan(-dx * m, dy * m);
     },
-    dolly: (dy) => studio.camera.dolly(Math.exp(Math.max(-240, Math.min(240, dy)) * 0.0011)),
+    dolly: (dy) => { framed = false; studio.camera.dolly(Math.exp(Math.max(-240, Math.min(240, dy)) * 0.0011)); },
     key(code, down) {
       if (!isPhotoKey(code)) return;
-      if (down) held.add(PHOTO_KEYS[code]);
+      if (down) { framed = false; held.add(PHOTO_KEYS[code]); }
       else held.delete(PHOTO_KEYS[code]);
     },
     letGo: () => held.clear(),
     reset() {
       if (!studio.active) return;
+      framed = false;
       studio.camera.reset(feetNow(), d.selfPose().angle);
       usePhotoStore.getState().set({ fov: studio.camera.fov, roll: 0, focus: null });
     },
     gather() {
-      if (!studio.active || !out) return;
+      if (!studio.active) return;
+      if (out === '') { if (usePhotoStore.getState().setup.who === 'lead') called = true; return; }
       const at = d.selfPose();
-      d.team?.gather(at.x, at.z, studio.camera.yaw);
+      d.team?.gather(at.x, at.z, studio.camera.yaw, out === 'lead' ? (usePhotoStore.getState().info?.team[0]?.id ?? null) : null);
+      frameNext = true;
     },
+    frameAll: () => { if (studio.active) frameNext = true; },
     subjectM: () => studio.focusNow({ focusM: null, blur: 0 }),
     async take() {
       const st = usePhotoStore.getState();
@@ -272,12 +307,15 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       const full = OUT[s.aspect];
       const want = full === null ? s.scale : { width: full.width * s.scale, height: full.height * s.scale };
       const now = new Date();
-      const pic = studio.capture(want, (c) => composePhoto(c, s.aspect, s.frame, captionOf(info, s, now), s.mark));
+      const pic = studio.capture(want, (c) => {
+        const out = composePhoto(c, s.aspect, s.frame, captionOf(info, s, now), s.mark);
+        return out === null ? null : { out, plain: plainCopy(c, s.aspect) };
+      });
       if (pic === null) return null;
       developing = true;
-      const blob = await new Promise<Blob | null>((done) => pic.toBlob(done, 'image/png')).finally(() => { developing = false; });
+      const blob = await new Promise<Blob | null>((done) => pic.out.toBlob(done, 'image/png')).finally(() => { developing = false; });
       if (blob === null || !photoOpen()) return null;
-      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: pic.width, height: pic.height, name: photoName(info.zone, now), who: inPicture(info, s).map((m) => m.id), moment: wish?.moment ?? null, about: wish?.creatureId ?? null };
+      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: pic.out.width, height: pic.out.height, plain: pic.plain, name: photoName(info.zone, now), who: inPicture(info, s).map((m) => m.id), moment: wish?.moment ?? null, about: wish?.creatureId ?? null };
       usePhotoStore.getState().setShot(shot);
       return shot;
     },
@@ -310,7 +348,10 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       studio.camera.setFov(s.fov);
       studio.camera.setRoll(s.roll);
       studio.setLook(s.look, s.strength);
-      studio.frame(feetNow(), { focusM: s.focus, blur: s.blur });
+      // a shape that is chosen after it was framed still has everybody in it
+      if (framed && shape !== `${s.aspect}:${s.frame}:${s.fov}`) frameNext = true;
+      if (frameNext && (out === '' || d.team?.arrived === true)) { frameNext = false; frameCast(); }
+      studio.frame(feetNow(), { focusM: s.focus, blur: s.blur, clear: s.clear });
       applyCast(dt);
       applyLight();
     },

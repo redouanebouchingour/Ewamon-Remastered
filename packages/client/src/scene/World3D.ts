@@ -3161,6 +3161,7 @@ class World implements World3D {
       members: () => this.standing().map((c) => ({ id: c.id, name: c.nickname ?? speciesDef(c.speciesId)?.name ?? c.speciesId, speciesId: c.speciesId, form: wornForm(c)?.id ?? null, shiny: c.isShiny === true })),
       team: this.photoTeam,
       atFire: () => this.ownEwamon?.campTeam?.mind != null,
+      clearLine: (ax, az, bx, bz) => { if (this.ownEwamon?.tentOn(ax, az, bx, bz) === true) return false; for (let k = 0; k <= 8; k++) { const u = k / 8 * 0.7; if (!this.dryGround(ax + (bx - ax) * u, az + (bz - az) * u)) return false; } return true; },
       firstPerson: () => this.fpOn,
       setHudVisible: (on) => this.hudWriter.setVisible(on),
       hudVisible: () => useUiStore.getState().hudVisible,
@@ -3177,7 +3178,7 @@ class World implements World3D {
     // an offer is about the one that changed or the one with the odd coat, not about whoever stands first
     const whom = shot.about ?? first;
     this.ws.send('interact', { targetId: pictureOf(of, whom), kind: 'picture' });
-    void keepInAlbum(shot.blob, (of === 'team' ? shot.who : [whom]).map((id) => albumKey(id, of)), Date.now());
+    void keepInAlbum(shot.plain, (of === 'team' ? shot.who : [whom]).map((id) => albumKey(id, of)), Date.now());
   }
 
   private items(): Readonly<Record<string, number>> {
@@ -4397,6 +4398,18 @@ class World implements World3D {
     });
   }
 
+  /** In first person the eyes go down to whoever the hand is on: right before one's feet it would be out of sight. */
+  private lookAtHand(frameDt: number): void {
+    const at = this.ownEwamon?.gaze(this.bubbleVec) ?? null;
+    if (at === null) return;
+    const eye = this.renderer.camera.camera.position; const v = this.fpView;
+    const dx = at.x - eye.x; const dy = at.y - eye.y; const dz = at.z - eye.z;
+    const step = 2.6 * Math.min(100, frameDt) / 1000;
+    const near = (a: number, b: number): number => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-step, Math.min(step, d)); };
+    v.yaw = near(v.yaw, Math.atan2(-dx, -dz));
+    v.pitch = near(v.pitch, Math.max(-FP_PITCH_MAX, Math.atan2(dy, Math.hypot(dx, dz))));
+  }
+
   private sitAtFire(t: { readonly id: string; readonly x: number; readonly z: number }): void {
     // the fire somebody else sits at
     const j = this.company?.joined(t.id) ?? null;
@@ -4423,6 +4436,7 @@ class World implements World3D {
     f.free = f.out && !this.input.riding && !this.input.biking && !this.input.flying && this.input.gliding === null && this.throws?.aiming !== true && !this.worldBlocked();
     f.hour = this.lifeEnv.hour;
     c.frame(frameDt, f);
+    if (this.fpOn) this.lookAtHand(frameDt);
     this.company?.frame(frameDt, f.x, f.z, f.hour, f.free);
   }
 

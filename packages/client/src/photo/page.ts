@@ -73,24 +73,29 @@ export function drawPage(c: CanvasRenderingContext2D, f: PageFacts, art: PageArt
   c.fillStyle = CARBON;
   c.fillRect(0, 0, w, h);
   // the picture
+  const shape = art.picture === null ? 0 : art.picture.width / art.picture.height;
+  // a wide one fills the top; a tall one stands whole at the right, beside the sprite
+  const pw = art.picture === null ? 0 : shape >= 1.2 ? w : Math.min(w * 0.62, Math.round(ah * shape));
   if (art.picture !== null) {
-    const k = Math.max(w / art.picture.width, ah / art.picture.height);
-    const sw = w / k; const sh = ah / k;
-    c.drawImage(art.picture, (art.picture.width - sw) / 2, (art.picture.height - sh) / 2, sw, sh, 0, 0, w, ah);
-  } else {
+    const k = Math.max(pw / art.picture.width, ah / art.picture.height);
+    const sw = pw / k; const sh = ah / k;
+    c.drawImage(art.picture, (art.picture.width - sw) / 2, (art.picture.height - sh) / 2, sw, sh, w - pw, 0, pw, ah);
+  }
+  const room = w - pw;
+  if (room > 0) {
     c.fillStyle = art.colour;
-    c.fillRect(0, 0, w, ah);
+    c.fillRect(0, 0, room, ah);
     c.fillStyle = 'rgb(0 0 0 / 0.28)';
     c.beginPath();
-    c.ellipse(w / 2, ah * 0.86, 230, 34, 0, 0, Math.PI * 2);
+    c.ellipse(room / 2, ah * 0.86, room * 0.21, 34, 0, 0, Math.PI * 2);
     c.fill();
     if (art.sprite !== null) {
       // whole pixels of its own
-      const k = Math.max(1, Math.floor((ah * 0.86) / Math.max(art.sprite.width, art.sprite.height)));
+      const k = Math.max(1, Math.floor(Math.min(ah * 0.86, room * 1.02) / Math.max(art.sprite.width, art.sprite.height)));
       c.save();
       c.imageSmoothingEnabled = false;
       if (art.spriteFilter !== '') c.filter = art.spriteFilter;
-      c.drawImage(art.sprite, (w - art.sprite.width * k) / 2, ah * 0.9 - art.sprite.height * k, art.sprite.width * k, art.sprite.height * k);
+      c.drawImage(art.sprite, (room - art.sprite.width * k) / 2, ah * 0.9 - art.sprite.height * k, art.sprite.width * k, art.sprite.height * k);
       c.restore();
     }
   }
@@ -160,7 +165,9 @@ export async function pageFile(f: PageFacts, art: PageArt): Promise<Blob | null>
   const c = canvas.getContext('2d', { alpha: false });
   if (c === null) return null;
   drawPage(c, f, art);
-  return new Promise((done) => canvas.toBlob(done, 'image/png'));
+  // `toBlob` works in the browser's idle time, and behind a panel the world leaves none
+  const png = atob(canvas.toDataURL('image/png').split(',')[1] ?? '');
+  return png === '' ? null : new Blob([Uint8Array.from(png, (ch) => ch.charCodeAt(0))], { type: 'image/png' });
 }
 
 export const pageName = (name: string): string => `ewamon-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page'}.png`;

@@ -205,6 +205,7 @@ export { PART3_SUBSYSTEMS, part3For, part3Of } from './stage/wiring.js';
 export { PHOTO_BLUR_MAX, PHOTO_FOCUS_MIN_M, PHOTO_MAX_PIXELS, createPhotoStudio, photoFov, photoRatio } from './photo/studio.js';
 export type { PhotoLens, PhotoSize, PhotoSizing, PhotoStudio } from './photo/studio.js';
 export { PHOTO_CAMERA, PhotoCamera } from './photo/camera.js';
+export type { CastBox } from './photo/camera.js';
 export { PHOTO_LOOKS, PHOTO_LOOK_IDS } from './post/look.js';
 export type { PhotoLook, PhotoLookId } from './post/look.js';
 export type { Part3 } from './stage/wiring.js';

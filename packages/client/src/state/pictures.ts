@@ -54,7 +54,7 @@ const article = (name: string): string => (/^[aeiou]/i.test(name) ? 'an' : 'a');
 export function offerFor(moment: PictureMoment, party: readonly CreatureInstance[], c: CreatureInstance | undefined): PictureOffer | null {
   if (moment === 'team') {
     const n = party.filter((x) => x.hp > 0 && !isFallen(x)).length;
-    return n < TEAM_FROM ? null : { moment, line: `All ${COUNT[n] ?? n} of them are lying still.`, wish: { about: 'The whole team, by the fire', who: 'team', moment, creatureId: null } };
+    return n < TEAM_FROM ? null : { moment, line: `All ${COUNT[n] ?? n} of them are round the fire.`, wish: { about: 'The whole team, by the fire', who: 'team', moment, creatureId: null } };
   }
   if (c === undefined) return null;
   const who = party[0]?.id === c.id ? 'lead' : 'team';

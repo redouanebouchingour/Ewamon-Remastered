@@ -68,7 +68,7 @@ describe('the line', () => {
     show();
     act(() => useCompanionStore.setState({ camping: true }));
     act(() => void vi.advanceTimersByTime(SETTLE_AT_FIRE_MS - 100)); expect(line()).toBeNull();
-    act(() => void vi.advanceTimersByTime(200)); expect(line()!.textContent).toContain('All three of them are lying still.');
+    act(() => void vi.advanceTimersByTime(200)); expect(line()!.textContent).toContain('All three of them are round the fire.');
     act(() => void vi.advanceTimersByTime(PICTURE_LINE_MS + 10)); expect(line()).toBeNull();
     act(() => useCompanionStore.setState({ camping: false })); act(() => useCompanionStore.setState({ camping: true }));
     act(() => void vi.advanceTimersByTime(SETTLE_AT_FIRE_MS + 1000)); expect(line()).toBeNull();

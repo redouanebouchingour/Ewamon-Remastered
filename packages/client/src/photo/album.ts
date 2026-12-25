@@ -4,8 +4,7 @@
  */
 const DB = 'ewa-album';
 const STORE = 'pictures';
-/** The long side of the small copy (px), and how many are kept: the oldest go first. */
-const LONG = 720;
+/** How many are kept: the oldest go first. */
 const MOST = 120;
 
 interface Kept { readonly key: string; readonly at: number; readonly blob: Blob }
@@ -23,22 +22,13 @@ function open(): Promise<IDBDatabase> {
 
 const ended = (t: IDBTransaction): Promise<void> => new Promise((done, fail) => { t.oncomplete = () => done(); t.onerror = t.onabort = () => fail(t.error ?? new Error('album')); });
 
-async function small(blob: Blob): Promise<Blob | null> {
-  const img = await createImageBitmap(blob);
-  const k = Math.min(1, LONG / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(img.width * k));
-  c.height = Math.max(1, Math.round(img.height * k));
-  c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
-  return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.86));
-}
+const small = (c: HTMLCanvasElement): Promise<Blob | null> => new Promise((done) => c.toBlob(done, 'image/jpeg', 0.86));
 
 /** Keeps the picture beside each of `keys`; one that is there already stays (the page is about the first). */
-export async function keepInAlbum(blob: Blob, keys: readonly string[], at: number): Promise<void> {
-  if (typeof indexedDB === 'undefined' || keys.length === 0) return;
+export async function keepInAlbum(plain: HTMLCanvasElement | null, keys: readonly string[], at: number): Promise<void> {
+  if (typeof indexedDB === 'undefined' || plain === null || keys.length === 0) return;
   try {
-    const s = await small(blob);
+    const s = await small(plain);
     if (s === null) return;
     const db = await open();
     const t = db.transaction(STORE, 'readwrite');

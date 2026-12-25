@@ -132,6 +132,8 @@ export class CompanionViews {
 
   get petting(): boolean { return this.pet !== null; }
   get camping(): boolean { return this.camp !== null; }
+  /** Where the hand lies, while one is out (first person looks there). */
+  gaze(out: Vector3): Vector3 | null { return this.pet === null || this.pet.hand.bb.isDisposed ? null : this.pet.hand.bb.topWorld(out); }
   /** photo mode poses the team at the fire: its evening waits (`rest`) */
   get campTeam(): CampTeam | null { return this.camp?.team ?? null; }
   rest = false;
@@ -246,6 +248,14 @@ export class CompanionViews {
       this.shot = { mid, from, to: from.clone().lerp(mid, 0.12) };
       return;
     }
+  }
+
+  /** The camp's tent stands on the line from the lens at (ax, az), or the lens in it. */
+  tentOn(ax: number, az: number, bx: number, bz: number): boolean {
+    const t = this.camp?.tent ?? null;
+    if (t === null) return false;
+    const dx = bx - ax; const dz = bz - az; const u = Math.min(1, Math.max(0, ((t.x - ax) * dx + (t.z - az) * dz) / Math.max(1e-6, dx * dx + dz * dz)));
+    return Math.hypot(ax + dx * u - t.x, az + dz * u - t.z) < TENT_M + 0.6;
   }
 
   /** One of the camp stands between the lens and the two of them. */
