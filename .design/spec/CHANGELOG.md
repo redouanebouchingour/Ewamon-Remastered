@@ -6,6 +6,16 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Nobody is set down where no path leads away
+Why: a visit and a reload in the air asked only whether one can stand there, and a crag in the sky is such a place.
+Evidence: server `together.test`, `wind-round-room.test`.
+Affects: `packages/server/src/rooms/ZoneRoom.ts`.
+
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Out of the air there is only down
+Why: a round of the bells is flown from bell to bell, and its board is public.
+Evidence: server `wind-round-room.test`.
+Affects: `packages/server/src/rooms/ZoneRoom.ts`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.2.2, §30.7.5 · A short drop holds nobody, and a raid that is over keeps nobody
 Why: a phone that loses its signal for ten seconds came back to a battle that was over; the raids run all day.
 Evidence: server `short-drop.test`, `raid.test`; client `raid.test`.

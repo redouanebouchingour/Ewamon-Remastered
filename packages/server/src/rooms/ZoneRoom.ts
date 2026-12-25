@@ -366,6 +366,8 @@ export const IDLE_MS = 250;
 export const RECONNECT_S = 20;
 /** A connection that dies is noticed after a few unanswered pings (server.ts, 5 s each): what was said in this time before it is told again too. */
 const QUIET_LINE_MS = 20_000;
+/** Whoever comes to a friend stands no further from them than this. */
+const BESIDE_FAR_M = 8;
 /** Ewa Utopia: an orb or a lead's strike is shown to trainers this close (m). */
 export const NEAR_M = 96;
 export const CHALLENGE_RANGE_M = 12;
@@ -838,9 +840,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     let z: number;
     let facing: number | null = null;
     let fallback = false;
+    const before = this.udOf(playerId);
     if (existing !== undefined) {
-      x = existing.x;
-      z = existing.z;
+      // a reload in the air: they stand where they last stood on the ground, not on the rock they were flying over
+      const up = existing.flying || existing.alt > 0;
+      x = up ? (before?.groundX ?? existing.x) : existing.x;
+      z = up ? (before?.groundZ ?? existing.z) : existing.z;
     } else if (arrival !== null) {
       x = arrival.x;
       z = arrival.z;
@@ -881,7 +886,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       // reload inside the 20 s window until the new count caught up; the echoed seq restarts at 0 with it so the
       // client's reconciler (which ignores acks below its last one) accepts the first new ack.
       ps.seq = 0;
-      // a reload in the air: they stand on the nearest ground, not in the rock they were flying over
       if (ps.flying || ps.alt > 0) {
         ps.x = x;
         ps.z = z;
@@ -1458,18 +1462,19 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
    * only place the rope works — that is its spawn), snapped, not during a battle.
    */
   private onTeleport(playerId: string): void {
-    const c = this.clientOf(playerId);
+    const ud = this.udOf(playerId);
     const ps = this.state.players.get(playerId);
-    if (c?.userData === undefined || ps === undefined || c.userData.battleId !== null) return;
+    if (ud === undefined || ps === undefined || ud.battleId !== null) return;
     const land = arrivalPoint(this.zone.id);
     const p = isWalkable(this.heightfield, land.x, land.z) ? ([land.x, land.z] as const) : nearestWalkable(this.heightfield, land.x, land.z, 8);
     if (p === null) return;
+    this.setDown(ud, ps);
     ps.x = p[0];
     ps.z = p[1];
     ps.angle = land.angle;
     ps.moving = false;
-    c.userData.moved = true;
-    c.userData.handoverCooldownUntil = this.now() + HANDOVER_COOLDOWN_MS;
+    ud.moved = true;
+    ud.handoverCooldownUntil = this.now() + HANDOVER_COOLDOWN_MS;
   }
 
   /**
@@ -3057,12 +3062,25 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private teleport(ud: ZoneUserData, ps: PlayerState, x: number, z: number): boolean {
     const snapped = isWalkable(this.heightfield, x, z) ? ([x, z] as const) : nearestWalkable(this.heightfield, x, z, 8);
     if (snapped === null) return false;
+    this.setDown(ud, ps);
     // the seq echo carries the client
     ps.x = snapped[0];
     ps.z = snapped[1];
     ps.moving = false;
     ud.moved = true;
     return true;
+  }
+
+  /** Whoever is put somewhere stands there: a flight, a glide or a round of the bells does not go on from a place it never flew to. */
+  private setDown(ud: ZoneUserData, ps: PlayerState): void {
+    const c = this.clientOf(ud.playerId);
+    if (ud.round != null && c !== undefined) this.endRound(c, ud.round, 'landed');
+    ud.round = null;
+    ud.glide = null;
+    ud.airborne = false;
+    delete ud.flyY;
+    if (ps.flying) ps.flying = false;
+    if (ps.alt !== 0) ps.alt = 0;
   }
 
   private inCellRange(cell: Cell, x: number, z: number): boolean {
@@ -3796,6 +3814,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.inScene(ud.playerId) || this.raid?.holds(ud.playerId) === true) {
       return refuse('travelBusy', 'You cannot travel right now.');
     }
+    if (ud.round != null || ud.glide !== null || this.flying(ud) || this.airborne(ud)) return refuse('travelBusy', 'Come down first, then travel.');
     if (now < ud.fastTravelReadyAt) return refuse('travelCooldown', 'Catch your breath before travelling again.');
     ud.fastTravelReadyAt = now + FAST_TRAVEL_COOLDOWN_MS;
     const land = camp !== null ? camp.land : arrivalPoint(dest.id);
@@ -3808,19 +3827,23 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed. You stay here.');
   }
 
-  /** Where somebody who comes to `targetId` stands: beside them, at the door of the hall they are in, or null (not here, or over water or in the air with nothing near). */
+  /**
+   * Where somebody who comes to `targetId` stands: beside them, at the door of the hall they are in, or null (not here, on a round of the bells, or over
+   * water, a cut-off crag or in the air with no ground near that the town reaches).
+   */
   besideSpot(targetId: string, visitorId: string): { readonly x: number; readonly z: number } | null {
     const ps = this.state.players.get(targetId);
-    if (ps === undefined) return null;
+    if (ps === undefined || this.udOf(targetId)?.round != null) return null;
     const hall = interiorAt(this.zone.id, ps.x, ps.z);
     const at = hall === null ? ps : hall.door;
-    const open = (x: number, z: number): boolean => isWalkable(this.heightfield, x, z) && interiorAt(this.zone.id, x, z) === null;
-    for (const a of besideAngles(visitorId)) {
-      const [x, z] = [at.x + Math.cos(a) * BESIDE_M, at.z + Math.sin(a) * BESIDE_M];
-      if (open(x, z)) return { x, z };
+    const open = (x: number, z: number): boolean => isWalkable(this.heightfield, x, z) && this.mayLand(x, z) && interiorAt(this.zone.id, x, z) === null;
+    for (let r = BESIDE_M; r <= BESIDE_FAR_M; r += 1) {
+      for (const a of besideAngles(visitorId)) {
+        const [x, z] = [at.x + Math.cos(a) * r, at.z + Math.sin(a) * r];
+        if (open(x, z)) return { x, z };
+      }
     }
-    const near = nearestWalkable(this.heightfield, at.x, at.z, 8);
-    return near === null || !open(near[0], near[1]) ? null : { x: near[0], z: near[1] };
+    return null;
   }
 
   /**
@@ -3838,7 +3861,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     };
     const rest = await this.waitLeft(waitKey.visit(ud.playerId));
     if (rest > 0) return refuse('travelCooldown', `Catch your breath first: ${Math.ceil(rest / 1000)} seconds.`);
-    const busy = (): boolean => ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.arrival !== null || ud.spotted !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.holds(ud.playerId) === true;
+    const busy = (): boolean => ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.arrival !== null || ud.spotted !== null || ud.round != null || ud.glide !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.holds(ud.playerId) === true;
     if (busy()) return refuse('travelBusy', 'You cannot travel right now.');
     const calling = ud.guildId !== null && (await this.presence.get(callKey(targetId))) === ud.guildId;
     const { name, open, closed } = await deps.repos.db.transaction(async (tx) => {
@@ -4569,14 +4592,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (f == null || !flightExpired(f, now)) continue;
       const ud = c.userData!;
       const ps = this.state.players.get(ud.playerId);
+      this.endRound(c, f, 'time');
       if (ps !== undefined && ud.airborne === true) {
-        ud.airborne = false;
-        ps.flying = false;
-        ps.alt = 0;
         ps.riding = false;
         this.teleport(ud, ps, ROUND.perch.x, ROUND.perch.z);
       }
-      this.endRound(c, f, 'time');
     }
   }
 

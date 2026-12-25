@@ -5,8 +5,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEED_POINTS, GUILD_DAY_CAP, GUILD_GROUND, GUILD_STAGES, GUILD_WORK, GUILD_WORKS, badgeFlag, campOf, campSeat, campWith, getHeightfield, guildDay, guildWeek, guildWeekEnds,
-  guildWorkOf, interiorsFor, nearestWalkable, visitedFlag,
+  ZONES, guildWorkOf, interiorAt, interiorsFor, isWalkable, nearestWalkable, reachFromSpawn, visitedFlag,
 } from '@ewa/content';
+import type { ZoneId } from '@ewa/content';
 import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
 import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
@@ -225,6 +226,45 @@ describe('going to a friend', () => {
     await waitFor(() => refusals(ja).includes('friendClosed'), 5000);
     for (const j of [ja, jb]) await j.room.leave(true);
   }, 90_000);
+
+  it('beside a friend on a crag nobody walks to: on ground the town reaches, or not at all', async () => {
+    // places one can stand on and the spawn does not reach, with such ground within 8 m and without
+    const reached = (id: ZoneId, x: number, z: number): boolean => {
+      const h = getHeightfield(id);
+      const [col, row] = [Math.round((x - h.originX) / h.step), Math.round((z - h.originZ) / h.step)];
+      return col >= 0 && row >= 0 && col < h.res && row < h.res && reachFromSpawn(id)[row * h.res + col] === 1;
+    };
+    const ring = (id: ZoneId, x: number, z: number, r: number): boolean => Array.from({ length: 16 }, (_, i) => (i / 8) * Math.PI).some((a) => reached(id, x + Math.cos(a) * r, z + Math.sin(a) * r));
+    const crag = (wide: boolean): { id: ZoneId; x: number; z: number } | null => {
+      for (const { id } of ZONES) {
+        const h = getHeightfield(id);
+        for (let i = 0; i < h.walkable.length; i += 3) {
+          if (h.walkable[i] !== 1 || reachFromSpawn(id)[i] === 1) continue;
+          const [x, z] = [h.originX + (i % h.res) * h.step, h.originZ + Math.floor(i / h.res) * h.step];
+          if (interiorAt(id, x, z) !== null || !isWalkable(h, x + 1.8, z)) continue;
+          if (wide ? [2, 4, 6, 8, 9].every((r) => !ring(id, x, z, r)) : [2, 3].every((r) => !ring(id, x, z, r)) && ring(id, x, z, 5)) return { id, x, z };
+        }
+      }
+      return null;
+    };
+    for (const wide of [false, true]) {
+      const c = crag(wide);
+      expect(c, String(wide)).not.toBeNull();
+      const b = await register(s);
+      await placePlayer(s, b.id, c!.id, 0, 0);
+      const jb = await enter(s, b, c!.id);
+      const room = (await import('@colyseus/core')).matchMaker.getLocalRoomById(jb.room.roomId) as unknown as ZoneRoom;
+      const ps = room.state.players.get(b.id)!;
+      [ps.x, ps.z] = [c!.x, c!.z];
+      const spot = room.besideSpot(b.id, 'whoever comes');
+      if (wide) expect(spot).toBeNull();
+      else {
+        expect(reached(c!.id, spot!.x, spot!.z)).toBe(true);
+        expect(Math.hypot(spot!.x - c!.x, spot!.z - c!.z)).toBeLessThanOrEqual(8);
+      }
+      await jb.room.leave(true);
+    }
+  }, 120_000);
 
   it('a guild mate only while they call, and a call is heard by the guild alone', async () => {
     const [a, b, c] = [await register(s), await register(s), await register(s)];

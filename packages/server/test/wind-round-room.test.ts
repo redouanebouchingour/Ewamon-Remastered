@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { GREAT_BELL, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_SCARF, ROUND_SPINNER, bellY, getHeightfield, interiorNpcs, sampleHeight, zone } from '@ewa/content';
+import { GREAT_BELL, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_SCARF, ROUND_SPINNER, bellY, getHeightfield, interiorNpcs, sampleHeight, visitedFlag, zone } from '@ewa/content';
 import type { RoundBell } from '@ewa/content';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { enter, ofType, placePlayer, register, sleep, startServer, waitFor } from './helpers';
@@ -140,6 +140,46 @@ describe('the bells of Skyrend (live)', () => {
     if (third.event !== 'done') throw new Error('no');
     expect(third.best).toBe(second.ms);
     await t.j.room.leave(true);
+  }, 60_000);
+
+  it('is flown from bell to bell: no travelling in the middle of it, nobody comes to them there, and whoever is set down elsewhere has landed', async () => {
+    const t = await trainer([F.book, F.wool, F.bells, F.oil, visitedFlag('skyrend')]);
+    const busy = (): number => ofType(t.j.msgs, 'error').filter((e) => e.detail === 'travelBusy').length;
+    const travel = async (n: number): Promise<void> => {
+      const from = [t.ps.x, t.ps.z];
+      s.time.advance(6_000);
+      t.j.room.send('fastTravel', { zoneId: 'skyrend' });
+      await waitFor(() => busy() === n || t.ps.x !== from[0], 5000);
+      expect([busy(), t.ps.x, t.ps.z]).toEqual([n, ...from]);
+    };
+    expect(t.room.besideSpot(t.a.id, 'a friend')).not.toBeNull();
+    t.j.room.send('windRound', { action: 'start' });
+    await waitFor(() => t.events().length > 0, 5000);
+    await travel(1); // on the perch, the bird under them
+    expect(t.room.besideSpot(t.a.id, 'a friend')).toBeNull();
+    await ring(t, 10, ROUND_BELLS.slice(0, 2));
+    await travel(2);
+    expect(t.ud.round).not.toBeNull();
+    // a rope, a ranked match, a door: wherever they are put, they stand
+    (t.room as unknown as { onTeleport(id: string): void }).onTeleport(t.a.id);
+    expect(t.ud.round).toBeNull();
+    expect([t.ud.airborne, t.ps.flying, t.ps.alt]).toEqual([false, false, 0]);
+    await waitFor(() => t.events().some((e) => e.event === 'end'), 5000);
+    await t.j.room.leave(true);
+  }, 60_000);
+
+  it('a reload in the air: they stand where they took off, not on the crag below', async () => {
+    const t = await trainer([F.book, F.wool, F.bells, F.oil]);
+    t.j.room.send('windRound', { action: 'start' });
+    await waitFor(() => t.events().length > 0, 5000);
+    [t.ud.groundX, t.ud.groundZ] = [ROUND.perch.x, ROUND.perch.z];
+    await ring(t, 10, ROUND_BELLS.slice(0, 1));
+    expect(t.ps.flying).toBe(true);
+    expect(Math.hypot(t.ps.x - ROUND.perch.x, t.ps.z - ROUND.perch.z)).toBeGreaterThan(5);
+    const again = await enter(s, t.a, 'skyrend');
+    expect([t.ps.flying, t.ps.alt]).toEqual([false, 0]);
+    expect(Math.hypot(t.ps.x - ROUND.perch.x, t.ps.z - ROUND.perch.z)).toBeLessThan(1);
+    await again.room.leave(true);
   }, 60_000);
 
   it('refuses a start from afar, a boost against the wind and a second start; burns the wicks down; and gives the lead back', async () => {
