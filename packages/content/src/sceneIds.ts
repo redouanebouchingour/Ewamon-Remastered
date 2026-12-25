@@ -22,8 +22,11 @@ export const RING_SCENE_ID = 'cinderhold_ring';
 /** The night line of Stormrook goes on (.design/stormrook.md). */
 export const LINE_SCENE_ID = 'stormrook_line';
 
-/** Every scene id: the lamps of Skyrend, the opening, one per story beat, what follows a beat's battle, each league trainer met and beaten, each legendary met, each mythical come. */
-export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, LAMPS_SCENE_ID, RING_SCENE_ID, LINE_SCENE_ID, ...STORY.map((b) => b.id), ...STORY.filter((b) => b.battle !== null && b.after.length > 0).map((b) => `${b.id}_after`), ...LEAGUE.flatMap((l) => [`enter_${l.id}`, `won_${l.id}`]), ...[...LEGENDARY_IDS, ...ARRIVING_MYTHICALS].map((id) => `meet_${id}`)];
+/** Linnet is home (.design/vesperveil.md). */
+export const HOMEWARD_SCENE_ID = 'vesperveil_home';
+
+/** Every scene id: the towns' own (the lamps of Skyrend and the three after it), the opening, one per story beat, what follows a beat's battle, each league trainer met and beaten, each legendary met, each mythical come. */
+export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, LAMPS_SCENE_ID, RING_SCENE_ID, LINE_SCENE_ID, HOMEWARD_SCENE_ID, ...STORY.map((b) => b.id), ...STORY.filter((b) => b.battle !== null && b.after.length > 0).map((b) => `${b.id}_after`), ...LEAGUE.flatMap((l) => [`enter_${l.id}`, `won_${l.id}`]), ...[...LEGENDARY_IDS, ...ARRIVING_MYTHICALS].map((id) => `meet_${id}`)];
 
 export const SEEN_PREFIX = 'seen:';
 export const SCENE_SEEN_PREFIX = `${SEEN_PREFIX}scene:`;

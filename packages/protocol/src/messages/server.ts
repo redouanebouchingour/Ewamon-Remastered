@@ -354,6 +354,7 @@ export type ServerMessage =
   | WindRoundEvent
   | RingForgeEvent
   | NightLineEvent
+  | HomewardEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
@@ -457,6 +458,7 @@ export const SERVER_MESSAGE_TYPES = [
   'windRound',
   'ringForge',
   'nightLine',
+  'homeward',
   'petted',
   'guildWork',
   'waved',
@@ -857,6 +859,23 @@ export const NightLineServerMsg = z.discriminatedUnion('event', [
 ]);
 export type NightLineEvent = z.infer<typeof NightLineServerMsg>;
 
+const HomeIdSchema = z.string().min(1).max(16);
+/**
+ * The walk home in Vesperveil (SPEC §3.37). `walk`: where the lantern is and whether its candle burns, each time that turns (`why`: it set out, by the clock, somebody's Ewamon made light, or it was the
+ * wrong door); `heard`: something in the dark, with everything heard tonight; `home`; `end`: they looked round, it lost them, they said good night, or it took all night; `cord`: the names on
+ * a cord; `hook`: whether somebody waits there for this trainer; `seen`: somebody else has one behind them (`off`: not any more).
+ */
+export const HomewardServerMsg = z.discriminatedUnion('event', [
+  z.object({ type: z.literal('homeward'), event: z.literal('walk'), why: z.enum(['start', 'clock', 'light', 'door']), lit: z.boolean(), x: z.number(), z: z.number(), heard: z.array(HomeIdSchema).max(3) }),
+  z.object({ type: z.literal('homeward'), event: z.literal('heard'), sign: HomeIdSchema, heard: z.array(HomeIdSchema).max(3) }),
+  z.object({ type: z.literal('homeward'), event: z.literal('home'), light: HomeIdSchema, door: HomeIdSchema, front: z.boolean(), first: z.boolean() }),
+  z.object({ type: z.literal('homeward'), event: z.literal('end'), why: z.enum(['looked', 'lost', 'left', 'time']) }),
+  z.object({ type: z.literal('homeward'), event: z.literal('cord'), door: HomeIdSchema, names: z.array(z.string().max(32)).max(20), walks: z.number().int().min(0) }),
+  z.object({ type: z.literal('homeward'), event: z.literal('hook'), waiting: z.boolean() }),
+  z.object({ type: z.literal('homeward'), event: z.literal('seen'), by: z.string().min(1).max(64), state: z.enum(['lit', 'dark', 'off']) }),
+]);
+export type HomewardEvent = z.infer<typeof HomewardServerMsg>;
+
 const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
 /** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
 export const LeadStrikeOutMsg = z.object({
@@ -919,6 +938,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   WindRoundServerMsg,
   RingForgeServerMsg,
   NightLineServerMsg,
+  HomewardServerMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -970,6 +990,7 @@ export const SERVER_MESSAGES = {
   windRound: WindRoundServerMsg,
   ringForge: RingForgeServerMsg,
   nightLine: NightLineServerMsg,
+  homeward: HomewardServerMsg,
   petted: PettedMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 

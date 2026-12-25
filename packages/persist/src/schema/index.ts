@@ -37,5 +37,6 @@ export * from './rounds';
 export * from './guildWork';
 export * from './rings';
 export * from './nightLines';
+export * from './homeWalks';
 export * from './champion';
 export * from './moderation';

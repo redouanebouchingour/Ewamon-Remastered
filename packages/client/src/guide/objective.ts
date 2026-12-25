@@ -12,7 +12,7 @@ import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, TALES, lampGuests, roundNext, taleP
 import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
-import { LINE, LINE_FLAGS, RING_FLAGS, RING_FORGE } from '@ewa/content';
+import { HOMEWARD, HOMEWARD_FLAGS, LINE, LINE_FLAGS, RING_FLAGS, RING_FORGE } from '@ewa/content';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
 import { displayName, itemInfo, maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
@@ -246,6 +246,9 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       // the night line: the child, Dov Marrat, the drum, the meter-reader
       if (o.flag === LINE_FLAGS.dark || o.flag === LINE_FLAGS.reel || o.flag === LINE_FLAGS.lit) return npcPlace(o.flag === LINE_FLAGS.dark ? 'stormrook.child' : o.flag === LINE_FLAGS.reel ? 'stormrook.linekeeper' : 'stormrook.meter_reader', from);
       if (o.flag === LINE_FLAGS.strung) return from === LINE.zoneId ? spot(LINE.zoneId, LINE.start.x, LINE.start.z, 'The drum on the coil tower') : wholeZone(LINE.zoneId);
+      // the walk home: the lantern-maker, the hook by the graves, Nyx Hollow
+      if (o.flag === HOMEWARD_FLAGS.asked || o.flag === HOMEWARD_FLAGS.nyx) return npcPlace(o.flag === HOMEWARD_FLAGS.asked ? 'vesperveil.lantern_maker' : 'vesperveil.medium', from);
+      if (o.flag === HOMEWARD_FLAGS.walked) return from === HOMEWARD.zoneId ? spot(HOMEWARD.zoneId, HOMEWARD.hook.x, HOMEWARD.hook.z, 'The hook by the graves') : wholeZone(HOMEWARD.zoneId);
       // the ring anvil: the smith, Brann Sorrel, and twice the anvil itself
       if (o.flag === RING_FLAGS.heard || o.flag === RING_FLAGS.tongs) return npcPlace(o.flag === RING_FLAGS.heard ? 'cinderhold.smith' : 'cinderhold.yardmaster', from);
       if (o.flag === RING_FLAGS.old || o.flag === RING_FLAGS.own) return from === RING_FORGE.zoneId ? spot(RING_FORGE.zoneId, RING_FORGE.stand.x, RING_FORGE.stand.z, 'The anvil on the jetty') : wholeZone(RING_FORGE.zoneId);

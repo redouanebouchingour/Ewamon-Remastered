@@ -2099,6 +2099,16 @@ One street in Stormrook is dark every night, because forty per cent of the power
 - **The story** (`LINE_FLAGS`, all `line:*`, written by the room): `dark` (the child's map), `reel` (Dov Marrat), `strung` (all five on one line), `lit` (the meter-reader); `tam` for a line under `tamM`; `child` and `tam_told` for what is said once after it. `LINE_TALK` goes before any open quest of theirs, every row once. Quest `q20_night_line` counts the first four and pays 2,500 and three Hyper Potions; titles Night Linesman and One, Two, Coil.
 - **What stays**: whoever has `lit` sees the lamps burn after dark, on the shortest line they strung themselves.
 
+### 3.37 The walk home in Vesperveil <!-- added 2026-12-25: the walk home -->
+
+After dark a lantern that nobody holds goes along behind whoever turns their back on it, as far as they go without looking round; the trainer walks it to its own door (design `.design/vesperveil.md`; content `data/homeward.ts`, rules `homeward.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
+
+- **The doors** (`HOME_DOORS`, 7): a post with a cord of names beside each, and three of the seven `HOME_SIGNS` under it, such that one sign leaves three doors and two leave one. **Who** (`HOME_LIGHTS`, 7): Linnet first, then one of the six others by the UTC day (`lightTonight`), each with a door and the order in which its signs are heard.
+- **The rule** (`homewardStep`, one function for the room and the client): the lantern goes along the trainer's own trail at `pace` 2.6 m/s to `gapM` 2.3 m behind them. Its candle burns `lit` 2 beats and is gone for `dark` 2, `beatMs` 6 s each: Nyx's hall rule (`dark`), and a content test holds the two and their types together. In the dark it stands still, unless the lead is a Ghost or Dark one. Looking at it while it burns (within `lookRad`, for `lookMs` 850 ms, counted from when the back was first turned) or being `loseM` 14 m away ends the walk.
+- **Heard**: `hearMs` 2.6 s into a dark, the next sign. What was heard stays known for that night, over a walk that ended.
+- **Kept**: `home_walks` (migration 0045, `HomeWalkRepo`: `done`, `record`, `cord`): one a day per trainer. The last six names hang on each door's cord.
+- **The story** (`HOMEWARD_FLAGS`, all `home:*`, written by the room): `asked` (the lantern-maker, after the Fault Badge), `walked`, `nyx` (after `grove_harvested`); `front` for a walk without looking round and without a wrong door; `grave` and `maker` for what is said once after it. Quest `q21_all_in` counts the first three and pays 3,500, five Dusk Orbs and two Full Heals; titles All In and Eyes Front; scene `vesperveil_home`.
+
 ### 3.35 Side stories <!-- added 2026-12-25: side stories -->
 
 Six small stories between the second badge and the Champion (content `data/tales.ts`, rules `tales.ts`, server `game/tales.ts`, client
@@ -2304,9 +2314,10 @@ export const CLIENT_MESSAGES = {
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
   sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
   windRound: WindRoundMsg,     // 2026-12-24: { action: 'start' | 'board' }, 2 per second (§3.28)
+  homeward: HomewardMsg,       // 2026-12-25: { action: 'start' } | { action: 'ask', door } | 'light' | 'leave' | { action: 'cord', door } | 'look', 4 per second (§3.37)
   nightLine: NightLineMsg,     // 2026-12-25: { action: 'start' } | { action: 'tie', post } | 'untie' | 'leave' | 'board', 4 per second (§3.33)
   ringForge: RingForgeMsg,     // 2026-12-25: { action: 'start', order, metal } | 'breathe' | 'water' | { action: 'strike', place } | 'leave' | 'rail' | { action: 'wear', id }, 10 per second (§3.31)
-} as const;   // exactly 36 keys (2026-12-25 ringForge, nightLine) (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+} as const;   // exactly 37 keys (2026-12-25 ringForge, nightLine, homeward) (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2370,6 +2381,7 @@ export type ServerMessage =
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   | { readonly type: 'petted'; readonly by: string; readonly creatureId: string; readonly speciesId: string; readonly stage: number }   // added 2026-12-25 (§3.27): a hand on one of theirs, to the trainers near
   | WindRoundEvent   // added 2026-12-24 (§3.28): { type: 'windRound', event: 'ready' | 'bell' | 'done' | 'end' | 'board', ... }; last in SERVER_MESSAGE_TYPES (41 variants)
+  | HomewardEvent    // added 2026-12-25 (§3.37): { type: 'homeward', event: 'walk' | 'heard' | 'home' | 'end' | 'cord' | 'hook' | 'seen', ... }
   | NightLineEvent   // added 2026-12-25 (§3.33): { type: 'nightLine', event: 'line' | 'whole' | 'end' | 'board' | 'seen', ... }
   | RingForgeEvent   // added 2026-12-25 (§3.31): { type: 'ringForge', event: 'work' | 'made' | 'end' | 'rail' | 'seen', ... }
   | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)

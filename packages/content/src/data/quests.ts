@@ -13,6 +13,7 @@ import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
 import { LINE_FLAGS } from './nightLine';
+import { HOMEWARD_FLAGS } from './homeward';
 import { RING_FLAGS } from './ringForge';
 import { ROUND, ROUND_FLAGS } from './windRound';
 import { TALE_QUESTS } from './tales';
@@ -398,6 +399,26 @@ export const QUESTS: readonly QuestDef[] = [
     talk: {
       open: 'Five lamps, one reel.',
       done: 'The quiet street has its lamps back. The meter-reader wrote it down, in very small figures.',
+    },
+  },
+  // The walk home in Vesperveil (.design/vesperveil.md): the same.
+  {
+    id: 'q21_all_in',
+    title: 'All In',
+    summary: 'One of the lanterns of Vesperveil goes along behind people after dark, as far as they walk without looking round. Nobody has got far yet.',
+    giver: null,
+    zoneId: 'vesperveil',
+    act: 2,
+    requires: [],
+    objectives: [
+      { id: 'asked', label: 'Ask the lantern-maker about the hook by the graves', objective: { kind: 'flag', flag: HOMEWARD_FLAGS.asked } },
+      { id: 'walked', label: 'After dark: walk the lantern home, and do not look round', objective: { kind: 'flag', flag: HOMEWARD_FLAGS.walked } },
+      { id: 'nyx', label: 'Tell Nyx Hollow what you heard at the door', objective: { kind: 'flag', flag: HOMEWARD_FLAGS.nyx } },
+    ],
+    rewards: { money: 3500, items: { dusk_orb: 5, full_heal: 2 }, creature: null, flag: null },
+    talk: {
+      open: 'One lantern, and nobody holding it.',
+      done: 'Everybody is in. Nyx Hollow has stopped writing down the last line. She answers it.',
     },
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim

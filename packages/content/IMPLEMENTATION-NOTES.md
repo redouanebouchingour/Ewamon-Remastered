@@ -1398,3 +1398,12 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - **The night line** (`data/nightLine.ts`, `nightLine.ts`): move a post and look at `nightLine.test.ts` first. The layout was picked so that the nearest lamp first is a quarter longer than the best, and so that the reel does run out for whoever goes the
   long way round. `lineBest` tries them all once (some thousands of paths, a few ms) and keeps the answer.
 - Quests of this kind start with the first thing somebody says, not with `reachZone`: a trainer who logs in inside the town never crosses into it, and the step would stay open.
+
+## The walk home in Vesperveil (2026-12-25)
+
+`data/homeward.ts`, `homeward.ts`, `scenes/vesperveil.ts` (`.design/vesperveil.md`, SPEC §3.37).
+
+- **Seven signs at seven doors** are the lines and points of the smallest projective plane: any two signs share exactly one door. Give a door another sign and the riddle breaks for three others; `homewardProblems` says which.
+- **`homewardStep` writes into its argument** and is called twenty times a second by the room and every frame by the client. It hands out one crumb every half metre and drops each when the lantern has passed it.
+- **`turned`**: whoever presses `E` at the hook is looking at the lantern. Looking counts from the first moment they do not.
+- `lightTonight` goes by the day: a seventh light for the rota means a seventh door without another light, or `homeward.test` complains.

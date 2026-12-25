@@ -461,3 +461,7 @@ dropped `variants` column, so it is replaced by a test that 0033 strips the coun
 
 - `orb_rings` (0040): a partial unique index allows one worn ring per trainer; `add` takes the old one off first and then drops the oldest beyond `keep`, worn ones last. The caller holds the player's row lock.
 - `night_lines` (0042): one row per trainer. The length is in decimetres, rounded up. The path belongs to its owner: the board hands out names and lengths only.
+
+## Walks home (2026-12-25)
+
+`home_walks` (migration 0045, `.design/vesperveil.md`): one row per trainer per UTC day, the primary key is the rule. `cord` gives each trainer once per door, newest first, without whoever is banned; the count beside it counts every walk.

@@ -13,6 +13,7 @@
  */
 import { interiorTrainers } from '../interiorIndex';
 import { LOOK_VERSIONS, personLook } from './people';
+import { HOMEWARD_FLAGS } from './homeward';
 import { TALE_FLAGS as T } from './tales';
 import { ROUND_FLAGS } from './windRound';
 import { ZONES } from './zones';
@@ -119,7 +120,7 @@ export const TOWNSFOLK: readonly Townsperson[] = [
   p('vesperveil', 'sweeper', 'a leaf-sweeper', 'cowboy_male:v1', ['sweep', 'look'], ['I sweep the leaves into a heap and in the morning there\'s a heap somewhere else. Tidy, though.', 'Somebody says thank you when I do the far corner. There\'s nobody in the far corner. I say you\'re welcome.'], { hours: [7.4, 21] }),
   p('vesperveil', 'nightowl_a', 'a poet, she says', 'casual2_female:v1', ['sit', 'look'], ['I\'m up before noon. It won\'t happen again. I\'ve a reputation.', 'Nothing rhymes with Vesperveil. I\'ve checked. I moved here before I checked.'], { hours: [11, 2], late: ['This is the good hour. Everything\'s a bit wrong and nobody minds.'] }),
   p('vesperveil', 'milkman', 'a sleepy milkman', 'casual2_male:v1', ['errand', 'sit'], ['First round\'s at four in the morning. Half the town\'s just going to bed. We wave.', 'I knock twice. If they knock back three times, I leave it on the step and I don\'t ask.'], { hours: [4, 17.6] }),
-  p('vesperveil', 'lantern_walk', 'a lantern-walker', 'old_classy_male:v1', ['look', 'errand'], ['Lamp\'s out, so it\'s morning. That\'s the only way we can tell, some weeks.'], { pace: 0.75, hours: NIGHT, late: ['I walk whoever\'s late home. Sometimes there\'s footsteps for two and only one of them\'s them. They still say goodnight.', 'Keep the light on your left and the wall on your right. If that\'s not possible, you\'re already home.'] }),
+  p('vesperveil', 'lantern_walk', 'a lantern-walker', 'old_classy_male:v1', ['look', 'errand'], ['Lamp\'s out, so it\'s morning. That\'s the only way we can tell, some weeks.'], { pace: 0.75, hours: NIGHT, late: ['I walk whoever\'s late home. Sometimes there\'s footsteps for two and only one of them\'s them. They still say goodnight.', 'Keep the light on your left and the wall on your right. If that\'s not possible, you\'re already home.'], since: { flag: HOMEWARD_FLAGS.walked, lines: ['There used to be a second pair of steps behind me, all the way round. I say \'all in\' myself now, at the end. Somebody should.'] } }),
   p('vesperveil', 'cat_boy', 'a child in a sheet', 'casual3_male:v2', ['look', 'errand'], ['Boo. ...The real ones say it\'s not like that. They say I\'m doing very well, though.', 'I cut the holes in the good sheet. I\'m a ghost now. I can\'t go home.'], { pace: 1.02, hours: [10, 21.4] }),
   p('vesperveil', 'mortar', 'a wall-mender', 'cowboy_female:v2', ['errand', 'sit'], ['I leave a gap every tenth stone. They get in regardless; this way they don\'t knock the pots down.', 'Ivy holds up half of this. I hold up the ivy.'], { since: { flag: T.teaPoured, lines: ['I leave the gaps at sitting height now. And one with a view. You never know how long they\'ve been standing.'] } }),
 

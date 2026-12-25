@@ -44,6 +44,8 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   anvil: 2.6,
   // the night line of Stormrook: the drum, the tally and the posts (server LINE.useM = 3.5)
   post: 2.8,
+  // the walk home in Vesperveil: the hook by the graves, and the cords beside the doors (server HOMEWARD.useM = 3.5)
+  cord: 2.6,
   // traces of other trainers (content TRACE.reachM; the server allows a metre more)
   fire: 3,
   flower: 3,

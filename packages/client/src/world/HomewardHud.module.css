@@ -1,0 +1,57 @@
+/* The walk home (Broadcast): the night line's black card, with a candle of four lengths in it. No green, no glow. */
+
+.candle {
+  display: block;
+  inline-size: calc(100% - 2 * var(--s-3));
+  block-size: 10px;
+  margin: var(--s-3) var(--s-3) 0;
+}
+
+.light {
+  fill: var(--text-hi);
+}
+
+.dark {
+  fill: var(--bg-3);
+}
+
+.burnt {
+  fill: var(--bg-0);
+  opacity: 0.62;
+}
+
+.now {
+  fill: var(--accent);
+}
+
+.say {
+  min-block-size: 3lh;
+}
+
+.sound {
+  padding-block-start: 0;
+}
+
+.who {
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  font-weight: 800;
+}
+
+.heard,
+.slips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+  padding: 0 var(--s-3) var(--s-2);
+  list-style: none;
+}
+
+.heard li,
+.slips li {
+  padding: 2px var(--s-2);
+  background: var(--bg-2);
+  color: var(--text-hi);
+  overflow-wrap: anywhere;
+}

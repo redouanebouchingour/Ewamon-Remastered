@@ -39,6 +39,7 @@ import { useWindRoundStore } from '../state/windRound';
 import { WindRoundHud } from '../world/WindRoundHud';
 import { RingForgeHud } from '../world/RingForgeHud';
 import { NightLineHud } from '../world/NightLineHud';
+import { HomewardHud } from '../world/HomewardHud';
 import { useRingForgeStore } from '../state/ringForge';
 import { TaleNotice } from '../world/TaleNotice';
 import { StrikePops } from '../world/StrikePops';
@@ -374,6 +375,7 @@ export function PlayShell() {
       {!hasPanel && !inBattle && !inArena && worldCapability() && <WindRoundHud />}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <RingForgeHud />}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <NightLineHud />}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <HomewardHud />}
       {/* the emote wheel (G / the Emotes button), over the live world, a battle too (not the arena) */}
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}

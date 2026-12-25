@@ -3877,3 +3877,11 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 - "It's not very effective" is good news for the one it hits: the log wrote it as bad.
 
 - One beat for one thing (`timeline.ts` `joined`): a sandstorm or hail takes both sides at the same moment, and an ability and what it does right after (`OUTCOMES`) share their moment. Every line is still written. In a standing storm each turn ended on 2 to 3 s in which nobody did anything. A switch-out by `faint` draws nothing: the fallen creature stood up again and vanished a second time. An opening's own weather comes after its entrances, in a face-off as well.
+
+## The walk home in Vesperveil (2026-12-25)
+
+`scene/HomewardViews.ts`, `state/homeward.ts`, `world/HomewardHud.tsx` (SPEC §20.4.20). The client runs content's `homewardStep` between messages and throws its verdicts away: it holds the candle's clock just short of its end until the room turns it, and it only warns.
+
+- The card is the night line's (`NightLineHud.module.css`), so its place on a phone is the same too. The two never show at once: they are two towns.
+- The candle going and coming back are the two sounds of Nyx's hall (`hall_dark`, `hall_candles`). The steps are `step_stone`, quieter, at the lantern. The seven signs have no sounds of their own yet: they are read.
+- `npcDialogue` asks this story before the town's bad week (`HOLLOWED_LINES`): the room takes the step whichever line is shown.

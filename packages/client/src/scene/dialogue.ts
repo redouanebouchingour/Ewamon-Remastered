@@ -7,7 +7,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
-import { ROUND, lineTalk, ringTalk, roundTalk, taleTalk } from '@ewa/content';
+import { ROUND, homewardTalk, lineTalk, ringTalk, roundTalk, taleTalk } from '@ewa/content';
 import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueRematchPay, leagueRests, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
@@ -62,6 +62,9 @@ function doneQuestLines(npcId: string, p: QuestSave): readonly string[] | null {
 export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<string>, quests: QuestSave | null = null): DialogueLines {
   const beat = nextStoryBeat(zoneId, flags);
   if (beat !== null && beat.speaker === npc.id && beat.lines.length > 0) return { speaker: npc.name, lines: beat.lines, beatId: beat.id };
+  // the walk home in Vesperveil: before what the town says in its bad week, for the server takes the step either way
+  const late = homewardTalk(npc.id, flags);
+  if (late !== null) return { speaker: npc.name, lines: late.lines, beatId: null };
   const hollowed = zoneId === HOLLOWED_TOWN && flags.has(HOLLOWED_FLAG) ? HOLLOWED_LINES[npc.id] : undefined;
   if (hollowed !== undefined) return { speaker: npc.name, lines: hollowed, beatId: null };
   // the bells of Skyrend: a step of their story goes before a quest that has been open for days

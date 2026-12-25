@@ -3,7 +3,7 @@
  * session writers; everything a scene owns (battle*, chat, storyBeat, raidEvents) is left for part 2's
  * World3D / BattleController, which subscribe to the same `WorldSession.onMessage`.
  */
-import { FAST_TRAVEL_REFUSALS, FIELD_POWER_REFUSALS, REST_REFUSALS, UPDRAFT_REFUSALS, LINE_REFUSALS, RING_REFUSALS, ROUND_REFUSALS } from '@ewa/protocol';
+import { FAST_TRAVEL_REFUSALS, FIELD_POWER_REFUSALS, REST_REFUSALS, UPDRAFT_REFUSALS, LINE_REFUSALS, HOMEWARD_REFUSALS, RING_REFUSALS, ROUND_REFUSALS } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
 import { PURSE_HELD_TEXT, PURSE_TRADE_TEXT } from '@ewa/content';
 import { installArenaFlow, routeArenaMessage } from '../app/arena';
@@ -30,7 +30,7 @@ import { uiSound } from '../ui/sound';
 import type { WorldSession } from './WorldSession';
 
 /** refusals the server already explained with its own toast (e.g. a league gate: toast + error leagueLocked; Phase C3 fast travel) */
-const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSpent', 'trainerLocked', 'itemLocked', 'switchLocked', 'repelled', 'noRod', 'noWater', 'nothingBites', ...FAST_TRAVEL_REFUSALS, ...REST_REFUSALS, ...FIELD_POWER_REFUSALS, ...UPDRAFT_REFUSALS, ...ROUND_REFUSALS, ...RING_REFUSALS, ...LINE_REFUSALS]);
+const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSpent', 'trainerLocked', 'itemLocked', 'switchLocked', 'repelled', 'noRod', 'noWater', 'nothingBites', ...FAST_TRAVEL_REFUSALS, ...REST_REFUSALS, ...FIELD_POWER_REFUSALS, ...UPDRAFT_REFUSALS, ...ROUND_REFUSALS, ...RING_REFUSALS, ...LINE_REFUSALS, ...HOMEWARD_REFUSALS]);
 
 const ERROR_TEXT: Readonly<Record<string, string>> = {
   notAllowed: 'You cannot do that right now.',

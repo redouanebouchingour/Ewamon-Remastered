@@ -72,6 +72,8 @@ export const LIMITS = {
   ringForge: { max: 10, windowMs: 1_000 },
   /** the night line (protocol CLIENT_MESSAGE_LIMITS.nightLine) */
   nightLine: { max: 4, windowMs: 1_000 },
+  /** the walk home (protocol CLIENT_MESSAGE_LIMITS.homeward) */
+  homeward: { max: 4, windowMs: 1_000 },
   /** every room message the spine gives no row (challengeReply, trade*, handoverAck): the generic 4 / 1 s of protocol's CLIENT_MESSAGE_LIMITS */
   roomOther: { max: 4, windowMs: 1_000 },
 } as const satisfies Record<string, Limit>;

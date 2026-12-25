@@ -12,7 +12,7 @@ import { habitatsOf } from '../data/dexInfo';
 import { itemInfo, species, speciesName } from '../data/content';
 import { questStatus, storyQuests } from '../data/quests';
 import { storyFlagSet } from '../scene/dialogue';
-import { LINE, LINE_FLAGS, lineNext, RING_FLAGS, RING_FORGE, ringNext } from '@ewa/content';
+import { HOMEWARD, HOMEWARD_FLAGS, homewardNext, LINE, LINE_FLAGS, lineNext, RING_FLAGS, RING_FORGE, ringNext } from '@ewa/content';
 import { trailHere } from '../state/roamerTrail';
 import type { RoamerTrailView } from '../state/roamerTrail';
 import type { Inventory, Progression } from '../state/session';
@@ -82,6 +82,13 @@ const WIRE: Readonly<Record<string, readonly [string, string]>> = {
   [LINE_FLAGS.reel]: ['A wheel of wire', 'Dov Marrat will not throw it away'],
   [LINE_FLAGS.strung]: ['The night line', 'five lamps on one reel, from the drum on the tower'],
   [LINE_FLAGS.lit]: ['What five lamps cost', 'the meter-reader can say'],
+};
+
+/** The walk home in Vesperveil, step by step (content `homewardNext`). */
+const HOME: Readonly<Record<string, readonly [string, string]>> = {
+  [HOMEWARD_FLAGS.asked]: ['A candle burnt right down', 'the lantern-maker has lost it again'],
+  [HOMEWARD_FLAGS.walked]: ['Somebody by the graveyard gate', 'after dark. Do not look round'],
+  [HOMEWARD_FLAGS.nyx]: ['All in', 'Nyx Hollow writes that down every night'],
 };
 
 /** This raid paid the player today: it pays again tomorrow. */
@@ -155,6 +162,11 @@ export function sidesFor(g: SideInput): readonly Side[] {
     const next = lineNext(flags); const say = next === null ? null : WIRE[next.flag];
     const at = next?.npc == null ? LINE.start : (z.npcs.find((n) => n.id === next.npc) ?? LINE.start);
     if (say != null) out.push({ id: `line:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
+  }
+  if (zoneId === HOMEWARD.zoneId) {
+    const next = homewardNext(flags); const say = next === null ? null : HOME[next.flag];
+    const at = next?.npc == null ? HOMEWARD.hook : (z.npcs.find((n) => n.id === next.npc) ?? HOMEWARD.hook);
+    if (say != null) out.push({ id: `home:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
   }
   if (zoneId === RING_FORGE.zoneId) {
     const next = ringNext(flags); const say = next === null ? null : RINGS[next.flag];

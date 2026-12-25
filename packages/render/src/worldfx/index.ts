@@ -29,6 +29,7 @@ import { Braziers } from './braziers.js';
 import { Tracks } from './tracks.js';
 import { WindBells } from './windBells.js';
 import { NightLineFx } from './nightLine.js';
+import { HomewardFx } from './homeward.js';
 import { RingForgeFx } from './ringForge.js';
 import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
@@ -126,6 +127,8 @@ export class WorldFx {
   readonly ringForge: RingForgeFx;
   /** the night line of Stormrook (likewise) */
   readonly nightLine: NightLineFx;
+  /** the walk home in Vesperveil (likewise) */
+  readonly homeward: HomewardFx;
   /** the tracks of a roaming legendary (set by the client for its own player) */
   readonly tracks: Tracks;
   /** the flames over the bowls near the focus */
@@ -154,10 +157,11 @@ export class WorldFx {
     this.bells = new WindBells(this.orbs.material);
     this.ringForge = new RingForgeFx(this.orbs.material);
     this.nightLine = new NightLineFx(this.orbs.material, this.bells.air);
+    this.homeward = new HomewardFx(this.orbs.material, this.bells.air);
     this.tracks = new Tracks(this.orbs.material);
     this.braziers = new Braziers(this.particles);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.ringForge.root, this.nightLine.root, this.tracks.root);
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.ringForge.root, this.nightLine.root, this.homeward.root, this.tracks.root);
     this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
@@ -182,6 +186,7 @@ export class WorldFx {
     this.bells.set([], null);
     this.ringForge.set(null);
     this.nightLine.set([], null);
+    this.homeward.set([], null);
     this.tracks.clear();
     this.braziers.onZone(h?.group ?? null);
     this.meadow?.onZone(h);
@@ -203,6 +208,7 @@ export class WorldFx {
     this.bells.update(dtScaledMs / 1000, this.d.camera, daylight);
     this.ringForge.update(dtScaledMs / 1000);
     this.nightLine.update(dtScaledMs / 1000, this.d.camera, daylight);
+    this.homeward.update(dtScaledMs / 1000, this.d.camera, daylight);
     this.braziers.update(dtScaledMs, focus, !this.d.effects().shake);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
@@ -373,6 +379,7 @@ export class WorldFx {
     this.bells.dispose();
     this.ringForge.dispose();
     this.nightLine.dispose();
+    this.homeward.dispose();
     this.tracks.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();

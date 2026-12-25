@@ -309,6 +309,13 @@
       "when": 1798177007886,
       "tag": "0044_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798184624098,
+      "tag": "0045_home_walks",
+      "breakpoints": true
     }
   ]
 }

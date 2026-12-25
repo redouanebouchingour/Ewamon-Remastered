@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.37, §4 (wire); `10-render.md` §10.7.17; `20-client.md` §20.4.20; `30-server-netcode.md` §30.3.17 · The walk home in Vesperveil
+Why: the town of the dark had nothing to do after dark. One thing per gym town, like the bells, the anvil and the night line: this one is walking slowly, listening and not looking round, by the rule of Nyx's hall (two of light, two of dark).
+Evidence: content `homeward.test`; server `homeward-room.test`; render `homeward.test`; client `homeward.test`. Not seen in a browser yet.
+Affects: content `data/homeward.ts`, `homeward.ts`, `scenes/vesperveil.ts`; persist migration 0045; server `rooms/homeward.ts`; render `worldfx/homeward.ts`; client `scene/HomewardViews.ts`, `world/HomewardHud.tsx`.
+
 ## 2026-12-25 · `10-render.md` §10.2.4, §10.5.4 · A landmark goes whole, and stands where one is stopped
 Why: the camera left half a forge, a band of stone and strips of a stall's roof hanging before the player, and what wore a ground surface never gave way at all. Outside the towns a trainer waded knee-deep through the Eclipse Engine's steps, a pylon stood in the middle of Galvan's road, the lava bridge lay across nothing, the Rift's pit was under the soil.
 Evidence: render `landmark-aside.test` (all zones against content's walkable grid; the flags), `townscape.test`, `trees-aside.test`, `sky-shrine.test`, `zone-dump.test`; a walk from the road over the square to the gym in the real client in Cinderhold, Vesperveil, Forgewall and Solenne, by day and by night, and round their landmarks.

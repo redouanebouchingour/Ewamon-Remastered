@@ -2150,3 +2150,11 @@ What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-
 
 - `rooms/ringForge.ts` and `rooms/nightLine.ts` hold their state in the room's memory only. A trainer who reconnects starts again; nothing they had made is lost, because only finished things are written.
 - A room message without a row in `LIMITS` falls under `roomOther`, four a second. The anvil needs ten: a quick hand lost blows without a word, and only the room test showed it.
+
+## The walk home in Vesperveil (2026-12-25)
+
+`rooms/homeward.ts` (SPEC §30.3.17). The lantern is walked in the room's tick with the period that tick stands for, so a stall does not let somebody look round for free.
+
+- **By `ps.angle`**, the heading the movement code keeps. In first person that is where the feet go, not where the mouse looks.
+- What was heard tonight and whether the walk is still a clean one lives in `tonight`, per trainer, in memory: another shard or a restart forgets it, the walk itself is in the database.
+- The test drives the keeper with a clock of its own; only the last case waits for real seconds.

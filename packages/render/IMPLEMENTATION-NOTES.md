@@ -4307,3 +4307,10 @@ A walk through the four towns in the real client, and a look at the set-pieces n
 - **The win** (`stage/winShot.ts`): a trainer battle that is won ends on one of five shots of 1.9 s (`round`, `rise`, `pair`, `loser`, `breath`); the client's `battle/winShot.ts` picks, never the same twice running, `breath` when the winner has a quarter of its HP or less.
 
 - **Cards in a staged shot** (`BattleStage.turnCards`): the shots of `rig.cine` go round to the creature's front, and in 2D the player's own is its back sprite. While a shot holds the camera a card shows the side the lens is on, as soon as that picture is compiled (`CreatureBillboard.tryFacing`), and its own side again afterwards. This covers the win, a leader's finish and the signature moves.
+
+## The walk home (2026-12-25)
+
+`worldfx/homeward.ts`, set by the client in Vesperveil only (SPEC §10.7.17). The posts, cords, signs and the hook are one merged draw; every lantern is a mesh that switches between two geometries (`lit`: the pane glows, `out`: it does not) half way through its candle's fade.
+
+- A bell hangs left of the post, glass right of it; what stands goes left, right, and then in front. A new sign needs its own silhouette: they are read at night, from a camera five metres up.
+- Not looked at yet: neither the size of the things against a trainer nor the reach of the light on the ground.

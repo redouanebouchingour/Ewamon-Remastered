@@ -4,9 +4,11 @@
  * scripts/validate-cli.ts prints and exits non-zero. Nothing here touches disk.
  */
 import { LINE_FLAG_IDS } from './data/nightLine';
+import { HOMEWARD_FLAG_IDS } from './data/homeward';
 import { RING_FLAG_IDS } from './data/ringForge';
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { lineProblems } from './nightLine';
+import { homewardProblems } from './homeward';
 import { ringProblems } from './ringForge';
 import { roundProblems } from './windRound';
 import { TALE_FLAG_IDS } from './data/tales';
@@ -252,13 +254,14 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   setFlags.add('utopia:wishgranted');
   for (const c of UTOPIA_CAMPS) setFlags.add(utopiaCampFlag(c.id));
   // the bells of Skyrend: the room writes each step (quest q18)
-  for (const f of [...ROUND_FLAG_IDS, ...RING_FLAG_IDS, ...LINE_FLAG_IDS]) setFlags.add(f);
+  for (const f of [...ROUND_FLAG_IDS, ...RING_FLAG_IDS, ...LINE_FLAG_IDS, ...HOMEWARD_FLAG_IDS]) setFlags.add(f);
   for (const p of roundProblems()) err(`skyrend bells: ${p}`);
   // the side stories: the room writes each step
   for (const f of TALE_FLAG_IDS) setFlags.add(f);
   for (const p of taleProblems()) err(`side stories: ${p}`);
   for (const p of ringProblems()) err(`cinderhold rings: ${p}`);
   for (const p of lineProblems()) err(`stormrook night line: ${p}`);
+  for (const p of homewardProblems()) err(`vesperveil walk home: ${p}`);
   {
     // every landmark and star stone stands on reachable ground in the playable field
     const uh = getZoneSurface('ewa_utopia').heightfield;

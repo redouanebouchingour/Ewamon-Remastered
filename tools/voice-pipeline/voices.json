@@ -159,5 +159,19 @@
     "seed": 233,
     "description": "Child of nine from a town where it always rains. Clear, matter-of-fact, unhurried voice: somebody explaining a map they drew themselves. Counts under their breath. Serious about small things, and surprised only at the very end, quietly. Natural and close, never cute or theatrical. Light Canadian accent. Clean studio recording, no music, no background noise.",
     "ref_text": "That's our house, and that's a bucket. I drew the road last because it goes off the page. You can hold it if your hands are dry."
+  },
+  "lantern_maker": {
+    "name": "a lantern-maker",
+    "language": "English",
+    "seed": 241,
+    "description": "Man, 45 years old, light, dry tenor voice, soft at the edges, from years of talking in a small workshop at night. A craftsman who is a little embarrassed by how fond he is of what he makes. Low volume, unhurried, a small smile that goes away again while he remembers something. Natural and close, never spooky or theatrical. Light English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Mind the glue, it's still wet. This one wants to lean, so I let it lean. You get to know which ones will come back. Hold it by the ring, not by the paper."
+  },
+  "linnet": {
+    "name": "Somebody",
+    "language": "English",
+    "seed": 251,
+    "description": "Woman of no age one could name, warm, low, very quiet voice, tired the way one is at the end of a long day that went well. Speaks almost to herself, close by, half turned away, in the act of closing a door. Kind and ordinary: not a ghost, not a whisper, no echo, never spooky or theatrical. Light English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "There you are, then. Mind the step. I'll put the light out when you're in. No, I'm not cold. Go on. Good night."
   }
 }

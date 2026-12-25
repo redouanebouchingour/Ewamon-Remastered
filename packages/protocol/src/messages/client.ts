@@ -135,6 +135,22 @@ export const NightLineMsg = z.discriminatedUnion('action', [
 export const LINE_REFUSALS = ['noPosts', 'lineFar', 'lineBusy', 'lineNotYet', 'lineNone', 'lineTied', 'lineCoil', 'lineSpan', 'lineShort'] as const;
 export type LineRefusalDetail = (typeof LINE_REFUSALS)[number];
 
+/**
+ * The walk home in Vesperveil (SPEC §3.37): `start` turns one's back on the lantern at the hook, `ask` asks at a cord whether this is the door, `light` has one's lead bring the candle back,
+ * `leave` says good night early; `cord` reads the names, `look` asks whether anybody waits at the hook. Where the lantern is, and whether somebody looked round, is the server's to say. Refusals: a toast and `error { code: 'notAllowed',
+ * detail: HomewardRefusal }`.
+ */
+export const HomewardMsg = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('start') }),
+  z.object({ action: z.literal('ask'), door: z.string().min(1).max(16) }),
+  z.object({ action: z.literal('light') }),
+  z.object({ action: z.literal('leave') }),
+  z.object({ action: z.literal('cord'), door: z.string().min(1).max(16) }),
+  z.object({ action: z.literal('look') }),
+]);
+export const HOMEWARD_REFUSALS = ['noLantern', 'homeFar', 'homeBusy', 'homeNotYet', 'homeDay', 'homeAllIn', 'homeNone', 'homeDark', 'homeBehind', 'homeNoLight'] as const;
+export type HomewardRefusal = (typeof HOMEWARD_REFUSALS)[number];
+
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
 export const BattleActionSchema = z.discriminatedUnion('kind', [
@@ -293,6 +309,7 @@ export const CLIENT_MESSAGES = {
   windRound: WindRoundMsg,
   ringForge: RingForgeMsg,
   nightLine: NightLineMsg,
+  homeward: HomewardMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -328,7 +345,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 36;
+export const CLIENT_MESSAGE_COUNT = 37;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -348,6 +365,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   windRound: { max: 2, windowMs: 1_000 },
   ringForge: { max: 10, windowMs: 1_000 },
   nightLine: { max: 4, windowMs: 1_000 },
+  homeward: { max: 4, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

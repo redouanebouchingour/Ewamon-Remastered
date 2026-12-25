@@ -737,6 +737,12 @@ to climb down mid-air.
 
 `world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
 
+### 20.4.20 The walk home <!-- added 2026-12-25: the walk home -->
+
+`scene/HomewardViews.ts` owns it (spine §3.37). `E` at the hook turns one's back on the lantern; `E` at a cord reads it, or asks there while somebody is behind the player. Between two words of the room the client walks the lantern with the same `homewardStep` and draws it a little after; when the candle turns, and that somebody looked round, is only ever the room's to say. Other people's lanterns are walked the same way behind where the room has them. At the right door the lantern goes to the hook on the cord in 1.5 s and the first time the scene `vesperveil_home` follows.
+
+`world/HomewardHud.tsx`: a card where the night line's is, with the candle in four lengths, what is heard now and the names of what was heard before, "Don't look round" while there is still a moment, and a button (`Q`) for a lead that makes light. It never names a door.
+
 ### 20.4.19 The night line <!-- added 2026-12-25: the night line -->
 
 `scene/NightLineViews.ts` owns the line (spine §3.33). `E` at the drum takes the wire, and only while there is one the posts are targets ("Tie to the west house", "the coil by the south lane"). The player walks and runs as always; the wire hangs from the last knot to their right hand. Knots are drawn when the room answers. Once `line:lit` is set the scene `stormrook_line` plays, and the lamps come on inside it (`litAtMs`), or by themselves when no scene comes; it is in Memories, under "Along the way".
