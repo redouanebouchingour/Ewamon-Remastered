@@ -250,7 +250,7 @@ const CHIP_TEXT: Readonly<Record<string, string>> = {
   contact: 'was hurt on contact!',
 };
 /** What an ability does right after it speaks up: one beat with its line. */
-const OUTCOMES: ReadonlySet<BattleEvent['t']> = new Set<BattleEvent['t']>(['statStage', 'statusApplied', 'statusCured', 'weatherSet']);
+const OUTCOMES: ReadonlySet<BattleEvent['t']> = new Set<BattleEvent['t']>(['statStage', 'statusApplied', 'statusBlocked', 'statusCured', 'weatherSet']);
 const CHIP_VFX: Readonly<Record<string, string>> = {
   burn: 'status_burn', poison: 'status_poison', trap: 'trap', sand: 'weather_sand', hail: 'weather_hail', recoil: 'recoil', confusion: 'status_confuse', contact: 'impact_normal',
 };

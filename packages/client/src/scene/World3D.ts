@@ -3572,6 +3572,7 @@ class World implements World3D {
         this.pocketPets?.setHidden(true);
         this.partners?.setHidden(true);
         this.ambient?.setHidden(true);
+        this.traceViews.setRing({ x: this.input.renderX, z: this.input.renderZ });
         // arena PvP: the stadium's own floor under the ring
         void this.director.enterBattle(this.inArena ? { ...s, terrain: this.backdrop?.terrain ?? ARENA_FALLBACK.terrain } : s);
         // the staged sequences' trainers (the transformation, the face-off, the orbs they send creatures out with)
@@ -3610,6 +3611,7 @@ class World implements World3D {
         this.pocketPets?.setHidden(false);
         this.partners?.setHidden(false);
         this.ambient?.setHidden(false);
+        this.traceViews.setRing(null);
         void this.director.exitBattle();
         // the stage disposed its battlers: their sides and the teams' atlases idle (released after the grace period)
         this.battleSprites.end();

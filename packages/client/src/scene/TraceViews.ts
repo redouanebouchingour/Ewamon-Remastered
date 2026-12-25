@@ -18,6 +18,8 @@ export const FLAME_MS = 130;
 export const FLAME_NEAR_M = 34;
 /** The one fire light goes to the nearest fire within this (m). */
 export const GLOW_NEAR_M = 22;
+/** A battle: what lies this near (m) to where it began is put away until it is over (the ring, and where the lens stands). */
+export const RING_CLEAR_M = 16;
 
 export interface TraceViewDeps {
   readonly targets: InteractionTargets;
@@ -49,6 +51,8 @@ export class TraceViews {
   private ids: string[] = [];
   private flameAt = 0;
   private lit = false;
+  /** where a battle is fought, or null */
+  private ring: { readonly x: number; readonly z: number } | null = null;
 
   private readonly off: () => void;
 
@@ -66,11 +70,27 @@ export class TraceViews {
     this.apply();
   }
 
+  /** A battle begins at `at` (null: it is over): a fire somebody left there stood between the two fighters. */
+  setRing(at: { readonly x: number; readonly z: number } | null): void {
+    if (at === null && this.ring === null) return;
+    this.ring = at === null ? null : { x: at.x, z: at.z };
+    this.draw();
+  }
+
+  private clear(p: { readonly x: number; readonly z: number }): boolean {
+    return this.ring === null || Math.hypot(p.x - this.ring.x, p.z - this.ring.z) > RING_CLEAR_M;
+  }
+
+  private draw(): void {
+    const t = this.shown;
+    this.d.traces()?.set((t?.fires ?? []).filter((f) => this.clear(f)), (t?.flowers ?? []).filter((f) => this.clear(f)));
+  }
+
   private apply(): void {
     for (const id of this.ids) this.d.targets.removeDynamic(id);
     this.ids = [];
     const t = this.shown;
-    this.d.traces()?.set(t?.fires ?? [], t?.flowers ?? []);
+    this.draw();
     if (t === null) return;
     for (const f of t.fires) this.add(fireTarget(f.name), 'fire', f, f.rested ? 'Look' : 'Rest', `${f.name}'s fire`);
     for (const f of t.flowers) this.add(flowerTarget(f.id), 'flower', f, 'Look', 'a flower');
@@ -100,6 +120,7 @@ export class TraceViews {
     let near: TraceFire | null = null;
     let best = GLOW_NEAR_M;
     for (const f of this.shown?.fires ?? []) {
+      if (!this.clear(f)) continue;
       const d = Math.hypot(f.x - x, f.z - z);
       if (d < FLAME_NEAR_M) this.d.fx('campfire', f.x, this.d.height(f.x, f.z) + 0.08, f.z);
       if (d < best) { best = d; near = f; }

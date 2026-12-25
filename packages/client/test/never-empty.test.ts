@@ -108,6 +108,19 @@ describe('traces in the world', () => {
     expect(fx).toEqual(['campfire', 'campfire']);
   });
 
+  it('one in the ring is put away while a battle is fought there, one further off stays; both are back after', () => {
+    v.onZone('mire_route');
+    useTraceStore.setState({ traces: msg(false) });
+    v.setRing({ x: 20, z: 1 });      // the fire at 15 m, the flower at 25 m
+    expect(set.at(-1)).toEqual([0, 1]);
+    v.frame(0, 5, 1);
+    expect(fx).toEqual([]);
+    v.setRing(null);
+    expect(set.at(-1)).toEqual([1, 1]);
+    v.frame(FLAME_MS, 5, 1);
+    expect(fx).toEqual(['campfire']);
+  });
+
   it('the nearest fire takes the one fire light, and gives it back; never while the player sits with their own team', () => {
     v.onZone('mire_route');
     useTraceStore.setState({ traces: msg(false) });
