@@ -752,6 +752,7 @@ class World implements World3D {
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
       beside: () => worldHint() !== null,
+      sketch: this.comesBack(),
       // first frame: step 8 compiles only what a first view draws; the rest follows the first zone's phase 1
       deferWarmUp: true,
       // the finer textures wait for the first view (`startPhase5`)
@@ -1759,7 +1760,16 @@ class World implements World3D {
     performance.mark('ewa:boot-prepare');
     this.faceArrival(r, zoneId, focus);
     this.prepareBodies(r);
-    void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true });
+    void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true, sketch: this.comesBack() });
+  }
+
+  /**
+   * Somebody who was here before and joins a zone: they are let in while the shaders still compile, the land in flat colours that
+   * fill in from where they stand (render `sketch.ts`). Not a newcomer (the opening is a film), nor an arena or a dream.
+   */
+  private comesBack(): boolean {
+    const s = useSessionStore.getState();
+    return s.progression !== null && !needsOpening(s) && !this.inArena && (this.ws.kind ?? 'zone') === 'zone';
   }
 
   /**
@@ -1875,7 +1885,8 @@ class World implements World3D {
     // the near statics' atlases are held here only until the zone's LegendaryViews lease them (sync inside loadZone)
     let preload: SpriteLease = NO_LEASE;
     try {
-      preload = await this.bindZoneAtlases(zoneId, flags, focus);
+      const sketch = !this.firstFrame && !staged && !runFloor && this.comesBack();
+      preload = await this.bindZoneAtlases(zoneId, flags, focus, !sketch);
       // creatures near the arrival point are awake from the first frame; the far ones stand still (no arrival point:
       // every one counts as near until the first nameplate pass)
       this.legendaries?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
@@ -1887,9 +1898,9 @@ class World implements World3D {
       if (!staged && focus !== null) this.faceArrival(this.renderer, zoneId, focus);
       if (!this.firstFrame) performance.mark('ewa:zone-load');
       const townsfolk = Promise.all([this.folk?.preload(zoneId), this.tales?.preload(zoneId)]).catch(() => undefined);
-      await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus);
+      await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus, { sketch });
       // their bodies came along with the zone; a slow line does not hold it up
-      await Promise.race([townsfolk, new Promise((r) => setTimeout(r, FOLK_WAIT_MS))]);
+      if (!sketch) await Promise.race([townsfolk, new Promise((r) => setTimeout(r, FOLK_WAIT_MS))]);
       if (!this.firstFrame) performance.mark('ewa:zone-loaded');
     } catch (e) {
       console.error('zone load failed', e);
@@ -2079,7 +2090,7 @@ class World implements World3D {
    * statics standing near the arrival point for these flags, so they show from the first frame: returned as a short hold
    * the caller drops once the zone's statics lease them. Parallel, real byte progress from the manifest sizes.
    */
-  private async bindZoneAtlases(zoneId: ZoneId, flags: ReadonlySet<string>, focus: { readonly x: number; readonly z: number } | null): Promise<SpriteLease> {
+  private async bindZoneAtlases(zoneId: ZoneId, flags: ReadonlySet<string>, focus: { readonly x: number; readonly z: number } | null, wait = true): Promise<SpriteLease> {
     const cat = this.catalog;
     const tex = this.textures;
     if (cat === null || tex === null) return NO_LEASE;
@@ -2107,7 +2118,7 @@ class World implements World3D {
     const partyHold = tex.hold(partySet, progress, this.partyHold);
     this.partyHold = partyHold;
     const preload = tex.hold(standing, progress);
-    await Promise.all([zone.ready, partyHold.ready, preload.ready]);
+    if (wait) await Promise.all([zone.ready, partyHold.ready, preload.ready]);   // else each creature appears with its own
     // the party's backs are what a battle shows of it: their materials compile now, so the lead stands in the ring when it opens
     const sprites = part3Of(this.renderer)?.sprites;
     if (sprites?.modelsEnabled('battle') === false) {

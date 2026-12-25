@@ -360,6 +360,7 @@ async function main(): Promise<void> {
     materialsUrl: '/materials/',
     clock: () => performance.now(),
     precompile: new URLSearchParams(location.search).get('precompile') !== '0',   // `&precompile=0`: the pre-H4 path (A/B)
+    ...(new URLSearchParams(location.search).get('sketch') === '1' ? { sketch: true, deferWarmUp: true } : {}),
     quality: (new URLSearchParams(location.search).get('quality') ?? 'high') as GraphicsQuality | 'auto', autoHero: new URLSearchParams(location.search).get('hero') !== '0',   // `&hero=0`: the field textures only, until `renderer.materials.preloadHero(…)`
       // `&quality=low|medium|high|auto`
   });
@@ -422,7 +423,10 @@ async function main(): Promise<void> {
     const t0 = performance.now();
     trackPhase = 'loadZone';
     pipePhase = 'zone';
-    zoneHandle = await r.loadZone(spec, { focus: { x: fx, z: fz } }) as ZoneHandleImpl;
+    // `&sketch=1`: in flat colours at once, as the client lets somebody in who comes back (`sketch.ts`)
+    const sketch = params.get('sketch') === '1';
+    if (sketch) void r.prepareZone?.(spec, { focus: { x: fx, z: fz }, eager: true, sketch });
+    zoneHandle = await r.loadZone(spec, { focus: { x: fx, z: fz }, sketch }) as ZoneHandleImpl;
     pipePhase = 'background';
     trackPhase = 'firstFrame';
     pipePhase = 'firstFrame';

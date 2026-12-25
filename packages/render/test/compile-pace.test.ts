@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, WGSLNodeBuilder, WebGPURenderer } from 'three/webgpu';
 import { positionWorld, sin, vec4 } from 'three/tsl';
-import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, pacedBuildAsync } from '../src/compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines, pacedBuildAsync } from '../src/compilePace.js';
 import { createCloudTexture, prepareClouds } from '../src/lighting/skyClouds.js';
 import { pullWanted, type CompileItem } from '../src/renderer.js';
 
@@ -83,5 +83,18 @@ describe('work beside a page that is not the game yet', () => {
     const early = createCloudTexture(); const plain = createCloudTexture();
     expect(early.image.data).not.toBe(plain.image.data);
     expect(Buffer.from(early.image.data as Uint8Array).equals(Buffer.from(plain.image.data as Uint8Array))).toBe(true);
+  });
+});
+
+describe('a pipeline nobody asked for', () => {
+  it('is asked for beside the frames while the world fills in; the picture\'s own quads and the flat look are built at once', () => {
+    let later = false; const got: (unknown[] | null)[] = [];
+    const backend = { createRenderPipeline: (_o: unknown, p: unknown[] | null) => { got.push(p); } };
+    installLatePipelines({ backend } as unknown as WebGPURenderer, () => later, (m) => m === 'flat');
+    const draw = (name: string, quad = false, p: unknown[] | null = null): void => { (backend.createRenderPipeline as (o: unknown, p: unknown[] | null) => void)({ object: { isQuadMesh: quad }, material: { name } }, p); };
+    draw('bark'); later = true; draw('bark'); draw('flat'); draw('post', true);
+    expect(got).toEqual([null, [], null, null]);
+    const mine: unknown[] = []; draw('bark', false, mine);
+    expect(got[4]).toBe(mine);
   });
 });

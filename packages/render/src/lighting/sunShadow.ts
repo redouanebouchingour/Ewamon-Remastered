@@ -360,6 +360,10 @@ export class SunShadowNode extends ShadowBaseNode {
    */
   refreshSoon(): void { this.state.soon = true; }
 
+  /** While true the static map is not drawn again (its casters' shadow programs still compile); false draws it in the next frame. */
+  hold(on: boolean): void { this.held = on; if (!on) this.state.soon = true; }
+  private held = false;
+
   /** The tree the actors' map need not look through (`MapShadowNode.still`). */
   setStill(root: () => Object3D | null): void { this.actorNode.still = root; }
 
@@ -379,7 +383,7 @@ export class SunShadowNode extends ShadowBaseNode {
     this.toSun.value.copy(_toSun);
     const st = this.state;
     st.age++;
-    if (staticShadowDue(st, _toSun, focus)) {
+    if (!this.held && staticShadowDue(st, _toSun, focus)) {
       place(this.staticLight, focus, _toSun);
       st.dir.copy(_toSun); st.center.copy(focus); st.age = 0; st.stale = false; st.soon = false;
       this.staticCenter.value.set(focus.x, focus.z);

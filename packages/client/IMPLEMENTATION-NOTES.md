@@ -3698,6 +3698,15 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - `gym`, `elite` and `champion` were already composed and played in the entrances; the fight then cut to the general battle theme. Now the
   music they are met with goes on, held back a little until the turning point.
 
+## Somebody who comes back walks at once (2026-12-25, not in the SPEC)
+
+`World3D.comesBack()` (an account with a partner, joining a zone) loads the first zone with render's `sketch`: the world in flat colours, which fill in while the camera pulls back from
+the trainer. It does not wait for the creatures' pictures either (`bindZoneAtlases(…, wait)`), nor for the townsfolk: each appears with its own. Newcomers (the opening is a film), arenas,
+dreams and every later journey load as before.
+
+Measured (one bundle, old way and new in turn, laptop at `low`, mains): walking after 3.8 to 4.0 s instead of 8.0 and 8.3 with a warm cache, 5.1 to 7.2 instead of 10.5 and 11.8 with a cold
+one. The whole picture stands about ten seconds later. The longest frame meanwhile: 0.14 to 0.27 s warm; cold there is still one of 1 to 3 s while the driver takes its first programs.
+
 ## The world starts behind the form (2026-12-25, not in the SPEC)
 
 Between "Create account" and the opening lay 13 to 19 seconds on a laptop, and nothing in the first 15 of them needed the account: the renderer, its

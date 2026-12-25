@@ -56,12 +56,13 @@ import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
+import { Sketch } from './sketch.js';
 import { profileOf, recommendedQuality, type GraphicsQuality, type QualityProfile } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
 import { GpuClock } from './gpuClock.js';
-import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace } from './compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines } from './compilePace.js';
 import { prepareClouds } from './lighting/skyClouds.js';
 import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
@@ -151,6 +152,8 @@ export interface RendererOptions {
    * `prepareZone` then work in short slices with a frame between them. Asked before every slice; false = as fast as it goes.
    */
   readonly beside?: () => boolean;
+  /** The first zone will be loaded with `LoadZoneOptions.sketch`: the boot compiles only who stands in it. */
+  readonly sketch?: boolean;
 }
 
 /** Phase E6: what `GPUDevice.lost` resolved with (`GPUDeviceLostInfo.reason` / `.message`). */
@@ -542,6 +545,13 @@ function isCompileDeferred(o: Object3D): boolean {
   return (o.userData as { ewaCompileDeferred?: boolean }).ewaCompileDeferred === true;
 }
 
+/** The names of what a warm object draws with. */
+function materialNames(o: Object3D): string {
+  const out: string[] = [];
+  o.traverse((x) => { for (const m of [(x as Mesh).material as Material | Material[] | undefined].flat()) if (m !== undefined) out.push(m.name); });
+  return out.join(' ');
+}
+
 /** A boot milestone on the page's performance timeline (the client's first-frame breakdown); no-op without one. */
 function bootMark(name: string): void {
   try { globalThis.performance?.mark?.(name); } catch { /* no timeline */ }
@@ -561,6 +571,10 @@ const NO_GPU_COST = Object.freeze({ ms: null, readings: 0 });
 
 /** Concurrent `compileAsync` calls of a blocking pre-compile (boot, a zone's phase 1; H4): several pipelines in flight. */
 export const COMPILE_CONCURRENCY = 8;
+/** ... and of a zone that is being played in meanwhile, in flat colours: the driver works on several, the main thread on one at a time. */
+const SKETCH_CONCURRENCY = 4;
+/** How long a zone that stands waits for the room before its shaders start without a picture. */
+const SKETCH_PATIENCE_MS = 1500;
 /**
  * Concurrent calls of a zone's background phase (T4): one — the driver compiles on the GPU process's threads, so the
  * frames keep theirs; the main thread only builds one unit's nodes at a time, in `yieldToMain` slices.
@@ -597,7 +611,7 @@ const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObj
 interface PrepareOptions { readonly focus?: { readonly x: number; readonly z: number } | null; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void; /** between an eager build's slices (default `nextSlice`) */ readonly wait?: () => Promise<void> }
 
 /** A zone being prepared off-scene (handover (b)): its build, its compile run and when that run ends. */
-interface PreparedRecord { readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void>; /** the compiles that began while it was being built */ readonly early: EarlyCompiles }
+interface PreparedRecord { /** `LoadZoneOptions.sketch` */ readonly sketch: boolean; readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void>; /** the compiles that began while it was being built */ readonly early: EarlyCompiles }
 
 /** Units compiled while their zone still grows (`compileGrowing`): the roots looked at, the materials asked for, the compiles. */
 interface EarlyCompiles { readonly seen: Set<Object3D>; readonly keys: Set<string>; readonly units: Object3D[]; readonly jobs: Promise<unknown>[] }
@@ -642,7 +656,15 @@ export interface LoadZoneOptions {
    * runs in larger task slices and the first view's units compile at `COMPILE_CONCURRENCY` instead of in background slots.
    */
   readonly eager?: boolean;
+  /**
+   * The zone shows in flat colours at once and its shaders take over one by one, the nearest first (`sketch.ts`): neither shaders nor textures
+   * hold up `loadZone`. For `prepareZone` too: nothing compiles before the land stands. WebGPU only, else ignored.
+   */
+  readonly sketch?: boolean;
 }
+
+/** Among the boot's programs, those of what is in the first picture of a zone; with `RendererOptions.sketch` the others come after it. */
+const FIRST_PICTURE = /character|creature-model|contact-decal/;
 
 class RendererHost implements Renderer, HostContext {
   readonly renderer: WebGPURenderer;
@@ -720,7 +742,16 @@ class RendererHost implements Renderer, HostContext {
   /** Background compile runs under way, and the queues somebody waits for (`compilePace.ts`). */
   private readonly pacedRuns = new Set<CompileRun>();
   private beside: () => boolean = () => false;
-  private readonly pace = new CompilePace(undefined, undefined, () => (this.beside() ? BESIDE_SLICE_MS : PACE_SLICE_MS));
+  /** `RendererOptions.sketch`, and the flat world while it stands. */
+  private readonly sketchBoot: boolean;
+  private sketch: Sketch | null = null;
+  /** The boot's own programs exist. */
+  private bootDone: () => void = () => {};
+  private readonly booted = new Promise<void>((done) => { this.bootDone = done; });
+  /** The flat world has been drawn once. */
+  private showDone: () => void = () => {};
+  private readonly shown = new Promise<void>((done) => { this.showDone = done; });
+  private readonly pace = new CompilePace(undefined, undefined, () => (this.beside() || this.sketch !== null ? BESIDE_SLICE_MS : PACE_SLICE_MS));
   /** A unit the player is looking for (`wantedUnit`) compiles now: it does not take its time. */
   private wanted = false;
   private blockingQueues = 0;
@@ -778,6 +809,7 @@ class RendererHost implements Renderer, HostContext {
     // resolves unless they ask otherwise, so a capture never runs while far units are still gated (T4)
     this.backgroundEnabled = o.backgroundCompile ?? o.trackTimestamp !== true;
     if (o.beside !== undefined) this.beside = o.beside;
+    this.sketchBoot = o.sketch === true && backend === 'webgpu';
     this.deferWarm = o.deferWarmUp === true && this.backgroundEnabled && this.precompileEnabled;
 
     // 6.
@@ -828,6 +860,7 @@ class RendererHost implements Renderer, HostContext {
     hideWaiting(this.scene);
     installLeanVelocity();
     installCompilePace(gpu, () => this.mayTakeTime(), this.pace);
+    if (backend === 'webgpu') installLatePipelines(gpu, () => this.sketch !== null, (m) => m.startsWith('ewa:sketch'));
     this.lighting.sunShadow.setStill(() => (this.zone !== null && !isDisposedHandle(this.zone) ? this.zone.group : null));
     installDepthTwins(gpu, this.camera3, () => this.depthTwins);
     this.installCompileAbort();
@@ -867,15 +900,16 @@ class RendererHost implements Renderer, HostContext {
     bootMark('ewa:warmup-post');
     this.markLit();
     // First frame: with `deferWarmUp` the library quads and the battle-only objects wait for the background
-    const later = this.deferWarm ? group.children.filter((o) => !this.warmSubsystem.has(o) || isCompileDeferred(o)) : [];
+    const later = this.deferWarm ? group.children.filter((o) => !this.warmSubsystem.has(o) || isCompileDeferred(o) || (this.sketchBoot && !FIRST_PICTURE.test(materialNames(o)))) : [];
     const skip = new Set(later);
-    if (this.precompileEnabled) await this.precompile('boot', group.children.filter((o) => !skip.has(o)), [this.precipitation.object, ...(later.length > 0 ? [] : this.persistent)]);   // the rain too: a game that opens in it built it in its first frame
+    if (this.precompileEnabled) await this.precompile('boot', group.children.filter((o) => !skip.has(o)), [...(this.sketchBoot ? [] : [this.precipitation.object]), ...(later.length > 0 ? [] : this.persistent)]);   // the rain too: a game that opens in it built it in its first frame
     bootMark('ewa:warmup-compiled');
+    this.bootDone();
     const shown = later.map((o) => o.visible);
     for (const o of later) o.visible = false;   // not drawn by the warm-up frame either (it would compile them synchronously)
     this.scene.add(group);
     const rainWasVisible = this.precipitation.object.visible;
-    this.precipitation.object.visible = true;
+    this.precipitation.object.visible = !this.sketchBoot;
     this.frame(0);
     this.precipitation.object.visible = rainWasVisible;
     this.scene.remove(group);
@@ -884,7 +918,10 @@ class RendererHost implements Renderer, HostContext {
       // battle readiness first (the housing, the arena), the library quads last: planZone's background order
       const sub = later.filter((o) => this.warmSubsystem.has(o));
       const quads = later.filter((o) => !this.warmSubsystem.has(o));
-      this.warmPending = [...sub, ...this.persistent, ...quads].map((object) => ({ object, owned: false }));
+      const soon = this.sketchBoot ? sub.filter((o) => !isCompileDeferred(o)) : [];
+      this.sketchLater.push(...soon.map((object) => ({ object, owned: false })));
+      if (this.sketchBoot) { this.gate(this.precipitation.object); this.sketchLater.unshift({ object: this.precipitation.object, owned: false }); this.sketchHides.set(this.precipitation.object, [this.precipitation.object]); }
+      this.warmPending = [...sub.filter((o) => !soon.includes(o)), ...this.persistent, ...quads].map((object) => ({ object, owned: false }));
       // no zone on its way (an arena boot): compile them now, in the background
       setTimeout(() => { if (!this.loading && this.prepared === null && this.zone === null) this.runWarmPending(); }, 0);
     }
@@ -948,8 +985,10 @@ class RendererHost implements Renderer, HostContext {
     const job = this.compileQueue('background', null, items, BACKGROUND_CONCURRENCY, run, true)
       .catch((e: unknown) => { if (isDevBuild()) console.error('@ewa/render: deferred warm-up compile failed', e); })
       .finally(() => { if (this.warmRun === rec) this.warmRun = null; });
+    this.warmJob = job;
     this.background = Promise.all([this.background, job]).then(() => undefined);
   }
+  private warmJob: Promise<void> | undefined;
 
   /** HostContext `precompileObjects`: one unit per stand-in (H4 facts 1–4), no progress report, no background slot. */
   async precompileObjects(objects: readonly Object3D[]): Promise<void> {
@@ -1341,6 +1380,7 @@ class RendererHost implements Renderer, HostContext {
   }
 
   private ungate(o: Object3D): void {
+    this.sketch?.lift(o);
     o.traverse((x) => { const m = this.gated.get(x); if (m !== undefined) { x.layers.mask = m; this.gated.delete(x); } });
     this.lighting.sunShadow.refreshSoon();
   }
@@ -1614,8 +1654,9 @@ class RendererHost implements Renderer, HostContext {
     const stats = createSliceStats();
     this.prepareStats = stats;
     const eager = opts.eager === true;
+    const sketch = opts.sketch === true && this.backend === 'webgpu' && this.backgroundEnabled;
     const early: EarlyCompiles = { seen: new Set(), keys: new Set(), units: [], jobs: [] };
-    const ready = zones.prepare(next, { focus: opts.focus ?? null, eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats, wait: () => (this.beside() ? nextFrame() : nextSlice()) }).then((z) => {
+    const ready = zones.prepare(next, { focus: opts.focus ?? null, eager, growing: (root) => { if (!sketch) this.compileGrowing(root, early, run); }, cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats, wait: () => (this.beside() ? nextFrame() : nextSlice()) }).then((z) => {
       if (run.cancelled || this.disposed) { z.drop(); return null; }
       return z;
     }, (e: unknown) => {
@@ -1632,6 +1673,11 @@ class RendererHost implements Renderer, HostContext {
       for (const u of units) this.gate(u.object);
       const near: CompileItem[] = orderUnits(units.filter((u) => u.near)).map((u) => ({ object: u.object, owned: true }));
       const far: CompileItem[] = units.filter((u) => !u.near).sort((a, b) => a.distance - b.distance).map((u) => ({ object: u.object, owned: true }));
+      if (sketch) {   // from where the player stands outward
+        const out = [...units].sort((a, b) => a.distance - b.distance).filter((u) => u.near).map((u) => ({ object: u.object, owned: true }));
+        await this.remember(next, z, out, far, run, opts.focus ?? null);
+        return;
+      }
       if (eager) {
         // the first view at full concurrency (no frames to protect), the rest in background slots as usual
         await this.compileQueue('background', next.id, near, COMPILE_CONCURRENCY, run, false);
@@ -1641,7 +1687,7 @@ class RendererHost implements Renderer, HostContext {
         await this.compileQueue('background', next.id, [...near, ...far], BACKGROUND_CONCURRENCY, run, true);
       }
     }).catch((e: unknown) => { if (isDevBuild()) console.error(`@ewa/render: prepareZone('${next.id}') compile failed`, e); });
-    this.prepared = { spec: next, ready, run, done, early };
+    this.prepared = { spec: next, ready, run, done, early, sketch };
     return done;
   }
 
@@ -1698,7 +1744,7 @@ class RendererHost implements Renderer, HostContext {
       if (prepared === null) this.dropPrepared();
       else { this.prepared = null; prepared.run.urgent = true; }   // a build still in slices finishes without waits
       const pz = prepared !== null ? await prepared.ready : null;
-      if (prepared !== null && pz !== null) return await this.adoptPrepared(spec, prepared, pz, opts);
+      if (prepared !== null && pz !== null) return opts.sketch === true && prepared.sketch ? await this.adoptSketched(spec, prepared, pz) : await this.adoptPrepared(spec, prepared, pz, opts);
       let openHero: () => void = () => {};
       const heroGate = new Promise<void>((res) => { openHero = res; });
       const handle = await this.zones.load(spec, { heroGate, focus: opts.focus ?? null });
@@ -1763,6 +1809,74 @@ class RendererHost implements Renderer, HostContext {
     MaterialBudget.assert(handle.group, 48);
     this.refreshSceneCounts();
     return handle;
+  }
+
+  /**
+   * `LoadZoneOptions.sketch`: the shaders of a zone that is, or will be, standing in flat colours. The scene pass of every unit first, the
+   * nearest first, and each is drawn as soon as its own is there and its textures are; then the shadow passes. The static shadow map
+   * waits for those: a unit that casts before its shadow program exists would build it inside a frame.
+   */
+  private async remember(spec: ZoneSpec, z: PreparedZone, near: readonly CompileItem[], far: readonly CompileItem[], run: CompileRun, focus: { readonly x: number; readonly z: number } | null): Promise<void> {
+    const textures = z.textures.then(() => this.materials.preload(firstSurfaces(spec, focus))).then(() => undefined, () => undefined);
+    this.lighting.sunShadow.hold(true);
+    // who stands in the picture first, then the picture: the driver has only so many hands. Unless the room lets one wait
+    await this.booted;
+    await Promise.race([this.shown, new Promise((r) => setTimeout(r, SKETCH_PATIENCE_MS))]);
+    this.pacedRuns.add(run);
+    this.beginCompileHold();
+    try {
+      const pull = (items: readonly CompileItem[], job: (it: CompileItem) => Promise<void>): Promise<unknown> => {
+        let next = 0;
+        const worker = async (): Promise<void> => { while (!run.cancelled && next < items.length) { const it = items[next++]!; await this.pace.pause(); if (!run.cancelled) await job(it); } };
+        return Promise.all(Array.from({ length: Math.min(SKETCH_CONCURRENCY, Math.max(1, items.length)) }, worker));
+      };
+      const paint = async (it: CompileItem): Promise<void> => { await this.compileUnit(it, run); await textures; if (!run.cancelled) this.ungate(it.object); };
+      await pull(near, paint);
+      if (!run.cancelled) bootMark('ewa:remembered-near');
+      await pull(this.sketchLater.splice(0), async (it) => { await this.compileUnit(it, run); for (const o of this.sketchHides.get(it.object) ?? []) this.ungate(o); });
+      await pull(far, paint);
+      await pull([...near, ...far], async (it) => { await this.compileShadowUnit(it, run, this.standInOwner(it, run)); });
+    } finally {
+      this.endCompileHold();
+      this.pacedRuns.delete(run);
+      this.lighting.sunShadow.hold(false);
+      if (!run.cancelled) { bootMark('ewa:remembered'); this.onCompileProgress?.({ phase: 'background', zone: spec.id, loaded: 1, total: 1, done: true, ms: null }); }
+    }
+  }
+
+  /** The prepared zone becomes the current one in flat colours; `remember`, under way since it stood, goes on behind the frames. */
+  private async adoptSketched(spec: ZoneSpec, prepared: PreparedRecord, pz: PreparedZone): Promise<ZoneHandle> {
+    const handle = pz.adopt();
+    this.zone = handle;
+    const run = prepared.run;
+    run.urgent = false;
+    this.watchDispose(handle, run);
+    handle.group.updateMatrixWorld(true);
+    const sketch = this.sketch = new Sketch({ sun: this.lighting.sun, hemi: this.lighting.hemi, sky: () => this.scene.environmentIntensity }, this.materials.uniforms.occlusion);
+    sketch.show(handle.group, (o) => this.gated.has(o));   // its few small programs are built by the first frame itself
+    for (const h of this.hooks) h.onZone?.(handle);
+    this.setHarvestLevel(spec.harvestLevel);
+    this.hideUnready();
+    const drawn = prepared.done.then(() => { sketch.dispose(); if (this.sketch === sketch) this.sketch = null; if (!run.cancelled) this.runWarmPending(); });
+    this.background = Promise.all([this.background, drawn]).then(() => this.warmJob);
+    this.refreshSceneCounts();
+    return handle;
+  }
+
+  /** What the boot left out of the first picture (`FIRST_PICTURE`), and the live objects that wait for each: they would compile inside a frame. */
+  private readonly sketchLater: CompileItem[] = [];
+  private readonly sketchHides = new Map<Object3D, Object3D[]>();
+  private hideUnready(): void {
+    const by = new Map<unknown, Object3D>();
+    for (const it of this.sketchLater) for (const m of [(it.object as Mesh).material].flat()) by.set(m, it.object);
+    const zone = this.zone!.group;
+    for (const c of this.scene.children) if (c !== zone) c.traverse((o) => {
+      const m = isDrawable(o) ? [(o as Mesh).material].flat()[0] : undefined;
+      const warm = by.get(m);
+      if (warm === undefined || o === warm) return;
+      this.gate(o);
+      const l = this.sketchHides.get(warm); if (l === undefined) this.sketchHides.set(warm, [o]); else l.push(o);
+    });
   }
 
   streamTextures(): void { (this.zones as ZoneLoader & { openStream?(): void }).openStream?.(); }
@@ -1877,7 +1991,7 @@ class RendererHost implements Renderer, HostContext {
 
   /** Whether shader builds may spread over the frames: only background runs are under way, and nobody waits for one of them. */
   private mayTakeTime(): boolean {
-    if (this.beside()) return true;
+    if (this.beside() || this.sketch !== null) return true;
     if (this.wanted || this.blockingQueues > 0 || this.pacedRuns.size === 0) return false;
     for (const r of this.pacedRuns) if (r.urgent === true) return false;
     return true;
@@ -2043,6 +2157,7 @@ class RendererHost implements Renderer, HostContext {
     this.renderClockS += scaled / 1000;
     this.day.update(dt, scaled / 1000, focus);
     this.lighting.update(this.renderClockS);
+    this.sketch?.frame();
     this.lighting.scheduleShadows();   // the actor shadow map follows the focus; the static one re-renders when due
     this.sky.follow(this.camera3.position);
     this.precipitation.follow(focus);
@@ -2052,6 +2167,7 @@ class RendererHost implements Renderer, HostContext {
     this.post.setDaylight(daylight(this.day.sample));
     // (4) the one pipeline render
     this.post.render();
+    if (this.sketch !== null) this.showDone();
     // (5) HUD
     this.hud.drawIfDirty();
     if (this.hudOverlay !== null) {

@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { BufferAttribute, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import type { Material, Object3D } from 'three/webgpu';
+import { Sketch } from '../src/sketch.js';
+
+const geo = (): PlaneGeometry => { const g = new PlaneGeometry(); g.setAttribute('color', new BufferAttribute(new Float32Array(12).fill(0.5), 3)); return g; };
+const mat = (cls: string, over: Partial<MeshStandardNodeMaterial> = {}): MeshStandardNodeMaterial => Object.assign(new MeshStandardNodeMaterial(), { userData: { ewaClass: cls } }, over);
+const sketch = (): Sketch => new Sketch({ sun: new DirectionalLight(), hemi: new HemisphereLight(), sky: () => 1 });
+const standIns = (o: Object3D): Mesh[] => { const out: Mesh[] = []; o.traverse((x) => { if (x.name === 'ewa:sketch') out.push(x as Mesh); }); return out; };
+
+describe('the world in flat colours', () => {
+  it('stands in for what waits and is solid: no leaves, no water, nothing that is drawn already', () => {
+    const root = new Group(); const at = (m: Material): Mesh => { const x = new Mesh(geo(), m); root.add(x); return x; };
+    const wall = at(mat('standard')); at(mat('card', { alphaTest: 0.5 })); at(mat('water', { transparent: true })); at(mat('emissive')); const done = at(mat('standard'));
+    const s = sketch(); const layouts = s.show(root, (o) => o !== done);
+    expect(s.size).toBe(1);
+    expect(standIns(root).map((x) => x.parent)).toEqual([wall]);
+    expect(layouts).toBe(1);
+    const one = standIns(wall)[0]!;
+    expect(one.geometry).toBe(wall.geometry);
+    expect(one.matrixWorld).toBe(wall.matrixWorld);
+    expect(one.castShadow).toBe(false);
+  });
+
+  it('of a house it draws the walls and leaves the panes out', () => {
+    const g = geo(); g.addGroup(0, 3, 0); g.addGroup(3, 3, 1);
+    const root = new Group(); root.add(new Mesh(g, [mat('standard'), mat('emissive')]));
+    const s = sketch(); s.show(root, () => true);
+    const m = standIns(root)[0]!.material as unknown as Material[];
+    expect(m.map((k) => k.visible)).toEqual([true, false]);
+    expect(m[0]).toBe(s.standing);
+  });
+
+  it('counts the vertex layouts; a unit that is ready loses its stand-ins, the end takes the rest', () => {
+    const root = new Group(); const a = new Group(); const b = new Group(); root.add(a, b);
+    a.add(new Mesh(geo(), mat('standard')), new Mesh(geo(), mat('physical')));
+    const plain = geo(); plain.setIndex(null); b.add(new Mesh(plain, mat('standard')));
+    const s = sketch();
+    expect(s.show(root, () => true)).toBe(2);
+    s.lift(a);
+    expect(standIns(a)).toHaveLength(0);
+    expect(standIns(b)).toHaveLength(1);
+    s.dispose();
+    expect(standIns(root)).toHaveLength(0);
+    expect(s.size).toBe(0);
+  });
+});

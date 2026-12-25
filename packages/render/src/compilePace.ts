@@ -45,7 +45,25 @@ interface BuilderLike {
   buildUpdateNodes(): void;
   buildAsync(): Promise<unknown>;
 }
-interface BackendLike { createNodeBuilder?(object: unknown, renderer: unknown): BuilderLike }
+interface BackendLike {
+  createNodeBuilder?(object: unknown, renderer: unknown): BuilderLike;
+  createRenderPipeline?(object: DrawnLike, promises: Promise<void>[] | null): void;
+}
+interface DrawnLike { readonly object: { readonly isQuadMesh?: boolean }; readonly material: { readonly name: string } }
+
+/**
+ * A frame that draws something whose pipeline nobody asked for builds it on the spot, and behind a driver that is busy with a whole zone that is
+ * a frozen picture of a second or more. While `later()` says so such a pipeline is asked for like `compileAsync` does it, and three leaves the
+ * object out until it is there (`Pipelines.isReady`): it comes a few frames late. Not for the picture's own quads, nor for what `now` names.
+ */
+export function installLatePipelines(gpu: WebGPURenderer, later: () => boolean, now: (material: string) => boolean): void {
+  const backend = gpu.backend as unknown as BackendLike;
+  const own = backend.createRenderPipeline;
+  if (typeof own !== 'function') return;
+  backend.createRenderPipeline = function createRenderPipeline(o, promises) {
+    own.call(backend, o, promises ?? (later() && o.object.isQuadMesh !== true && !now(o.material.name) ? [] : null));
+  };
+}
 
 /** `pause`: called after every shader stage of every build stage. */
 export async function pacedBuildAsync(b: BuilderLike, pause: () => Promise<void> | null): Promise<BuilderLike> {

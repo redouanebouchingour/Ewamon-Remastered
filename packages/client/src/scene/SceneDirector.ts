@@ -163,7 +163,7 @@ export function pickBattleHeading(c: Pick<TerrainCollider, 'blocked'> | null, x:
 
 export interface SceneDirector {
   /** `focus`: where the player will stand (render T4 compiles what the first view there draws before resolving). */
-  loadZone(id: ZoneId, harvestState: HarvestState, focus?: { readonly x: number; readonly z: number } | null): Promise<void>;
+  loadZone(id: ZoneId, harvestState: HarvestState, focus?: { readonly x: number; readonly z: number } | null, opts?: { /** in flat colours at once, its shaders behind it (render `sketch.ts`) */ readonly sketch?: boolean }): Promise<void>;
   /**
    * Handover (render `prepareZone`): builds and compiles `id` off the scene while the current zone stays up, so the
    * crossing's `loadZone(id, …)` adopts it. Resolves when it is compiled; a no-op on a renderer without it.
@@ -613,7 +613,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     }, BANNER_MS);
   }
 
-  async function doLoad(id: ZoneId, h: HarvestState, focus: { readonly x: number; readonly z: number } | null): Promise<void> {
+  async function doLoad(id: ZoneId, h: HarvestState, focus: { readonly x: number; readonly z: number } | null, sketch: boolean): Promise<void> {
     const z = zoneDef(id);
     const spec = withNeighbours(zoneSpecFor(z, h), z);   // E3: the skirt continues into the linked zones
     // E3: a handover keeps the next zone's texture sets through the old zone's dispose (shared surfaces stay resident)
@@ -621,7 +621,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     preparing++;
     unload();
     handleSpec = spec;
-    const zh = await d.renderer.loadZone(spec, { focus: focus ?? { x: z.spawn.x, z: z.spawn.z } });
+    const zh = await d.renderer.loadZone(spec, { focus: focus ?? { x: z.spawn.x, z: z.spawn.z }, sketch });
     handle = zh;
     def = z;
     current = id;
@@ -696,11 +696,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       // the ground first, a few ms a frame; a later prepare or the crossing itself takes over
       return warmSurfaces(surfacesOf(id), () => mine !== preparing || id === current).then((on) => (on ? d.renderer.prepareZone?.(withNeighbours(zoneSpecFor(z, h), z), { focus }) : undefined));
     },
-    loadZone(id, h, focus = null) {
+    loadZone(id, h, focus = null, opts = {}) {
       const run = async (): Promise<void> => {
         if (loading !== null) await loading.catch(() => undefined);
         if (current === id && handle !== null) return;
-        await doLoad(id, h, focus);
+        await doLoad(id, h, focus, opts.sketch === true);
       };
       const p = run().finally(() => {
         if (loading === p) loading = null;

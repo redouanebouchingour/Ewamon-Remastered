@@ -4068,6 +4068,21 @@ come apart course by course. Nothing about the rule has to be looked up while th
 - The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
   battle's: trainers stand off the axis and the first try had every leader in profile.
 
+## The world remembers itself (2026-12-25, not in the SPEC)
+
+Somebody who comes back used to wait for the driver: the land stood after four seconds, its shaders after eight. `LoadZoneOptions.sketch` shows it at once in flat
+colours (`sketch.ts`) and the real thing takes over from where the player stands outward.
+
+- **One small program draws every solid**: the surface colour all zone geometry carries in its vertices (harvest level 2 is drawn from it), in the hour's sun, sky and fog. A
+  stand-in is a child of the mesh it stands for, with its geometry and its matrix. No stand-in for leaves, grass, water, glass: they grow in. Of a mesh with several materials
+  only the solid groups are drawn. What stands on the ground steps aside for the lens like the finished thing.
+- **Order** (`remember`): the boot's own programs (only who is in the first picture, `FIRST_PICTURE`), the first frame, then the zone's scene passes by distance, the effects the boot
+  left out (rain, meadow, fish, smoke; gated until then, `hideUnready`), what is far, and last the shadow passes. The static shadow map is held (`sunShadow.hold`) until those exist.
+- **No program inside a frame** (`installLatePipelines`): what a frame draws unasked is compiled beside it while the world fills in, and three leaves it out until then. Behind a
+  driver that is busy with a zone, one such program was a frozen picture of one to three seconds.
+- `RendererOptions.sketch` tells the boot. WebGPU only. In the sandbox: `&sketch=1`.
+- New in a zone and solid? It needs the `color` attribute to be in the first picture. New among the warm objects and in every first picture? `FIRST_PICTURE`.
+
 ## A walk past 17 places at four hours (2026-12-25, not in the SPEC)
 
 136 pictures at `low` in the adventure view (6:24, noon, 18:42, 22:00), looked at side by side; the ugliest were repaired.
