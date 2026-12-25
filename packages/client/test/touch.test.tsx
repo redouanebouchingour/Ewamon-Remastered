@@ -15,10 +15,12 @@ import type { InputCallbacks, InputCapture } from '../src/scene/input';
 import { HudWriter } from '../src/scene/HudWriter';
 import { interfaceScale } from '../src/state/interfaceSize';
 import { usePromptStore } from '../src/state/prompt';
+import { NO_RING, useRingForgeStore } from '../src/state/ringForge';
 import { useSessionStore } from '../src/state/session';
 import { useThrowUiStore } from '../src/state/throwUi';
 import { useUiStore } from '../src/state/ui';
 import { TouchControls } from '../src/touch/TouchControls';
+import { useBeatKeys } from '../src/battle/useBeatKeys';
 import { TOUCH_PIXELS, drawRatio } from '../src/touch/device';
 import { STICK_R, startTouchWorld } from '../src/touch/world';
 import { menuOpen } from '../src/ui/overlays';
@@ -55,6 +57,7 @@ afterEach(() => {
   for (const s of stops) s();
   canvas.remove();
   usePromptStore.setState({ prompt: null });
+  useRingForgeStore.setState(NO_RING);
   useThrowUiStore.setState({ aim: null });
   vi.unstubAllGlobals();
 });
@@ -200,6 +203,72 @@ describe('the buttons on the glass', () => {
     aiming = true;
     press('Put away');
     expect(cb.aimCancel).toHaveBeenCalledTimes(1);
+  });
+
+  /** The other thumb walks. A phone sends no click for this tap, so neither does the test. */
+  const pressWalking = (name: string | RegExp, at = { x: 800, y: 300 }): void => {
+    const b = screen.getByRole('button', { name });
+    vi.spyOn(b, 'getBoundingClientRect').mockReturnValue(new DOMRect(780, 280, 60, 60));
+    finger('pointerdown', 800, 300, 2, b);
+    finger('pointerup', at.x, at.y, 2, b);
+  };
+  it('they work while the other thumb walks, though the browser sends no click then', () => {
+    render(<TouchControls bare />);
+    act(() => usePromptStore.setState({ prompt: { verb: 'Talk to', target: 'Sable' } }));
+    finger('pointerdown', 150, 280, 1);
+    finger('pointermove', 210, 280, 1);
+    // slid off: no press
+    pressWalking('Talk to Sable', { x: 700, y: 300 });
+    expect(cb.interact).not.toHaveBeenCalled();
+    pressWalking('Talk to Sable');
+    expect(cb.interact).toHaveBeenCalledTimes(1);
+    expect(padMove.x).toBeCloseTo(1);
+    // a browser that sends one after all does not press twice; the next tap counts
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Sable' }), { detail: 1 });
+    expect(cb.interact).toHaveBeenCalledTimes(1);
+    pressWalking('Jump');
+    expect(cb.jump).toHaveBeenCalledTimes(1);
+    pressWalking('Actions');
+    pressWalking('Run');
+    expect(padMove.run).toBe(true);
+    finger('pointerup', 210, 280, 1);
+    press('Creep');
+    expect(padMove.sneak).toBe(true);
+  });
+
+  it("a card's own button works then too, and a disabled one stays disabled", () => {
+    const does = vi.fn();
+    render(<><TouchControls bare /><button onClick={does}>Untie</button><button disabled onClick={does}>Water</button></>);
+    finger('pointerdown', 150, 280, 1);
+    pressWalking('Untie');
+    pressWalking('Water');
+    expect(does).toHaveBeenCalledTimes(1);
+  });
+
+  it("they are not over the ring anvil's own", () => {
+    render(<TouchControls bare />);
+    expect(screen.getByRole('button', { name: 'Jump' })).toBeTruthy();
+    act(() => useRingForgeStore.setState({ view: 'work' }));
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('the tap that passes over a last shot does not press the card that comes up under it; the next one does', () => {
+    let playing = true;
+    const next = vi.fn();
+    function Beat() {
+      useBeatKeys(true, () => { const was = playing; playing = false; return was; });
+      return <button onClick={next}>Continue</button>;
+    }
+    render(<Beat />);
+    const b = screen.getByRole('button', { name: 'Continue' });
+    finger('pointerdown', 400, 200, 1);
+    finger('pointerup', 400, 200, 1);
+    fireEvent.click(b, { detail: 1 });
+    expect(next).not.toHaveBeenCalled();
+    finger('pointerdown', 400, 200, 1, b);
+    finger('pointerup', 400, 200, 1, b);
+    fireEvent.click(b, { detail: 1 });
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('the canvas leaves the prompt to the button', () => {

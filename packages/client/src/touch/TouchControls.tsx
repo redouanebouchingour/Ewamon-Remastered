@@ -19,17 +19,19 @@ import { useEmoteWheelStore } from '../state/emotes';
 import { useFieldPowerStore } from '../state/fieldPowers';
 import { useFishingStore } from '../state/fishing';
 import { usePromptStore } from '../state/prompt';
+import { useRingForgeStore } from '../state/ringForge';
 import { useSessionStore } from '../state/session';
 import { useThrowUiStore } from '../state/throwUi';
 import { useUiStore } from '../state/ui';
 import { useViewStore } from '../state/view';
 import { cx } from '../ui/cx';
+import { startTaps } from './tap';
 import { startTouchWorld, watchStick } from './world';
 import s from './TouchControls.module.css';
 
 /**
  * A press counts when the finger leaves, as everywhere on a phone: what comes up under it is not pressed by the same finger. `hold`: from
- * when it lands to when it leaves (a jump is held to climb).
+ * when it lands to when it leaves (a jump is held to climb). While the other thumb walks the click is `startTaps`'s (tap.ts).
  */
 function Press({ does, hold = false, className, on, label, children }: { readonly does: PadAction | (() => void); readonly hold?: boolean; readonly className?: string | undefined; readonly on?: boolean | undefined; readonly label?: string | undefined; readonly children: ReactNode }) {
   const letGo = useRef<(() => void) | null>(null);
@@ -190,6 +192,7 @@ export function TouchControls({ bare }: { readonly bare: boolean }) {
     const canvas = document.querySelector<HTMLElement>('[data-testid="gamecanvas"]');
     return canvas === null ? undefined : startTouchWorld(canvas);
   }, []);
+  useEffect(startTaps, []);
   const busy = useUiStore((st) => st.battle !== null || st.dialogue !== null || st.evolution !== null || st.modal !== 'none' || st.chatOpen || st.connection !== 'connected');
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null || st.credits) || cutsceneOpen();
   const opening = useSessionStore(needsOpening);
@@ -197,9 +200,11 @@ export function TouchControls({ bare }: { readonly bare: boolean }) {
   const wheel = useEmoteWheelStore((st) => st.open);
   const talk = useBuddyTalkStore((st) => st.creatureId !== null);
   const fishing = useFishingStore((st) => st.phase !== 'idle');
+  // the anvil's own buttons lie where these are; the cards of the other towns keep to the left
+  const anvil = useRingForgeStore((st) => st.view !== null);
   const aiming = useThrowUiStore((st) => st.aim !== null);
   if (!touch) return null;
-  const live = bare && !busy && !filming && !opening && !photo && !wheel && !talk && !fishing;
+  const live = bare && !busy && !filming && !opening && !photo && !wheel && !talk && !fishing && !anvil;
   return (
     <div className={s.layer} data-testid="touch-controls" data-live={live || undefined}>
       <Stick />

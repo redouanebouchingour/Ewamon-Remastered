@@ -3676,6 +3676,10 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   `touch/TouchControls.tsx`, its name in `pad/glyphs.ts` `TOUCH_WORDS`.
 - A press on the glass counts on `click`, when the finger leaves. Done on `pointerdown`, the browser's own mouse press that follows lands on
   whatever came up under the finger: the chat field lost its focus that way and closed.
+- **No click comes for a tap made while another finger is down.** `touch/tap.ts` `startTaps` sends it, for every button on the screen, so a card
+  over the world needs nothing of its own. A test that fires `click` by hand does not see this: use two pointers (`touch.test`, `pressWalking`).
+- Something that acts as the finger lands (a film passed over) calls `swallowTap()`, or the same tap presses the card that comes up under it.
+- A card with buttons at the right or along the bottom belongs in `TouchControls`' `live`, as the ring anvil is; otherwise Jump lies over it.
 - On a phone the battle plates stand in the corners (`HudLayer.setGlass`), so the camera may use the height they had over the heads.
 - **To try it without a phone:** Chrome over CDP with `Emulation.setTouchEmulationEnabled`, `setDeviceMetricsOverride { mobile: true }` and
   `Input.dispatchTouchEvent`; `(pointer: coarse)` follows from the first. A drag has to start in the left 42 % to be the stick.

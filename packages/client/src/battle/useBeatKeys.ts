@@ -3,6 +3,7 @@
  * press used up, so a key that finds none does what it always does.
  */
 import { useEffect, useRef } from 'react';
+import { swallowTap } from '../touch/tap';
 
 const KEYS: ReadonlySet<string> = new Set([' ', 'Enter', 'Escape']);
 
@@ -17,7 +18,10 @@ export function useBeatKeys(on: boolean, skip: () => boolean): void {
         e.stopPropagation();
       }
     };
-    const click = (): void => void fn.current();
+    // the last shot gone, the result may stand under the finger before it lifts
+    const click = (e: PointerEvent): void => {
+      if (fn.current() && e.pointerType === 'touch') swallowTap();
+    };
     window.addEventListener('keydown', key, true);
     window.addEventListener('pointerdown', click, true);
     return () => {

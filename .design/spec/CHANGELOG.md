@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.2.3a · A press beside a walking thumb
+Why: a phone browser sends no click for a tap made while another finger is down, so nobody could talk or throw while walking.
+Evidence: client `touch.test` (two pointers, no click from the browser).
+Affects: `packages/client/src/{touch/{tap.ts,TouchControls.tsx},battle/useBeatKeys.ts,scene/EvolutionDirector.ts}`.
+
 ## 2026-12-25 · `10-render.md` §10.5.14 · `hold` knows who asked the follower to its place
 Why: a habit of its own that ended a frame after `E` let go of the place the anvil or a side story had just given the follower, and it walked back to its owner.
 Evidence: render `followers.test`, client `companion-views.test`.

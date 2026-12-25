@@ -258,3 +258,14 @@
   font-weight: 500;
   color: var(--text-1);
 }
+
+/* a phone: the times stand at the left, clear of the buttons under the right thumb */
+:global(:root[data-phone]) .layer:has(.card) {
+  inset-block-start: calc(var(--hud-top) + var(--s-9));
+  inset-inline-start: calc(var(--s-3) + var(--safe-l));
+  justify-content: flex-start;
+}
+
+:global(:root[data-phone]) .card {
+  inline-size: 290px;
+}

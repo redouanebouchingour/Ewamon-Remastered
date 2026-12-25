@@ -14,6 +14,7 @@
  */
 import type { EvolutionHandle, EvolutionPhase, SpriteDescriptor } from '@ewa/render';
 import type { EvolutionCallbacks, EvolutionRequest } from '../app/evolution';
+import { swallowTap } from '../touch/tap';
 import { sideFor } from './creatureTextures';
 import type { LeaseSprites } from './creatureTextures';
 
@@ -112,7 +113,11 @@ export class EvolutionDirector {
       if (!k.repeat) handle.skip();
     };
     const onPointer = (e: Event): void => {
-      if ((e as PointerEvent).button === 0) handle.skip();
+      const p = e as PointerEvent;
+      if (p.button !== 0) return;
+      handle.skip();
+      // the card that follows must not take the same tap
+      if (p.pointerType === 'touch') swallowTap();
     };
     d.target.addEventListener('keydown', onKey, true);
     d.target.addEventListener('pointerdown', onPointer, true);
