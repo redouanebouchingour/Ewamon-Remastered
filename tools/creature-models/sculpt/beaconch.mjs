@@ -20,7 +20,7 @@ const Z = [0, 0, 1];
 export const C = [0.9, 10.8];                                   // where the tower stands
 export const SHELL = whorls({ centre: [-6.4, 10.4, 16.0], axis: unit([0.25, 0.02, 1]), turns: 2.2, R0: 8.0, r0: 14.6, w: 0.62, H: 31, start: 1.0 * Math.PI, mirror: true });
 const Z0 = 33; const Z1 = 62; const PITCH = 11.6;
-const rad = (z) => 9.0 - 2.7 * clamp((z - Z0) / (Z1 - Z0), -0.2, 1) + 1.6 * ss(36, 31, z);
+const rad = (z) => 9.0 - 2.7 * clamp((z - Z0) / (Z1 - Z0), -0.2, 1) + 3.0 * ss(38.5, 30, z) - 2.0 * ss(30, 25, z);
 export const E = { L: [7.0, -20.6, 30.4], R: [-7.0, -20.6, 30.4] }; export const ER = [4.9, 4.6, 4.7];
 const up = (h, r = 0, a = 0) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a), h];
 export const J = {
@@ -47,7 +47,7 @@ function body(S, look, R) {
   const f = field([-18, -31, 1.4], [18, 38, 31.6], 0.42);
   f.add(ell([13.2, 21, 7.2], [0, 1, 6.6])); f.add(cone([0, 16, 6.4], [0, 34.4, 2.8], 7.2, 1.0), 3.4);
   f.add(cone([0, -8.4, 9], [0, -14.4, 17], 10.6, 9.2), 3.2); f.add(ell([10.6, 9.4, 8.6], [0, -17.6, 20.4]), 2.2); f.add(ell([7.8, 5.2, 4.8], [0, -22.6, 17.2]), 3.0);
-  for (const s of ['L', 'R']) { const o = s === 'L' ? 1 : -1; const c = E[s]; f.add(cone(J.stalk[s], [c[0], c[1] + 1.2, c[2] - 2.6], 3.9, 3.3), 2.0); f.add(ell([3.6, 1.3, 1.0], [c[0] - o * 0.4, c[1] - 3.0, c[2] - 4.4]), 2.2); }
+  for (const s of ['L', 'R']) { const o = s === 'L' ? 1 : -1; const c = E[s]; f.add(cone(J.stalk[s], [c[0], c[1] + 1.2, c[2] - 2.6], 3.9, 3.3), 2.0); f.add(ell([2.7, 1.5, 1.2], [c[0] - o * 0.9, c[1] - 2.4, c[2] - 4.5]), 2.8); }
   // the folds of age: round the neck, and slanting down the flanks
   f.warp([-14, -24, 4], [14, 9, 21], (x, y, z) => { const q = z + 0.36 * y + 0.35 * Math.sin(x * 0.5); return -0.38 * ss(0.4, 1, Math.sin(q * 1.35)) * ss(6, 9, z) * ss(20.5, 16, z) * ss(0.5, 4, Math.abs(x) + 0.5 * Math.max(0, y + 12)); });
   const front = ([x, y, z]) => { const w = 8.0 * Math.sqrt(Math.max(0, 1 - Math.max(0, (z - 11.5) / 8.5) ** 2)) * (1 - 0.1 * ss(8, 3, z)); return Math.max((Math.abs(x) - w) * 0.9, y + 11.5, z - 17.0); };
@@ -80,12 +80,12 @@ function body(S, look, R) {
 
 function shell(S, R) {
   const mid = () => [['shell', 1]];
-  const f = field([-18, -9, 2.4], [17, 25, 32], 0.52); f.add(ell([11.8, 4.4, 10.8], [-0.4, -3.4, 15.6], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.4, -2, 15.2], [-0.4, 11.0, 15.6], 10.2, 12.4), 2.2); f.warp(f.lo, f.hi, (x, y, z) => 0.45 * Math.sin(Math.atan2(x, z - 15.6) * 11) * ss(2, -2, y));
+  const f = field([-18, -9, 2.4], [17, 25, 32], 0.52); f.add(ell([11.8, 4.4, 10.8], [-0.4, -3.4, 15.6], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.4, -2, 15.2], [-1.6, 7.0, 15.6], 10.2, 11.6), 2.2); f.warp(f.lo, f.hi, (x, y, z) => 0.45 * Math.sin(Math.atan2(x, z - 15.6) * 11) * ss(2, -2, y));
   S.surface('mantle', f, { tris: 800, crease: 1.2, ao: 0.4, whole: true, skin: (p) => { const k = 0.9 * ss(-6.5, 1.5, p[1]); return [['shell', k], ...bodyW(p).map(([j, w]) => [j, w * (1 - k)])]; }, paint: (p, n, { cav }) => ({ m: 'dark', s: 0.5 + 0.16 * n[2] - 0.4 * cav }) });
   // below the tide mark the shell is dark and rough; the mark itself wanders
   const tide = (t) => 24 - 108 * t * 0.9 - 30 + 7 * Math.sin(t * 71) + 4 * Math.sin(t * 143 + 1); const T = (t) => clamp(tide(t), -149, 8);
   const rough = (t, a) => 0.022 + 0.018 * Math.sin(t * 190 + 3 * Math.sin(a * 5)) * Math.sin(a * 13 + t * 60);
-  shellSkin(S, 'shell', SHELL, { seg: 120, skin: shellW, t: [0.003, 0.99], step: 14, bands: [[-150, T, 'rock', 0.5, rough], [T, 14, 'shell', 0.72], [14, 62, 'red', 0.56], [62, 116, 'shell', 0.68]], rib: 0.026, wear: 0.1, seed: 21, ao: 0.8 });
+  shellSkin(S, 'shell', SHELL, { seg: 120, skin: shellW, t: [0.003, 0.9], step: 14, bands: [[-198, T, 'rock', 0.5, rough], [T, 14, 'shell', 0.72], [14, 62, 'red', 0.56], [62, 116, 'shell', 0.68]], rib: 0.026, wear: 0.1, seed: 21, ao: 0.8 });
   lip(S, 'lip', SHELL, { t: 0.005, skin: mid, r: 0.17 });
   // blunt knobs along the shoulder, shrinking as the shell winds up
   for (let i = 0; i < 17; i++) {
@@ -102,8 +102,8 @@ function shell(S, R) {
 
 /** The tower: the tube wound on, straight up. Two strips side by side, red and cream, each with its own edge rows. */
 function tower(S) {
-  const at = (phi, k, a0, a1) => { const z = clamp(Z0 - 4 + PITCH * (phi / (Math.PI * 2) + mix(a0, a1, k)), Z0 - 4, Z1); const s = mix(a0, a1, k); const r = rad(z) + 0.5 * Math.sin(Math.PI * s) - 0.22; return up(z, r, -phi - 0.9); };
-  const N = (Z1 - Z0 + 4) / PITCH; const seg = Math.round((N + 1) * 30);
+  const at = (phi, k, a0, a1) => { const z = clamp(Z0 - 9 + PITCH * (phi / (Math.PI * 2) + mix(a0, a1, k)), Z0 - 9, Z1); const s = mix(a0, a1, k); const r = rad(z) + 0.5 * Math.sin(Math.PI * s) - 0.22; return up(z, r, -phi - 0.9); };
+  const N = (Z1 - Z0 + 9) / PITCH; const seg = Math.round((N + 1) * 30);
   const lines = Array.from({ length: seg + 2 }, (_, i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1);
   for (const [name, a0, a1, m, s0, nv] of [['red', 0, 0.42, 'red', 0.63, 3], ['cream', 0.42, 1, 'shell', 0.75, 4]]) grid(S, `tower ${name}`, (phi, k) => at(phi, k, a0, a1), { u: [-Math.PI * 2, N * Math.PI * 2, seg], v: [0, 1, nv], out: (phi) => [Math.cos(-phi - 0.9), Math.sin(-phi - 0.9), 0], ao: 0.7, skin: shellW, paint: ({ u, p, n }) => { const i = Math.round(((u + Math.PI * 2) / (Math.PI * 2 * (N + 1))) * seg); return { m, s: s0 + 0.1 * (lines[clamp(i, 0, seg)] - 0.45) + 0.05 * Math.sin(p[2] * 1.3 + 3 * Math.sin(p[0])) - 0.12 * ss(0.2, 0.9, n[1]) }; } });
   // three small windows with a light in them

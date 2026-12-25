@@ -5,7 +5,7 @@ import { E, J } from '../sculpt/periwick.mjs';
 import { snail } from './lib/snail.mjs';
 
 export default snail({
-  J, E, w: 0, idle: 4, walk: 0.8, home: [[0, 0, 0], [46, 0, -15]], hideBy: [0.3, 3.2, -1.6], hideS: 0.56,
+  J, E, w: 0, idle: 4, walk: 0.8, home: [[0, 0, 0], [46, 0, -15]], hideBy: [0.3, 4.2, -2.6], hideS: 0.74,
   more: ({ K, eyes, flame, gaze, merge, mouth, neck, osc, shake, shell, sole, stalks, win }) => ({
     // on duty: a deep breath, up on its toes, a long look to the left, a long look to the right, one up at the lamp: all in order
     idle_duty: { seconds: 4, pose: (t, u) => {

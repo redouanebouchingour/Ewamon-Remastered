@@ -7,7 +7,7 @@ import { euler, matR, mm, tr } from './lib/limbs.mjs';
 
 const nod = (rx = 0, ry = 0, rz = 0) => ({ spire: { r: [rx, ry, rz] } });
 const def = snail({
-  J, E, w: 0.3, idle: 4.8, walk: 1.0, lids: { close: 66 }, hideBy: [0.2, 4.0, -1.8], hideS: 0.62, hold: 0, lampOn: 'spire', swing: 1.5,
+  J, E, w: 0.3, idle: 4.8, walk: 1.0, lids: { close: 66 }, hideBy: [0.2, 4.6, -2.8], hideS: 0.76, hold: 0, lampOn: 'spire', swing: 1.5,
   extra: [{ name: 'spire', parent: 'shell', at: J.spire }, { name: 'feelL', parent: 'head', at: J.feel.L }, { name: 'feelR', parent: 'head', at: J.feel.R }],
   add: {
     idle: (t, u, { osc, both }) => ({ ...nod(1.8 * osc(u, 2, -0.3), 1.2 * osc(u, 1, -0.3), 0), ...both('feel', { r: [5 * osc(u, 2, 0.2), 0, 4 * osc(u, 1, 0.3)] }, { r: [5 * osc(u, 2, 0.35), 0, 4 * osc(u, 1, 0.1)] }) }),

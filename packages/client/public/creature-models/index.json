@@ -80,7 +80,7 @@
     },
     "beaconch": {
       "url": "beaconch.rig.glb",
-      "bytes": 210612,
+      "bytes": 212060,
       "rig": true
     },
     "berkest": {
@@ -335,7 +335,7 @@
     },
     "gampire": {
       "url": "gampire.rig.glb",
-      "bytes": 185220,
+      "bytes": 184800,
       "rig": true
     },
     "gemknight": {
@@ -385,7 +385,7 @@
     },
     "glowhelk": {
       "url": "glowhelk.rig.glb",
-      "bytes": 162848,
+      "bytes": 167340,
       "rig": true
     },
     "glowtent": {
@@ -680,7 +680,7 @@
     },
     "periwick": {
       "url": "periwick.rig.glb",
-      "bytes": 134768,
+      "bytes": 135520,
       "rig": true
     },
     "petraptor": {

@@ -16,7 +16,7 @@ const face = ({ up = 0, puff = 0, sway = 0, tilt = 0 } = {}) => ({
 });
 
 export default snail({
-  J, E, w: 1, idle: 6, walk: 1.5, lids: { close: 58 }, hideBy: [0.2, 4.6, -2.6], hideS: 0.74, hold: 0, swing: 0, lampOn: 'tower',
+  J, E, w: 1, idle: 6, walk: 1.5, lids: { close: 58 }, hideBy: [0.2, 5.4, -3.4], hideS: 0.85, hold: 0, swing: 0, lampOn: 'tower',
   extra: [{ name: 'tower', parent: 'shell', at: J.tower }, ...['L', 'R'].flatMap((s) => [{ name: `brow${s}`, parent: 'head', at: J.brow[s] }, { name: `tache${s}`, parent: 'head', at: J.tache[s] }])],
   add: {
     idle: (t, u, { osc }) => ({ ...lens(u, 3), ...tower(0.35 * osc(u, 1, -0.2), 0.4 * osc(u, 1, 0.1)), ...face({ sway: osc(u, 2, 0.2), up: 0.12 * osc(u, 1, 0.4) }) }),

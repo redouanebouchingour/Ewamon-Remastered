@@ -35,7 +35,7 @@ function body(S, look) {
   // the foot: a flat sole with a wavy hem, a short tail
   f.add(ell([8.0, 13.2, 3.0], [0, 3.0, 2.5])); f.add(cone([0, 9, 2.6], [0, 22.4, 0.9], 4.2, 0.7), 2.4);
   f.add(ell([9.9, 14.6, 1.25], [0, 2.4, 1.15]), 1.2);
-  f.warp([-13, -20, -0.6], [13, 25, 2.6], (x, y, z) => { const a = Math.atan2(x * 1.4, y - 3); const r = Math.hypot(x / 9.6, (y - 3) / 14.4); return 0.42 * Math.sin(a * 11) * ss(0.75, 1, r) * ss(2.6, 1.0, z); });
+  f.warp([-13, -20, -0.6], [13, 25, 2.6], (x, y, z) => { const a = Math.atan2(x * 1.4, y - 3); const r = Math.hypot(x / 9.6, (y - 3) / 14.4); return 0.17 * Math.sin(a * 17 + 0.8 * Math.sin(a * 3)) * ss(0.75, 1, r) * ss(2.6, 1.0, z); });
   // the neck rising out of it, the big head, cheeks
   f.add(cone([0, -4.6, 5.0], [0, -7.8, 13], 7.1, 6.5), 2.2); f.add(ell([8.6, 7.9, 7.7], [0, -9.4, 17.0]), 1.4); f.add(ell([3.0, 2.2, 2.2], [4.7, -14.4, 15.4]), 1.8); f.add(ell([3.0, 2.2, 2.2], [-4.7, -14.4, 15.4]), 1.8);
   for (const s of ['L', 'R']) { const c = E[s]; f.add(cone(J.stalk[s], [c[0], c[1] + 0.8, c[2] - 2.6], 2.5, 2.05), 1.6); }
@@ -60,9 +60,9 @@ function body(S, look) {
 function shell(S) {
   const sk = () => [['shell', 1]];
   // the mantle: a dark roll of skin between neck and shell
-  const f = field([-12, -5, 1.2], [11, 17, 22], 0.36); f.add(ell([8.4, 3.0, 8.2], [-0.6, -0.8, 11.4], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.8, 0, 10.8], [-1.2, 7.6, 10.9], 7.2, 8.3), 1.6); f.warp(f.lo, f.hi, (x, y, z) => 0.26 * Math.sin(Math.atan2(x, z - 11.4) * 9) * ss(3, 0, y));
+  const f = field([-12, -5, 1.2], [11, 17, 22], 0.36); f.add(ell([8.4, 3.0, 8.2], [-0.6, -0.8, 11.4], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.8, 0, 10.8], [-1.9, 5.4, 11.2], 7.2, 7.9), 1.6); f.warp(f.lo, f.hi, (x, y, z) => 0.26 * Math.sin(Math.atan2(x, z - 11.4) * 9) * ss(3, 0, y));
   S.surface('mantle', f, { tris: 700, crease: 0.9, ao: 0.4, whole: true, skin: (p) => { const k = 0.9 * ss(-3.6, 2.6, p[1]); return [['shell', k], ...bodyW(p).map(([j, w]) => [j, w * (1 - k)])]; }, paint: (p, n, { cav }) => ({ m: 'dark', s: 0.56 + 0.16 * n[2] - 0.4 * cav }) });
-  shellSkin(S, 'shell', SHELL, { seg: 92, skin: sk, t: [0.004, 0.985], bands: [[-150, 12, 'shell', 0.74], [12, 62, 'red', 0.62], [62, 118, 'shell', 0.70]], rib: 0.03, wear: 0.07 });
+  shellSkin(S, 'shell', SHELL, { seg: 92, skin: sk, t: [0.004, 0.985], bands: [[-198, 12, 'shell', 0.74], [12, 62, 'red', 0.62], [62, 118, 'shell', 0.70]], rib: 0.03, wear: 0.07 });
   lip(S, 'lip', SHELL, { t: 0.008, skin: sk });
   lantern(S, 'lamp', { at: LAMP, A: UPRIGHT, k: 0.98, joint: 'lamp', fire: 'flame', tilt: 0.3 });
 }

@@ -86,9 +86,9 @@ export function core(S, name, W, { t: [t0, t1], k = 0.8, seg = 24, sides = 10, s
 }
 
 /** The thick lip round a shell's mouth. */
-export function lip(S, name, W, { r = 0.2, k = 0.93, m = 'shell', s = 0.86, skin, t = 0, from = -200, to = 160 }) {
-  const pts = Array.from({ length: 19 }, (_, i) => W.at(t, mix(from, to, i / 18) * DEG, k)); const q = W.f(t);
-  S.sweep(name, { pts, seg: 26, sides: 7, up: (u) => W.way(t, mix(from, to, u) * DEG), width: () => q.r * r * 0.8, thick: () => q.r * r, ao: 0.5, paint: ({ top }) => ({ m, s: s + 0.08 * top }), skin });
+export function lip(S, name, W, { r = 0.2, k = 0.93, m = 'shell', s = 0.86, skin, t = 0, from = -158, to = 119 }) {
+  const pts = Array.from({ length: 19 }, (_, i) => W.at(t, mix(from, to, i / 18) * DEG, k)); const q = W.f(t); const ends = (u) => 0.1 + 0.9 * Math.min(ss(0, 0.16, u), ss(1, 0.84, u));
+  S.sweep(name, { pts, seg: 26, sides: 7, up: (u) => W.way(t, mix(from, to, u) * DEG), width: (u) => q.r * r * 0.8 * ends(u), thick: (u) => q.r * r * ends(u), ao: 0.5, paint: ({ top }) => ({ m, s: s + 0.08 * top }), skin });
 }
 
 /**

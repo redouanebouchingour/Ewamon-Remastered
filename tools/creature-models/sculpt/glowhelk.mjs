@@ -59,16 +59,16 @@ function body(S, look) {
 
 function shell(S) {
   const mid = () => [['shell', 1]];
-  const f = field([-13, -5, 1.6], [12, 17, 24], 0.38); f.add(ell([8.0, 3.0, 7.6], [-0.4, -0.6, 11.6], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.4, 0, 11.4], [-0.6, 8.0, 12.2], 7.0, 8.6), 1.6); f.warp(f.lo, f.hi, (x, y, z) => 0.3 * Math.sin(Math.atan2(x, z - 11.6) * 9) * ss(3, 0, y));
+  const f = field([-13, -5, 1.6], [12, 17, 24], 0.38); f.add(ell([8.0, 3.0, 7.6], [-0.4, -0.6, 11.6], [[1, 0, 0], [0, 0.96, 0.28], [0, -0.28, 0.96]])); f.add(cone([-0.4, 0, 11.4], [-1.3, 5.6, 12.0], 7.0, 8.0), 1.6); f.warp(f.lo, f.hi, (x, y, z) => 0.3 * Math.sin(Math.atan2(x, z - 11.6) * 9) * ss(3, 0, y));
   S.surface('mantle', f, { tris: 700, crease: 0.9, ao: 0.4, whole: true, skin: (p) => { const k = 0.9 * ss(-3.6, 2.6, p[1]); return [['shell', k], ...bodyW(p).map(([j, w]) => [j, w * (1 - k)])]; }, paint: (p, n, { cav }) => ({ m: 'dark', s: 0.54 + 0.16 * n[2] - 0.4 * cav }) });
-  shellSkin(S, 'shell', SHELL, { seg: 150, skin: shellW, t: [0.003, 0.995], step: 18, bands: [[-150, 10, 'shell', 0.74], [10, 66, 'red', 0.6], [66, 122, 'shell', 0.7]], rib: 0.03, wear: 0.07, seed: 11 });
+  shellSkin(S, 'shell', SHELL, { seg: 150, skin: shellW, t: [0.003, 0.995], step: 18, bands: [[-198, 10, 'shell', 0.74], [10, 66, 'red', 0.6], [66, 122, 'shell', 0.7]], rib: 0.03, wear: 0.07, seed: 11 });
   core(S, 'core', SHELL, { t: [0.3, 0.985], k: 0.9, s: 0.7, axis: (t) => { const [p] = bend(t); return [-p[0], p[1], p[2]]; }, skin: shellW });
   lip(S, 'lip', SHELL, { t: 0.005, skin: mid });
   // barnacles on the lowest whorl, on the side the camera sees
-  for (const [i, [t, a, r]] of [[0.088, 2, 1.9], [0.112, -16, 1.4], [0.066, -18, 1.25], [0.094, -30, 1.0]].entries()) {
+  for (const [i, [t, a, r]] of [[0.074, -24, 1.75], [0.092, -31, 1.4], [0.062, -36, 1.25], [0.083, -42, 1.0], [0.104, -40, 0.85]].entries()) {
     const c = SHELL.at(t, a * DEG, 0.97); const n = SHELL.way(t, a * DEG); const side = unit([n[1], -n[0], 0.2]); const up = unit([0, 0, 1]);
-    S.sweep(`barnacle ${i}`, { pts: [sub(c, mul(n, 0.3)), add(c, mul(n, r * 0.35)), add(c, mul(n, r * 0.72))], seg: 4, sides: 10, up: side, ao: 0.4, caps: false, bump: (tt, q) => 0.09 * Math.sin(q * 5), width: (k) => r * (1.12 - 0.56 * k), paint: ({ a: q, t: k }) => ({ m: 'rock', s: 0.5 + 0.22 * k + 0.12 * Math.sin(q * 5) }), skin: mid });
-    cap(S, `barnacle mouth ${i}`, { c: add(c, mul(n, r * 0.42)), r: [r * 0.52, r * 0.52, r * 0.52], d: n, alpha: 78, rows: 2, n: 9, up, ghost: false, ao: 0.2, paint: ({ k }) => ({ m: 'rock', s: k > 0.8 ? 0.85 : 0.22 }), skin: mid });
+    S.sweep(`barnacle ${i}`, { pts: [sub(c, mul(n, 0.3)), add(c, mul(n, r * 0.35)), add(c, mul(n, r * 0.72))], seg: 4, sides: 10, up: side, ao: 0.4, caps: false, bump: (tt, q) => 0.09 * Math.sin(q * 5), width: (k) => r * (1.12 - 0.56 * k), paint: ({ a: q, t: k }) => ({ m: 'shell', s: 0.36 + 0.26 * k + 0.12 * Math.sin(q * 5) }), skin: mid });
+    cap(S, `barnacle mouth ${i}`, { c: add(c, mul(n, r * 0.42)), r: [r * 0.52, r * 0.52, r * 0.52], d: n, alpha: 78, rows: 2, n: 9, up, ghost: false, ao: 0.2, paint: ({ k }) => ({ m: 'shell', s: k > 0.8 ? 0.7 : 0.16 }), skin: mid });
   }
   // the crook's tip and the ring the lantern hangs from
   const c = add(TIP, [0, -0.35, 0]); S.sweep('eyelet', { pts: Array.from({ length: 11 }, (_, i) => { const a = ((i - 1) / 8) * Math.PI * 2; return add(c, [Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15 - 0.6]); }), seg: 12, sides: 5, up: [0, 1, 0], caps: false, ao: 0.2, whole: true, width: () => 0.32, paint: ({ top }) => ({ m: 'brass', s: 0.62 + 0.15 * top }), skin: () => [['spire', 1]] });
