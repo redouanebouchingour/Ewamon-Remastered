@@ -523,15 +523,14 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         break;
       case 'switchOut':
         flush();
-        if (e.reason === 'action') log(e.who.side === seat ? `${cap(name(e.who))}, come back!` : `${cap(name(e.who))} was withdrawn.`);
+        if (e.reason === 'faint') break;      // it has gone down already: walking off as well, it stood up whole and vanished a second time
+        log(e.who.side === seat ? `${cap(name(e.who))}, come back!` : `${cap(name(e.who))} was withdrawn.`);
         push({ at: t, k: 'pose', who: e.who, pose: 'exit' });
         push({ at: t, k: 'vfx', id: 'switch_out', from: e.who, to: e.who, ms: SWITCH_OUT_MS, type: typeOf(e.who) });
         push({ at: t, k: 'sfx', id: 'switch', at3d: e.who });
-        if (e.reason === 'action') {
-          // a switch is the side's action of the turn: the camera frames it like a move's attacker
-          push({ at: t, k: 'camera', shot: 'attacker', ms: SWITCH_OUT_MS + SWITCH_IN_MS });
-          advance(SWITCH_OUT_MS, 'other');
-        }
+        // a switch is the side's action of the turn: the camera frames it like a move's attacker
+        push({ at: t, k: 'camera', shot: 'attacker', ms: SWITCH_OUT_MS + SWITCH_IN_MS });
+        advance(SWITCH_OUT_MS, 'other');
         break;
       case 'switchIn': {
         flush();

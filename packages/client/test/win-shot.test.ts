@@ -56,6 +56,14 @@ describe('a wild battle opens', () => {
   it('any other battle keeps its order', () => { expect(buildTimeline(opening, c(false)).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : []))).toEqual([0, 1]); });
 });
 
+describe('the next one after a knock-out', () => {
+  it('comes in at once: the one that fell is not seen again', () => {
+    const f = buildTimeline([{ t: 'switchOut', who: { side: 0, slot: 0 }, reason: 'faint' }, { t: 'switchIn', who: { side: 0, slot: 1 } }], ctx());
+    expect(f.frames.filter((x) => x.k === 'pose').map((x) => (x.k === 'pose' ? [x.who.slot, x.pose] : []))).toEqual([[1, 'enter']]);
+    expect(f.frames.some((x) => x.k === 'vfx' && x.id === 'switch_out')).toBe(false);
+  });
+});
+
 describe('the colour of a line', () => {
   const hit = (side: 0 | 1, effectiveness: number, crit = false): string => {
     const f = buildTimeline([{ t: 'damage', target: { side, slot: 0 }, amount: 4, hpAfter: 30, maxHp: 40, effectiveness, crit, stab: false, cause: 'move', source: { side: side === 0 ? 1 : 0, slot: 0 }, move: 'Vine Lash' } as BattleEvent], ctx());
