@@ -151,6 +151,8 @@ export interface BattleSession {
   autoActions: [number, number];
   /** consecutive persistence failures (2 → void) */
   faults: number;
+  /** the foe's lead was counted in the Dex when the battle opened (`readPlayers`); whoever else stands there from the start counts with the first turn */
+  readonly leadSeen?: true;
   /** a last turn whose saving failed without a word on whether it was saved: the save is asked before anything is played again (`closeSaved`) */
   unsure?: { readonly next: BattleState; readonly events: readonly BattleEvent[] };
   /** trainer rematch (half reward); Phase D14: also a league rematch (`LEAGUE_REMATCH` team, ×1.5, no badge / setsFlags) */
@@ -296,6 +298,8 @@ interface LoadedPlayer {
   readonly caught: number;
   /** Dex research: the levels this sighting raised */
   readonly researchUps: ResearchLevelUp[];
+  /** the opposing lead this start entered in the Dex */
+  readonly seen: string | null;
 }
 
 export interface ArenaStart {
@@ -658,7 +662,9 @@ export class BattleCoordinator {
         let research = 0;
         let caught = 0;
         let researchUps: ResearchLevelUp[] = [];
+        let seen: string | null = null;
         if (seenSpecies !== null && party.some((c) => c.hp > 0)) {
+          seen = seenSpecies;
           // Dex research: every sighting counts (at night, on water), read around the write for the level it raises
           const before = await repos.progress.counters(tx, id, [seenSpecies]);
           const isNew = await repos.progress.markSeen(tx, id, seenSpecies, new Date(clock()), { zone, also: sightingExtras({ night: this.deps.night?.() === true, water: sighting.water }) });
@@ -679,7 +685,7 @@ export class BattleCoordinator {
             metFlag = f;
           }
         }
-        out.set(id, { party, inventory, questProgress, challenge, canCatch, metFlag, research, caught, researchUps });
+        out.set(id, { party, inventory, questProgress, challenge, canCatch, metFlag, research, caught, researchUps, seen });
       }
     });
     return out;
@@ -691,8 +697,9 @@ export class BattleCoordinator {
   }
 
   /** Quest / mission progress from the start transaction (a newly seen lead), sent after battleStart. */
-  private sendStartProgress(loaded: Map<string, { questProgress: QuestProgressEntry[]; metFlag?: string | null; researchUps?: ResearchLevelUp[] }>): void {
+  private sendStartProgress(loaded: Map<string, { questProgress: QuestProgressEntry[]; metFlag?: string | null; researchUps?: ResearchLevelUp[]; seen?: string | null }>): void {
     for (const [pid, l] of loaded) {
+      if (l.seen != null) this.deps.host.send(pid, progressionOnly({ dexSeen: [l.seen] }));
       if (l.questProgress.length > 0) this.deps.host.send(pid, progressionOnly({ questProgress: l.questProgress }));
       if (l.researchUps !== undefined && l.researchUps.length > 0) this.deps.host.send(pid, progressionOnly({ research: l.researchUps }));
       // challenge modes: this zone's first encounter of the run is spent
@@ -808,6 +815,7 @@ export class BattleCoordinator {
         z: at.z,
         yaw: at.yaw ?? null,
         inventory: [this.bagFor(me), null],
+        leadSeen: true,
         rematch: false,
         challenge: [me.challenge, null],
         ...(nemesis !== undefined ? { nemesis } : {}),
@@ -818,7 +826,6 @@ export class BattleCoordinator {
       // the first catches hold better; a nemesis gives no such help
       catchBonusOpt(wild.speciesId, me.research, nemesis === undefined ? me.caught : undefined),
     );
-    this.deps.host.send(p.playerId, progressionOnly({ dexSeen: [spawn.speciesId] }));
     this.sendStartProgress(loaded);
     return { ok: true, session };
   }
@@ -842,6 +849,7 @@ export class BattleCoordinator {
         spawnId: null,
         npc: null,
         beatId: null,
+        leadSeen: true,
         staticSpecies: st.species,
         staticFlag: st.flag,
         x: at.x,
@@ -926,6 +934,7 @@ export class BattleCoordinator {
         z: at.z,
         yaw: at.yaw ?? null,
         inventory: [this.bagFor(loaded.get(p.playerId)!), null],
+        leadSeen: true,
         challenge: [loaded.get(p.playerId)!.challenge, null],
         rematch: def.kind === 'trainer' ? def.rematch : def.rematch !== undefined,
         ...(def.kind === 'league' && def.rematch !== undefined ? { mark: def.mark ?? { wins: 0, studied: [] } } : {}),
@@ -1249,6 +1258,7 @@ export class BattleCoordinator {
         inventory: [this.bagFor(me), null],
         rematch: false,
         challenge: [me.challenge, null],
+        leadSeen: true,
         rival: { name: rival.name, team: rival.team.map((t) => ({ ...t })), cooldownMs: rival.cooldownMs },
       },
       [side0, side1],
@@ -1705,10 +1715,14 @@ export class BattleCoordinator {
         // h. markSeen for every opposing species revealed this turn (arena training writes nothing at all)
         // the daily challenge writes as little as training (no exp, quests, flags or seen marks), plus its own result
         const training = session.arena?.kind === 'training' || session.arena?.kind === 'daily';
-        for (const ev of events) {
+        // each of them once a battle, when it first comes out; who stood there from the start comes out with the first turn: both of them in doubles, and the
+        // lead where the start did not count it
+        const theirs = before.sides[other];
+        const shown = events.flatMap((ev) => (ev.t === 'switchIn' && ev.who.side === other && theirs.party[ev.who.slot]?.participated !== true ? [ev.who.slot] : []));
+        if (before.turn === 0) shown.unshift(...(theirs.actives ?? [theirs.active]).filter((slot) => session.leadSeen !== true || slot !== theirs.active));
+        for (const slot of shown) {
           if (training) break;
-          if (ev.t !== 'switchIn' || ev.who.side !== other) continue;
-          const sp = next.sides[other].party[ev.who.slot]?.creature.speciesId;
+          const sp = next.sides[other].party[slot]?.creature.speciesId;
           if (sp === undefined || d.dexSeen.includes(sp)) continue;
           const sighting = { zone: session.arena === undefined ? session.zoneId : null, also: sightingExtras({ night: this.deps.night?.() === true }) };
           if (await repos.progress.markSeen(tx, pid, sp, now, sighting)) questEvents.push({ kind: 'seen', species: sp });

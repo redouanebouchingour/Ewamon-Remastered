@@ -141,6 +141,80 @@ describe('D6 doubles sessions (coordinator)', () => {
     expect(plain.session.state.slots).toBeUndefined();
   });
 
+  it('a fall counts once, however long the fight goes on: the Dex, the EXP, and the page for the last blow', async () => {
+    const host = recorder();
+    const gym = league('draco_gym');
+    const c = coordinator(host, gym.zoneId);
+    const pid = await mkPlayer([...STRONG, { species: 'thornback', level: 45 }].map((p) => ({ ...p, level: 90 })));
+    const res = await c.startNpc({ playerId: pid, sessionId: 's' }, { kind: 'league', league: gym }, null, { x: 0, z: 0 });
+    if (!res.ok) throw new Error(res.detail);
+    const s: BattleSession = res.session;
+    // two foes left, and nobody to take the place of the first
+    const foes = (hp: (slot: number, now: number) => number): void => {
+      const [mine, theirs] = s.state.sides;
+      s.state = { ...s.state, sides: [mine, { ...theirs, party: theirs.party.map((b, i) => ({ ...b, creature: { ...b.creature, hp: hp(i, b.creature.hp) } })) }] };
+    };
+    const turn = async (pair: readonly [Action, Action]): Promise<void> => {
+      for (const p of [0, 1] as const) expect(c.action(pid, s.id, s.state.turn + 1, pair[p], p)).toBeNull();
+      await settle(c, s.id);
+    };
+    const away = (a: number, b: number): readonly [Action, Action] => [{ kind: 'switch', to: a }, { kind: 'switch', to: b }];
+    const blow = (at: 0 | 1): readonly [Action, Action] => {
+      const side = s.state.sides[0];
+      const hit = (slot: number): Action => {
+        const sure = side.party[slot]!.creature.moves.map((m) => content.move(m.id)).filter((m) => m.power > 0).sort((a, b) => (b.accuracy ?? 101) - (a.accuracy ?? 101))[0]!;
+        return { kind: 'move', move: sure.id, target: { side: 1, pos: at } };
+      };
+      return [hit(side.actives![0]!), hit(side.actives![1]!)];
+    };
+    const [first, second] = s.state.sides[1].party.map((b) => b.creature.speciesId);
+    foes((i, hp) => (i === 0 ? 1 : i === 1 ? hp : 0));
+    await turn(away(2, 3));
+    for (let i = 0; i < 5 && s.state.sides[1].party[0]!.creature.hp > 0; i++) await turn(blow(0));
+    expect(s.state.ended).toBeNull();
+    const fell = s.state.turn;
+    await turn(away(0, 1));
+    await turn(away(2, 3));
+    foes((i, hp) => (i === 1 ? 1 : hp));
+    for (let i = 0; i < 5 && c.get(s.id) !== null; i++) await turn(blow(1));
+
+    const heard = msgsOf(host, pid).filter((m): m is Extract<ServerMessage, { type: 'battleEvents' }> => m.type === 'battleEvents');
+    const end = msgsOf(host, pid).find((m): m is Extract<ServerMessage, { type: 'battleEnd' }> => m.type === 'battleEnd')!;
+    expect(end.outcome).toMatchObject({ winner: 0 });
+    const last = heard.at(-1)!.turn;
+    expect(last).toBeGreaterThan(fell + 2);
+    expect(heard.flatMap((m) => m.events.flatMap((e) => (e.t === 'faint' && e.who.side === 1 ? [[m.turn, e.who.slot]] : [])))).toEqual([[fell, 0], [last, 1]]);
+    expect([...new Set(heard.filter((m) => m.events.some((e) => e.t === 'expGain')).map((m) => m.turn))]).toEqual([fell, last]);
+    const [dex, pages] = await repos.db.transaction(async (tx) => {
+      const ids = (await repos.creatures.party(tx, pid)).map((p) => p.id);
+      return [await repos.progress.counters(tx, pid, [first!, second!]), await repos.companions.memories(tx, pid, ids)] as const;
+    });
+    // both stood there from the start
+    expect(dex[first!]).toMatchObject({ seen: 1, defeated: 1 });
+    expect(dex[second!]).toMatchObject({ seen: 1, defeated: 1 });
+    const told = msgsOf(host, pid).flatMap((m) => (m.type === 'progressionDelta' ? m.dexSeen ?? [] : []));
+    expect(told).toEqual([first, second]);
+    expect(pages.map((p) => p.detail).filter((d) => d.kind === 'leader')).toMatchObject([{ leagueId: 'draco_gym', species: second }]);
+  }, 60_000);
+
+  it('the Dex counts whom another trainer brings once a battle: the lead too, and nobody again for coming back', async () => {
+    const host = recorder();
+    const c = coordinator(host);
+    const [a, b] = [await mkPlayer([{ species: 'thornback', level: 45 }, { species: 'caldermole', level: 45 }]), await mkPlayer([{ species: 'glimp', level: 45 }, { species: 'bogmaw', level: 45 }])];
+    const res = await c.startPvp({ playerId: a, sessionId: 'a' }, { playerId: b, sessionId: 'b' }, { x: 0, z: 0 });
+    if (!res.ok) throw new Error(res.detail);
+    const s = res.session;
+    for (const to of [1, 0, 1, 0]) {
+      const turn = s.state.turn + 1;
+      for (const pid of [a, b]) expect(c.action(pid, s.id, turn, { kind: 'switch', to })).toBeNull();
+      await settle(c, s.id);
+    }
+    expect(s.state.turn).toBe(4);
+    const [ofA, ofB] = await repos.db.transaction(async (tx) => [await repos.progress.counters(tx, a, ['glimp', 'bogmaw']), await repos.progress.counters(tx, b, ['thornback', 'caldermole'])] as const);
+    expect(ofA).toMatchObject({ glimp: { seen: 1 }, bogmaw: { seen: 1 } });
+    expect(ofB).toMatchObject({ thornback: { seen: 1 }, caldermole: { seen: 1 } });
+  });
+
   it('per-position rules: absent pos fills the lowest waiting position; alreadySubmitted; duplicate switch; bad target; deadline fills the rest', async () => {
     const host = recorder();
     const c = coordinator(host);

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.4.3 · The Dex knows every foe that stood there, once a battle
+Why: the second foe of a doubles battle and the lead of another trainer were fought and beaten without the Dex hearing of them.
+Evidence: server `doubles.test`.
+Affects: `packages/server/src/rooms/battleSession.ts`.
+
 ## 2026-12-25 · `20-client.md` §20.5.14 · Ewa Utopia: fliers, herds, and the first look
 Why: from a height nothing moved in Ewa Utopia that was worth flying to, and whoever walked in for the first time stood in a wood and saw a wood.
 Evidence: content `utopia-life.test`; client `wild-utopia.test`, `wild-life-views.test`, `arrival-shot.test`; filmed and measured in the real client at quality low, by day and on a rainy night.
