@@ -145,7 +145,7 @@ export function LandingPage() {
           <Words id="landing-explore" title="Walk until the lamps come on" className={s.intro}>
             <p>
               Nine towns and eight routes, from the ash yards of Cinderhold to the snow on Skyrend Peak. A day lasts 48 minutes, and it is
-              the same hour for everybody.
+              the same hour for everybody. On the coast road lives a snail that grows up to be a lighthouse.
             </p>
           </Words>
           <ul className={s.towns}>
@@ -165,7 +165,7 @@ export function LandingPage() {
           <Words id="landing-catch" title="Look in the tall grass">
             <p>
               Wear a wild Ewamon down, throw an orb, and it can join your team of six. Some only come out after dark: Ash Route has Blotkit, but
-              not before nightfall.
+              not before nightfall. The ring round the orb can be one you forged yourself.
             </p>
           </Words>
         </section>
@@ -175,7 +175,8 @@ export function LandingPage() {
           <Words id="landing-battle" title="Pick a move, take the hit" className={s.over}>
             <p>
               Battles go turn by turn: wild Ewamon, trainers on the road, eight gym leaders, then the Champion. Some Ewamon can change form, once
-              a battle. When you have had enough of the computer, fight other players for a rating, or in the weekly cup.
+              a battle. Every leader has a hall with a rule of its own: one floods, one goes dark. When you have had enough of the computer, fight
+              other players for a rating, or in the weekly cup.
             </p>
           </Words>
         </section>
@@ -224,7 +225,8 @@ export function LandingPage() {
             </figure>
             <Words id="landing-photo" title="Take the picture">
               <p>
-                Photo mode clears the screen and hands you the camera. Change the hour, call the rain, strike a pose, save it.
+                Photo mode clears the screen and hands you the camera. Change the hour, call the rain, and get your whole team to stand still for a
+                second. Then save it.
               </p>
             </Words>
           </div>
@@ -241,6 +243,15 @@ export function LandingPage() {
               </p>
             </Words>
           </div>
+        </section>
+
+        <section aria-labelledby="landing-people">
+          <Words id="landing-people" title="Say hello to people" className={s.intro}>
+            <p>
+              In Marrowdig a man sits with his back to a mole that waits for somebody every day. One man in a tent has besieged Forgewall all his
+              life, except on Tuesdays, when they do the washing. In Vesperveil you are asked to tea, and to do nothing at all.
+            </p>
+          </Words>
         </section>
 
         <section className={s.end} aria-labelledby="landing-end">
