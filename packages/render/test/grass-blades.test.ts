@@ -26,11 +26,12 @@ function verticesAtTop(g: BufferGeometry): number {
 }
 
 describe('tall grass blades', () => {
-  it.each(Object.keys(GRASS_SHAPES))('%s: lod0 is ≥ 60 triangles of tapered blades, lod1 fewer, lod2 two cards', (biome) => {
+  it.each(Object.keys(GRASS_SHAPES))('%s: lod0 is ≥ 60 triangles of tapered blades, lod1 fewer, lod2 four broad points and no flat edge', (biome) => {
     const g = buildTallGrass('tall_grass', 1234, grassShapeOf(biome));
     expect(tris(g.lod0)).toBeGreaterThanOrEqual(60);
     expect(tris(g.lod1)).toBeLessThan(tris(g.lod0));
     expect(tris(g.lod2)).toBe(8);
+    expect(verticesAtTop(g.lod2)).toBeLessThanOrEqual(2);
     // the highest point of the clump is a blade tip (one point, front + back twin within 5 mm), never a flat edge
     expect(verticesAtTop(g.lod0)).toBeLessThanOrEqual(2);
     const s = GRASS_SHAPES[biome]!;

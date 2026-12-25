@@ -311,7 +311,7 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
  * snow tussock or a cinder wire-grass.
  */
 export interface GrassShape {
-  /** Blades per tall-grass clump (lod0, lod1); lod2 is two crossed cards. */
+  /** Blades per tall-grass clump (lod0, lod1); lod2 is the first four of them, broad (`FAR_BLADES`). */
   readonly blades: readonly [number, number];
   /** Tall-grass blade height (m). */
   readonly height: readonly [number, number];
@@ -367,7 +367,7 @@ const BLADE_U = 0.05;
  * `yaw` and curling `bend` rad more by the tip. Two-sided (a 5 mm twin with reversed winding, as `card`), normals bent
  * toward up so a clump lights like the lawn under it.
  */
-function blade(parts: Parts, surface: SurfaceId, x: number, y: number, z: number, yaw: number, h: number, w: number, lean0: number, bend: number, segs: number, u0: number): void {
+export function blade(parts: Parts, surface: SurfaceId, x: number, y: number, z: number, yaw: number, h: number, w: number, lean0: number, bend: number, segs: number, u0: number): void {
   const dx = Math.sin(yaw); const dz = Math.cos(yaw);              // lean direction
   const rx = Math.cos(yaw); const rz = -Math.sin(yaw);             // blade right axis
   const pts: [number, number, number][] = [];
@@ -427,11 +427,15 @@ function bladeClump(parts: Parts, surface: SurfaceId, p: Prng, shape: GrassShape
   }
 }
 
+/** A far clump: four points for the eight triangles of two two-sided cards; a triangle covers less than the strip it stands for. */
+const FAR_BLADES = 4;
+const FAR_COVER = 1.35;
+
 /**
  * SPEC §10.5.4 `makeTallGrass`, as amended (M3 review M2-sprite-edge-2 / M3-all-4): one clump = `shape.blades[0]`
- * tapered two-sided blade strips of 3 segments (lod0), `shape.blades[1]` of 2 (lod1), and two crossed alpha cards
- * (lod2, the far tier where a blade is a pixel). The blades' pointed tips and gaps replace the old three flat cards
- * whose fused painted blades read as paper fins from the −52° camera.
+ * tapered two-sided blade strips of 3 segments (lod0), `shape.blades[1]` of 2 (lod1), and the first four of those again as one
+ * broad point each (lod2). The blades' pointed tips and gaps replace the old three flat cards whose fused painted blades read as
+ * paper fins from the −52° camera; the far tier kept two of them until 2026-12-25, and from behind the trainer a field ended in green rectangles.
  */
 export function buildTallGrass(surface: SurfaceId, seed: number, shape: GrassShape = GRASS_SHAPES.grove!): GeoLod {
   const p = createPrng(seed);
@@ -440,11 +444,9 @@ export function buildTallGrass(surface: SurfaceId, seed: number, shape: GrassSha
   const lodSeed = seed >>> 0;
   bladeClump(tiers[0]!, surface, createPrng(lodSeed ^ 0x51), shape, shape.blades[0], 1, 3, 0.09, comb);
   bladeClump(tiers[1]!, surface, createPrng(lodSeed ^ 0x51), shape, shape.blades[1], 1, 2, 0.09, comb);
-  const hMid = (shape.height[0] + shape.height[1]) / 2;
-  for (let k = 0; k < 2; k++) {
-    const a = comb + (k * Math.PI) / 2;
-    card(tiers[2]!, surface, 0, -0.03, 0, hMid * 1.1, hMid, a, (p.next() - 0.5) * 0.3, [0, -0.9, 0], 0.7, [0, 0, 1, 1], true);
-  }
+  // the same seed: they stand where four of the nearer tier's blades stood, and cover as much as all of those
+  const broad = (shape.blades[1] / FAR_BLADES) * FAR_COVER;
+  bladeClump(tiers[2]!, surface, createPrng(lodSeed ^ 0x51), { ...shape, width: [shape.width[0] * broad, shape.width[1] * broad] }, FAR_BLADES, 1, 1, 0.09, comb);
   const g = propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
   return { lod0: g.lod0, lod1: g.lod1, lod2: g.lod2, impostorKind: null };
 }

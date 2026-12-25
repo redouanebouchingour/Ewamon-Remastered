@@ -8,10 +8,11 @@ import { Matrix4, Vector3 } from 'three/webgpu';
 import { SET_PIECE_EXTENT } from '../layout.js';
 import type { Parts} from '../geo.js';
 import { beam, box, card, lathe } from '../geo.js';
+import type { SurfaceId } from '../../materials/surfaces.js';
 import { createPrng } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
 import { blockRing, finish, hangingLantern, lanternAt, spLights, tiers3 } from './common.js';
-import { TREE_SHAPES, rootArm } from './nature.js';
+import { TREE_SHAPES, blade, grassShapeOf, rootArm } from './nature.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
 import type { PropGeo } from '../types.js';
@@ -120,6 +121,20 @@ function heartTree(ctx: SetPieceContext): PropGeo {
   return finish(t, [stone, moss, bark, leaf, 'lantern_metal', 'glass_warm']);
 }
 
+/** One reed of the beds: a sheaf of long blades from one root, drooping at the tip like the marsh grass; three broad ones further off. */
+function reedClump(near: Parts, far: Parts, surface: SurfaceId, x: number, y: number, z: number, h: number, seed: number): void {
+  const q = createPrng(seed); const s = grassShapeOf('vesper'); const a0 = q.next() * Math.PI * 2;
+  for (let i = 0; i < REED_BLADES; i++) {
+    const yaw = a0 + i * Math.PI * 2 * 0.618034; const r = 0.13 * Math.sqrt(q.next());
+    const tall = h * (0.7 + q.next() * 0.35); const w = s.width[0] + q.next() * (s.width[1] - s.width[0]);
+    const lean = 0.04 + q.next() * 0.22; const bend = s.bend[0] * 0.6 + q.next() * 0.35; const u = (Math.floor(q.next() * 3) + 0.2 + q.next() * 0.6) / 3;
+    const px = x + Math.sin(yaw) * r; const pz = z + Math.cos(yaw) * r;
+    blade(near, surface, px, y, pz, yaw, tall, w, lean, bend, 3, u);
+    if (i < 3) blade(far, surface, px, y, pz, yaw, tall, w * 2.6, lean, bend, 1, u);
+  }
+}
+const REED_BLADES = 9;
+
 /** `mire_boardwalk`: a 30 m planked causeway along x on sleepers and posts, rope-and-post rails, reed beds, two lanterns. */
 function mireBoardwalk(ctx: SetPieceContext): PropGeo {
   const set = ctx.set;
@@ -170,12 +185,13 @@ function mireBoardwalk(ctx: SetPieceContext): PropGeo {
     const z = s * (W / 2 + 0.5 + p.next() * 2.6);
     const g = ctx.ground(x, z);
     const h = 0.9 + p.next() * 0.7;
-    for (let c = 0; c < 2; c++) card(L0, reed, x, g - 0.05, z, 0.8, h, p.next() * Math.PI, (p.next() - 0.5) * 0.25, [x, g - 0.9, z], 0.6, [0, 0, 1, 1], true);
-    if (k % 3 === 0) card(L1, reed, x, g - 0.05, z, 1.1, h, p.next() * Math.PI, 0, [x, g - 0.9, z], 0.6, [0, 0, 1, 1], true);
+    // (what the cards that stood here drew of `p`: every reed after this one keeps its place)
+    for (let c = k % 3 === 0 ? 5 : 4; c > 0; c--) p.next();
+    reedClump(L0, L1, reed, x, g - 0.05, z, h, ctx.seed + k * 7919);
     if (k % 7 === 0) {
       // bulrush heads on thin stalks
       beam(L0, 'grove_bark', [x + 0.1, g, z], [x + 0.12, g + h + 0.35, z], 0.018, 0.018, 0.004);
-      lathe(L0, 'grove_bark', [[0.001, 0], [0.035, 0.03], [0.035, 0.2], [0.001, 0.24]], { segments: 6 }, new Matrix4().makeTranslation(x + 0.12, g + h + 0.3, z));
+      lathe(L0, 'grove_bark', [[0.006, 0], [0.034, 0.02], [0.043, 0.06], [0.043, 0.17], [0.034, 0.21], [0.007, 0.235], [0.001, 0.33]], { segments: 8 }, new Matrix4().makeTranslation(x + 0.12, g + h + 0.3, z));
     }
   }
   return finish(t, [wood, 'lantern_metal', 'glass_warm', reed, 'grove_bark', 'stone_wall']);
