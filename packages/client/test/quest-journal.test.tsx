@@ -23,6 +23,9 @@ import { useSessionStore } from '../src/state/session';
 import type { Progression } from '../src/state/session';
 import { inOneHour, json, makeJwt, meFixture } from './fixtures';
 
+// the pages arrive lazily: read from a cold disk they take longer than a test waits for a tab
+beforeAll(async () => { await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/app/loaders'), import('../src/app/actions'), import('../src/screens/QuestScreen')]); }, 180_000);
+
 beforeAll(() => {
   try {
     new Request('http://localhost/', { signal: new AbortController().signal });
