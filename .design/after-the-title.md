@@ -28,7 +28,7 @@ Nothing here is a story gate and no zone layout moved.
   clock (`leagueRematchPay`). Twelve a day in full were 48 % of all money after the title, now they are 29 % (`sim:money`). The box says it before the fight.
 - **A keeper's fight is a leader's fight**: the hall stands ready before the first throw, and it turns and ends in front of the camera (`isBoss`).
 - **A studied team answers what beat it, not who you are.** The server replays the last won battle. The first rematch is always the authored team, never the last creature
-  is changed, and no more than two. In the simulation a careful player loses 0 to 18 points of their chance (Karn loses most).
+  is changed, and no more than two. In the simulation a careful player loses 1 to 23 points of their chance (Karn takes most: 95 to 72 %).
 - **The hall of a rematch** starts at 40 % of its second half, ten more for each win, never past 70 %: the turning point still has to be one (`rematchPower`).
 - **The first catch of a season keeps its honour** (the Dex names who it was) and takes nothing from anybody.
 - **The roamer keeps its wounds** (what was left plus 15 hundredths). Three meetings are a hunt; three times from the beginning would be a chore.

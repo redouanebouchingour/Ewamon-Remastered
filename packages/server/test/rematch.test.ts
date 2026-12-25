@@ -1,10 +1,10 @@
 /**
  * A rematch that has learned (game/rematch.ts): the first one is the authored team; once beaten again, a league trainer answers whoever did
  * the most to them in the last fight they lost, with at most two new ones, chosen by the server out of the battle history. The battle says so
- * (`RematchMark`). A careful Champion wins about as often as before (scripts/rematch-sim.ts).
+ * (`RematchMark`). It may be harder for a careful Champion, by at most one fight in ten, and never easier (scripts/rematch-sim.ts).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LEAGUE, SPECIES, league, leagueHall, leagueRematch, leagueRematchFlag, zone } from '@ewa/content';
+import { LEAGUE, SPECIES, league, leagueHall, leagueRematch, leagueRematchFlag, towerWeek, towerWeekEnds, zone } from '@ewa/content';
 import { createRng, typeMultiplier } from '@ewa/core';
 import type { AnyDb, Db, Repos } from '@ewa/persist';
 import { ServerMessageSchema } from '@ewa/protocol';
@@ -87,11 +87,15 @@ describe('who comes in', () => {
 });
 
 describe('how hard it is', () => {
-  it('a careful Champion beats a studied Mira, Veil and Zeon about as often as the authored ones', () => {
-    for (const r of rematchRates({ profile: 'careful', seeds: 6, fights: 12, under: 3 })) {
-      expect(r.fights, r.id).toBeGreaterThan(80);
+  // The band is a choice, not what came out: whoever studied you may win one fight in ten more, and studying never makes them weaker (0.03 is
+  // the noise). The Champions differ far more than their fights do, so it takes many of them: with 18 the gap swung by ten points.
+  it('a studied Mira, Veil and Zeon cost a careful Champion at most one fight in ten, and are never easier', () => {
+    for (const r of rematchRates({ profile: 'careful', seeds: 60, fights: 12, under: 3 })) {
+      expect(r.champions, r.id).toBeGreaterThan(60);
       expect(r.swaps, r.id).toBeGreaterThan(1);
-      expect(Math.abs(r.studied - r.authored), `${r.id}: ${r.authored} then ${r.studied}`).toBeLessThan(0.15);
+      const harder = r.authored - r.studied;
+      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeLessThan(0.1);
+      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeGreaterThan(-0.03);
     }
   }, 400_000);
 });
@@ -107,7 +111,7 @@ describe('from the battle history', () => {
     await db?.close();
   });
 
-  it('first the authored team, then a studied one with the same reward; the battle, the resync and the history say which', async () => {
+  it('first the authored team, then a studied one, paid in full once a week; the battle, the resync and the history say which', async () => {
     const msgs: ServerMessage[] = [];
     const host: BattleHost = { send: (_p, m) => void msgs.push(m), onStart: () => undefined, onEnd: () => undefined, onProgress: () => undefined };
     const c = new BattleCoordinator(createRng('studied'), { repos, content, clock: () => now, log: silentLogger(), zone: zone('mirevale'), host, metrics: createRoomMetrics('r', 'mirevale', 0) });
@@ -121,7 +125,7 @@ describe('from the battle history', () => {
       return id;
     });
     const next = async () => repos.db.transaction(async (tx) => rematchFor(tx, repos, pid, mira, (await repos.progress.flags(tx, pid)).includes(flag), content));
-    const fight = async (again: Awaited<ReturnType<typeof next>>): Promise<void> => {
+    const fight = async (again: Awaited<ReturnType<typeof next>>, pays: number): Promise<void> => {
       msgs.length = 0;
       const r = await c.startNpc({ playerId: pid, sessionId: 's' }, { kind: 'league', league: mira, rematch: again.row, mark: again.mark }, null, { x: 0, z: 0 });
       if (!r.ok) throw new Error(r.detail ?? r.code);
@@ -137,14 +141,14 @@ describe('from the battle history', () => {
         if (err !== null && err.detail !== 'actionNotRequired') throw new Error(`action refused: ${err.detail}`);
         for (let i = 0; i < 400 && c.get(s.id)?.resolving; i++) await new Promise((ok) => setTimeout(ok, 5));
       }
-      expect(ofType(msgs, 'battleEnd')[0]).toMatchObject({ outcome: { winner: 0 }, rewards: { money: leagueRematch(mira.id).reward } });
+      expect(ofType(msgs, 'battleEnd')[0]).toMatchObject({ outcome: { winner: 0 }, rewards: { money: pays } });
       now += 86_400_000;
       await repos.db.transaction((tx) => healParty(tx, repos, content, pid, new Date(now)));
     };
 
     const first = await next();
     expect(first).toEqual({ row: leagueRematch(mira.id), mark: { wins: 0, studied: [] } });
-    await fight(first);
+    await fight(first, 1200);
 
     const last = await repos.db.transaction((tx) => repos.history.leagueWins(tx, pid, mira.id));
     expect(last.rematches).toBe(1);
@@ -162,8 +166,15 @@ describe('from the battle history', () => {
     expect(second.row.reward).toBe(first.row.reward);
     // asked again before it is fought: the same team
     expect(await next()).toEqual(second);
-    await fight(second);
-    expect((await next()).mark.wins).toBe(2);
+    // a day later in the same week: practice, a third of it
+    expect(towerWeek(now)).toBe(towerWeek(now - 86_400_000));
+    await fight(second, 400);
+    // from Monday on it pays in full again
+    now = towerWeekEnds(towerWeek(now));
+    const third = await next();
+    expect(third.mark.wins).toBe(2);
+    await fight(third, 1200);
+    expect((await next()).mark.wins).toBe(3);
 
     // the flag without a history (a seeded account, a history before the mark): the authored team, and it was at least once
     const bare = await repos.db.transaction((tx) => rematchFor(tx, repos, pid, league('zeon'), true, content));

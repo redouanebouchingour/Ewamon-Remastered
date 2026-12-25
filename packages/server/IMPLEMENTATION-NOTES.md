@@ -2084,7 +2084,9 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
   row already held everything (start, seed, choices); no new table. A row whose final digest no longer comes out (the rules moved on) still names its party.
 - The studied team always starts from the authored one. Changes on top of changes would drift away from the ladder of `LEAGUE_REMATCH`.
 - `STRENGTH` is lopsided on purpose (60 under, 10 over): with 45 either way a careful Champion lost 22 points against Karn. Now (`scripts/rematch-sim.ts
-  --seeds 8 --under 3`, 24 Champions): Mira 89 to 84 %, Veil 57 to 58 %, Zeon 34 to 30 %, and the widest of the twelve is Karn, 95 to 77 %.
+  --seeds 100 --under 3`, 300 Champions, fewer where a team never won the first): Mira 88 to 83 %, Veil 48 to 44 %, Zeon 26 to 25 %. The rule the
+  test holds for those three: at most one fight in ten harder, never easier. Four of the twelve are over it and not tested: Karn 95 to 72 %, Maren
+  86 to 71 %, Aurelia 81 to 67 %, Kirei 75 to 64 %. Use at least 60 seeds: with 6 the gap swings by ten points.
 - `RematchMark` rides `battleStart`, `battleResync` and the start snapshot, not `BattleState`: core knows nothing of it and no digest moved.
 - The Champion's hall is keyed by species (`phases`), so `hallFor` hands the rule of the one who went to the one who came.
 
