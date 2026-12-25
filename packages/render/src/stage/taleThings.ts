@@ -5,6 +5,7 @@
  */
 import { Group, SkinnedMesh, Sphere, Vector3 } from 'three/webgpu';
 import type { BufferGeometry, Material } from 'three/webgpu';
+import { forget } from '../forget.js';
 import { LAYERS } from '../descriptors.js';
 import { personGeometry, stillSkeleton } from './broom.js';
 
@@ -162,6 +163,7 @@ export class TaleThing {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    forget(this.object);
     this.object.removeFromParent();
     this.mesh.skeleton.dispose();
     const m = made.get(this.kind);

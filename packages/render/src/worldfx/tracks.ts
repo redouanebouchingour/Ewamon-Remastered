@@ -8,6 +8,7 @@
 import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, SphereGeometry } from 'three/webgpu';
 import type { BufferGeometry, Material } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 
 export interface TrackMark {
   readonly x: number;
@@ -100,7 +101,7 @@ export class Tracks {
   }
 
   clear(): void {
-    for (const m of this.meshes) { m.removeFromParent(); m.geometry.dispose(); }
+    for (const m of this.meshes) { forget(m); m.removeFromParent(); m.geometry.dispose(); }
     this.meshes.length = 0;
   }
   dispose(): void { this.clear(); }

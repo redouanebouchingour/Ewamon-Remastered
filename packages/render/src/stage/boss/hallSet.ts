@@ -9,6 +9,7 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, NormalBlending, Vector3 } from 'three/webgpu';
 import type { BufferGeometry, Group, Material, UniformNode } from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import { forget } from '../../forget.js';
 import { LAYERS } from '../../descriptors.js';
 import type { MaterialLibrary } from '../../materials/library.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
@@ -146,6 +147,7 @@ export function surfacesOf(root: Group, lib: MaterialLibrary): readonly SurfaceI
 
 /** Frees what a set built: its geometries, and its materials but for the library's. */
 export function freeSet(root: Group, lib: MaterialLibrary): void {
+  forget(root);   // what wears the library's materials has nothing else to say it by
   root.traverse((o) => {
     const m = o as Mesh;
     if (m.isMesh !== true) return;

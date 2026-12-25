@@ -56,6 +56,7 @@ import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
+import { diesWith } from './forget.js';
 import { Sketch, Unready } from './sketch.js';
 import { profileOf, recommendedQuality, type GraphicsQuality, type QualityProfile } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
@@ -1305,7 +1306,7 @@ class RendererHost implements Renderer, HostContext {
           if (frozen === null) return;
           m = frozen;
           made++;
-          this.trackStandIn(frozen, gpu._currentSourceMaterial ?? null, owner);
+          this.trackStandIn(frozen, object, gpu._currentSourceMaterial ?? null, owner);
         }
         base.call(gpu, object, m, sc, camera, lightsNode, group, clippingContext, passId);
       };
@@ -1332,22 +1333,13 @@ class RendererHost implements Renderer, HostContext {
   }
 
   /**
-   * A stand-in lives until its owner (the zone's compile run) is released or its caster's material is disposed (its
+   * A stand-in lives until its owner (the zone's compile run) is released or its caster or the caster's material is disposed (its
    * render object also goes with its object or geometry, as every render object does). Releasing disposes the frozen
    * material, which disposes the stand-in render object: the build and pipeline then go with their last user.
    */
-  private trackStandIn(frozen: Material, source: Material | null, owner: (() => void)[] | null): void {
+  private trackStandIn(frozen: Material, caster: Object3D, source: Material | null, owner: (() => void)[] | null): void {
     this.shadowCompileStats.standIns++;
-    let live = true;
-    const onSource = (): void => { release(); };
-    const release = (): void => {
-      if (!live) return;
-      live = false;
-      source?.removeEventListener('dispose', onSource);
-      frozen.dispose();
-      this.shadowCompileStats.released++;
-    };
-    source?.addEventListener('dispose', onSource);
+    const release = diesWith(frozen, [caster, source], () => { this.shadowCompileStats.released++; });
     owner?.push(release);
   }
 

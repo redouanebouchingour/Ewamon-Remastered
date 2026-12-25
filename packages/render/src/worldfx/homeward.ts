@@ -8,6 +8,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, Group, Mesh, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import type { Material, PerspectiveCamera } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 import { LAYERS } from '../descriptors.js';
 import { part } from './orbParts.js';
 
@@ -112,7 +113,7 @@ export class HomewardFx {
 
   /** The zone has it (null: not this one). */
   set(posts: readonly CordPost[], hook: { readonly x: number; readonly y: number; readonly z: number } | null): void {
-    if (this.place !== null) { this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
+    if (this.place !== null) { forget(this.place); this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
     for (const l of this.lamps) { l.on = false; l.k = 0; l.mesh.visible = false; }
     this.posts = new Map(posts.map((p) => [p.id, p])); this.hookAt = hook; this.root.visible = hook !== null;
     if (hook === null) return;

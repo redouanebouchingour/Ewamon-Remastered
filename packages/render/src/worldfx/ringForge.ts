@@ -13,6 +13,7 @@ import {
 import type { BufferGeometry, Material, Node, Object3D } from 'three/webgpu';
 import { attribute, float, mix, smoothstep, userData, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 import { orbRingGeometry, readRingCode, ringPlaceAngles } from './orbRing.js';
 import type { OrbRingLook } from './orbRing.js';
 import { ORB_RADIUS_M, part } from './orbParts.js';
@@ -36,12 +37,14 @@ export const RING_FORGE_LOOK = Object.freeze({
   railScale: 1.2, railYaw: 0.62, railOffM: 0.17,
   /** the iron turns to a place this fast (1/s), a blow shakes it for this long (s), a breath squeezes the bellows for this long (s) */
   turnRate: 11, joltS: 0.22, breathS: 0.85,
+  /** the edges of the strip that can be walked, west and east of the anvil (m; the heightfield's own), and the height of the bar along them */
+  stripW: 1.6, stripE: 0.88, barM: 0.46,
   /** the hammer's length (m) */
   hammerM: 0.42,
 });
 
 const BASALT = ['#2f2a2d', '#262225', '#383134', '#2b2629'] as const;
-const BRICKS = ['#6b3a2c', '#5a3026', '#753f2e', '#4d2a23', '#62362a'] as const; const MORTAR = '#241c1b'; const BRICK_DARK = '#432620'; const IRON = '#2c2e35'; const IRON_LIGHT = '#5d626d'; const SOOT = '#121114'; const WOOD = '#553927'; const LEATHER = '#8a5a38'; const ROPE = '#cdbb96';
+const KERB = '#57494c'; const BRICKS = ['#6b3a2c', '#5a3026', '#753f2e', '#4d2a23', '#62362a'] as const; const MORTAR = '#241c1b'; const BRICK_DARK = '#432620'; const IRON = '#2c2e35'; const IRON_LIGHT = '#5d626d'; const SOOT = '#121114'; const WOOD = '#553927'; const LEATHER = '#8a5a38'; const ROPE = '#cdbb96';
 
 const at = (g: BufferGeometry, x: number, y: number, z: number): BufferGeometry => g.translate(x, y, z);
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex: string, glow = 0): BufferGeometry => part(at(new BoxGeometry(w, h, d), x, y, z), hex, glow);
@@ -73,7 +76,7 @@ function anvilGeometry(): BufferGeometry[] {
 function placeGeometry(s: RingForgeSpot): BufferGeometry {
   const out: BufferGeometry[] = []; const y = s.y;
   // the floor: slabs on piles, open where the jetty comes in
-  const x0 = s.hearth.x - 1.7; const x1 = s.anvil.x + 2.9; const z0 = s.bellows.z - 1.1; const z1 = s.anvil.z + 1.15;
+  const x0 = s.hearth.x - 1.7; const x1 = s.anvil.x + 2.3; const z0 = s.bellows.z - 1.1; const z1 = s.anvil.z + 1.15;
   const nx = 6; const nz = 4; const w = (x1 - x0) / nx; const d = (z1 - z0) / nz;
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const n = (i * 7 + k * 5) % 4; const drop = 0.035 + ((i * 3 + k) % 4) * 0.008;
@@ -81,6 +84,12 @@ function placeGeometry(s: RingForgeSpot): BufferGeometry {
   }
   out.push(box(x1 - x0 + 0.12, 0.12, z1 - z0 + 0.12, (x0 + x1) / 2, y - 0.42, (z0 + z1) / 2, '#1c181b'));
   for (const px of [x0 + 0.4, (x0 + x1) / 2, x1 - 0.4]) for (const pz of [z0 + 0.4, z1 - 0.4]) out.push(part(at(new CylinderGeometry(0.2, 0.26, 2.2, 7), px, y - 1.5, pz), '#1c181b'));
+  // the strip that can be walked, and what says so: a kerb and a knee-high bar on either side, up to the anvil and the bucket
+  for (const [kx, k1] of [[s.anvil.x - RING_FORGE_LOOK.stripW, z1 - 0.6], [s.anvil.x + RING_FORGE_LOOK.stripE, s.anvil.z - 0.5]] as const) {
+    const k0 = z0 + 0.06; const len = k1 - k0; const bar = RING_FORGE_LOOK.barM; const posts = Math.max(1, Math.round(len / 1.1));
+    out.push(box(0.16, 0.14, len, kx, y + 0.05, (k0 + k1) / 2, KERB), part(at(new CylinderGeometry(0.022, 0.022, len, 6).rotateX(Math.PI / 2), kx, y + bar, (k0 + k1) / 2), IRON_LIGHT));
+    for (let i = 0; i <= posts; i++) { const pz = k0 + 0.05 + ((len - 0.1) * i) / posts; out.push(part(at(new CylinderGeometry(0.03, 0.036, bar, 6), kx, y + bar / 2, pz), IRON), part(at(new SphereGeometry(0.045, 6, 5), kx, y + bar + 0.01, pz), IRON_LIGHT)); }
+  }
   // the hearth: a brick box, a rim, a hood on two posts and its pipe
   const { x: hx, z: hz } = s.hearth; const C = RING_FORGE_LOOK.coalsM;
   // brick by brick, in courses: the wall between them is mortar
@@ -174,7 +183,7 @@ export class RingForgeFx {
 
   /** The zone has it (null: not this one). */
   set(s: RingForgeSpot | null): void {
-    if (this.place !== null) { this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
+    if (this.place !== null) { forget(this.place); this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
     this.spot = s; this.root.visible = s !== null;
     this.iron(null); this.rail([]); this.hammer(null, null); this.breath = -1; this.fire(0);
     if (s === null) return;
@@ -220,7 +229,7 @@ export class RingForgeFx {
 
   /** The rings on the rail, from the anvil's end on (codes; one that is no ring leaves its hook empty). */
   rail(codes: readonly string[]): void {
-    if (this.hung !== null) { this.hung.removeFromParent(); this.hung.geometry.dispose(); this.hung = null; }
+    if (this.hung !== null) { forget(this.hung); this.hung.removeFromParent(); this.hung.geometry.dispose(); this.hung = null; }
     const s = this.spot; if (s === null) return;
     const L = RING_FORGE_LOOK; const { x0, z0, x1, z1 } = s.rail; const len = Math.hypot(x1 - x0, z1 - z0); const gap = 0.52; const parts: BufferGeometry[] = [];
     codes.slice(0, Math.floor(len / gap)).forEach((code, i) => {

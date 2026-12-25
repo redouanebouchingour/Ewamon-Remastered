@@ -14,6 +14,7 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
+import { forget } from '../forget.js';
 import type { Biome, BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, SetPieceId, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
@@ -705,7 +706,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       for (let i = built.instanced.length - 1; i >= 0; i--) built.instanced[i]!.dispose();
       // plain meshes have no dispose(): dispatch the event their render objects listen to, so three releases the
       // render objects (and the programs they hold) now instead of never (library materials are never disposed)
-      root.traverse((o) => { if ((o as Mesh).isMesh && !isScatterMesh(o)) o.dispatchEvent({ type: 'dispose' } as never); });
+      forget(root, isScatterMesh);
       if (deps.lighting && punctuals.length > 0) deps.lighting.releasePunctuals(punctuals);
       punctuals = [];
       deps.materials.evictExcept(deps.nextKeep ? deps.nextKeep() : []);

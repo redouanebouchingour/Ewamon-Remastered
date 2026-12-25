@@ -15,6 +15,7 @@ import {
 import type { Material, Node, Object3D, PerspectiveCamera } from 'three/webgpu';
 import { Fn, abs, attribute, length, mix, pow, smoothstep, varying, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 import { LAYERS } from '../descriptors.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 
@@ -192,8 +193,8 @@ export class WindBells {
 
   /** A zone's bells (empty: a zone without any, all hidden). */
   set(spots: readonly BellSpot[], perch: PerchSpot | null): void {
-    for (const v of this.views) v.swing.removeFromParent();
-    if (this.posts !== null) { this.posts.removeFromParent(); this.posts.geometry.dispose(); this.posts = null; }
+    for (const v of this.views) { forget(v.swing); v.swing.removeFromParent(); }
+    if (this.posts !== null) { forget(this.posts); this.posts.removeFromParent(); this.posts.geometry.dispose(); this.posts = null; }
     this.views = [];
     this.root.visible = spots.length > 0;
     this.flier = false; this.fliers = 0;

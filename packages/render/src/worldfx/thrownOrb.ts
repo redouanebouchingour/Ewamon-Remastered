@@ -17,6 +17,7 @@ import {
 import type { BufferGeometry, Object3D } from 'three/webgpu';
 import { attribute, float } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 import { GEM_GROW, GEM_LIFT, GEM_R, ORB_RADIUS_M, RING_R, TUBE_R, U, arc, gemGeometry, part, rimCone, ringParts, studs } from './orbParts.js';
 import { orbRingGeometry, readRingCode } from './orbRing.js';
 
@@ -294,7 +295,7 @@ export class ThrownOrbs {
     if (look === null) return base;
     if (this.made.size >= RING_KINDS) {
       const [old, gone] = [...this.made].find(([, m]) => m.used === 0) ?? [];
-      if (gone !== undefined) { this.made.delete(old!); for (const m of [...gone.body, ...gone.gem]) m.removeFromParent(); gone.bodyGeometry.dispose(); }
+      if (gone !== undefined) { this.made.delete(old!); for (const m of [...gone.body, ...gone.gem]) { forget(m); m.removeFromParent(); } gone.bodyGeometry.dispose(); }
     }
     const k: KindMeshes = { kind: key, bodyGeometry: orbRingGeometry(look), gemGeometry: base.gemGeometry, body: [], gem: [], used: 0 };
     this.made.set(key, k);

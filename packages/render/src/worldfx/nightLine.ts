@@ -11,6 +11,7 @@ import {
 } from 'three/webgpu';
 import type { Material, PerspectiveCamera } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { forget } from '../forget.js';
 import { LAYERS } from '../descriptors.js';
 import { part } from './orbParts.js';
 
@@ -137,8 +138,8 @@ export class NightLineFx {
 
   /** The zone has it (null: not this one). */
   set(posts: readonly NightPost[], drum: NightDrum | null): void {
-    if (this.place !== null) { this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
-    for (const p of this.panes) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); }
+    if (this.place !== null) { forget(this.place); this.place.removeFromParent(); this.place.geometry.dispose(); this.place = null; }
+    for (const p of this.panes) { forget(p.mesh); p.mesh.removeFromParent(); p.mesh.geometry.dispose(); }
     this.panes = []; this.posts = new Map(posts.map((p) => [p.id, p])); this.drum = drum; this.lit = false; this.order = [];
     this.root.visible = drum !== null;
     for (const w of [this.own, this.hand, this.theirs]) { w.begin(); w.commit(); }
