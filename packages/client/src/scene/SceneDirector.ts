@@ -238,6 +238,8 @@ export interface SceneDirectorDeps {
   readonly hud: HudWriter;
   readonly audio: AudioDirector;
   readonly targets: InteractionTargets;
+  /** the other players in the room: they may be here before the zone is, and a load empties the targets */
+  readonly players?: () => Iterable<Interactable>;
   readonly selfId: () => string;
   readonly flags: () => ReadonlySet<string>;
   readonly interactKey: () => string;
@@ -631,6 +633,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     spawnStatics(z, flags);
     syncPartners();
     d.targets.setStatics(interactables(z, flags));
+    for (const p of d.players?.() ?? []) d.targets.addDynamic(p);
     d.onZone(zh, z);
     syncDoubles(z, flags);
     syncObstacles(z, flags, true);

@@ -11,7 +11,7 @@ import { beatDoneFlag, interiorLeaders, zone } from '@ewa/content';
 import type { Renderer, ZoneHandle, ZoneSpec } from '@ewa/render';
 import { createAudioDirector } from '../src/audio/AudioDirector';
 import { HudWriter } from '../src/scene/HudWriter';
-import { InteractionTargets } from '../src/scene/interaction';
+import { InteractionTargets, makeInteractable } from '../src/scene/interaction';
 import { FRAME_SHIFT_M, MARGIN_M, arenaOcclusion, createSceneDirector, pickBattleHeading } from '../src/scene/SceneDirector';
 
 function fakeRenderer() {
@@ -106,6 +106,27 @@ describe('SceneDirector', () => {
     d.refreshFlags(flags);
     expect(log.filter((l) => l.startsWith('harvest')).slice(before)).toEqual(['harvest 2']);
     expect(audio.state.harvested).toBe(true);
+  });
+
+  it('whoever was in the room before the zone stood can still be talked to, after every load', async () => {
+    const { r } = fakeRenderer();
+    const prompts: unknown[] = [];
+    const targets = new InteractionTargets((p) => prompts.push(p));
+    const room = new Map([['player:kira', makeInteractable('player:kira', 'player', 40, 40, 'Talk to', 'Kira', 'E')]]);
+    const d = createSceneDirector({
+      renderer: r, hud: new HudWriter(null), audio: createAudioDirector({ createContext: () => null }), targets, players: () => room.values(), selfId: () => 'me', flags: () => new Set(), interactKey: () => 'E',
+      onZone: () => undefined, setInputEnabled: () => undefined, setAccentType: () => undefined, reducedMotion: () => false,
+    });
+    // the room tells of its players first, then the zone is built
+    for (const p of room.values()) targets.addDynamic(p);
+    for (const zoneId of ['mirevale', 'mire_route'] as const) {
+      await d.loadZone(zoneId, 'intact');
+      expect(targets.dynamicEntry('player:kira'), zoneId).toBe(room.get('player:kira'));
+    }
+    // somebody who left while it was built does not come back
+    room.clear();
+    await d.loadZone('mirevale', 'intact');
+    expect(targets.dynamicEntry('player:kira')).toBeUndefined();
   });
 
   it('somebody who waits to talk and to fight stands there once: the fighter until the fight is won, then the one who talks', async () => {

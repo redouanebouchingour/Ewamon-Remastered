@@ -773,6 +773,7 @@ class World implements World3D {
       hud: this.hudWriter,
       audio: this.audio,
       targets: this.targets,
+      players: () => this.playerTargets.values(),
       selfId: () => this.ws.selfId,
       flags: () => this.flags(),
       interactKey: () => this.keyLabel('interact'),
