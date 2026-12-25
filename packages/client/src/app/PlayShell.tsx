@@ -43,6 +43,9 @@ import { RingForgeHud } from '../world/RingForgeHud';
 import { NightLineHud } from '../world/NightLineHud';
 import { HomewardHud } from '../world/HomewardHud';
 import { useRingForgeStore } from '../state/ringForge';
+import { useNightLineStore } from '../state/nightLine';
+import { useHomewardStore } from '../state/homeward';
+import { useTouchView } from '../touch/device';
 import { TaleNotice } from '../world/TaleNotice';
 import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
@@ -339,6 +342,12 @@ export function PlayShell() {
   const strip = useQuietHud((st) => st.party);
   const onRound = useWindRoundStore((st) => st.phase !== null || st.result !== null);
   const atAnvil = useRingForgeStore((st) => st.view !== null);
+  // a phone has one place for a card at the top left: while a town's own thing is there, the band's, a quest's and the objective wait
+  const phone = useTouchView().phone;
+  const atPerch = useWindRoundStore((st) => st.board !== null);
+  const stringing = useNightLineStore((st) => st.path !== null || st.whole !== null || st.board !== null);
+  const homeward = useHomewardStore((st) => st.walking || st.card !== null);
+  const aside = phone && (onRound || atAnvil || atPerch || stringing || homeward);
   const opening = useSessionStore(needsOpening);
   useWorldConnection(zoneId as ZoneId, opening);
   useShellHotkeys();
@@ -365,7 +374,7 @@ export function PlayShell() {
       {/* the right edge: the minimap (the live world only: no world, no canvas) and under it who walks with the player */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && (
         <div className={s.rail} data-rail>
-          {!inDream && <GuideCard />}
+          {!inDream && !aside && <GuideCard />}
           <Minimap />
           {!inDream && <FieldPowerChip />}
         </div>
@@ -388,10 +397,10 @@ export function PlayShell() {
       {worldCapability() && !inArena && !inDream && <TutorialCard />}
       {/* a system that opened, a first, the First Day done: one at a time */}
       {/* (after the flight round the bells: its own card is up) */}
-      {worldCapability() && !inArena && !inDream && !onRound && !atAnvil && <MomentCard />}
-      {worldCapability() && !inArena && !inDream && <ReturnCard />}
+      {worldCapability() && !inArena && !inDream && !onRound && !atAnvil && !aside && <MomentCard />}
+      {worldCapability() && !inArena && !inDream && !aside && <ReturnCard />}
       {/* Majin / Tenjin: the band cards (once a band is in the inventory), state apart from the opening tutorial */}
-      {worldCapability() && !inArena && !inDream && <BandTutorialCard />}
+      {worldCapability() && !inArena && !inDream && !aside && <BandTutorialCard />}
       {/* arena PvP: the arena strip / waiting / result actions, a friend's invite, the match-found card */}
       <ArenaHud />
       {/* the Dreamrift: the run's strip and crew, the gathering, the relic choice, the descent, the floor title card, the results */}

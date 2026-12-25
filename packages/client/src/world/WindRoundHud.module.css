@@ -269,3 +269,7 @@
 :global(:root[data-phone]) .card {
   inline-size: 290px;
 }
+
+:global(:root[data-phone]) .feel {
+  min-inline-size: 140px;
+}
