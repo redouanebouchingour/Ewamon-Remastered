@@ -59,6 +59,8 @@ import type { BattleHudModel } from './BattleHud';
 import { LOG_DWELL_MIN } from './constants';
 import { actionErrorLabel } from './labels';
 import type { BossBeat } from './boss';
+import { pickWinShot } from './winShot';
+import type { WinShotKind } from '@ewa/render';
 import { foeIdentity, foeOfState } from './foe';
 import { encounterFxOf } from './encounter';
 import { hasFaceoff } from './faceoff';
@@ -159,7 +161,9 @@ export interface BattleView {
    */
   hallState?(h: HallState, hot: boolean, lost: readonly [number, number], of: readonly [number, number]): void;
   hallBeat?(rule: HallRuleKind, cue: HallCue, n: number, side: 0 | 1 | null, at: StageRef | null, ms: number, type: string | null): void;
-  bossBeat?(beat: BossBeat | 'half' | 'clear', clock: (() => number) | null): void;
+  bossBeat?(beat: Exclude<BossBeat, 'win'> | 'half' | 'clear', clock: (() => number) | null): void;
+  /** The last shot of a won trainer battle (render `stage/winShot.ts`) on the timeline's clock; `bossBeat('clear')` ends it too. Optional. */
+  winShot?(kind: WinShotKind, clock: () => number): void;
   /** A player opponent's name (the arena, the room), null when unknown. */
   playerName?(id: string): string | null;
   /**
@@ -730,6 +734,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     signatureSeen: (r, move) => sigUsed.has(`${r.side}:${r.slot}:${move}`),
     bondOf: (r, form) => bandOf(st, r, deps.content, form),
     sendOutOf: (r) => throwsOrbs(st, r.side),
+    foeChooses: st.sides[seat === 0 ? 1 : 0].kind === 'player',
+    winShot: foe?.league == null && st.format !== 'wild' && st.format !== 'raid',
     ...(foe?.league != null ? { boss: { turn: !turnedDone && st.turn > 0, partySize: st.sides[seat === 0 ? 1 : 0].party.length } } : {}),
     seat,
     instantText: deps.instantText(),
@@ -919,6 +925,13 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         const mid = foe?.league?.mid;
         if (mid !== undefined) pushBanner(mid.lastStand);
         updateMood();
+      }
+      if (beat === 'win') {
+        // for the interface it is a finish like a leader's: the deck steps aside
+        const mine = state?.sides[seat]; const b = mine?.party.find((x, i) => x.creature.hp > 0 && (mine.actives?.includes(i) ?? i === mine.active));
+        view?.winShot?.(pickWinShot(b === undefined ? 1 : b.creature.hp / Math.max(1, b.maxHp)), player.clock());
+        defer(() => writeUi({ beat: 'finish' }));
+        return;
       }
       view?.bossBeat?.(beat, player.clock());
       defer(() => writeUi({ beat }));

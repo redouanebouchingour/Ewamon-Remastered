@@ -145,6 +145,10 @@ export interface TimelineCtx {
   readonly sendOutOf?: (r: Ref) => boolean;
   /** A leader's fight: its turning point is still to come (the foe's last reserve comes out), its win is staged. Default: neither. */
   readonly boss?: { readonly turn: boolean; readonly partySize: number };
+  /** Any other battle against a trainer: its win ends on a short shot (`winShot.ts`). Default: no shot. */
+  readonly winShot?: boolean;
+  /** The other side is a person who picks a replacement in their own time. Default true. */
+  readonly foeChooses?: boolean;
   /** Spectator mode: a side's player name; the end then names the winner instead of "You won / lost". Absent: a player's view. */
   readonly playerName?: (side: 0 | 1) => string;
 }
@@ -846,7 +850,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         break;
       }
       case 'switchRequired':
-        log(e.side === seat ? 'Choose your next creature.' : 'The opponent is choosing…');
+        // a computer has chosen already: a second of waiting for it was a second in which nothing happened
+        if (e.side === seat) log('Choose your next creature.');
+        else if (ctx.foeChooses !== false) log('The opponent is choosing…');
         break;
       case 'catchThrow': {
         flush();
@@ -954,6 +960,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           if (ctx.boss !== undefined && !reduced && o.winner === seat) {
             push({ at: t, k: 'boss', beat: 'finish', ms: bossMs('finish') });
             advance(bossMs('finish'), 'fixed');
+          } else if (ctx.winShot === true && !reduced && o.winner === seat) {
+            push({ at: t, k: 'boss', beat: 'win', ms: bossMs('win') });
+            advance(bossMs('win'), 'fixed');
           }
         }
         break;

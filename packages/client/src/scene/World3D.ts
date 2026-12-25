@@ -3573,13 +3573,14 @@ class World implements World3D {
       bossBeat: (beat, clock) => {
         const boss = p3?.stage.boss;
         if (beat === 'half') boss?.half();
-        else if (beat === 'clear') boss?.cut();
+        else if (beat === 'clear') { boss?.cut(); p3?.stage.winShot.stop(); }
         else if (beat === 'turn') boss?.turn(clock !== null, clock);
         else {
           boss?.finish(clock !== null, clock);
           this.audio.setTheme('victory', 300);
         }
       },
+      winShot: (kind, clock) => { p3?.stage.win(kind, clock); this.audio.setTheme('victory', 300); },
       playerName: (id) => this.arenaFoeLook(id)?.name ?? this.remotes.nameOf(id),
     };
   }

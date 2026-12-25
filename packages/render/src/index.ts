@@ -184,6 +184,8 @@ export { SEND_OUT, SendOut } from './stage/sendOut.js';
 export { TRANSFORMATION } from './stage/transformation.js';
 export { BossStage } from './stage/boss/bossStage.js';
 export { BOSS_SHOTS } from './stage/boss/bossShots.js';
+export { WIN_SHOT, WIN_SHOTS } from './stage/winShot.js';
+export type { WinShotKind } from './stage/winShot.js';
 export { HALL_KINDS } from './stage/boss/hallSet.js';
 export type { HallBeat, HallKind, HallNow } from './stage/boss/hallSet.js';
 export { STAGE, Stage, TERRAIN_ACCENT, TERRAIN_SURFACE, fitCentre, inHall } from './stage/battleStage.js';

@@ -45,6 +45,7 @@ import type { HallKind, HallNow } from './boss/hallSet.js';
 import { Cinema } from './cinema.js';
 import { SendOut } from './sendOut.js';
 import { Sightline } from './sightline.js';
+import { WinShot, type WinShotKind } from './winShot.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
 import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
@@ -409,6 +410,8 @@ export class Stage implements BattleStage {
   readonly cinema: Cinema;
   /** A leader's hall (stage/boss): the set piece its rule moves, its light, the turning point and the finish. */
   readonly boss: BossStage;
+  /** The last shot of a won trainer battle. */
+  readonly winShot: WinShot;
   /** Takes whoever stands before a staged shot's lens out of the picture (stage/sightline.ts). */
   private readonly sightline: Sightline;
   /** The people on a hall's benches while a battle is fought there (stage/hallCrowd.ts). */
@@ -540,6 +543,17 @@ export class Stage implements BattleStage {
       beacons: (k, r, g, b, gain) => { this.tint = k; this.tintColor.setRGB(r, g, b); this.tintGain = gain; },
       cheer: (p) => this.cheer(p),
       calm: () => !d.effects().shake,
+    });
+    this.winShot = new WinShot({
+      rig: d.rig, actors: d.actors, center: this.main.center,
+      trainerSpot: (s, out) => this.trainerSpot(s, out),
+      trainerId: (s) => this.trainers[s],
+      winner: (out) => { const b = this.winnerNow(); if (b === null) return null; b.bb.feet(out); return b.h * b.grow; },
+      face: (yaw) => { for (const b of this.battlerList) if (b.ref.side === 0) b.bb.setHeading(yaw); },
+      axis: (out) => forwardOfYaw(d.rig.dioramaYaw, out).negate(),
+      dressing: (on) => { this.showDressing(on); for (const id of this.spectators) d.actors.setHidden(id, !on); },
+      burst: (ms) => { const b = this.winnerNow(); if (b !== null) this.vfx('style_erupt', b.ref, b.ref, ms, b.bb.descriptor.types[0]); },
+      cheer: (p) => this.cheer(p),
     });
     // the two reserved beacon lights (exist from construction; intensity 0 until dressed)
     const lights: SpotLight[] = []; const targets: Object3D[] = [];
@@ -704,7 +718,7 @@ export class Stage implements BattleStage {
     if (this.main.dressed) {
       this.sinkArena(this.main, ms);
       this.d.rig.setRing(null);
-      this.boss.close();
+      this.boss.close(); this.winShot.stop();
       this.beaconTarget = 0;
       this.beaconFadeMs = Math.max(1, ms);
       this.catcher.release();
@@ -946,8 +960,14 @@ export class Stage implements BattleStage {
     return this.signatures.play(fx, this.sigAnchor(fb, this.sigFrom), this.sigAnchor(tb, this.sigTo), o);
   }
 
+  /** The one who stands for side 0 when the fight is over (doubles: whichever still does). */
+  private winnerNow(): Battler | null { for (const k of ['0:0', '0:1']) { const b = this.battlers.get(k); if (b !== undefined && b.hpFrac > 0) return b; } return null; }
+
+  /** A won trainer battle's last shot (stage/winShot.ts) on `clock`; false when nobody of side 0 stands. */
+  win(kind: WinShotKind, clock: (() => number) | null = null): boolean { return !this.disposed && this.d.effects().shake && this.winShot.play(kind, clock); }
+
   /** Ends a running 3D signature or staged sequence at once (a timeline cut short). */
-  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.boss.cut(); this.sender.clear(); this.sightline.release(); }
+  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.boss.cut(); this.winShot.stop(); this.sender.clear(); this.sightline.release(); }
 
   /** The actors standing as the two sides' trainers (null: nobody), for the staged sequences and the send-outs. */
   setTrainers(own: string | null, foe: string | null): void { this.sightline.release(); this.trainers[0] = own; this.trainers[1] = foe; }
@@ -1224,6 +1244,7 @@ export class Stage implements BattleStage {
     this.signatures.update(dtScaledMs);
     this.cinema.update(dtScaledMs);
     this.boss.update(dtScaledMs, this.cinema.playing !== null || this.signatures.playing !== null);
+    this.winShot.update(dtScaledMs);
     this.catcher.update(dtScaledMs);
     this.sender.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
