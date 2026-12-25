@@ -68,6 +68,30 @@ One row per creature, owner, kind and `ref` (unique), so nothing can be farmed a
 - `GET /companions` (the party: stages), `GET /creature/:id/book` (its owner only). The market shows the old history and never the book.
 - `interact { kind: 'camp' }`: sat down at a fire; the room checks the fire and the distance.
 
+## Other people
+
+- What you do with yours, the trainers near you see: the hand on its head, the team round the fire, you sitting there. By the same code, so it looks the same.
+- "Sit down with Kira": within reach of a fire where somebody sits, whoever's fire it is. Your team lies down behind you, outside theirs. The evening is a page on both
+  sides, once for each other trainer, five in all.
+- A raid counts as a fight won for those who fought it, and each kind of giant is a page once, five in all.
+- What a crowd may cost is a number of bodies: 2, 4 or 6 of other people's by quality, three of a team at a fire where others lie, nothing past 26 m.
+
+## The picture
+
+Photo mode is where people take it home. It stays a file on the player's own machine: no upload, no service.
+
+- **The team in it**: the one that walks with you, or everybody, called out round you for where the lens stands (the small ones in front, the big ones behind), or as they lie
+  at the fire. Each stands, sits, sleeps, is happy or shows off, and looks at the camera, at you, at its neighbour or straight ahead; all at once or one by one.
+- **The frame "Name and place"**: who is in it, where, and the day. An offered picture says what it is of instead of the day.
+- **Shapes** as the places people post them ask for: a story 1080 x 1920, a post 1080 x 1080 or 1080 x 1350, a wide one 1920 x 1080, each drawn at that size (not cut out of the
+  screen), or twice that where the machine can. On a story nothing is written where the buttons of the app lie.
+- **The game's name** small in the corner. A switch takes it off, and it stays off.
+- **Offered once, softly**: the first that changes, the first shiny, the first evening with the whole team lying round the fire. One line for eight seconds with the photo key, after
+  every card has had its turn. Never again, whether it was taken or not.
+- **In the book**: a picture that was saved, copied or shared is a line, once per occasion, and the browser keeps a small copy beside it (`photo/album.ts`, IndexedDB, 120 at
+  most). It is worth no points: nobody gets closer by a camera. The server checks the occasion (it did change today, it is a shiny, they do lie there); else it is "the first picture".
+- **"Show a friend"** in the book: one page, 1080 x 1350: its picture, its name, since when, what it is like between you, the three best lines of the book, what was counted.
+
 ## How it is built
 
 - Render: `sprites/creatureTender.ts` poses the bones the rig already has, after the mixer: the head toward a point, eyes shut or happy (`happyL`, `shutL`: they are in the models), ears, tail, a lean. What it
@@ -94,5 +118,4 @@ every town at night cheaper too.
 - A number, a bar, hearts, a daily treat, a creature that is sad because you were away.
 - Any effect in battle.
 - A cosmetic: a scarf has to fit 216 different necks. The behaviour is the reward.
-- Showing other players your petting: their client sees you stand still. It needs a room message and is a small follow-up.
-- Raids count for nothing yet: the raid is another session's file this week.
+- An upload, a share link, a gallery of other people's pictures. A picture is a file; who sees it is the player's business.
