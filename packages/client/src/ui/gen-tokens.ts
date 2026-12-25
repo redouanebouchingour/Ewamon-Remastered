@@ -235,6 +235,8 @@ export function buildCss(t: TokenSource): string {
   for (const [k, v] of Object.entries(t.size)) decl(k, `${v}px`);
   // the battle's command deck: 28 % of the window, 200 to 280 px, and taller when the words in it are larger
   decl('deck-h', 'clamp(calc(120px + 80px * var(--ui-scale)), 28vh, calc(200px + 80px * var(--ui-scale)))');
+  // a phone's notch and keyboard (below); nothing on a desktop
+  for (const k of ['safe-t', 'safe-r', 'safe-b', 'safe-l', 'keyboard']) decl(k, '0px');
   for (const [k, v] of Object.entries(t.shadow)) decl(k, v);
   for (const [k, v] of Object.entries(t.z)) decl(k, v);
   lines.push('}', '');
@@ -249,6 +251,12 @@ export function buildCss(t: TokenSource): string {
     }
     lines.push('}', '');
   }
+  lines.push(
+    '/* phones and tablets (touch/device.ts): room for a notch and the bar at the bottom, what the keyboard covers, and a flat battle deck on a phone */',
+    ':root[data-touch] { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }',
+    ':root[data-phone] { --deck-h: calc(94px + 56px * var(--ui-scale)); }',
+    '',
+  );
   lines.push(
     '/* the world shell (app/PlayShell): where its own parts begin. Under the top bar and the party strip while they are there, else at the edge */',
     '[data-world-shell] { --hud-top: 0px; --hud-left: calc(var(--hud-top) + var(--s-5)); }',

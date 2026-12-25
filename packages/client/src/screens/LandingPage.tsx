@@ -6,7 +6,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { MIN_WIDTH, useWideEnough } from '../app/UnsupportedViewport';
+import { MIN_WIDTH, SendLink, useCanPlayHere } from '../app/UnsupportedViewport';
+import { worldCapability } from '../scene/worldHost';
+import { useTouchView } from '../touch/device';
 import { publicDir } from '../data/publicUrl';
 import { PadGlyph } from '../pad/KeyCap';
 import { Icon } from '../ui/Icon';
@@ -33,39 +35,33 @@ function Locator({ zone, time, sky, className }: Place & { readonly className?: 
 }
 
 /**
- * The one call: play. The game itself asks for a wide window (`ViewportGate`), so a phone is told so here, before it signs up, and may
- * send itself the address.
+ * The one call: play. Whoever cannot is told so here, before signing up, and may send the address to where it works: a browser that cannot
+ * draw the world, or a computer's window that is too narrow for it.
  */
 function PlayLink() {
-  const wide = useWideEnough();
-  const [copied, setCopied] = useState(false);
-  if (!wide) {
-    const send = async (): Promise<void> => {
-      const url = window.location.origin;
-      try {
-        if (typeof navigator.share === 'function') await navigator.share({ title: 'Ewamon Remastered', url });
-        else {
-          await navigator.clipboard.writeText(url);
-          setCopied(true);
-        }
-      } catch (_e) {
-        // the share sheet was closed, or the browser keeps its clipboard
-      }
-    };
+  const here = useCanPlayHere();
+  const { touch } = useTouchView();
+  const [draws] = useState(worldCapability);
+  if (!draws || !here) {
     return (
       <div className={s.elsewhere} data-testid="landing-elsewhere">
-        <button type="button" className={s.play} onClick={() => void send()}>
-          <span aria-live="polite">{copied ? 'Link copied' : 'Send the link'}</span>
-        </button>
-        <p>You play on a computer, in a window at least {MIN_WIDTH} pixels wide. Send the link there.</p>
+        <SendLink className={s.play} />
+        <p>
+          {draws
+            ? `You play in a window at least ${MIN_WIDTH} pixels wide. Make this one wider, or send the link to a computer.`
+            : 'This browser cannot draw the world. An up-to-date Chrome, Edge or Safari can, and so can a computer: send the link there.'}
+        </p>
       </div>
     );
   }
   return (
-    <Link to="/register" className={s.play}>
-      <span>Play free</span>
-      <Icon name="chevronRight" />
-    </Link>
+    <>
+      <Link to="/register" className={s.play}>
+        <span>Play free</span>
+        <Icon name="chevronRight" />
+      </Link>
+      {touch && <p className={s.onItsSide}>On a phone or a tablet you play with the screen on its side.</p>}
+    </>
   );
 }
 
@@ -105,7 +101,7 @@ function Words({ id, title, children, className }: { readonly id: string; readon
 
 export function LandingPage() {
   const page = useRef<HTMLDivElement>(null);
-  const wide = useWideEnough();
+  const here = useCanPlayHere();
   // the page scrolls in its own box (the document never does), so the box takes the focus: Space, Page Down and the arrows work at once
   useEffect(() => page.current?.focus({ preventScroll: true }), []);
   return (
@@ -120,7 +116,7 @@ export function LandingPage() {
             <img className={s.mark} src="/icons/emblem.png" alt="" width={32} height={32} />
             Ewamon
           </span>
-          {wide && (
+          {here && (
             <Link to="/login" className={s.login}>
               Log in
             </Link>

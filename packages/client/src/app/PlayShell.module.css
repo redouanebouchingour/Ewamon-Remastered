@@ -32,6 +32,16 @@
   pointer-events: auto;
 }
 
+/* a phone: a panel is the whole screen (its own padding keeps clear of the notch) */
+:global(:root[data-phone]) .panelSlot {
+  inset: 0;
+  inline-size: 100%;
+}
+
+:global(:root[data-touch]) .rail {
+  inset-inline-end: calc(var(--s-5) + var(--safe-r));
+}
+
 /* §20.5.10: a cutscene has the screen; only its own overlay and a lost connection stay */
 .shell[data-filming] > :not([data-cutscene-overlay], [data-connection]) {
   visibility: hidden;
@@ -183,4 +193,12 @@
   line-height: 1;
   font-weight: 800;
   letter-spacing: 0;
+}
+
+/* a phone: the goal beside the small map, not above it */
+:global(:root[data-phone]) .rail {
+  inset-block-start: calc(var(--s-3) + var(--safe-t));
+  inset-inline-end: calc(var(--s-3) + var(--safe-r));
+  flex-direction: row-reverse;
+  align-items: flex-start;
 }

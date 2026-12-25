@@ -20,3 +20,10 @@
 .host > li {
   pointer-events: auto;
 }
+
+/* a phone: at the top, where no thumb is */
+:global(:root[data-phone]) :is(.host, .inBattle) {
+  inset-block: calc(var(--s-3) + var(--safe-t)) auto;
+  inset-inline: 0;
+  align-items: center;
+}

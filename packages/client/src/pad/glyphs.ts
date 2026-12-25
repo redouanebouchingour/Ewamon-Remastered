@@ -5,7 +5,7 @@
  */
 import { DEFAULT_PAD_BINDS } from './layout';
 import type { PadButton } from './layout';
-import { familyNow, padInHand, usePadSettings } from './store';
+import { familyNow, padInHand, touchInHand, usePadSettings } from './store';
 import type { PadFamily } from './store';
 import type { PadAction } from './layout';
 import { useSettingsStore } from '../state/settings';
@@ -103,11 +103,15 @@ export function padPromptIcon(): PadIcon | null {
   return id === null ? null : padIcon(familyNow(), id);
 }
 
+/** What a finger presses for it, by the name on the glass (touch/TouchControls.tsx). */
+const TOUCH_WORDS: Readonly<Partial<Record<InputAction | PadAction, string>>> = { interact: 'the orange button', jump: 'Jump', sneak: 'Creep', run: 'Run', bike: 'Ride', throwOrb: 'Throw', fieldPower: 'Power', leadStrike: 'Strike', buddyTalk: 'Talk', chat: 'Chat', pause: 'Menu', map: 'the small map' };
+
 /** The key or the button for an action, whichever is in use, for a sentence on the screen. */
 export const keyWord = (action: InputAction): string => padWordFor(action) ?? keyGlyph(useSettingsStore.getState().keybinds[action][0]);
 
-/** The pad's name for an action, for a sentence ("Press A to ..."); null while the keyboard is in use or it has none. */
+/** The pad's name for an action, or the glass's, for a sentence ("Press A to ..."); null while the keyboard is in use or it has none. */
 export function padWordFor(action: InputAction | PadAction): string | null {
+  if (touchInHand()) return TOUCH_WORDS[action] ?? null;
   if (!padInHand()) return null;
   const id = buttonFor(action);
   return id === null ? null : padWord(familyNow(), id);

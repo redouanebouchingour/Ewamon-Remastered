@@ -1,0 +1,160 @@
+/* The buttons on the glass: black slabs with a hairline, the one orange thing under the right thumb. The layer itself takes no finger. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-panel);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---- the stick ---- */
+.stick {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 116px;
+  block-size: 116px;
+  border: 2px solid var(--text-hi);
+  border-radius: var(--r-pill);
+  background: var(--shade-a40);
+  opacity: 0;
+  transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%));
+}
+
+.stick[data-on] {
+  opacity: 0.8;
+}
+
+.knob {
+  position: absolute;
+  inset: 32px;
+  border-radius: var(--r-pill);
+  background: var(--text-hi);
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+}
+
+/* ---- under the right thumb ---- */
+.cluster {
+  position: absolute;
+  inset-block-end: calc(var(--s-5) + var(--safe-b));
+  inset-inline-end: calc(var(--s-5) + var(--safe-r));
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-4);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-4);
+}
+
+.main,
+.square,
+.small {
+  touch-action: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-inline-size: 132px;
+  max-inline-size: 260px;
+  min-block-size: 60px;
+  padding: var(--s-3) var(--s-6) var(--s-3) var(--s-5);
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  text-align: start;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.verb {
+  font-size: var(--t-body-lg);
+  line-height: 1.1;
+}
+
+.target {
+  max-inline-size: 100%;
+  font-size: var(--t-h3);
+  line-height: 1.1;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.square {
+  display: grid;
+  place-items: center;
+  inline-size: 60px;
+  block-size: 60px;
+  font-size: var(--t-body-lg);
+}
+
+.dots {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.small {
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  min-block-size: 48px;
+  padding: var(--s-1) var(--s-2);
+  font-size: var(--t-body);
+  line-height: 1.1;
+}
+
+.column > .small {
+  inline-size: 84px;
+}
+
+.on {
+  background: var(--text-hi);
+  box-shadow: none;
+  color: var(--bg-0);
+}
+
+:is(.main, .square, .small):active {
+  filter: brightness(1.3);
+}
+
+/* ---- the ring: from beside the thumb to above it ---- */
+.beside {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.ring {
+  position: absolute;
+  inset-block-end: calc(var(--s-5) + var(--safe-b) + 102px);
+  inset-inline-end: calc(var(--s-5) + var(--safe-r) + 30px);
+  inline-size: 0;
+  block-size: 0;
+}
+
+.spot {
+  position: absolute;
+  transform: translate(-50%, -50%) translate(calc(cos(180deg + 90deg * var(--a)) * var(--r) * 1px), calc(sin(180deg + 90deg * var(--a)) * var(--r) * 1px));
+}
+
+.spot > .small {
+  inline-size: 58px;
+  min-block-size: 46px;
+}

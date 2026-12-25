@@ -96,6 +96,7 @@ import { setStrikeHook } from '../state/npcFx';
 import { useReturnStore } from '../state/returnVisit';
 import { useViewStore } from '../state/view';
 import { useQuietHud } from '../state/quietHud';
+import { drawRatio, touchView } from '../touch/device';
 import { setEmoteAction, type WheelEmote } from '../state/emotes';
 import { noteTutorialEvent } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
@@ -696,7 +697,8 @@ class World implements World3D {
       canvas: this.canvas, hudCanvas: this.canvas.parentElement?.querySelector<HTMLCanvasElement>('canvas[data-hud-canvas]') ?? null, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: publicDir('/basis/'), materialsUrl: publicDir('/materials/'), peopleUrl: publicDir('/people/'),
       creatureModelsUrl: publicDir('/creature-models/'), npcModelsUrl: publicDir('/npc-models/'), sceneModelsUrl: publicDir('/scene-models/'), thumbsUrl: publicDir('/creatures/thumbs/'), clock: () => performance.now(),
       quality: useSettingsStore.getState().graphics.quality,
-      autoQuality: chosenQuality,
+      // a phone or a tablet starts on the lightest tier, whatever its chip is called; what is measured there decides the next start
+      autoQuality: (adapter, guess) => chosenQuality(adapter, touchView().touch ? 'low' : guess),
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
@@ -1148,7 +1150,7 @@ class World implements World3D {
 
   /** The display's pixel ratio; the render scale applies after the quality preset's cap (`resolutionScale`). */
   private pixelRatio(): number {
-    return typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+    return drawRatio(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, this.canvas.clientWidth, this.canvas.clientHeight);
   }
 
   /** The render scale × the dynamic resolution's current step. */

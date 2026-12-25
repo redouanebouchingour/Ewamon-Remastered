@@ -702,3 +702,126 @@ button.member:focus-visible {
   text-transform: uppercase;
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
+
+/* ---- a phone (SPEC §20.2.3a): four commands under the left thumb, four moves under the right ---------------------- */
+:global(:root[data-phone]) .menu {
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-rows: 28px minmax(0, 1fr);
+  column-gap: var(--s-2);
+  row-gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .rail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+/* the moves are what stands open; Back leads to them from anywhere else */
+:global(:root[data-phone]) .cmd[data-cmd='moves'] {
+  display: none;
+}
+
+:global(:root[data-phone]) .cmd {
+  max-block-size: none;
+  padding: 0 var(--s-4) 0 var(--s-3);
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-phone]) .tickerLabel {
+  display: none;
+}
+
+:global(:root[data-phone]) .line {
+  font-size: var(--t-body);
+  line-height: 1;
+}
+
+:global(:root[data-phone]) .stage {
+  position: relative;
+  flex-direction: row;
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .head:not(:has(button)) {
+  display: contents;
+}
+
+:global(:root[data-phone]) .head button {
+  flex: 1 1 0;
+  min-block-size: 44px;
+  background-color: var(--bg-0);
+}
+
+:global(:root[data-phone]) .head button[aria-pressed='true'] {
+  background-color: var(--accent);
+}
+
+/* who is choosing stands over the last turn's line while you choose */
+:global(:root[data-phone]) :is(.prompt, .stageRoot .prompt) {
+  position: absolute;
+  inset-block-start: calc(-1 * (28px + var(--s-2)));
+  inset-inline-start: 0;
+  max-inline-size: 100%;
+  padding: 0 var(--s-5) 0 var(--s-3);
+  background: var(--bg-0);
+  font-size: var(--t-body);
+  line-height: 28px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+:global(:root[data-phone]) .coach {
+  display: none;
+}
+
+:global(:root[data-phone]) .moves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: 0;
+}
+
+:global(:root[data-phone]) .moveCell > .why {
+  inset-block-end: 0;
+}
+
+:global(:root[data-phone]) .sub {
+  overscroll-behavior: contain;
+}
+
+:global(:root[data-phone]) :is(.list, .targets) {
+  grid-auto-rows: minmax(56px, auto);
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .member {
+  block-size: 100%;
+}
+
+:global(:root[data-phone]) :is(.itemRow, .targetRow) {
+  align-content: center;
+  padding-block: var(--s-1);
+}
+
+:global(:root[data-phone]) :is(.itemName, .itemCount) {
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+}
+
+/* a tablet: the same deck as on a computer, its rows a finger high */
+:global(:root[data-touch]) :is(.itemRow, .targetRow, .member) {
+  min-block-size: 48px;
+}
+
+:global(:root[data-touch]) .memberName {
+  white-space: normal;
+}

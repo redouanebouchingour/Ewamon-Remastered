@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { fishingActions, useFishingStore } from '../state/fishing';
 import { useSettingsStore } from '../state/settings';
 import { padWordFor } from '../pad/glyphs';
-import { usePadLook } from '../pad/store';
+import { usePadLook, useTouchInHand } from '../pad/store';
 import s from './FishingPrompt.module.css';
 
 function keyName(code: string | undefined): string {
@@ -19,6 +19,7 @@ function keyName(code: string | undefined): string {
 export function FishingPrompt() {
   const phase = useFishingStore((st) => st.phase);
   const key = useSettingsStore((st) => keyName(st.keybinds.interact[0]));
+  const touch = useTouchInHand();
   const reel = usePadLook() !== null ? (padWordFor('interact') ?? key) : key;
   const open = phase !== 'idle';
 
@@ -49,7 +50,7 @@ export function FishingPrompt() {
       </span>
       <span className={s.text} role="status" aria-live="assertive">
         {phase === 'waiting' && 'Wait for a bite…'}
-        {phase === 'bite' && `Reel in: ${reel}`}
+        {phase === 'bite' && (touch ? 'Tap to reel it in' : `Reel in: ${reel}`)}
         {phase === 'missed' && 'It got away.'}
       </span>
     </button>

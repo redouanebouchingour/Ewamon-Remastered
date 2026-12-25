@@ -188,6 +188,8 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
   let lookX: number | null = null;
   let lookY = 0;
   const onDown = (e: PointerEvent): void => {
+    // fingers have a stick, a look and a pinch of their own (touch/world.ts)
+    if (e.pointerType === 'touch') return;
     if (cb.aiming?.() === true) {
       // aiming: a right click puts the orb away, a left click throws it
       if (e.button === 2) cb.aimCancel?.();
@@ -204,6 +206,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     }
   };
   const onMove = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') return;
     if (cb.aiming?.() === true) {
       cb.aimMove?.(e.movementX, e.movementY);
       return;

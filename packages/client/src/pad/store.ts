@@ -1,5 +1,5 @@
 /**
- * Which device the player holds, and how the controller is set up. `usePadStore` is this visit's state (the driver writes
+ * Which device the player holds (keys and mouse, a controller, a finger), and how the controller is set up. `usePadStore` is this visit's state (the driver writes
  * it); `usePadSettings` is kept in the browser under 'ewa.controller', apart from 'ewa.settings': its own small store, so
  * a layout never meets that store's migrations.
  */
@@ -14,7 +14,7 @@ export type PadPlace = 'typing' | 'panel' | 'dialog' | 'talk' | 'photo' | 'cards
 
 export interface PadState {
   /** the device used last: every key hint follows it */
-  readonly device: 'keys' | 'pad';
+  readonly device: 'keys' | 'pad' | 'touch';
   readonly family: PadFamily;
   /** the pad in hand, or the last one plugged in; null = none */
   readonly name: string | null;
@@ -100,6 +100,9 @@ export const familyNow = (): PadFamily => {
   return want === 'auto' ? usePadStore.getState().family : want;
 };
 export const padInHand = (): boolean => usePadStore.getState().device === 'pad';
+/** A finger was the last thing to touch the game: the key hints leave, the buttons on the glass come (touch/TouchControls.tsx). */
+export const touchInHand = (): boolean => usePadStore.getState().device === 'touch';
+export const useTouchInHand = (): boolean => usePadStore((s) => s.device === 'touch');
 
 /** The buttons to draw right now, or null while the keyboard and mouse are in use. */
 export function usePadLook(): PadFamily | null {

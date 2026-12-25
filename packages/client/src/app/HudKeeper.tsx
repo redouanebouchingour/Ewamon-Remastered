@@ -7,6 +7,7 @@ import { useSessionStore } from '../state/session';
 import { useSettingsStore } from '../state/settings';
 import { useUiStore } from '../state/ui';
 import { forgetSeen, useFresh } from '../ui/useFresh';
+import { useTouchView } from '../touch/device';
 import { useWorldBoot } from './bootProgress';
 import { useNavCounts } from './TopBar';
 
@@ -86,7 +87,9 @@ export function HudKeeper({ hasPanel }: { readonly hasPanel: boolean }) {
   const arriving = useFresh('arriving', 'here', HUD_ARRIVE_MS, inWorld);
   const barNews = useFresh('bar', facts === null ? null : `${facts}:${waiting}`, HUD_STAY_MS, inWorld);
   const partyNews = useFresh('party', party, HUD_STAY_MS, inWorld && !middle);
-  const bar = !inBattle && (all || !up || hasPanel || !connected || held || arriving || barNews);
+  // a phone has no height to spare for it: the menu is the glass's own button, and a panel fills the screen
+  const { phone } = useTouchView();
+  const bar = !inBattle && !phone && (all || !up || hasPanel || !connected || held || arriving || barNews);
   const strip = !inBattle && !hasPanel && (all || ((arriving || partyNews) && !middle));
   useEffect(() => setQuietHud({ all, bar, party: strip }), [all, bar, strip]);
   useEffect(

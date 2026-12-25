@@ -5,6 +5,7 @@
  * The names come from the build (`vite/firstFiles.ts`); the dev server has none and nothing happens.
  */
 import { publicDir } from '../data/publicUrl';
+import { touchView } from '../touch/device';
 import { MIN_WIDTH } from './UnsupportedViewport';
 
 export interface FirstFiles { readonly landing: readonly string[]; readonly game: readonly string[] }
@@ -29,7 +30,7 @@ let asked = false;
 export function prefetchGame(): void {
   const saver = (navigator as { readonly connection?: { readonly saveData?: boolean } }).connection?.saveData === true;
   const scripts = (firstFiles()?.game ?? []).filter((f) => f.endsWith('.js'));
-  if (asked || saver || scripts.length === 0 || !window.matchMedia(`(min-width: ${MIN_WIDTH}px)`).matches) return;
+  if (asked || saver || scripts.length === 0 || !(touchView().touch || window.matchMedia(`(min-width: ${MIN_WIDTH}px)`).matches)) return;
   asked = true;
   const start = (): void => {
     for (const href of scripts) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href, fetchPriority: 'low' }));

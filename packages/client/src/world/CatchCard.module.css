@@ -104,3 +104,11 @@
     animation: none;
   }
 }
+
+:global(:root[data-phone]) .card {
+  inset-block-start: calc(var(--s-3) + var(--safe-t));
+  inset-inline-start: calc(var(--s-3) + var(--safe-l));
+  inline-size: 430px;
+  min-inline-size: 0;
+  translate: none;
+}

@@ -9,7 +9,7 @@ import { keyGlyph } from '../ui/keyGlyph';
 import { ICON_H, ICON_STROKE, buttonFor, padIcon, padWord } from './glyphs';
 import type { PadGlyphId } from './glyphs';
 import type { PadAction } from './layout';
-import { usePadLook, usePadSettings } from './store';
+import { usePadLook, usePadSettings, useTouchInHand } from './store';
 import type { PadFamily } from './store';
 import s from './KeyCap.module.css';
 
@@ -47,6 +47,9 @@ export function KeyCap({ action, k, battle = false, pad }: KeyCapProps) {
   const family = usePadLook();
   const binds = usePadSettings((st) => st.binds);
   const code = useSettingsStore((st) => (action === undefined ? undefined : st.keybinds[action][0]));
+  const touch = useTouchInHand();
+  // nothing to press: the chip is empty and leaves the screen (global.css); what it names is a thing to tap
+  if (touch) return null;
   if (family === null) return <>{k ?? keyGlyph(code)}</>;
   const id = pad !== undefined ? pad : action !== undefined ? buttonFor(action, binds) : k !== undefined ? fixedButton(k, battle) : null;
   return id === null ? null : <PadGlyph id={id} family={family} />;

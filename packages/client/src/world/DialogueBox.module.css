@@ -243,3 +243,36 @@
   font-weight: 800;
   letter-spacing: 0.02em;
 }
+
+/* ---- a finger (SPEC §20.2.3a) ---- */
+:global(:root[data-touch]) .box {
+  inset-block-end: max(calc(var(--s-5) + var(--safe-b)), calc(var(--keyboard) + var(--s-3)));
+}
+
+:global(:root[data-touch]) :is(.act, .more) {
+  justify-content: center;
+  min-inline-size: 64px;
+  min-block-size: 44px;
+  padding: 0 var(--s-5);
+  background: var(--bg-2);
+  color: var(--text-hi);
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-touch]) .more {
+  background: var(--text-hi);
+  color: var(--bg-0);
+}
+
+:global(:root[data-touch]) .input {
+  min-block-size: 44px;
+}
+
+:global(:root[data-phone]) .slab {
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+}
+
+:global(:root[data-phone]) .log {
+  max-block-size: 32vh;
+}

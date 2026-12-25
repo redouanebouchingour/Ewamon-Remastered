@@ -13,12 +13,15 @@ const DESIGNED = { w: 1440, h: 900 } as const;
 /** the share of the extra room that goes to larger things; the rest shows more */
 const SHARE = 0.6;
 const ROOM = { w: 1024, h: 576 } as const;
+/** on a phone, whose own stylesheets fold further (`:root[data-phone]`) */
+const PHONE_ROOM = { w: 740, h: 350 } as const;
 const STEP = 0.05;
 
-export function interfaceScale(size: InterfaceSize, w: number, h: number): number {
+export function interfaceScale(size: InterfaceSize, w: number, h: number, phone = false): number {
   const room = Math.min(w / DESIGNED.w, h / DESIGNED.h);
   const own = room > 1 ? 1 + (room - 1) * SHARE : 1;
-  const most = Math.max(0.9, Math.min(w / ROOM.w, h / ROOM.h));
+  const least = phone ? PHONE_ROOM : ROOM;
+  const most = Math.max(0.9, Math.min(w / least.w, h / least.h));
   const k = Math.min(own * (INTERFACE_SIZE[size] ?? 1), most);
   return Number((Math.floor(k / STEP + 1e-6) * STEP).toFixed(2));
 }

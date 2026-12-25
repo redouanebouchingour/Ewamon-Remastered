@@ -11,7 +11,7 @@ import { place, roundLive, roundTime, useWindRoundStore } from '../state/windRou
 import { useSessionStore } from '../state/session';
 import { useSettingsStore } from '../state/settings';
 import { padWordFor } from '../pad/glyphs';
-import { usePadLook } from '../pad/store';
+import { usePadStore } from '../pad/store';
 import { cx } from '../ui/cx';
 import s from './WindRoundHud.module.css';
 
@@ -74,14 +74,15 @@ function Names({ board }: { readonly board: RoundBoard }) {
   );
 }
 
-const keyName = (pad: boolean, action: 'jump' | 'sneak', code: string): string => (pad ? padWordFor(action) : null) ?? code.replace(/^Key|^Digit/, '');
+const keyName = (action: 'jump' | 'sneak', code: string): string => padWordFor(action) ?? code.replace(/^Key|^Digit/, '');
 
 export function WindRoundHud() {
   const { phase, clock, at, rung, result, board } = useWindRoundStore(useShallow((st) => st));
   const now = useFrame(phase !== null, 50);
   const binds = useSettingsStore((st) => st.keybinds);
-  const pad = usePadLook() !== null;
-  const up = keyName(pad, 'jump', binds.jump[0] ?? 'Space'); const down = keyName(pad, 'sneak', binds.sneak[0] ?? 'KeyZ');
+  // follows the device in use
+  usePadStore((st) => st.device);
+  const up = keyName('jump', binds.jump[0] ?? 'Space'); const down = keyName('sneak', binds.sneak[0] ?? 'KeyZ');
   // down again: the card goes after a while
   useEffect(() => {
     if (result === null || phase !== null) return;

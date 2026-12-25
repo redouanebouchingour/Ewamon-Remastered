@@ -73,3 +73,15 @@
   background: var(--danger);
   color: var(--bg-0);
 }
+
+/* ---- a phone: the deck lies flat along the bottom, clear of the notch, and the fighters stand above it ---- */
+:global(:root[data-phone]) .overlay {
+  inset-inline: calc(var(--s-3) + var(--safe-l)) calc(var(--s-3) + var(--safe-r));
+  inset-block-end: calc(var(--s-3) + var(--safe-b));
+}
+
+:global(:root[data-phone]) .turn {
+  inline-size: 180px;
+  block-size: 28px;
+  font-size: var(--t-body-lg);
+}

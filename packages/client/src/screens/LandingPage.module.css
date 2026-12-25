@@ -156,6 +156,13 @@
   align-items: center;
 }
 
+.onItsSide {
+  margin-block-start: var(--s-4);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
 /* ---- hero ---- */
 
 .hero {
@@ -804,5 +811,102 @@
 
   .starters img {
     block-size: 110px;
+  }
+}
+
+/* ---- a phone or a tablet (touch/device.ts) ---- */
+
+/* clear borders keep the words out from under a notch and the bar at the bottom */
+:global(:root[data-touch]) .page {
+  border: solid transparent;
+  border-width: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+}
+
+:global(:root[data-touch]) :is(.logo, .login) {
+  border-block-start: var(--safe-t) solid transparent;
+}
+
+:global(:root[data-touch]) .onItsSide {
+  margin-block-start: 0;
+}
+
+@media (orientation: portrait) {
+  /* the picture goes on behind both lines of the title, down to the words */
+  :global(:root[data-phone]) .hero > picture {
+    block-size: calc(100% - 210px);
+  }
+}
+
+/* a phone on its side is as low as a computer's window is wide: its layout, at a phone's size, and one picture to a screen */
+@media (orientation: landscape) {
+  :global(:root[data-touch]) .onItsSide {
+    display: none;
+  }
+
+  :global(:root[data-phone]) .hero > picture {
+    block-size: calc(100% - 84px);
+  }
+
+  :global(:root[data-phone]) .heroShot {
+    object-position: 50% 88%;
+  }
+
+  :global(:root[data-phone]) .title {
+    font-size: var(--t-display);
+  }
+
+  :global(:root[data-phone]) .pitch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-6);
+    padding-block: var(--s-4);
+  }
+
+  :global(:root[data-phone]) .play {
+    padding: var(--s-4) var(--s-6);
+  }
+
+  :global(:root[data-phone]) .towns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  :global(:root[data-phone]) .split {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  :global(:root[data-phone]) .flip {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  :global(:root[data-phone]) .flip > .pane {
+    order: 2;
+  }
+
+  :global(:root[data-phone]) .full > .shot {
+    aspect-ratio: auto;
+    block-size: 84svh;
+  }
+
+  :global(:root[data-phone]) .chart {
+    padding-block: var(--s-6) var(--s-5);
+  }
+
+  :global(:root[data-phone]) .lineUp {
+    padding-block-start: var(--s-4);
+  }
+
+  :global(:root[data-phone]) .extra {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  :global(:root[data-phone]) .print {
+    margin-inline-end: 0;
+    padding-block-end: var(--s-6);
+  }
+
+  :global(:root[data-phone]) .pad {
+    flex-direction: row;
+    align-items: center;
   }
 }

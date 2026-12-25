@@ -9,6 +9,7 @@ import { Outlet, useLoaderData, useLocation, useNavigate, useNavigation } from '
 import type { ZoneId } from '@ewa/protocol';
 import { BattleOverlay } from '../battle/BattleOverlay';
 import { WinLine } from '../battle/WinLine';
+import { TouchControls } from '../touch/TouchControls';
 import { ChallengePrompt } from '../world/ChallengePrompt';
 import { ChatInput } from '../world/ChatInput';
 import { DialogueBox } from '../world/DialogueBox';
@@ -71,7 +72,7 @@ import type { playLoader } from './loaders';
 import { NotificationHost } from './NotificationHost';
 import s from './PlayShell.module.css';
 import { PadWorldKeys } from '../pad/PadLegend';
-import { usePadLook } from '../pad/store';
+import { usePadLook, useTouchInHand } from '../pad/store';
 import { NAV, TopBar, keyLabel } from './TopBar';
 import { HudKeeper } from './HudKeeper';
 import { useWorldBoot } from './bootProgress';
@@ -279,9 +280,11 @@ function WorldHint() {
   const learning = useSessionStore((st) => (st.progression?.badges.length ?? 0) === 0);
   const all = useQuietHud((st) => st.all);
   const pad = usePadLook();
+  const touch = useTouchInHand();
   const up = useWorldBoot().ready;
   const fresh = useFresh('keys', pad ?? 'keys', HINT_MS, up);
-  if (!fresh && !all) return null;
+  // on the glass the buttons are the hint
+  if (touch || (!fresh && !all)) return null;
   if (pad !== null) {
     return (
       <aside className={s.hint} aria-label="Controller shortcuts">
@@ -391,6 +394,7 @@ export function PlayShell() {
       <ChatInput />
       <BattleOverlay />
       <WinLine />
+      {worldCapability() && <TouchControls bare={!hasPanel && pendingPanel === null} />}
       <ChallengePrompt />
       <ArenaInvitePrompt />
       <MatchFoundCard />

@@ -150,3 +150,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* a phone has no room for it: the ring of actions and the party say the same */
+:global(:root[data-phone]) .chip {
+  display: none;
+}

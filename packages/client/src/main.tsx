@@ -20,8 +20,10 @@ import { startSessionKeeper } from './net/sessionKeeper';
 import { startPads } from './pad/driver';
 import { PadLegend } from './pad/PadLegend';
 import { startApplySettings } from './state/applySettings';
+import { startTouchDevice } from './touch/device';
 import { TooltipHost } from './ui/TooltipHost';
 
+startTouchDevice();
 startApplySettings();
 installAudioUnlock();
 startPads();

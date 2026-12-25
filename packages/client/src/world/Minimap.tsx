@@ -39,6 +39,7 @@ import { navigateTo } from '../app/navigation';
 import { useLockedPanels, useNavCounts } from '../app/TopBar';
 import { KeyCap } from '../pad/KeyCap';
 import { useQuietHud } from '../state/quietHud';
+import { useTouchView } from '../touch/device';
 import { cx } from '../ui/cx';
 import s from './Minimap.module.css';
 
@@ -62,6 +63,8 @@ export function Minimap() {
   const { interfaceScale } = useEffectiveSettings();
   // the Dreamrift: the floor's map is here, the world map is not
   const inDream = useDreamStore((st) => st.inDream);
+  // a finger opens the map by pressing it
+  const touch = useTouchView().touch && !inDream;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -176,12 +179,19 @@ export function Minimap() {
     tick();
     const timer = setInterval(tick, MINIMAP_TICK_MS);
     return () => clearInterval(timer);
-  }, [interfaceScale]);
+  }, [interfaceScale, touch]);
 
+  const picture = <canvas ref={ref} className={s.canvas} width={MINIMAP_CSS_PX} height={MINIMAP_CSS_PX} aria-hidden />;
   const hall = label !== null && zone !== null && label !== zoneName(zone) ? label : null;
   return (
     <aside className={s.minimap} aria-label={label === null ? 'Minimap' : `Minimap: ${label}`} data-testid="minimap">
-      <canvas ref={ref} className={s.canvas} width={MINIMAP_CSS_PX} height={MINIMAP_CSS_PX} aria-hidden />
+      {touch ? (
+        <button type="button" className={s.tap} aria-label="Open the map" onClick={() => navigateTo('/play/map')}>
+          {picture}
+        </button>
+      ) : (
+        picture
+      )}
       <div className={s.strip}>
         <span className={s.hint} aria-hidden>
           <span className={s.label}>{hall ?? (inDream ? '' : 'Map')}</span>

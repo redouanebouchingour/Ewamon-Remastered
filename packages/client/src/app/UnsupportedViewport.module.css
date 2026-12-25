@@ -40,3 +40,59 @@
   font-size: var(--t-body-lg);
   line-height: var(--lh-body-lg);
 }
+
+.act {
+  margin-top: var(--s-5);
+}
+
+/* an upright screen that lies down, and lies down again */
+.turn {
+  display: block;
+  inline-size: 64px;
+  block-size: 64px;
+  margin-block-end: var(--s-4);
+  color: var(--accent);
+  animation: lie-down 2.4s var(--ease-in-out) infinite;
+}
+
+@keyframes lie-down {
+  0%,
+  25% {
+    transform: none;
+  }
+
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+:global(:root[data-reduced='1']) .turn {
+  transform: rotate(-90deg);
+  animation: none;
+}
+
+/* a phone or a tablet */
+.note {
+  margin-block-start: var(--s-4);
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+:global(:root[data-touch]) .page {
+  inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  overflow: auto;
+}
+
+:global(:root[data-phone]) .page {
+  padding: var(--s-5);
+}
+
+:global(:root[data-phone]) .card {
+  padding: var(--s-6);
+}
+
+:global(:root[data-touch]) .act > button {
+  block-size: 54px;
+}

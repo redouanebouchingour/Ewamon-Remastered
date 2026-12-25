@@ -20,15 +20,16 @@ import type { InputAction } from '../state/settings';
 import { useUiStore } from '../state/ui';
 import { isPadKey, sendKey, tapKey } from './keys';
 import { PAD_BUTTONS, padActionOf } from './layout';
-import type { PadButton } from './layout';
+import type { PadAction, PadButton } from './layout';
 import { arrow, cardsScope, choose, focusFirst, focusHeld, goBack, hasTabs, isTextField, menuScope, nextPanel, nextTab, openQuestion, pressIn, pressMenu, scroller, topModal } from './nav';
 import type { Scope } from './nav';
 import { aimWheel, worldPort } from './port';
 import { setRumblePad } from './rumble';
 import { HeldArrow, LOOK_SHAPE, MOVE_SHAPE, padMove, restPadMove, setPadMove, shapeStick, stickArrow } from './sticks';
 import type { Arrow, Vec2 } from './sticks';
-import { padFamily, usePadSettings, usePadStore } from './store';
-import type { PadPlace } from './store';
+import { padFamily, touchInHand, usePadSettings, usePadStore } from './store';
+import type { PadPlace, PadState } from './store';
+import { touchView } from '../touch/device';
 
 /** What a full push of the right stick does in a second, in the CSS px a drag would give (the camera turns 0.0042 rad per px). */
 export const RATE = { lookX: 690, lookY: 390, aimX: 360, aimY: 260, photoX: 520, photoY: 340, photoMove: 460, scroll: 1500 } as const;
@@ -43,7 +44,7 @@ const FRAME_MAX_MS = 50;
 /** The mouse has to really move to take over: a bumped desk does not. */
 const MOUSE_PX = 4;
 
-type Place = 'capture' | 'menu' | 'wheel' | 'photo' | 'film' | 'cards' | 'world';
+export type Place = 'capture' | 'menu' | 'wheel' | 'photo' | 'film' | 'cards' | 'world';
 const ARROW_OF: Partial<Record<PadButton, Arrow>> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const ARROW_BUTTONS = Object.keys(ARROW_OF) as PadButton[];
 
@@ -84,10 +85,10 @@ export function capturePad(take: (b: PadButton) => void): () => void {
 
 // ---- which device ------------------------------------------------------------------------------------------
 
-function setDevice(device: 'keys' | 'pad'): void {
+function setDevice(device: PadState['device']): void {
   document.documentElement.dataset['input'] = device;
   if (usePadStore.getState().device !== device) usePadStore.setState({ device });
-  if (device === 'keys') {
+  if (device !== 'pad') {
     cardsOn = false;
     tell(null, false);
   }
@@ -127,7 +128,7 @@ function take(p: Gamepad): void {
 const wheelOpen = (): boolean => useEmoteWheelStore.getState().open;
 const filming = (): boolean => cutsceneOpen() || useUiStore.getState().evolution !== null || useFishingStore.getState().phase !== 'idle';
 
-function placeNow(): Place {
+export function placeNow(): Place {
   if (capture !== null) return 'capture';
   if (topModal() !== null) return 'menu';
   if (wheelOpen()) return 'wheel';
@@ -139,7 +140,7 @@ function placeNow(): Place {
 }
 
 /** The key the player has on a shell action; the shell's own handler decides whether it may. */
-const pressAction = (a: InputAction): void => void tapKey(useSettingsStore.getState().keybinds[a][0] ?? '');
+export const pressAction = (a: InputAction): void => void tapKey(useSettingsStore.getState().keybinds[a][0] ?? '');
 
 /** A key that is held as long as the button is. */
 function holdKey(b: PadButton, code: string): void {
@@ -147,16 +148,17 @@ function holdKey(b: PadButton, code: string): void {
   letGo.set(b, () => void sendKey(code, { up: true, at: document.activeElement ?? document.body }));
 }
 
-function inWorld(b: PadButton): void {
+/**
+ * One thing done in the live world, whoever asks: a button of the controller or one on the glass. `until` gets what letting go does.
+ * While an orb is aimed the same things mean what they mean then: run throws, sneak puts it away, the field power takes another orb.
+ */
+export function worldAction(a: PadAction | null, until: (letGo: () => void) => void): void {
   const port = worldPort();
   if (port === null) return;
-  if (b === 'start') return pressAction('pause');
-  const a = padActionOf(usePadSettings.getState().binds, b);
   if (port.aiming?.() === true) {
     if (a === 'run') port.throwRelease?.();
     else if (a === 'sneak') port.aimCancel?.();
-    else if (b === 'left') port.aimCycle?.(-1);
-    else if (a === 'fieldPower' || b === 'right') port.aimCycle?.(1);
+    else if (a === 'fieldPower') port.aimCycle?.(1);
     else if (a === 'leadStrike') port.leadStrike?.();
     return;
   }
@@ -165,11 +167,11 @@ function inWorld(b: PadButton): void {
     case 'interact': return port.interact();
     case 'jump':
       padMove.climb = true;
-      letGo.set(b, () => { padMove.climb = false; });
+      until(() => { padMove.climb = false; });
       return port.jump();
     case 'run':
     case 'sneak':
-      if (useSettingsStore.getState().accessibility.heldKeys === 'toggle') {
+      if (touchInHand() || useSettingsStore.getState().accessibility.heldKeys === 'toggle') {
         const on = !padMove[a];
         padMove.run = false;
         padMove.sneak = false;
@@ -177,19 +179,22 @@ function inWorld(b: PadButton): void {
         return;
       }
       padMove[a] = true;
-      letGo.set(b, () => { padMove[a] = false; });
+      until(() => { padMove[a] = false; });
       return;
     case 'bike': return port.toggleBike();
     case 'fieldPower': return port.fieldPower();
     case 'leadStrike': return port.leadStrike?.();
     case 'throwOrb':
       port.throwOrb?.();
-      // the other trigger throws; letting this one go puts the orb away
-      letGo.set(b, () => { if (port.aiming?.() === true) port.aimCancel?.(); });
+      // the other trigger throws; letting this one go puts the orb away. A finger lets go to aim: there two buttons decide
+      if (!touchInHand()) until(() => { if (port.aiming?.() === true) port.aimCancel?.(); });
       return;
     case 'zoomIn': return port.zoom(-1);
     case 'zoomOut': return port.zoom(1);
-    case 'emotes': return holdKey(b, 'KeyG');
+    case 'emotes':
+      sendKey('KeyG');
+      until(() => void sendKey('KeyG', { up: true, at: document.activeElement ?? document.body }));
+      return;
     case 'cards': {
       const cards = cardsScope();
       if (cards === null) return;
@@ -202,6 +207,14 @@ function inWorld(b: PadButton): void {
     case 'challenge': return port.challenge();
     default: return pressAction(a);
   }
+}
+
+function inWorld(b: PadButton): void {
+  if (b === 'start') return pressAction('pause');
+  const port = worldPort();
+  // while aiming the d-pad picks the orb too
+  if (port?.aiming?.() === true && (b === 'left' || b === 'right')) return void port.aimCycle?.(b === 'left' ? -1 : 1);
+  worldAction(padActionOf(usePadSettings.getState().binds, b), (f) => letGo.set(b, f));
 }
 
 function inFilm(b: PadButton): void {
@@ -545,15 +558,22 @@ function comeBack(e?: Event): void {
 
 /** Listens for controllers for as long as the page lives (main.tsx); returns a stop for the tests. */
 export function startPads(): () => void {
-  const onKeys = (): void => {
-    if (!isPadKey() && usePadStore.getState().device === 'pad') {
-      release();
-      setDevice('keys');
-    }
+  const go = (to: 'keys' | 'touch'): void => {
+    if (isPadKey() || usePadStore.getState().device === to) return;
+    release();
+    setDevice(to);
   };
+  const onKeys = (): void => go('keys');
+  const onKeyDown = (e: Event): void => {
+    // the on-screen keyboard names no key, or types into a field: the finger still holds the game
+    const { code } = e as KeyboardEvent;
+    if (usePadStore.getState().device === 'touch' && (code === '' || code === 'Unidentified' || isTextField(document.activeElement))) return;
+    onKeys();
+  };
+  const onPointer = (e: Event): void => go((e as PointerEvent).pointerType === 'touch' ? 'touch' : 'keys');
   const onMouse = (e: Event): void => {
-    const m = e as MouseEvent;
-    if (Math.abs(m.movementX) + Math.abs(m.movementY) >= MOUSE_PX) onKeys();
+    const m = e as PointerEvent;
+    if (m.pointerType !== 'touch' && Math.abs(m.movementX) + Math.abs(m.movementY) >= MOUSE_PX) onKeys();
   };
   const plugged = (): void => {
     if (padsNow().some(known)) toast('info', 'Controller connected. The settings show its buttons.');
@@ -563,12 +583,12 @@ export function startPads(): () => void {
   const pulled = (): void => stepPads(performance.now());
   const onVisible = (): void => (document.hidden ? leave() : comeBack());
   const list: readonly (readonly [EventTarget, string, (e: Event) => void])[] = [
-    [window, 'gamepadconnected', plugged], [window, 'gamepaddisconnected', pulled], [window, 'keydown', onKeys], [window, 'pointerdown', onKeys],
+    [window, 'gamepadconnected', plugged], [window, 'gamepaddisconnected', pulled], [window, 'keydown', onKeyDown], [window, 'pointerdown', onPointer],
     [window, 'wheel', onKeys], [window, 'pointermove', onMouse], [window, 'blur', leave], [window, 'focus', comeBack], [document, 'visibilitychange', onVisible],
   ];
   for (const [on, type, f] of list) on.addEventListener(type, f, { capture: true, passive: true });
   setRumblePad(() => (active === null ? null : (padsNow().find((p) => p.index === active) ?? null)));
-  document.documentElement.dataset['input'] = 'keys';
+  setDevice(touchView().touch ? 'touch' : 'keys');
   if (padsNow().length > 0) run();
   return () => {
     for (const [on, type, f] of list) on.removeEventListener(type, f, { capture: true });

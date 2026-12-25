@@ -13,6 +13,7 @@ import { useSyncExternalStore } from 'react';
 import type { EffectsFlags } from '@ewa/render';
 import { effectiveReduced, effectsFlags } from './effective';
 import { interfaceScale } from './interfaceSize';
+import { touchView } from '../touch/device';
 import { useSettingsStore } from './settings';
 import type { Colorblind } from './settings';
 
@@ -46,7 +47,7 @@ function compute(): EffectiveSettings {
     systemPrefersReduced,
     effects: effectsFlags(s, reduced),
     uiScale: s.accessibility.uiScale,
-    interfaceScale: typeof window === 'undefined' ? 1 : interfaceScale(s.accessibility.interfaceSize, window.innerWidth, window.innerHeight),
+    interfaceScale: typeof window === 'undefined' ? 1 : interfaceScale(s.accessibility.interfaceSize, window.innerWidth, window.innerHeight, touchView().phone),
     colorblind: s.accessibility.colorblind,
     flashes: s.accessibility.screenFlash && !reduced,
     battleRate: Number(s.accessibility.battleSpeed),

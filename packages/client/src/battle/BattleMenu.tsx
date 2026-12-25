@@ -722,6 +722,7 @@ export function BattleMenu() {
             <button
               key={r.key}
               type="button"
+              data-cmd={r.key}
               className={cx(s.cmd, on && s.on, r.key === 'run' && confirmForfeit && !runNow && s.confirm)}
               aria-current={on ? 'true' : undefined}
               aria-keyshortcuts={r.letter}

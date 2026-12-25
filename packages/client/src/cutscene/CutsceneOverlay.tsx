@@ -6,6 +6,8 @@
 import { useEffect, useRef } from 'react';
 import { useSettingsStore } from '../state/settings';
 import { KeyCap } from '../pad/KeyCap';
+import { sendKey } from '../pad/keys';
+import { useTouchInHand } from '../pad/store';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import { Credits } from './Credits';
@@ -66,10 +68,16 @@ export function CutsceneOverlay() {
   const size = useSettingsStore((st) => st.accessibility.subtitleSize);
   const backing = useSettingsStore((st) => st.accessibility.subtitleBacking);
   const ref = useLiveVars(scene !== null);
+  // a finger on the picture is the held key
+  const touch = useTouchInHand();
+  const up = (): void => void sendKey('Space', { up: true, at: document.body });
   // the recap is read before the credits roll
   if (scene === null) return recap !== null ? <Recap {...recap} /> : credits ? <Credits /> : null;
   return (
     <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-size={scene.size} data-subtitle-size={size} data-backing={backing || undefined} data-cutscene-overlay>
+      {touch && hold !== 'look' && hold !== 'starter' && (
+        <div className={s.glass} onPointerDown={() => void sendKey('Space', { at: document.body })} onPointerUp={up} onPointerCancel={up} />
+      )}
       <div className={s.curtain} />
       <div className={cx(s.bar, s.top)} />
       <div className={cx(s.bar, s.bottom)} />
@@ -90,9 +98,15 @@ export function CutsceneOverlay() {
       {(hold === 'look' || hold === 'starter') && <OpeningChoice />}
       <div className={cx(s.skip, (hold === 'look' || hold === 'starter') && s.quiet)} aria-hidden="true">
         <span className={s.ring} />
-        {hold !== 'page' && 'Hold '}
-        <KeyCap k="Space" />
-        {hold === 'page' ? ' to go on' : ' to skip'}
+        {touch ? (
+          hold === 'page' ? 'Tap to go on' : 'Hold to skip'
+        ) : (
+          <>
+            {hold !== 'page' && 'Hold '}
+            <KeyCap k="Space" />
+            {hold === 'page' ? ' to go on' : ' to skip'}
+          </>
+        )}
       </div>
     </div>
   );

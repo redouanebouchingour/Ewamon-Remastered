@@ -97,6 +97,10 @@
   line-height: var(--lh-body);
 }
 
+:global(:root[data-phone]) .layer {
+  inset-block-start: var(--s-3);
+}
+
 :global(:root[data-reduced='1']) :is(.line, .fill) {
   animation: none;
 }

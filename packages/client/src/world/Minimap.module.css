@@ -109,3 +109,33 @@
   font-weight: 800;
   letter-spacing: 0;
 }
+
+/* a finger (SPEC §20.2.3a): the map itself opens the map, and the menu's row is a finger high */
+.tap {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+
+:global(:root[data-touch]) :is(.view, .menu) {
+  min-block-size: 44px;
+}
+
+:global(:root[data-touch]) .hint {
+  display: none;
+}
+
+:global(:root[data-phone]) .canvas {
+  inline-size: 108px;
+  block-size: 108px;
+}
+
+:global(:root[data-phone]) .strip {
+  display: none;
+}
+
+:global(:root[data-phone]) .menu {
+  font-size: var(--t-body-lg);
+}

@@ -63,3 +63,15 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+/* a finger: over the on-screen keyboard, and wide enough to read what is typed */
+:global(:root[data-touch]) .chat {
+  inset-inline-start: calc(var(--s-5) + var(--safe-l));
+  inset-block-end: max(calc(var(--s-5) + var(--safe-b)), calc(var(--keyboard) + var(--s-3)));
+  inline-size: min(560px, 100% - 2 * var(--s-5) - var(--safe-l) - var(--safe-r));
+  min-block-size: 48px;
+}
+
+:global(:root[data-touch]) .input {
+  font-size: var(--t-body-lg);
+}

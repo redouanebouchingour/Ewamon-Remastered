@@ -13,6 +13,8 @@
 import type { HudModel } from '@ewa/render';
 import { wornForm } from '../data/content';
 import { keyWord, padPromptIcon } from '../pad/glyphs';
+import { touchInHand } from '../pad/store';
+import { usePromptStore } from '../state/prompt';
 import type { PadIcon } from '../pad/glyphs';
 
 export type HudField = keyof HudModel;
@@ -48,6 +50,8 @@ export class HudWriter {
   private mask = 0;
   private visible = true;
   private partyShown = true;
+  /** a finger: the prompt is a button of the page (touch/TouchControls.tsx) */
+  private touch = false;
   private chatSeq = 0;
   /** the prompt as it was set, and the controller button drawn on it now (null: the key) */
   private prompt: HudPrompt | null = null;
@@ -107,6 +111,7 @@ export class HudWriter {
   setPrompt(p: HudPrompt | null): void {
     if (p === this.prompt) return;
     this.prompt = p;
+    usePromptStore.setState({ prompt: p });
     this.dressPrompt();
     this.mark('prompt');
   }
@@ -160,6 +165,10 @@ export class HudWriter {
         this.mark('prompt');
       }
     }
+    if (touchInHand() !== this.touch) {
+      this.touch = !this.touch;
+      this.mark('prompt');
+    }
     if (this.mask === 0 || this.sink === null) return;
     const s = this.scratch;
     const m = this.model;
@@ -170,7 +179,7 @@ export class HudWriter {
         (s as Record<string, unknown>)[f] = undefined;
         continue;
       }
-      const on = (show || f === 'battle' || f === 'connection' || f === 'timeOfDay') && (f !== 'party' || this.partyShown) && (f !== 'timeOfDay' || this.clock);
+      const on = (show || f === 'battle' || f === 'connection' || f === 'timeOfDay') && (f !== 'party' || this.partyShown) && (f !== 'prompt' || !this.touch) && (f !== 'timeOfDay' || this.clock);
       (s as Record<string, unknown>)[f] = on ? m[f] : HIDDEN[f];
     }
     this.mask = 0;

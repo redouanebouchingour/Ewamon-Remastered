@@ -190,3 +190,9 @@
 .out {
   color: var(--text-2);
 }
+
+:global(:root[data-phone]) .panel {
+  inset-inline-start: calc(var(--s-3) + var(--safe-l));
+  inset-block-start: var(--s-3);
+  inline-size: 210px;
+}
