@@ -4195,3 +4195,48 @@ the spot (`scene/wildSpot.ts`).
 - **Fire in the bowls** (`worldfx/braziers.ts`): a bowl was a pale disc. In the halls it holds coal (`themeKit`: `coal_glow` where the town's lamps burn
   glass), and flames of the campfires' particles stand over the six nearest bowls within 26 m, day and night. Whoever builds a bowl notes it on
   its object, `userData.ewaFires`; a hall that is hidden has none.
+
+## Four more towns with a face (2026-12-25, SPEC §10.5.4 as amended)
+
+Cinderhold, Vesperveil, Forgewall and Solenne beside the four of the day before. Render only: no plan, heightfield, walkable mask, door or
+warp changed; what a landmark puts on the ground lies inside the solid content already gives it.
+
+- **What was wrong with all four landmarks was their footprint.** Content's solid is 60 % of a set-piece's extent. The caldera's bank (6.2 m)
+  and the cathedral's nave (7.7 m) reached far outside it, so a trainer walked into rock and wall; the Great Gate has no solid at all and
+  stood on two drums five metres wide. `townscape.test.ts` now holds every lod: what is under 2.3 m is inside the box, or a leg of the gate.
+- **Cinderhold** (`cinder.ts` `emberlitt`): the forge as a hearth of lava between four piers, a hood, a stack of 19 m with two bands of limewash,
+  a skip that climbs its side; 4,100 names in slate on the hearth. Heat pipes to every house with the street's washing on them, a tram line from
+  both gates, ventilators on the ridges, fire mountains behind.
+- **Vesperveil** (`vesper.ts` `mediumHouse`): the Medium's house, four storeys that disagree, under a hat of slates whose tip holds the town's
+  lantern; two rings of lanterns nobody holds. Cords of paper lanterns and name slips, houses that lean (`BuildingStyle.crooked`, a shear: the
+  threshold stays), the Observatory with its lens room lit on the eastern horizon.
+- **Forgewall** (`forge.ts` `greatGate`): towers on open steel legs, cogs that turn on both faces of the gatehouse, a hammer that strikes the anvil
+  on the roof every nine seconds (`hammerAt(s)`, pure: whoever wants to ring with it asks it with `performance.now() / 1000`). Stepped gables,
+  company standards on chains, gatehouses in the town's own wall (`WALL_GATES`), their beam so high that the Great Gate stands in the opening.
+- **Solenne** (`capital.ts` `sunTower`): 34 m on a foot of 9: portals, clock storey, belfry, azure dome, the sun turning over it, doves round it.
+  Garlands, columns and pediments, a sun in the paving, triumphal arches, and 161 houses with domes and towers on the hills all round (`quarter`).
+- **What moves** (`zone/movers.ts`): one mesh each on the library's materials, posed by a pure function of the page's clock, under a group whose
+  matrices are written there (the root lies still, `matrices.ts`). No shadow: the sun's shadow map is kept and would hold an old pose.
+- **A stack smokes more than a cottage**: `userData.chimney.size` (halves, 1 to 5) rides on whole numbers over the hearth's threshold in `aChimney.w`.
+- **Painted on purpose** (`Parts.tint`, `keepTrim`): `repaint` painted a house's cornice and columns with its walls.
+- **Coal** (`EMBER`): `coal_glow` is nearly white in the sun; painted down to a deep orange, with lumps lying on it, a brazier is a fire and not a plate.
+- **Cloth** (`CLOTH_CUT`): the textures are whole banners and flags on a cord. A cloth of another shape is cut from the strip of plain weave beside the banner's ring and
+  between the silk's gaps, upside down, because the wind's weight is uv.y: the edge at the low end keeps still.
+- **What hangs on a line** knows two heights (`TownLine.free`, `.high`): a metre of cloth over a rider, a lantern over the lens of whoever walks under it.
+- **The street has settings of its own** (`PropStyle.canvas`): `cloth`, `trim` and `wall` also dress the halls and the league. A region of a wild zone does not load a
+  set's `dress`.
+- **To look at shapes without the GPU**: a zone built in node (`buildZone` with the tests' `mockLibrary`) and drawn by a small z-buffer in JavaScript, bundled
+  with esbuild: four views in half a minute while eleven sessions wait for one GPU. Colour, silhouette, what hides what: yes. Light and texture: no.
+- **What it costs**, at `low`, 1440 x 900, on the laptop's own GPU: the commit before and the towns in two tours of one Chrome each, one after the other, four towns by
+  handover, zone shown and hidden in turn (GPU ms of a frame, median of four; the empty frame was the same in both tours to 0.02 ms):
+
+  | | arrival, before | after | road, before | after |
+  |---|---|---|---|---|
+  | Cinderhold | 22.5 | 22.1 | 21.1 | 21.5 |
+  | Vesperveil | 21.9 | 21.7 | 23.8 | 23.5 |
+  | Forgewall | 21.6 | 22.6 | 23.0 | 25.3 |
+  | Solenne | 20.4 | 20.8 | 22.7 | 23.0 |
+
+  Draws 162 to 193, 220 to 235, 206 to 240, 211 to 228 at the arrival; no program more. Forgewall was over the half millisecond the round had to spend: its gates were
+  the paving's granite, sampled along three axes. They are `stone_wall` painted to it now (`GRANITE`), which takes that surface from 66 % of the arrival's
+  pixels drawn to 30 %.

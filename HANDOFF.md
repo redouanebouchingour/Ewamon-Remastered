@@ -90,7 +90,8 @@ Each line is written up under the same heading in the client's or the render pac
 - **A crowd:** hashing off the main thread, a full town encoded once, 100 players a room, limits that let a school in, players come back by
   themselves after a restart. `pnpm --filter @ewa/server crowd --bots 200` measures it (server IMPLEMENTATION-NOTES "A crowd arrives").
 - **Badge one to four:** `.design/second-hour.md`. Quests pay themselves, the guide names what is near, every badge brings a move.
-- **Towns:** Saltmourn, Skyrend, Stormrook and Marrowdig have a look of their own (render `zone/generators/`, shared parts in `townscape.ts`).
+- **Towns:** Saltmourn, Skyrend, Stormrook and Marrowdig have a look of their own (render `zone/generators/`, shared parts in `townscape.ts`), and since 25 December so have
+  Cinderhold, Vesperveil, Forgewall and Solenne (what moves: `zone/movers.ts`; gates, rails and paving: `townGates.ts`; render notes "Four more towns with a face").
 - **The front page** comes before the first-visit notice, and search engines may show it. The trailer and the shorts are local only
   (`marketing/trailer/`, in `.git/info/exclude`).
 - **Tests on a busy machine:** the story walk in parallel parts beside other work fails on waits; one part after the other is green.

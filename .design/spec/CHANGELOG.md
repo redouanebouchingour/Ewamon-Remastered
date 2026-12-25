@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.5.4 · Four more towns with a face
+Why: Cinderhold, Vesperveil, Forgewall and Solenne were red brick, grey stone and white marble with a landmark nobody could name; Saltmourn, Skyrend, Stormrook and Marrowdig had shown the day before what it takes. On the way: three of the four landmarks reached metres outside the solid content gives them, so a trainer walked into rock and wall, and the Great Gate stood on two drums without any solid at all.
+Evidence: render `townscape.test.ts` (what stands on the ground is inside its solid in every lod, clearance of the lines, open gates, what moves stays overhead, rails and paving flush), `dressing.test`, `town-life.test`, `zone-layout.test`; content `arrivalViews.test`; four spots per town at 12 and 21:30, before and after, at quality low; frame cost in render `IMPLEMENTATION-NOTES.md`.
+Affects: `packages/render/src/{zone/{movers,builder,geo,layout}.ts,zone/generators/{townscape,townGates,buildings,props,set,cinder,vesper,forge,capital}.ts,worldfx/{life,smoke}.ts,materials/surfaces.ts}`; `packages/content/src/data/arrivalViews.ts`.
+
 ## 2026-12-25 · `00-spine.md` §3.4, §3.33, §4.3, §4.4; `10-render.md` §10.7.15; `20-client.md` §20.4.19; `30-server-netcode.md` §30.3.15 · The night line of Stormrook
 Why: an electric town in which a player could do nothing with its one subject. Now they string the town's own old line: a riddle on foot, by the count Zia's hall will use on them, and a street that has its lamps back.
 Evidence: content `nightLine.test.ts`; server `night-line-room.test.ts`; render `night-line.test.ts`; client `night-line.test.tsx`; played in the real client (`.design/stormrook.md`).
