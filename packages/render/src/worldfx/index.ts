@@ -266,6 +266,13 @@ export class WorldFx {
     this.particles.emit(WORLD_BURSTS.ringChips, x, y + 0.05, z, dx, dz, 0.8 * s);
   }
 
+  /** The same without a ring (a wild battle): what lies there flies up, all round the feet and most of it the way the blow went; tall grass shakes. */
+  scuff(x: number, y: number, z: number, k: number, dx = 0, dz = 0): void {
+    const s = (this.d.effects().shake ? 1 : 0.4) * k;
+    const kind = this.steps.scuff(x, y, z, dx, dz, s, this.d.wetness());
+    if (kind === 'grass') this.grass.rustle(x, z, Math.min(1, s * 0.6));
+  }
+
   /**
    * Followers with field powers (§10.7.9): the world's answer to a power at (x, y, z). `burn` flames and smoke off a
    * bramble, `dig` soil thrown up at a camp, `dive` a column of spray, `diveMark` a dark-water spot's slow ring and

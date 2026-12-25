@@ -46,6 +46,8 @@ import { FloorIndex, GateSync, hallBoundsOf, interiorInteractables, leaderSpots,
 import type { PocketActor } from './interiors';
 import { partnerSpecies } from './PartnerViews';
 import type { PartnerOwner } from './PartnerViews';
+import { pickWildSpot } from './wildSpot';
+import type { WildSpot } from './wildSpot';
 
 /** `Renderer.npcModels` id of the foosball table, and the club's blocker id. */
 export const FOOSBALL_TABLE_ID = 'foosball:table';
@@ -720,6 +722,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       // Phase A: an arena on a pocket's floor fights along the hall axis (player by the door, foe toward the far end)
       const hall = def === null ? null : interiorAt(def.id, summary.x, summary.z);
       battleHall = hall;
+      const wild = summary.format === 'wild';
+      let spot: WildSpot | null = null;
       let fy: number;
       if (hall !== null) {
         savedHeading = cur;
@@ -728,7 +732,9 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
         fy = hall.at.yaw;
       } else {
         const half = def === null ? Number.POSITIVE_INFINITY : getHeightfield(def.id).size / 2;
-        const best = pickBattleHeading(handle?.collider ?? null, summary.x, summary.z, cur, half);
+        // a wild battle has no ring to level the ground: it takes the nearest spot that holds the two (wildSpot.ts)
+        if (wild) spot = pickWildSpot(handle?.collider ?? null, summary.x, summary.z, cur, arenaOcclusion, half);
+        const best = spot !== null ? spot.heading : pickBattleHeading(handle?.collider ?? null, summary.x, summary.z, cur, half);
         if (best !== cur) {
           savedHeading = cur;
           cam.setHeading(best);
@@ -738,12 +744,13 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       const fx = -Math.sin(fy);
       const fz = -Math.cos(fy);
       // in a hall the stage pulls the ring centre in to keep it on the floor (`fitCentre`): the trainers stand around that
+      const from = spot ?? summary;
       const at = hall === null ? null : fitCentre(hallBoundsOf(hall), summary.x, summary.z, fy, [0, 0]);
-      battleFrame = { x: at === null ? summary.x : at[0], z: at === null ? summary.z : at[1], fx, fz };
-      cam.pushIn({ x: summary.x - fx * FRAME_SHIFT_M, z: summary.z - fz * FRAME_SHIFT_M }, PUSH_IN);
+      battleFrame = { x: at === null ? from.x : at[0], z: at === null ? from.z : at[1], fx, fz };
+      cam.pushIn({ x: from.x - fx * FRAME_SHIFT_M, z: from.z - fz * FRAME_SHIFT_M }, PUSH_IN);
       const terrain = summary.terrain ?? terrainFor(def?.biome ?? 'grove');
-      if (hall !== null) d.renderer.stage.dress({ x: summary.x, z: summary.z }, terrain, [d.selfId()], hallBoundsOf(hall));
-      else d.renderer.stage.dress({ x: summary.x, z: summary.z }, terrain, [d.selfId()]);
+      if (hall !== null) d.renderer.stage.dress({ x: summary.x, z: summary.z }, terrain, [d.selfId()], hallBoundsOf(hall), wild);
+      else d.renderer.stage.dress({ x: from.x, z: from.z }, terrain, [d.selfId()], undefined, wild);
     },
 
     async exitBattle() {

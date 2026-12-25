@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `10-render.md` §10.2.4, §10.7.5; `00-spine.md` Pillar 7; `20-client.md` §20.5 · A wild battle is fought in the grass, and no tree is sawn in half
+Why: a stranger who played the game put it first: every wild fight left the wood for one and the same cobbled ring with the same three onlookers, twice the size of the foe. The ring in the wild came from this spec, not from the player who asked for the game. And the camera took round bites out of the trees before it, in the two most beautiful places of the game.
+Evidence: render `wild-stage.test`, `trees-aside.test`, `ground-cover.test` (the ring as before); client `wild-spot.test` (the tall grass of every zone), `scene-director.test`; before and after in six biomes by day and night in the sandbox, and fought in the real client at quality low on Mire Route and Tide Route, one battle seen by a second player.
+Affects: `packages/render/src/{stage/{wildGround,battleStage,groundCover,wiring},materials/{occlusion,terrainEdge},zone/{instancing,scatter},worldfx/{index,footsteps},contracts}.ts`; `packages/client/src/scene/{wildSpot,SceneDirector,SpectatorViews,World3D}.ts`.
+
 ## 2026-12-25 · `20-client.md` §20.5.6 · The defeat card brings you to the healer
 Why: with the whole team out the card only said where the healer is; the walk was the player's.
 Evidence: client `battle-presentation.test` ("with everybody down").

@@ -3778,3 +3778,9 @@ Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts
 - The catch is one staged moment (`catchBeat`, `BattleUi.beat` 'catch'): from the strike on the deck steps aside, and a key or a click passes over the rest, like a leader's turning point. The breath before the result is the same for a third shake that holds and one that does not, so it gives nothing away; a miss says how near it was by the shakes it held. Under reduced effects there is no staged moment, the beats are the same.
 - `catchWord` puts the odds in one word; the chance is core's `battleCatchOdds`, the `a` the roll is made against.
 - Doubles: `DOUBLES_PACE` shortens what stands between the blows (a line's dwell, the way back, status and stat beats), and a hit's "super effective" is written down without a wait, since the callout says it. Median turn over random teams 6.4 s before, 4.7 s now; the blows keep their length. `doubles-tempo.test.ts` holds a doubles turn to less time per move than a singles one.
+
+## A wild battle finds its own spot (2026-12-24)
+
+- `scene/wildSpot.ts` moves the pair at most 3 m from where the server says the battle is, and turns the diorama if another heading sees them better. Only the picture
+  moves: the server's place, the trainer's place after the battle and what other players see are as they were (each client lays out the battles it watches for itself).
+- `SpectatorViews` passes `format === 'wild'` on: no ring round somebody else's wild battle. The Watch prompt over the two is what says that there is something to see.

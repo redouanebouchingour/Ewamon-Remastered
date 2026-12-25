@@ -11,6 +11,9 @@ import { classify, keepsPrint, type GroundKind, type GroundSource } from './grou
 import type { FootprintDecals } from './prints.js';
 import { PRINTS } from './prints.js';
 
+/** Puffs of a blow in the open (`scuff`). */
+const SCUFFS = 5;
+
 export const STEPS = Object.freeze({
   /** ground covered per foot (m) at a walk, and at a run (the stride lengthens with speed between them) */
   strideWalkM: 0.62, strideRunM: 1.0, runFromMps: 1.6, runToMps: 4.2,
@@ -133,6 +136,18 @@ export class Footsteps {
       if (keepsPrint(kind)) this.prints.place(kind, x, feet.y, z, yaw, normal, this.particles.now);
       this.printsAt++;
     }
+  }
+
+  /** A blow in the open: `s` of what lies at (x, z) thrown up round it, most of it along (dx, dz). Returns what it was. */
+  scuff(x: number, y: number, z: number, dx: number, dz: number, s: number, wet: number): GroundKind {
+    if (this.ground === null) return 'none';
+    const kind = this.ground.onWater(x, z) ? 'shallow' : classify(this.ground, x, z, wet);
+    for (let i = 0; i < SCUFFS; i++) {
+      const a = (i / SCUFFS) * Math.PI * 2 + 0.4; const c = Math.cos(a); const n = Math.sin(a);
+      const w = 0.5 + 0.5 * Math.max(0, c * dx + n * dz);
+      this.emit(kind, x + c * 0.3, y, z + n * 0.3, c + dx * 0.8, n + dz * 0.8, s * w, false);
+    }
+    return kind;
   }
 
   private emit(kind: GroundKind, x: number, y: number, z: number, bx: number, bz: number, s: number, trail: boolean): void {

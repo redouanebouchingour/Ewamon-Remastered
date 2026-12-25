@@ -90,8 +90,9 @@ describe('M2-spawn-noon-9 occluder fade', () => {
     const water = ids.find((id) => SURFACES[id].cls === 'water')!;
     const mask = (id: keyof typeof SURFACES) => (lib.get(id) as unknown as { maskNode: unknown }).maskNode;
     const occ = lib.uniforms.occlusion!;
-    expect(fades(mask(card), occ)).toBe(true);
-    expect(fades(mask(solid), occ)).toBe(true);
+    expect(fades(maskFor(mask(card), []), occ)).toBe(true);
+    expect(fades(maskFor(mask(card), ['ewaInstM0', 'ewaTree']), occ), 'a tree').toBe(true);
+    expect(fades(maskFor(mask(solid), []), occ)).toBe(true);
     expect(fades(maskFor(mask(ground), []), occ), 'ground').toBe(false);
     expect(fades(maskFor(mask(ground), ['ewaInstM0']), occ), 'something scattered that wears a ground surface').toBe(true);
     expect(mask(water)).toBeNull();

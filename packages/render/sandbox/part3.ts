@@ -17,7 +17,7 @@
  *
  * `?demo=legends`: ten legendaries / mythicals (`&species=a,b` to pick) in two rows facing the camera, `&side=back`
  * (`&models=0` for their 2D cards). Controls on `part3.legends`: `facing(side)`, `pose(i, pose, ms)`, `faint(i)`,
- * `inspect(i | null)`, `show(on)`, `stats()`. `?demo=battle&mine=&foe=` puts any two species in the arena; `?demo=arena`
+ * `inspect(i | null)`, `show(on)`, `stats()`. `?demo=battle&mine=&foe=` puts any two species in the arena (`&wild=1`: a wild battle, no ring); `?demo=arena`
  * (same controls, `&terrain=`, `&h=0..3`) fights it in the PvP stadium with no zone (their atlases are bound first).
  * `?demo=orbs` (2026-12-21): the ten thrown orbs (render `ThrownOrbs`, each after its item icon) in a row at the focus,
  * `&scale=` times their size (default 3), turning slowly. Controls on `part3.orbs`: `open(v)` (the gem lifted 0..1),
@@ -459,7 +459,7 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       new ResizeObserver(measure).observe(panel);
     }
     if (arena) p.rig.setHeading((Number(q.get('h') ?? 0) & 3) as 0 | 1 | 2 | 3);
-    p.stage.dress(at, arena ? (q.get('terrain') ?? ARENA_BACKDROP.terrain) as Terrain : 'grove', [arena ? 'rival' : 'walker0'], arena ? undefined : hallInfo?.hall);
+    p.stage.dress(at, arena ? (q.get('terrain') ?? ARENA_BACKDROP.terrain) as Terrain : 'grove', [arena ? 'rival' : 'walker0'], arena ? undefined : hallInfo?.hall, q.get('wild') === '1');
     p.rig.pushIn(at, 600);
     const mine = q.get('mine') ?? (species.includes('mossling') ? 'mossling' : species[0]!);
     const foe = q.get('foe') ?? (species.includes('snapling') ? 'snapling' : species[1]!);
@@ -473,6 +473,13 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       p.stage.setBattler(side === 0 ? me : them, descriptor(man, side === 0 ? mine : foe, side === 0 ? 'battler:mine' : 'battler:foe', false, kind ?? undefined));
     };
     p.stage.setPose(me, 'enter', 450); p.stage.setPose(them, 'enter', 450);
+    // `redress(wild, mine?, foe?)`: the same battle again, with the ring or without it
+    out.redress = async (wild: boolean, m = mine, f = foe): Promise<void> => {
+      await bindSpecies([m, f]);
+      p.stage.undress(1); await new Promise((res) => setTimeout(res, 300));
+      p.stage.dress(at, 'grove', ['walker0'], hallInfo?.hall, wild); p.rig.pushIn(at, 1);
+      p.stage.setBattler(me, descriptor(man, m, `battler:mine:${m}`)); p.stage.setBattler(them, descriptor(man, f, `battler:foe:${f}`));
+    };
     let hpMe = 58; let hpThem = 64; const maxMe = 58; const maxThem = 64;
     const bars = () => ({
       bars: [

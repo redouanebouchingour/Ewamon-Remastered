@@ -10,7 +10,7 @@
 import type { Node, NodeBuilder } from 'three/webgpu';
 import { Fn, abs, attribute, clamp, bool, cameraPosition, distance, float, positionWorld, mix, smoothstep, texture, vec3 } from 'three/tsl';
 import { CLOUD_TILE, cloudField } from './clouds.js';
-import { occlusionKeep, type OcclusionUniforms } from './occlusion.js';
+import { keepFor, type OcclusionUniforms } from './occlusion.js';
 
 export const TERRAIN_EDGE_ATTRIBUTE = 'ewaEdge';
 /** How far each layer runs on past its rim (m): path, worn earth. More than the noise can move it. */
@@ -45,7 +45,7 @@ const SCATTERED = 'ewaInstM0';
 /** Whether this pixel belongs to the layer being drawn (layers: 0 plaza, 1 path, 2 worn earth, 3 ground). */
 export function terrainEdgeKeep(occ?: OcclusionUniforms, snow = false): Node<'bool'> {
   return Fn((_i: unknown, b: NodeBuilder) => {
-    if (!has(b)) return occ !== undefined && (snow || has(b, SCATTERED)) ? occlusionKeep(occ, 'leaf') : bool(true);
+    if (!has(b)) return occ !== undefined && (snow || has(b, SCATTERED)) ? keepFor(occ, 'leaf', b) : bool(true);
     const r = rims();
     const u = TERRAIN_EDGE.under;
     const offPath = r.path.lessThan(u);

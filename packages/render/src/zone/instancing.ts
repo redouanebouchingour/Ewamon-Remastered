@@ -44,6 +44,12 @@ export const SCATTER_COLOR_ATTRIBUTE = 'ewaInstColor';
  */
 export const SCATTER_DETAIL_ATTRIBUTE = 'ewaDetail';
 
+/**
+ * Tree marker (materials/occlusion.ts): on the trees' geometry, so a tree in the way goes as one, from what its foot says, and a bush
+ * or a log does not. Only its name is asked for: it is never read, so it costs no vertex buffer.
+ */
+export const SCATTER_TREE_ATTRIBUTE = 'ewaTree';
+
 /** One tier's instance matrices: 16 floats per instance, shared by the tier's class meshes. */
 export class ScatterMatrices {
   readonly buffer: InstancedInterleavedBuffer;
@@ -75,7 +81,7 @@ export class ScatterMesh extends Mesh<InstancedBufferGeometry, Material | Materi
   readonly instanceColor: InstancedBufferAttribute | null;
   boundingSphere: Sphere | null;
 
-  constructor(part: BufferGeometry, material: Material | Material[], matrices: ScatterMatrices, colors: InstancedBufferAttribute | null, sphere: Sphere, detail = false) {
+  constructor(part: BufferGeometry, material: Material | Material[], matrices: ScatterMatrices, colors: InstancedBufferAttribute | null, sphere: Sphere, detail = false, tree = false) {
     installScatterInstancing();
     const g = new InstancedBufferGeometry();
     g.name = part.name;
@@ -86,6 +92,7 @@ export class ScatterMesh extends Mesh<InstancedBufferGeometry, Material | Materi
     SCATTER_MATRIX_ROWS.forEach((n, i) => g.setAttribute(n, matrices.rows[i]!));
     if (colors !== null) g.setAttribute(SCATTER_COLOR_ATTRIBUTE, colors);
     if (detail) g.setAttribute(SCATTER_DETAIL_ATTRIBUTE, detailMarker(part));
+    if (tree) g.setAttribute(SCATTER_TREE_ATTRIBUTE, detailMarker(part));
     g.instanceCount = 0;
     super(g, material);
     this.instanceMatrix = matrices.buffer;
@@ -106,7 +113,7 @@ export class ScatterMesh extends Mesh<InstancedBufferGeometry, Material | Materi
 
 const MARKERS = new WeakMap<BufferGeometry, BufferAttribute>();
 
-/** The detail marker of a part (one per part geometry, shared by every mesh drawing it). */
+/** The marker (a per-vertex 1) of a part (one per part geometry, shared by every mesh drawing it). */
 function detailMarker(part: BufferGeometry): BufferAttribute {
   let a = MARKERS.get(part);
   if (a === undefined) {

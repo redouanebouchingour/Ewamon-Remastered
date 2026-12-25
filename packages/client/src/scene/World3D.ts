@@ -856,7 +856,7 @@ class World implements World3D {
         descriptor: (sp, key, a, sh, sprite) => this.catalog?.descriptor(sp, key, a, sh, sprite) ?? null,
         leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
-        dress: (x, z) => p3.stage.dressSpectator(x, z),
+        dress: (x, z, wild) => p3.stage.dressSpectator(x, z, wild),
         undress: (x, z) => p3.stage.undressSpectator(x, z),
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
@@ -2208,6 +2208,7 @@ class World implements World3D {
     this.room?.state.battles.forEach((b) => {
       out.push({
         id: b.id,
+        wild: b.format === 'wild',
         x: b.x,
         z: b.z,
         angle: b.angle,

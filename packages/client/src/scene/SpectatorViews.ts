@@ -29,6 +29,8 @@ export const WATCH_BEAT_MS = 650;
 /** What a ring needs of a `BattleSummary`. */
 export interface SpectatedBattle {
   readonly id: string;
+  /** a wild battle has no ring: the two stand in the grass */
+  readonly wild?: boolean;
   readonly x: number;
   readonly z: number;
   /** side 0's heading at the start (radians, the movement convention: forward = (sin, cos)) */
@@ -44,7 +46,7 @@ export interface SpectatorDeps {
   descriptor(speciesId: string, key: string, isAlpha: boolean, isShiny: boolean, spriteId?: string): SpriteDescriptor | null;
   readonly leaseSprites: LeaseSprites;
   height(x: number, z: number): number;
-  dress(x: number, z: number): void;
+  dress(x: number, z: number, wild: boolean): void;
   undress(x: number, z: number): void;
   readonly targets: InteractionTargets;
   interactKey(): string;
@@ -156,7 +158,7 @@ export class SpectatorViews {
   private open(b: SpectatedBattle): void {
     const ring: Ring = { b, stands: new Map(), queue: [] };
     this.rings.set(b.id, ring);
-    this.d.dress(b.x, b.z);
+    this.d.dress(b.x, b.z, b.wild === true);
     this.refresh(ring, b);
   }
 

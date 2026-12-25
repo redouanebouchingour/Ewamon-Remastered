@@ -396,8 +396,8 @@ export type VfxId =
 
 export interface BattleStage {
   /** Dresses the arena at (x, z): a 7 m ring (surface cobble / the biome's plaza stone), 2 shadow-casting beacons whose colour is accentType, ≤ 6 spectator billboards (npc looks), rope posts; all within the zone's light budget (the 2 beacons are reserved slots). */
-  dress(at: { readonly x: number; readonly z: number }, terrain: Terrain, participants: readonly string[], hall?: HallBounds): void;   // Phase A: inside a hall, ring/posts/pylons/spectators stay on `hall`
-  dressSpectator(x: number, z: number): void;           // ring + beacons only
+  dress(at: { readonly x: number; readonly z: number }, terrain: Terrain, participants: readonly string[], hall?: HallBounds, wild?: boolean): void;   // Phase A: inside a hall, ring/posts/pylons/spectators stay on `hall`; `wild`: nothing is raised, the two fight on the ground as it is
+  dressSpectator(x: number, z: number, wild?: boolean): void;           // ring + beacons only (`wild`: only the room to stand)
   undress(ms: number): void;                            // fades and removes the dressing; disposes nothing shared
   setBattler(ref: BattlerRef, d: SpriteDescriptor | null): void;   // null = empty slot; the active refs get sharp = true (Phase D6: slot = field position 0 / 1, two per side in doubles)
   /** Giant raids: the near row of up to four (side 0, slots 0..3) and the boss alone far beyond the ring at giant size; off = the normal layout. Absent on fakes. */

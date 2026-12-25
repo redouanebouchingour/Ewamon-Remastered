@@ -4147,3 +4147,22 @@ a gallery on three sides under a vault that is open over the ring (the leaders' 
 - **Small pairs stand in the middle:** the solver starts at `BATTLE_YAW_MIN` (32°, was 42°), the room between two bodies follows their length (`SEPARATION_ROOM_M`, least 2 m, was 3.2 m), and the lens is lower (`BATTLE_PITCHES` from -9°). `BATTLE_YAW_OFFSET` stays the bearing the ring's open side is laid out for, and the pose before the first solve.
 - **Doubles** stand on a diagonal across the picture (`doublesPlace`, `DOUBLES_DIAG_DEG`), not across the battle's axis, where the front one hid its partner. Measured over 500 random fours of the catalogue (`battle-framing.test.ts`): a flat creature is covered for at most 12 % of its box, 90 % of the 3D ones for less than 20 %. `battlerSlot` keeps the old places for the rings of other players' battles.
 - `ShotSubject.y`: feet above the ring's centre, for a wild battle on a slope.
+
+## The wild stage (2026-12-24, SPEC §10.7.5 "A wild battle has no ring")
+
+`stage/wildGround.ts` holds what a wild battle does to the ground; `Stage` asks it where a ring would have written its own clearing. The client picks
+the spot (`scene/wildSpot.ts`).
+
+- **Same slots, same mask.** A wild battle writes six of the stage's twelve mask slots (`STAGE_COVER_SLOTS`, two more than before; the creature reveal
+  gave them up, 13 left): the grass at each fighter, the grass and the tall things on the lens' way, the grass at the lens' own feet, the tall things
+  round the centre. No mesh, material or program.
+- **Grass at the lens' feet costs the most.** The first version kept it at 42 % there, all of it under the battle
+  panel, blades drawn as large as they get. Real client, quality `low`, dynamic resolution off, ring and wild in turn in one battle: 0.3 to 0.8 ms
+  dearer than the ring with that grass drawn; without it 22.4 to 22.5 ms against 22.6 on Mire Route and 13.6 to 13.8 against 14.3 on Tide Route.
+- **A lunge on a slope** runs along the line between the two (`setPoseAxis(x, z, climb)`), not level into the hill.
+- **The spot matters more than the slope.** In the tall grass of the fifteen zones one place in ten could not hold a pair (a trunk or a rock where one stands, a metre
+  between the two, a hill under the lens). Within 3 m and four headings there is nearly always one that can; half of all battles do not move at all.
+- **Trees before the lens** (`materials/occlusion.ts`): decided in the vertex stage from the instance's foot, handed on as one value. `ewaTree` marks the
+  trees' geometry by its name only: a program asks whether it is there and never reads it, so it takes no vertex buffer. `treeInWay` is the same
+  rule in JavaScript, for the tests; change both. The great tree is a set piece, so the host eases one flag for it (`stepStand`), with half a metre of slack
+  so that a step to and fro does not blink it.

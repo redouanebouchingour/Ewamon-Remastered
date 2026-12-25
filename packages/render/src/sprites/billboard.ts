@@ -783,6 +783,7 @@ export class CreatureBillboard {
   private readonly sample: PoseSample = { forward: 0, lift: 0, scaleY: 1, dissolve: Number.NaN };
   private readonly base = new Vector3();
   private axisX = 0;
+  private climb = 0;
   private axisZ = 1;
   private dissolveBase = 0;
   private isAlpha: boolean;
@@ -969,11 +970,11 @@ export class CreatureBillboard {
 
   // ---- extras (documented in IMPLEMENTATION-NOTES "Part 3") -----------------------------------------------------
 
-  /** Unit xz direction toward the foe: lunges move along it, recoils against it. */
-  setPoseAxis(x: number, z: number): void {
+  /** Unit xz direction toward the foe: lunges move along it, recoils against it; `climb` = metres up per metre that way (a wild battle on a slope). */
+  setPoseAxis(x: number, z: number, climb = 0): void {
     const l = Math.hypot(x, z);
     if (l < 1e-6) return;
-    this.axisX = x / l; this.axisZ = z / l;
+    this.axisX = x / l; this.axisZ = z / l; this.climb = Number.isFinite(climb) ? climb : 0;
     this.axisSet = true;
     this.applyTransform();
   }
@@ -1296,7 +1297,7 @@ export class CreatureBillboard {
 
   private applyTransform(): void {
     const fw = this.forwardNow();
-    this.object.position.set(this.base.x + this.axisX * fw, this.base.y, this.base.z + this.axisZ * fw);
+    this.object.position.set(this.base.x + this.axisX * fw, this.base.y + this.climb * fw, this.base.z + this.axisZ * fw);
   }
 
   private applyVisibility(): void {

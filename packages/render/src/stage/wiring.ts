@@ -30,6 +30,7 @@ import { SceneStage } from './sceneStage.js';
 import { VfxSystem } from './vfx.js';
 import { GroundCoverReveal } from './groundCover.js';
 import { PropCutaway } from './propCutaway.js';
+import { stepStand } from '../materials/occlusion.js';
 import { TerrainPad } from './terrainPad.js';
 import { TerrainCollider } from '../terrain/collider.js';
 import { scatterMaskFor } from '../zone/scatter.js';
@@ -123,11 +124,13 @@ function build(ctx: HostContext): Part3 {
     camera: ctx.camera3, viewport, weather: (w) => host.setWeather(w),
     typeColors: (t) => hud.setTypeColors(t),
     post: ctx.post.uniforms,
-    dust: (x, y, z, k, dx, dz) => worldFx.kick(x, y, z, k, dx, dz),
+    dust: (x, y, z, k, dx, dz, wild) => { if (wild) worldFx.scuff(x, y, z, k, dx, dz); else worldFx.kick(x, y, z, k, dx, dz); },
     shadowsDue: () => ctx.lighting.refreshShadows(),
     compile, daylight: () => ctx.day.sample.daylight,
   });
   let sceneGround: StageGround | null = null;
+  /** The foot of the loaded zone's great tree, which steps aside for the lens as one (materials/occlusion.ts). */
+  let greatTree: Vector3 | null = null;
   const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : ctx.sceneModelsUrl, uniforms: ctx.materials.uniforms, compile, warn: warnNpc });
   const scenes = new SceneStage({
     parent: ctx.scene, sprites, actors, vfx, rig, effects: () => ctx.effects(), post: ctx.post.uniforms,
@@ -193,6 +196,7 @@ function build(ctx: HostContext): Part3 {
         const k = SUN_RIM_GAIN * Math.min(1, sun.intensity / SPEC_LIGHT_UNIT) * (su.sunDir.value.y > 0 ? 1 : 0);
         su.sunRim.value.set(sun.color.r * k, sun.color.g * k, sun.color.b * k);
       }
+      if (ctx.materials.uniforms.occlusion !== undefined) stepStand(ctx.materials.uniforms.occlusion, greatTree, real);
       vfx.update(dtScaledMs, ctx.camera3);
       stage.clearSightline();                   // the camera stands: before the people are drawn, whoever is in its way steps out
       actors.update(dtScaledMs);
@@ -220,6 +224,7 @@ function build(ctx: HostContext): Part3 {
     onZone(z: ZoneHandle | null): void {
       bundle.setGround(z === null ? null : z.collider);
       zoneRef = z;
+      greatTree = z?.group.getObjectByName('ewa:setpiece:grove_heart_tree')?.position ?? null;
       // T1 / T3: the zone's ground-cover mask (arena rings, revealed creatures); per-instance scale, never a rebuild
       const mask = z === null ? null : scatterMaskFor(z.group);
       cutaway.setRoot(z === null ? null : z.group);

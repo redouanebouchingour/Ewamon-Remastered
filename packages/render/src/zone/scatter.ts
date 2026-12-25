@@ -405,7 +405,7 @@ export class ScatterField {
         matrices ??= new ScatterMatrices(cap);
         const tinted = tint === 'all' || (tint === 'cards' && part.cls === 1);
         if (tinted) colorAttr ??= scatterColors(cap);
-        const mesh = new ScatterMesh(part.geometry, mats, matrices, tinted ? colorAttr : null, this.spheres[t]!, this.detail);
+        const mesh = new ScatterMesh(part.geometry, mats, matrices, tinted ? colorAttr : null, this.spheres[t]!, this.detail, this.coverClass === COVER.tree);
         mesh.name = `ewa:scatter:${kind.name}:t${t}:a${part.cls}`;
         // read by dumpZone (§40.5.2 `scatter.instanced`: the dump gains the scatter kind and LOD tier; 3 = impostor)
         mesh.userData = { ewaScatterKind: kind.name, ewaScatterTier: t };

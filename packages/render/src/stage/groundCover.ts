@@ -28,7 +28,7 @@ export const REVEAL = Object.freeze({
   floorStep: 0.1,
   refreshMs: 150,
   /** Mask slots after the stage's arena slots (`SCATTER_MASK_SLOTS` 25 less `STAGE_COVER_SLOTS`). */
-  slots: 15,
+  slots: 13,
 });
 
 /** `COVER.ground` (zone/scatter.ts): the reveal flattens grass, tufts and flowers only. */
