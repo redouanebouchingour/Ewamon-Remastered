@@ -935,7 +935,7 @@ class World implements World3D {
         cry: (sp, x, y, z) => this.sound.creature(sp, 'call', { x, y, z }),
         notice: noticed, quiet: noNotice,
         passable: (x, z) => this.dryGround(x, z),
-        partnerAt: (at) => p3.followers.hold(this.ws.selfId, at),
+        partnerAt: (at) => { p3.followers.hold(this.ws.selfId, at, 'tale'); },
         send: (id) => this.ws.send('interact', { targetId: id, kind: 'npc' }),
         open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),
       });
@@ -2257,6 +2257,7 @@ class World implements World3D {
         closePhotoMode();
         this.cutscenes?.scenes.cancel();
         this.input.setEnabled(false);
+        this.rings?.leave();
         this.updrafts?.cancel();
         this.fishing.cancel();
         this.endApproach(false);
@@ -2271,6 +2272,7 @@ class World implements World3D {
         return;
       case 'battleResync':
         this.input.setEnabled(false);
+        this.rings?.leave();
         this.loadTeams(m.state);
         // Phase C1: a raid's fight starts with this resync — the lobby yields to the battle
         if (useUiStore.getState().modal === 'raidLobby') useUiStore.getState().closeModal();
@@ -2368,14 +2370,15 @@ class World implements World3D {
       case 'windRound':
         if (this.ready && this.zoneLoaded) this.bells?.onMessage(m, performance.now());
         return;
+      // these three ask as soon as their zone stands, and the answer may be here before `zoneLoaded` is; they know themselves whether they are in their town
       case 'ringForge':
-        if (this.ready && this.zoneLoaded) this.rings?.onMessage(m);
+        this.rings?.onMessage(m);
         return;
       case 'nightLine':
-        if (this.ready && this.zoneLoaded) this.wire?.onMessage(m, performance.now());
+        this.wire?.onMessage(m, performance.now());
         return;
       case 'homeward':
-        if (this.ready && this.zoneLoaded) this.homeward?.onMessage(m, performance.now());
+        this.homeward?.onMessage(m, performance.now());
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -4252,7 +4255,9 @@ class World implements World3D {
       wrist: (out, along) => p3.actors.wristOf(this.ws.selfId, false, out, along),
       steer: (dx, dz) => { this.input.override = dx === 0 && dz === 0 ? null : { ax: dx, az: dz, running: false }; },
       feet: () => ({ x: this.input.pose.x, z: this.input.pose.z }),
-      lead: (at) => { if (this.ownEwamon !== null) this.ownEwamon.rest = at !== null; p3.followers.hold(this.ws.selfId, at); },
+      lead: (at) => { if (this.ownEwamon !== null) this.ownEwamon.rest = at !== null; p3.followers.hold(this.ws.selfId, at, 'bellows'); },
+      standing: () => this.standing().length > 0,
+      free: () => !this.movementBlocked() && !this.battle.active && !this.inArena,
       leadReach: () => Math.max(0.2, p3.followers.billboardOf(this.ws.selfId)?.frontM(1.2) ?? 0.4),
       leadBreath: (species) => {
         const bb = p3.followers.billboardOf(this.ws.selfId); const at = p3.followers.positionOf(this.ws.selfId, this.scratchV);

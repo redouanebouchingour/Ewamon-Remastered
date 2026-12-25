@@ -2,7 +2,7 @@
 /** The walk home, the client side (SPEC §3.37): what `E` offers, a lantern that goes on between two words of the server, the way to its cord and the scene, and a card that never says which door. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOMEWARD, HOMEWARD_FLAGS, HOME_DOORS, HOME_LIGHTS, homeDoor, homeSign, zone } from '@ewa/content';
+import { HOMEWARD, HOMEWARD_FLAGS, HOME_DOORS, HOME_LIGHTS, homeDoor, homeSign, homewardAt, homewardStep, zone } from '@ewa/content';
 import { HOMEWARD_REFUSALS } from '@ewa/protocol';
 import type { HomewardEvent } from '@ewa/protocol';
 import { HOME_VIEW, HOOK_ID, HomewardViews } from '../src/scene/HomewardViews';
@@ -23,7 +23,7 @@ function world(flags: readonly string[], types: readonly string[] = ['Water']) {
   const d = { targets, interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, sound: (id: string) => { sounds.push(id); }, me: () => me, person: (id: string) => people.get(id) ?? null, lead: () => ({ name: 'Drop', types }), night: () => night, allIn } as unknown as HomewardDeps;
   const v = new HomewardViews(d); v.sync(new Set(flags)); v.onZone(zone('vesperveil'));
   const offered = (): { id: string; verb: string }[] => (targets as unknown as { dynList: { id: string; prompt: { verb: string } }[] }).dynList.map((e) => ({ id: e.id, verb: e.prompt.verb }));
-  let now = 1000; const run = (ms: number): void => { for (let t = 0; t < ms; t += 50) { now += 50; v.frame(now, 0.05); } };
+  let now = 1000; const run = (ms: number): void => { for (let t = 0; t < ms; t += 50) { now += 50; v.frame(now, 50); } };
   return { v, sent, me, people, fx, allIn, sounds, offered, run, say: (m: Partial<HomewardEvent> & { event: string }) => { v.onMessage({ type: 'homeward', ...m } as HomewardEvent, now); }, day: () => { night = false; } };
 }
 const start = { event: 'walk', why: 'start', lit: true, x: HOMEWARD.hook.x, z: HOMEWARD.hook.z, heard: [] } as const;
@@ -51,6 +51,20 @@ describe('in the world', () => {
     t.run(HOMEWARD.beatMs * 3); expect((t.fx.own.mock.calls.at(-1)![0] as { lit: boolean }).lit).toBe(true);
     t.me.angle = 0; t.run(100); expect(useHomewardStore.getState().looking).toBe(true); expect(useHomewardStore.getState().walking).toBe(true);
     t.say({ ...start, why: 'clock', lit: false }); t.run(50); expect((t.fx.own.mock.calls.at(-1)![0] as { lit: boolean }).lit).toBe(false); expect(useHomewardStore.getState().looking).toBe(false);
+  });
+
+  it('keeps the pace of the one the server walks, at sixty frames a second: whoever runs leaves it behind on the screen too', () => {
+    const t = world([F.asked]); t.say(start); t.me.angle = Math.PI;
+    const server = homewardAt(start.x, start.z); let ms = 0;
+    for (let i = 1; i <= 240; i++) {
+      t.me.z -= (4.2 * 1000) / 60 / 1000;
+      t.v.frame(1000 + (i * 1000) / 60, 1000 / 60);
+      if (i % 3 === 0) { ms += 50; homewardStep(server, t.me, 50, false); }
+    }
+    expect(ms).toBe(4000);
+    const at = t.fx.own.mock.calls.at(-1)![0] as { x: number; z: number };
+    expect(Math.hypot(server.x - t.me.x, server.z - t.me.z)).toBeGreaterThan(HOMEWARD.gapM + 3);
+    expect(Math.hypot(at.x - server.x, at.z - server.z)).toBeLessThan(0.3);
   });
 
   it('goes to its cord, and the scene comes once; whoever has walked her home sees her there every night', () => {

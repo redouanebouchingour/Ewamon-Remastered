@@ -113,18 +113,31 @@ describe('FollowerPool', () => {
     t.pool.dispose();
   });
 
+  it('only whoever asked it to a place lets it go, and a habit of its own gives way to anybody', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me')); t.pool.update(16);
+    const a = { x: 1, z: 1, yaw: 0 }; const b = { x: -1, z: 1, yaw: 0 };
+    const there = (): string | null => { for (let k = 0; k < 240; k++) t.pool.update(16.667); if (!t.pool.isHeld('me')) return null; return t.pool.positionOf('me', new Vector3())!.x > 0 ? 'a' : 'b'; };
+    expect(t.pool.hold('me', a, 'idle')).toBe(true); expect(there()).toBe('a');
+    // the bellows call it away; a frame later the habit ends, or turns once more
+    expect(t.pool.hold('me', b, 'bellows')).toBe(true); expect(t.pool.hold('me', null, 'idle')).toBe(false); expect(t.pool.hold('me', a, 'idle')).toBe(false); expect(there()).toBe('b');
+    expect(t.pool.hold('me', null, 'tale')).toBe(false); expect(there()).toBe('b');
+    expect(t.pool.hold('me', null, 'bellows')).toBe(true); expect(there()).toBeNull();
+    t.pool.dispose();
+  });
+
   it('companions: goes where it is asked to, faces that way, and follows again from there', () => {
     const t = setup();
     t.pool.set('me', desc('f:me')); t.pool.update(16);
     walk(t, 1, 0, 4.2, 1500);
     const x = t.owner.x + 1; const z = t.owner.z + 1.5;
-    t.pool.hold('me', { x, z, yaw: Math.PI / 2 });
+    t.pool.hold('me', { x, z, yaw: Math.PI / 2 }, 'hand');
     expect(t.pool.isHeld('me')).toBe(false);
     for (let k = 0; k < 240; k++) t.pool.update(16.667);
     expect(t.pool.isHeld('me')).toBe(true);
     const p = t.pool.positionOf('me', new Vector3())!.clone();
     expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(0.05);
-    t.pool.hold('me', null); t.pool.update(16.667);
+    t.pool.hold('me', null, 'hand'); t.pool.update(16.667);
     expect(t.pool.positionOf('me', new Vector3())!.distanceTo(p)).toBeLessThan(0.1);   // no jump when it is let go of
     walk(t, 1, 0, 4.2, 2000);
     expect(t.pool.positionOf('me', new Vector3())!.x).toBeGreaterThan(p.x + 3);

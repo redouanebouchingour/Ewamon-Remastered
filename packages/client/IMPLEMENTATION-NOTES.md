@@ -3889,6 +3889,8 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 ## The ring anvil and the night line (2026-12-25)
 
 - `RingForgeViews` plays what the server answered, not what was pressed: acts queue, and the hammer swings up to 1.9 times as fast when more are waiting. "Done" waits for the last blow to land, and Karn's scene for the player to step back.
+- Whoever takes the picture gets the lens back at once: `leave()` before `battleStart` and `battleResync`, `onZone` for another zone (which tells the new room nothing). Karn's scene, if it was due, waits until `free()`.
+- `World3D` passes the answers for the anvil, the night line and the walk home on without asking for `zoneLoaded`: they are asked for in `onZone`, up to 1.2 s before it is true, and nobody asks again.
 - The last steps to the anvil use `LocalPlayerController.override`. `movementBlocked` lets them through (`walking`) while everything else is blocked (`open`).
 - `World3D.wornRing()` remembers the last ring a zone room gave: an arena room has no `PlayerState.ring` of ours.
 - `NightLineViews` asks for the tally on arriving, only to learn the player's own line (`quiet`); it is shown when somebody reads it at the drum.

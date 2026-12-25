@@ -107,6 +107,16 @@ describe('standing about', () => {
     expect(Math.hypot(w.place().x - w.f.x, w.place().z - w.f.z)).toBeLessThan(4);
   });
 
+  it('its own habit ends when somebody calls it to a place, and it stays there', () => {
+    const w = world([creature(1, 'mossling')]);
+    w.run(1, 0, 3); w.run(IDLE.afterS + 1.5);
+    expect(w.v.debug()).not.toMatchObject({ idle: null });
+    // the bellows of Cinderhold take it, and the panel over them ends the habit a frame later
+    const at = { x: w.f.x + 1.5, z: w.f.z + 1, yaw: 0 }; w.followers.hold('me', at, 'bellows'); w.f.free = false;
+    w.run(4);
+    expect(w.v.debug()).toMatchObject({ idle: null }); expect(w.followers.isHeld('me')).toBe(true); expect(Math.hypot(w.place().x - at.x, w.place().z - at.z)).toBeLessThan(0.05);
+  });
+
   it('one that has only just met its trainer does nothing of its own', () => {
     const w = world([creature(1, 'mossling')], 0);
     w.run(1, 0, 3); w.run(IDLE.afterS + 3);

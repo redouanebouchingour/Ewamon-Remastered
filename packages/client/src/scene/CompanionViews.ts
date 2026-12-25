@@ -187,7 +187,7 @@ export class CompanionViews {
     const hand = reachOut(this.d, this.d.selfId(), f, c, this.d.stage(c.id), bb, cx, cz);
     this.pet = { name: nameOf(c), hand, at };
     this.facing = hand.facing;
-    if (at < 0) this.d.followers.hold(this.d.selfId(), hand);
+    if (at < 0) this.d.followers.hold(this.d.selfId(), hand, 'hand');
     else this.camp!.team.mind!.hold(at);
     this.frameShot(f, hand.x, hand.z, bb, hand.size);
     this.d.targets.offerOwn(null);
@@ -202,7 +202,7 @@ export class CompanionViews {
     this.pet = null;
     this.facing = null;
     letGo(this.d, this.d.selfId(), p.hand);
-    if (p.at < 0) this.d.followers.hold(this.d.selfId(), null);
+    if (p.at < 0) this.d.followers.hold(this.d.selfId(), null, 'hand');
     else this.camp?.team.mind?.letGo(p.at);
     this.idleRest = IDLE.restS;
     this.d.onPet(false);
@@ -322,7 +322,7 @@ export class CompanionViews {
       }
     } else if (habit === 'sky') at.yaw += (r(1) - 0.5) * 2;
     if (at === null) { this.idleRest = IDLE.restS; return; }
-    this.d.followers.hold(id, at);
+    if (!this.d.followers.hold(id, at, 'idle')) { this.idleRest = IDLE.restS; return; }
     this.idle = { habit, t: 0, ms: 1000 * (IDLE.forS[0] + r(2) * (IDLE.forS[1] - IDLE.forS[0])), ...at, beat: 0 };
   }
 
@@ -355,7 +355,7 @@ export class CompanionViews {
       case 'sky': nose = 0.55; break;
       case 'circles': {
         const turn = Math.min(1, i.t / 2);
-        this.d.followers.hold(id, { x: i.x, z: i.z, yaw: i.yaw + turn * Math.PI * 2 * 0.999 });
+        this.d.followers.hold(id, { x: i.x, z: i.z, yaw: i.yaw + turn * Math.PI * 2 * 0.999 }, 'idle');
         crouch = 0.15 * smooth((i.t - 1.9) / 0.6);
         break;
       }
@@ -374,7 +374,7 @@ export class CompanionViews {
     this.idle = null;
     this.idleRest = IDLE.restS;
     const id = this.d.selfId();
-    this.d.followers.hold(id, null);
+    this.d.followers.hold(id, null, 'idle');
     const bb = this.d.followers.billboardOf(id);
     if (bb !== null && !bb.isDisposed) release(bb);
   }

@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { RING_FORGE, RING_MARKS, RING_METALS, RING_PLACES, agoText, markNow, ringJobs, ringLook, ringOrder, ringPar, ringStep, ringWrong } from '@ewa/content';
+import { OLD_RING, RING_FORGE, RING_MARKS, RING_METALS, RING_PLACES, agoText, markNow, ringJobs, ringLook, ringOrder, ringPar, ringStep, ringWrong } from '@ewa/content';
 import type { RingAct, RingMark, RingOrder, RingWork } from '@ewa/content';
 import { ringForgeActions, useRingForgeStore } from '../state/ringForge';
 import type { RingMade, RingRail } from '../state/ringForge';
@@ -38,7 +38,19 @@ function Jobs({ species }: { readonly species: string }) {
   const jobs = ringJobs(flags);
   const [metal, setMetal] = useState('c');
   const go = (o: RingOrder | null): void => ringForgeActions()?.start(o?.id ?? null, o?.metal ?? metal);
-  if (jobs.old) return null;
+  // the old ring goes on by itself when they step up; this shows when the room would not have it
+  if (jobs.old) {
+    return (
+      <section className={cx(s.jobs, s.late)} role="dialog" aria-label="The anvil">
+        <header className={s.head}><span className={s.label}>The anvil</span></header>
+        <p className={s.line}>{OLD_RING.note}</p>
+        <footer className={s.foot}>
+          <Button variant="primary" size="sm" first onClick={() => go(OLD_RING)}>Lay it on</Button>
+          <Button variant="ghost" size="sm" onClick={() => ringForgeActions()?.close()}>Leave the anvil</Button>
+        </footer>
+      </section>
+    );
+  }
   return (
     <section className={s.jobs} role="dialog" aria-label="The anvil">
       <header className={s.head}><span className={s.label}>The anvil</span></header>

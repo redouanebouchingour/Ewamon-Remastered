@@ -11,6 +11,7 @@ import { ANVIL_ID, RingForgeViews } from '../src/scene/RingForgeViews';
 import type { RingForgeDeps } from '../src/scene/RingForgeViews';
 import { InteractionTargets } from '../src/scene/interaction';
 import { NO_RING, setRingForgeActions, useRingForgeStore } from '../src/state/ringForge';
+import { useSessionStore } from '../src/state/session';
 import { RingForgeHud, breathsLine, ironWord } from '../src/world/RingForgeHud';
 
 describe('a ring as a word', () => {
@@ -21,14 +22,14 @@ describe('a ring as a word', () => {
   });
 });
 
-function world(flags: readonly string[]) {
+function world(flags: readonly string[], team = { standing: true, free: true }) {
   const sent: unknown[] = []; const swings: number[] = []; const irons: unknown[] = []; const lens: number[] = []; const lead = vi.fn(); const firstRing = vi.fn();
   const v = { x: 0, y: 0, z: 0 };
   const fx = { set: vi.fn(), fire: vi.fn(), iron: (l: unknown, h?: number) => { irons.push(l === null ? null : [(l as RingWork).marks.join(','), h]); }, turnTo: vi.fn(), blow: vi.fn(), breathe: vi.fn(), rail: vi.fn(), hammer: vi.fn(), ironAt: () => v, coalsAt: () => v };
   const feet = { x: 3, z: 48.4 }; const sounds: [string, PlayOpts][] = [];
   const d = {
     targets: new InteractionTargets(), interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, field: vi.fn(), spark: vi.fn(), sound: (id: string, _at: unknown, how?: number | PlayOpts) => { sounds.push([id, typeof how === 'object' ? how : {}]); },
-    swing: (t: number) => { swings.push(t); }, wrist: () => true, steer: (_x: number, z: number) => { feet.z += z * 0.2; }, feet: () => feet, lead, leadReach: () => 0.4, leadBreath: vi.fn(),
+    swing: (t: number) => { swings.push(t); }, wrist: () => true, steer: (_x: number, z: number) => { feet.z += z * 0.2; }, feet: () => feet, lead, standing: () => team.standing, free: () => team.free, leadReach: () => 0.4, leadBreath: vi.fn(),
     lens: (k: number) => { lens.push(k); }, still: () => false, worn: () => '', toast: vi.fn(), firstRing,
   } as unknown as RingForgeDeps;
   const views = new RingForgeViews(d, () => 'Fire');
@@ -103,6 +104,39 @@ describe('the work', () => {
   });
 });
 
+describe('away from it before the work is done', () => {
+  afterEach(() => { setRingForgeActions(null); useRingForgeStore.setState(NO_RING, true); });
+  const atWork = (team?: { standing: boolean; free: boolean }) => { const t = world([RING_FLAGS.tongs, RING_FLAGS.old], team); t.views.activate({ id: ANVIL_ID } as never); t.run(1700); expect(t.lens.at(-1)).toBe(1); return t; };
+
+  it('another zone gets the lens and the lead back at once, and its room is told nothing about an anvil', () => {
+    const t = atWork(); const n = t.sent.length;
+    t.views.onZone(zone('stormrook')); t.run(1000);
+    expect(t.lens.at(-1)).toBe(0); expect(t.lead).toHaveBeenLastCalledWith(null); expect(t.views.open).toBe(false); expect(t.sent).toHaveLength(n);
+  });
+
+  it('a battle gets the lens back at once and keeps it, whatever was open', () => {
+    const t = atWork(); t.views.leave();
+    expect(t.lens.at(-1)).toBe(0); expect(t.views.open).toBe(false); expect(t.sent).toContainEqual({ action: 'leave' });
+    const n = t.lens.length; t.run(2000); expect(t.lens.slice(n).every((k) => k === 0)).toBe(true);
+  });
+
+  it('a battle over the finished ring puts Karn off, and does not lose him', () => {
+    const team = { standing: true, free: true }; const t = atWork(team);
+    t.serve(null); t.views.onMessage({ type: 'ringForge', event: 'made', order: null, code: 'c000001', breaths: 0, par: null, first: true });
+    t.run(1500); expect(useRingForgeStore.getState().view).toBe('made');
+    team.free = false; t.views.leave(); t.run(3000); expect(t.firstRing).not.toHaveBeenCalled();
+    team.free = true; t.run(100); expect(t.firstRing).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open for a team that is worn out: the room says why, for the old ring and for one of their own', () => {
+    for (const [flags, order] of [[[RING_FLAGS.tongs], 'old'], [[RING_FLAGS.tongs, RING_FLAGS.old], null]] as const) {
+      const t = world(flags, { standing: false, free: true });
+      t.views.activate({ id: ANVIL_ID } as never);
+      expect(t.sent.at(-1)).toMatchObject({ action: 'start', order }); expect(t.views.open).toBe(false); expect(t.views.walking).toBe(false); expect(t.lead).not.toHaveBeenCalledWith(expect.objectContaining({ x: expect.any(Number) }));
+    }
+  });
+});
+
 describe('the screen', () => {
   const calls: unknown[][] = [];
   beforeEach(() => {
@@ -128,6 +162,14 @@ describe('the screen', () => {
     expect(screen.getByRole('status').textContent).toContain('not what they asked for');
     fireEvent.click(screen.getByRole('button', { name: 'Melt it down' }));
     expect(calls.at(-1)).toEqual(['start', 'old', 'i']);
+  });
+
+  it('has a way out while the old ring waits to be laid on, and another try', () => {
+    useSessionStore.setState({ progression: { flags: [RING_FLAGS.tongs], badges: [] } as never });
+    render(<RingForgeHud />); act(() => useRingForgeStore.setState({ view: 'jobs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lay it on' })); fireEvent.click(screen.getByRole('button', { name: 'Leave the anvil' }));
+    expect(calls).toEqual([['start', 'old', 'i'], ['close']]);
+    useSessionStore.setState({ progression: null });
   });
 
   it('has the right word for a breath too many', () => {

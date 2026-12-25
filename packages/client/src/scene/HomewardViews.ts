@@ -164,10 +164,10 @@ export class HomewardViews {
     this.dressed = key; fx.hook(hook); fx.hung(doors, night);
   }
 
-  /** Per frame. */
-  frame(now: number, dtS: number): void {
+  /** Per frame; both in ms, like every other view's. */
+  frame(now: number, frameMs: number): void {
     if (!this.here) return;
-    const fx = this.d.fx(); const dtMs = Math.min(100, dtS * 1000); const me = this.d.me(); const st = useHomewardStore.getState();
+    const fx = this.d.fx(); const dtMs = Math.min(100, frameMs); const me = this.d.me(); const st = useHomewardStore.getState();
     this.dress();
     if (this.w !== null) {
       const w = this.w; const x = w.x; const z = w.z;

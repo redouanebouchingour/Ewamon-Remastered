@@ -32,6 +32,16 @@
   overflow-y: auto;
 }
 
+.late {
+  animation: late 500ms step-end;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
 .head {
   display: flex;
 }
@@ -217,6 +227,8 @@
 }
 
 .foot {
+  display: flex;
+  gap: var(--s-2);
   padding: var(--s-2) var(--s-4) var(--s-4);
 }
 

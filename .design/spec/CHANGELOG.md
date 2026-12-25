@@ -6,10 +6,10 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
-## 2026-12-25 · `00-spine.md` §3.32 · A roamer caught before the trails is caught
-Why: until v0.8.26 the catch was written in `season_legends` only, and a trail that starts empty would have given that player a second one.
-Evidence: persist `champion.test` (0046).
-Affects: migration `0046_roamer_caught_before` (rows only, no change of the tables).
+## 2026-12-25 · `10-render.md` §10.5.14 · `hold` knows who asked the follower to its place
+Why: a habit of its own that ended a frame after `E` let go of the place the anvil or a side story had just given the follower, and it walked back to its owner.
+Evidence: render `followers.test`, client `companion-views.test`.
+Affects: `packages/render/src/stage/followers.ts`, `packages/client/src/scene/{CompanionViews,CompanyViews,World3D}.ts`.
 
 ## 2026-12-25 · `10-render.md` §10.5.14 · Mirrorlake mirrors, and weather crosses the hills
 Why: the lake that is called a mirror showed only sky, the hills behind it stood still, and the volcano, seen from every road, was pale green with smoke like a caterpillar.

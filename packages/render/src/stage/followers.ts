@@ -116,10 +116,16 @@ interface Entry {
   side: -1 | 0 | 1;
   gapK: number;
   /** companions: a place it was asked to, and the way it faces there; null = none */
-  held: { x: number; z: number; yaw: number; y: number | null } | null;
+  held: { x: number; z: number; yaw: number; y: number | null; by: HoldBy } | null;
   /** companions: where it appears next instead of behind its owner */
   from: { readonly x: number; readonly z: number; readonly yaw: number } | null;
 }
+
+/**
+ * Who asked a follower to its place: a habit of its own (`idle`), a hand held out to it (`hand`), somebody in a side story (`tale`), the bellows of
+ * Cinderhold (`bellows`). Only whoever asked lets it go again.
+ */
+export type HoldBy = 'idle' | 'hand' | 'tale' | 'bellows';
 
 /** What the pool reads from the owners (the `CharacterPool`). */
 export interface FollowerOwners {
@@ -245,6 +251,7 @@ export class FollowerPool {
     const e = this.entries.get(owner);
     if (e === undefined || e.ridden === on) return;
     e.ridden = on;
+    e.held = null;   // whoever asked it to a place asked one that walks
     e.seatZ = Number.NaN; e.seatY = 0;
     if (!on) { e.count = 0; e.placed = false; }
   }
@@ -288,12 +295,15 @@ export class FollowerPool {
   setClear(f: ((x: number, z: number) => boolean) | null): void { this.clearAt = f; }
   private clearAt: ((x: number, z: number) => boolean) | null = null;
 
-  /** Companions: it walks to (x, z), faces `yaw` and stays; null = it follows again. Ignored while ridden or not placed. `y`: a floor there that is not the ground's. */
-  hold(owner: string, at: { readonly x: number; readonly z: number; readonly yaw: number; readonly y?: number } | null): void {
+  /** Companions: it walks to (x, z), faces `yaw` and stays; null = it follows again. Ignored while ridden or not placed. `y`: a floor there that is not the ground's.
+   * `by`: who asks. The last to ask has it, but a habit of its own never takes it from somebody, and only who has it lets go. False = not done. */
+  hold(owner: string, at: { readonly x: number; readonly z: number; readonly yaw: number; readonly y?: number } | null, by: HoldBy): boolean {
     const e = this.entries.get(owner);
-    if (e === undefined || e.ridden) return;
-    e.held = at === null ? null : { x: at.x, z: at.z, yaw: at.yaw, y: at.y ?? null };
+    if (e === undefined || e.ridden) return false;
+    if (e.held !== null && e.held.by !== by && (at === null || by === 'idle')) return false;
+    e.held = at === null ? null : { x: at.x, z: at.z, yaw: at.yaw, y: at.y ?? null, by };
     if (at === null) { e.count = 0; e.head = 0; e.stillS = 0; }
+    return true;
   }
 
   /** Companions: it is there, at (x, z), when it is shown next (out of a camp it got up from), and follows on from there. */

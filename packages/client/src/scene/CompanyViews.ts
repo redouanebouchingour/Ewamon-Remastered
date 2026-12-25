@@ -110,7 +110,7 @@ export class CompanyViews {
     if (bb === null || p === null) return;
     const hand = reachOut(this.d, by, t, { id: creatureId, speciesId }, stage, bb, p.x, p.z);
     this.hands.set(by, { hand, at });
-    if (at < 0) this.d.followers.hold(by, hand); else team!.mind!.hold(at);
+    if (at < 0) this.d.followers.hold(by, hand, 'hand'); else team!.mind!.hold(at);
   }
 
   private endHand(id: string): void {
@@ -118,7 +118,7 @@ export class CompanyViews {
     if (p === undefined) return;
     this.hands.delete(id);
     letGo(this.d, id, p.hand);
-    if (p.at < 0) this.d.followers.hold(id, null); else this.sat.get(id)?.team?.mind?.letGo(p.at);
+    if (p.at < 0) this.d.followers.hold(id, null, 'hand'); else this.sat.get(id)?.team?.mind?.letGo(p.at);
   }
 
   private away(id: string, s: Sat): void {

@@ -60,6 +60,10 @@ export interface RingForgeDeps {
   feet(): { readonly x: number; readonly z: number };
   /** the lead goes behind the bellows (null: it follows again); `gap` = from its middle to the handle */
   lead(at: { readonly x: number; readonly z: number; readonly yaw: number; readonly y: number } | null): void;
+  /** somebody of the team is on their feet, to work the bellows */
+  standing(): boolean;
+  /** nothing else holds the player (a battle, a panel, a scene) */
+  free(): boolean;
   /** how far the lead reaches in front of its middle (m) */
   leadReach(): number;
   /** the lead blows */
@@ -105,7 +109,7 @@ export class RingForgeViews {
   onZone(zone: ZoneDef | null): void {
     for (const e of this.entries) this.d.targets.removeDynamic(e.id);
     this.entries = [];
-    if (this.open) this.close();
+    this.away('zone');
     this.here = zone?.id === RING_FORGE.zoneId;
     this.queue = []; this.act = null; this.shown = null; this.after = null; this.sceneDue = false;
     useRingForgeStore.setState(NO_RING, true);
@@ -152,8 +156,8 @@ export class RingForgeViews {
     if (this.open) return;
     if (t.id === RAIL_ID) { this.d.send({ action: 'rail' }); useRingForgeStore.setState({ view: 'rail' }); return; }
     const jobs = ringJobs(this.flags);
-    // not yet: the server says why
-    if (!jobs.old && !jobs.own) { this.d.send({ action: 'start', order: OLD_RING.id, metal: 'i' }); return; }
+    // not yet, or nobody left to work the bellows: the server says why, and nothing opens
+    if ((!jobs.old && !jobs.own) || !this.d.standing()) { this.d.send(jobs.own ? { action: 'start', order: null, metal: 'c' } : { action: 'start', order: OLD_RING.id, metal: 'i' }); return; }
     const F = RING_FORGE; const L = this.d.leadReach();
     this.walkS = RING_VIEW.walkS;
     const dx = F.hearth.x - F.bellows.x; const dz = F.hearth.z - F.bellows.z; const l = Math.hypot(dx, dz);
@@ -180,7 +184,7 @@ export class RingForgeViews {
       }
       case 'made': this.after = m; return;
       case 'end':
-        if (this.working) { this.close(false); if (m.why === 'time') this.d.toast('The fire went down while you stood there. The iron is back in the box.'); }
+        if (this.working) { this.close('room'); if (m.why === 'time') this.d.toast('The fire went down while you stood there. The iron is back in the box.'); }
         return;
       case 'rail': st.setState({ rail: m }); this.hang(); return;
       case 'seen': {
@@ -211,19 +215,31 @@ export class RingForgeViews {
     this.d.fx()?.rail([...(own === '' ? [] : [own]), ...(r?.rings ?? []).map((x) => x.code)]);
   }
 
-  /** Away from the anvil. `tell`: the server does not know yet. */
-  private close(tell = true): void {
+  /** A battle takes the picture: away from the anvil and the lens given back, before the battle's own begins. Karn waits until it is over. */
+  leave(): void { this.away('battle'); }
+
+  private away(by: 'battle' | 'zone'): void {
+    if (this.open) this.close(by);
+    // the lens does not ease home from here: whoever comes next has it
+    if (this.k > 0) { this.k = 0; this.d.lens(0, null, null, 0); }
+  }
+
+  /** Away from the anvil: the player's wish, the room's word (it knows), a battle, or another zone (its room has no anvil to ask about). */
+  private close(by: 'player' | 'room' | 'battle' | 'zone' = 'player'): void {
     const was = this.working;
     useRingForgeStore.setState({ ...NO_RING, rail: useRingForgeStore.getState().rail }, true);
     if (!was) return;
-    if (tell) this.d.send({ action: 'leave' });
+    if (by === 'player' || by === 'battle') this.d.send({ action: 'leave' });
     this.clearIron();
     this.d.fx()?.hammer(null, null);
     this.d.steer(0, 0); this.walkS = 0; this.d.lead(null);
     this.embers();
-    this.d.send({ action: 'rail' });
-    if (this.sceneDue) { this.sceneDue = false; this.d.firstRing(); }
+    if (by !== 'zone') this.d.send({ action: 'rail' });
+    if (by === 'player' || by === 'room') this.karn();
   }
+
+  /** The scene with Karn over the first ring of their own, once. */
+  private karn(): void { if (this.sceneDue) { this.sceneDue = false; this.d.firstRing(); } }
 
   /** The way the server has it, all at once (an act begins or ends). */
   private settle(m: Act): void {
@@ -308,6 +324,8 @@ export class RingForgeViews {
       }
     }
     if (this.wornNow !== this.d.worn()) this.hang();
+    // a battle came between
+    if (this.sceneDue && !this.open && this.d.free()) this.karn();
   }
 
   /** What is on the anvil and how far the hammer is behind (tests, the dev handle). */
