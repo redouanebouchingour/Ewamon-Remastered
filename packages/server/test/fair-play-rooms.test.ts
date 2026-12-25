@@ -304,8 +304,10 @@ describe('one player, one seat', () => {
     expect(s.booted.runtime.presenceStore.get(acc.id)).toMatchObject({ roomId: dream.room.roomId, dream: true });
 
     const room = matchMaker.getLocalRoomById(dream.room.roomId) as unknown as DreamriftRoom;
-    const run = (room as unknown as { run: { phase: string; deepest: number; cleared: boolean; copies?: unknown } }).run;
+    const run = (room as unknown as { run: { phase: string; floor: number; deepest: number; cleared: boolean; acted(playerId: string, now: number): void } }).run;
     run.phase = 'floor';
+    for (run.floor = 0; run.floor < 3; run.floor++) run.acted(acc.id, s.time.clock()); // a depth pays who took part in it
+    run.acted(acc.id, s.time.clock());
     run.deepest = 3;
     run.cleared = true; // with the clear's candy on a full stack: the pay arrives all the same
     room.onBeforeShutdown();
