@@ -281,6 +281,29 @@ describe('D6 exp and abilities', () => {
     for (const g of gains) expect(g.amount).toBe(full);
   });
 
+  it('one that fell and has nobody to replace it faints once, and counts once', () => {
+    let s = start({ party: [P(), P()] }, { party: [F(), F()] }, 'trainer', 'once');
+    s = patchBattler(s, 1, 0, withHp(1));
+    const first = resolveTurn(s, [[mv(TACKLE.id, { side: 1, pos: 0 }), mv(NOOP.id)], [mv(NOOP.id), mv(NOOP.id)]], content);
+    expect(eventsOf(first.events, 'faint')).toHaveLength(1); expect(eventsOf(first.events, 'expGain').length).toBeGreaterThan(0);
+    const next = resolveTurn(first.state, [[mv(NOOP.id), mv(NOOP.id)], [null, mv(NOOP.id)]], content);
+    expect(eventsOf(next.events, 'faint')).toEqual([]); expect(eventsOf(next.events, 'expGain')).toEqual([]);
+  });
+
+  it('one that fell earlier, is revived and falls again in the same turn faints and counts once more, and then no more', () => {
+    let s = start({ party: [P(), P()] }, { party: [F(), F()] }, 'pvp', 'revived');
+    s = patchBattler(s, 0, 1, withHp(1));
+    const fell = resolveTurn(s, [[mv(NOOP.id), mv(NOOP.id)], [mv(TACKLE.id, { side: 0, pos: 1 }), mv(NOOP.id)]], content);
+    expect(eventsOf(fell.events, 'faint').map((e) => e.who)).toEqual([{ side: 0, slot: 1 }]);
+    const pays = eventsOf(fell.events, 'expGain').length; expect(pays).toBeGreaterThan(0);
+    const again = resolveTurn(fell.state, [[{ kind: 'item', item: 'revive', target: 1 }, null], [mv(BIG.id, { side: 0, pos: 1 }), mv(NOOP.id)]], content);
+    expect(eventsOf(again.events, 'heal').some((e) => e.target.slot === 1 && e.hpAfter > 0)).toBe(true);
+    expect(eventsOf(again.events, 'faint').map((e) => e.who)).toEqual([{ side: 0, slot: 1 }]);
+    expect(eventsOf(again.events, 'expGain')).toHaveLength(pays);
+    const after = resolveTurn(again.state, [[mv(NOOP.id), null], [mv(NOOP.id), mv(NOOP.id)]], content);
+    expect(eventsOf(after.events, 'faint')).toEqual([]); expect(eventsOf(after.events, 'expGain')).toEqual([]);
+  });
+
   it('Intimidate lowers both standing foes', () => {
     const r = createBattle(
       { id: 'i', format: 'pvp', zoneId: 'mirevale', terrain: 'grove', seed: 2, slots: 2, sides: [makeSide({ party: [P({ ability: 'Intimidate' }), P()] }, 'player', 'pvp', content), makeSide({ party: [F(), F()] }, 'foe', 'pvp', content)] },

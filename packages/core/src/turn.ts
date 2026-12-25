@@ -318,6 +318,7 @@ export function useItemAt(ctx: Ctx, who: Ref, def: ConsumableDef, targetIdx: num
       break;
     case 'revive':
       healBattler(ctx, tRef, Math.max(1, fractionOfMax(t, e.fraction)), 'item', def.id);
+      delete ctx.fainted[`${tRef.side}:${tRef.slot}`];      // it stands: it may fall again this turn
       break;
     case 'cureStatus':
       if (e.statuses === 'all') {

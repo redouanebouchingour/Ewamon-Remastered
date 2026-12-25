@@ -346,3 +346,5 @@ decisions worth knowing before a thirteenth rule is added:
 
 The NPC policy weighs the rules that make one move better than another (`ledger`, `echo`, `dark`), or a leader would be the one player in the
 hall who has not read the sign. It does not wait for the coils or hold back for the wall: those are the same for all its moves.
+
+- **Doubles: one that fell faints once** (2026-12-25). A battler nobody can replace stays on its position with hp 0; `resolveDoublesTurn` marks whoever lies there as fainted before the turn begins, and a revive takes the mark off (it may fall again that turn). `checkFaint` only remembered within one turn, so the same fall was reported every turn after. The singles digests are unchanged; `doubles-fuzz-digests.json` was recorded again: over all 2,194 turns of the 300 battles, the old and the new core differ in the repeated falls and what follows from them, nothing else. A doubles battle recorded before this whose digest no longer fits is refused as a replay (`stale`), never shown differently.

@@ -467,6 +467,11 @@ export function resolveDoublesTurn(state: BattleState, actions: readonly [SideCh
   const ctx = makeCtx(state, content);
   const st = ctx.st;
   const replacement = st.sides[0].mustSwitch || st.sides[1].mustSwitch;
+  // who lies on a position since an earlier turn has fainted already: one fall is one faint, and counts once
+  for (const side of SIDES) for (const p of POSITIONS) {
+    const who = posRef(ctx, side, p);
+    if (!isAlive(at(ctx, who))) ctx.fainted[`${who.side}:${who.slot}`] = true;
+  }
 
   const acts: [Pair, Pair] = [choicePair(actions[0]), choicePair(actions[1])];
   for (const side of SIDES) {
