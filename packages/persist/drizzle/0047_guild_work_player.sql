@@ -1,0 +1,1 @@
+CREATE INDEX "guild_work_player_week_idx" ON "guild_work" USING btree ("player_id","week");

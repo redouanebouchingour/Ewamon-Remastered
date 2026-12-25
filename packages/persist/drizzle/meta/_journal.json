@@ -323,6 +323,13 @@
       "when": 1798200897009,
       "tag": "0046_roamer_caught_before",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798203069860,
+      "tag": "0047_guild_work_player",
+      "breakpoints": true
     }
   ]
 }

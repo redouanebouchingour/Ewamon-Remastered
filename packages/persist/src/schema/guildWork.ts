@@ -21,7 +21,8 @@ export const guildWork = pgTable(
     day: integer('day').notNull(),
     dayPoints: smallint('day_points').notNull().default(0),
   },
-  (t) => [primaryKey({ columns: [t.guildId, t.week, t.playerId] })],
+  // the index: a trainer's own week over every guild they were in, asked for with every deed (migration 0047)
+  (t) => [primaryKey({ columns: [t.guildId, t.week, t.playerId] }), index('guild_work_player_week_idx').on(t.playerId, t.week)],
 );
 
 /** A stage a trainer was paid for: once a week per stage, whatever guild they were in. */

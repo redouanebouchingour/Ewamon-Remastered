@@ -108,8 +108,8 @@ export async function collectGuildPay(tx: Tx, repos: Work & Pick<Repos, 'players
   if (list.length === 0) return null;
   const paid = sum(list);
   const money = await repos.players.addMoney(tx, playerId, paid.money);
-  const items: Record<string, number> = {};
-  for (const [id, n] of Object.entries(paid.items)) items[id] = await repos.inventory.add(tx, playerId, id, n);
+  // a full stack of orbs keeps nobody from the money: what does not fit is left
+  const items = await repos.inventory.grantMany(tx, playerId, paid.items);
   await repos.audit.write(tx, { actorId: playerId, action: 'guild.pay', subject: guildId, detail: { weeks: list, money: paid.money } }, new Date(nowMs));
   return { money, items, paid };
 }

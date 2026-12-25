@@ -8,6 +8,7 @@ import {
   ZONES, guildWorkOf, interiorAt, interiorsFor, isWalkable, nearestWalkable, reachFromSpawn, visitedFlag,
 } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
+import { INVENTORY_MAX_QTY } from '@ewa/persist';
 import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
 import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
@@ -110,6 +111,18 @@ describe("the guild's week", () => {
     // what c built stays
     expect((await mine(a)).week.points).toBe(120);
   }, 60_000);
+
+  it('a bag full of Crest Orbs does not hold back the pay: the money comes, and the stack stays full', async () => {
+    const a = await register(s);
+    const id = await guild(a);
+    const now = s.time.clock();
+    await tx((t) => s.repos.guildWork.add(t, { guildId: id, week: guildWeek(now) - 1, day: guildDay(now), playerId: a.id, points: GUILD_STAGES[1]!.at, cap: 1000 }));
+    await tx((t) => s.repos.inventory.grant(t, a.id, 'crest_orb', INVENTORY_MAX_QTY));
+    const before = (await tx((t) => s.repos.players.byId(t, a.id)))!.money;
+    const r = await api(s, 'POST', '/guilds/collect', a.access, {});
+    expect(r.status).toBe(200);
+    expect(r.body.inventoryDelta).toMatchObject({ money: before + GUILD_STAGES[0]!.money + GUILD_STAGES[1]!.money, items: { crest_orb: INVENTORY_MAX_QTY } });
+  });
 
   it('last week can still be collected, the week before cannot; its work stands on', async () => {
     const a = await register(s);
