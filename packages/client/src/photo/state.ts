@@ -234,4 +234,7 @@ export type PhotoMove = (typeof PHOTO_KEYS)[keyof typeof PHOTO_KEYS];
 export const isPhotoKey = (code: string): code is keyof typeof PHOTO_KEYS => Object.hasOwn(PHOTO_KEYS, code);
 
 // the last picture taken
-onForget(() => usePhotoStore.getState().end());
+onForget(() => {
+  usePhotoStore.getState().end();
+  usePhotoStore.getState().setShot(null);
+});

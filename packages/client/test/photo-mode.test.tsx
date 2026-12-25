@@ -10,6 +10,7 @@ import { DEFAULT_SETUP, bindPhotoStage, captionOf, closePhotoMode, leavePhotoMod
 import type { PhotoInfo, PhotoStage } from '../src/photo/state';
 import { setNavigator } from '../src/app/navigation';
 import { MainMenu } from '../src/screens/MainMenu';
+import { runForgets } from '../src/state/account';
 import { startApplySettings } from '../src/state/applySettings';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../src/state/settings';
 import { useUiStore } from '../src/state/ui';
@@ -357,6 +358,8 @@ describe('somebody comes between', () => {
   it('opening photo mode again finds it there; signing out does not', () => {
     taken(); act(() => closePhotoMode()); open();
     expect(screen.getByRole('button', { name: 'Back to the camera' })).toBeTruthy();
+    act(() => usePhotoStore.getState().end()); act(() => runForgets()); expect(usePhotoStore.getState().shot).toBeNull();
+    act(() => usePhotoStore.getState().setShot(SHOT));
     cleanup(); expect(usePhotoStore.getState().shot).toBeNull();
   });
 });
