@@ -46,6 +46,8 @@ import type { RestDeps } from '../http';
 /** Talking to other players: ≤ 200 blocked players each (409 blockLimit). */
 export const BLOCK_LIMIT = 200;
 const CONVERSATION_LIMIT = 50;
+/** Messages somebody who is no friend may leave before they get an answer (409 waitForAnswer). */
+export const STRANGER_DMS = 3;
 
 /**
  * Whether `from` may DM `to` now: neither blocked the other, and they are friends or `to` takes DMs from everyone.
@@ -86,7 +88,7 @@ function usernameBody(req: FastifyRequest): string {
 export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, clock } = deps;
   const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
-  const limited = (key: 'friendReq' | 'message' | 'guildOp') => ({ onRequest: requireAuth(deps), preHandler: rateLimit(deps, key) });
+  const limited = (key: 'friendReq' | 'message' | 'guildOp' | 'block') => ({ onRequest: requireAuth(deps), preHandler: rateLimit(deps, key) });
 
   /** An existing, unbanned player other than me (404 otherwise — a banned player is indistinguishable from none). */
   async function target(tx: Tx, username: string, me: string): Promise<PlayerRow> {
@@ -109,9 +111,10 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
       const met = (await repos.greetings.recent(tx, me, MET_LIMIT)).filter((m) => !known.has(m.playerId));
       return { raw, met, rows: new Map((await repos.players.byIds(tx, ids)).map((r) => [r.id, r])) };
     });
-    const view = async (f: { id: string; username: string }): Promise<FriendView> => {
+    // where somebody is and when they last played is for friends: a request nobody answered yet shows neither
+    const view = async (f: { id: string; username: string; since: Date }, friend: boolean): Promise<FriendView> => {
       const row = rows.get(f.id);
-      const p = await deps.presenceMirror.lookup(f.id);
+      const p = friend ? await deps.presenceMirror.lookup(f.id) : null;
       return {
         id: f.id,
         username: f.username,
@@ -120,13 +123,13 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
         online: p !== null,
         zoneId: p?.zoneId ?? null,
         inBattle: p?.battleId != null,
-        lastSeenAt: iso(row?.lastSeenAt ?? new Date(0)),
+        lastSeenAt: iso(friend ? (row?.lastSeenAt ?? new Date(0)) : f.since),
       };
     };
     return {
-      friends: await Promise.all(raw.friends.map(view)),
-      incoming: await Promise.all(raw.incoming.map(view)),
-      outgoing: await Promise.all(raw.outgoing.map(view)),
+      friends: await Promise.all(raw.friends.map((f) => view(f, true))),
+      incoming: await Promise.all(raw.incoming.map((f) => view(f, false))),
+      outgoing: await Promise.all(raw.outgoing.map((f) => view(f, false))),
       met: met.map((m) => ({ id: m.playerId, username: m.name, body: m.body, zoneId: m.zoneId as ZoneId, at: iso(m.lastAt) })),
     };
   }
@@ -226,6 +229,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     const { msg, toId } = await repos.db.transaction(async (tx) => {
       const other = await target(tx, username, me);
       if (!(await mayMessage(deps, tx, me, other))) throw new HttpError(409, 'dmsClosed');
+      if ((await repos.social.unanswered(tx, me, other.id, STRANGER_DMS)) >= STRANGER_DMS && !(await repos.social.areFriends(tx, me, other.id))) throw new HttpError(409, 'waitForAnswer');
       return { msg: await repos.social.sendMessage(tx, me, other.id, text, now), toId: other.id };
     });
     // pushed live when the recipient is online (any process: the room holding them subscribed ewa:dm:<id>)
@@ -283,7 +287,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
   app.get('/social/blocks', bearer, async (req) => out(deps, BlockListRes, await blockList(req.user.sub)));
 
   /** Blocks a player (a friendship or a pending request between them ends); the zone rooms hear it at once. */
-  app.post('/social/block', limited('friendReq'), async (req) => {
+  app.post('/social/block', limited('block'), async (req) => {
     const username = usernameBody(req);
     const me = req.user.sub;
     const now = new Date(clock());

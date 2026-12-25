@@ -22,7 +22,8 @@ import type { NpcQuest, Tx } from '@ewa/persist';
 import type { FastifyInstance } from 'fastify';
 import { npcInZone, recordNpcDeed, standingWithNpc } from '../../game/npcMemory';
 import { isReady, objectiveOf, planNpcQuest, questView, rewardOf, showable, whyNoQuest } from '../../game/npcQuests';
-import { HttpError, out, presenceZone, refuseInBattle, requireAuth } from '../http';
+import { DAY_MS } from '../../liveops/schedule';
+import { HttpError, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
 import type { RestDeps } from '../http';
 
 /** The NPC's name as the journal shows it ("Hessa Dunmore, town archivist"), from the zone it stands in. */
@@ -37,7 +38,7 @@ function npcName(zoneId: string, npcId: string): string {
 export function registerNpcQuestRoutes(app: FastifyInstance, deps: RestDeps, on: boolean): void {
   const { repos } = deps;
   const clock = deps.clock;
-  const bearer = { onRequest: requireAuth(deps) };
+  const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
 
   const zoneWith = (id: string, npcId: string) => {
     const zone = presenceZone(deps, id);
@@ -58,7 +59,8 @@ export function registerNpcQuestRoutes(app: FastifyInstance, deps: RestDeps, on:
     await repos.npcQuests.expireOffers(tx, id, new Date(now.getTime() - NPC_QUEST_OFFER_TTL_MS), now);
     const [open, history, standing] = await Promise.all([repos.npcQuests.open(tx, id), repos.npcQuests.ofNpc(tx, id, npcId), standingWithNpc(repos, tx, id, npcId)]);
     const mine = history.find((q) => q.status === 'offered' || q.status === 'active');
-    const why = whyNoQuest({ open, history, standing, nowMs: now.getTime() });
+    const doneToday = (await repos.audit.tally(tx, id, 'npc.quest.claim', new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS))).n;
+    const why = whyNoQuest({ open, history, standing, nowMs: now.getTime(), doneToday });
     const next = why === null ? planNpcQuest({ worldSeed: deps.worldSeed, playerId: id, npcId, zoneId, seq: history.length, badges: await repos.progress.badges(tx, id) }) : null;
     return { npcId, quest: mine === undefined ? null : await viewOf(tx, id, mine), next, why };
   };

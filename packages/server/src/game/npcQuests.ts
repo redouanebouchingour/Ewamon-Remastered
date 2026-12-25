@@ -25,6 +25,7 @@ import {
   NPC_QUEST_MIN_STANDING,
   NPC_QUEST_MONEY_MAX,
   NPC_QUEST_OPEN_MAX,
+  NPC_QUESTS_PER_DAY,
   NPC_QUEST_REWARD_ITEMS,
   npcQuestKey,
 } from '@ewa/protocol';
@@ -135,9 +136,10 @@ export function planNpcQuest(input: NpcQuestInput): NpcQuestPlan | null {
 }
 
 /** Why an NPC asks nothing now (null: it may ask). `history` is that NPC's favours for the player, newest first. */
-export function whyNoQuest(p: { readonly open: readonly NpcQuest[]; readonly history: readonly NpcQuest[]; readonly standing: number; readonly nowMs: number }): NpcQuestState['why'] {
+export function whyNoQuest(p: { readonly open: readonly NpcQuest[]; readonly history: readonly NpcQuest[]; readonly standing: number; readonly nowMs: number; readonly doneToday?: number }): NpcQuestState['why'] {
   if (p.history.some((q) => q.status === 'offered' || q.status === 'active')) return 'open';
   if (p.open.length >= NPC_QUEST_OPEN_MAX) return 'tooMany';
+  if ((p.doneToday ?? 0) + p.open.length >= NPC_QUESTS_PER_DAY) return 'cooldown';
   if (p.standing < NPC_QUEST_MIN_STANDING) return 'standing';
   const last = p.history.find((q) => q.closedAt !== null);
   if (last !== undefined && last.closedAt !== null) {

@@ -25,7 +25,10 @@ async function main(): Promise<void> {
 
   const url = env.DATABASE_URL ?? DEV_DATABASE_URL;
   if (env.NODE_ENV === 'development') await ensureDatabase(url);
-  const db = await createDb({ url });
+  // one request or one room that goes wrong is logged; it does not end everybody else's evening
+  process.on('unhandledRejection', (e) => log.error({ err: e }, 'unhandled rejection'));
+  process.on('uncaughtException', (e) => log.error({ err: e }, 'uncaught exception'));
+  const db = await createDb({ url, onIdleError: (e) => log.warn({ err: e }, 'a database connection broke while idle') });
   await runMigrations(db);
   const repos = createRepos(db);
   const content = createContentIndex();

@@ -198,6 +198,8 @@ export type ServerMessage =
       readonly phase: TradePhase;
       readonly offers: readonly [TradeOffer, TradeOffer];
       readonly offerHash: string;
+      /** every offered creature of both sides, as the server read it: what a trainer agrees to is what they see here */
+      readonly creatures?: readonly CreatureInstance[];
     }
   | { readonly type: 'raidEvents'; readonly raidId: string; readonly round: number; readonly events: readonly BattleEvent[]; readonly stateDigest: string }
   /** giant raids: every fighter's turn of the round just resolved, to every participant (the shared arena plays the others) */
@@ -564,6 +566,7 @@ export const TradeUpdateMsg = z.object({
   phase: z.enum(['requested', 'open', 'confirming', 'complete', 'cancelled']),
   offers: z.tuple([TradeOfferSchema, TradeOfferSchema]),
   offerHash: Digest,
+  creatures: z.array(CreatureInstanceSchema).max(12).optional(),
 });
 export const RaidEventsMsg = z.object({
   type: z.literal('raidEvents'),

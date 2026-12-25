@@ -6,7 +6,7 @@
  * (fewer than `GIANT_DEN.minBadges` badges), `busy` (in a battle, a trade, a live arena, a live dream or another live
  * den), `noParty`, `noCode`, `full`, `started`, `noRun`. `GIANT_DEN=off` answers 404 everywhere.
  */
-import { GIANT_DEN, denPlan, denWeek, denWeekStartMs } from '@ewa/content';
+import { GIANT_DEN, challengeActive, denPlan, denWeek, denWeekStartMs } from '@ewa/content';
 import { DenInfoRes, DenJoinReq, DenSeatRes } from '@ewa/protocol';
 import type { DenRestRefusal } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
@@ -31,14 +31,16 @@ export function registerDenRoutes(app: FastifyInstance, deps: RestDeps): void {
   }
 
   async function me(id: string) {
-    const r = await repos.db.transaction(async (tx) => ({ row: await repos.players.byId(tx, id), badges: await repos.progress.badges(tx, id), party: await repos.creatures.party(tx, id) }));
+    const r = await repos.db.transaction(async (tx) => ({ row: await repos.players.byId(tx, id), badges: await repos.progress.badges(tx, id), party: await repos.creatures.party(tx, id), flags: await repos.progress.flags(tx, id) }));
     if (r.row === null) throw new HttpError(404, 'NotFound');
-    return { row: r.row, badges: r.badges.length, partySize: r.party.length };
+    return { row: r.row, badges: r.badges.length, partySize: r.party.length, inRun: challengeActive(r.flags) !== null };
   }
 
   async function requireFree(id: string, m: Awaited<ReturnType<typeof me>>, allowRoom: string | null = null): Promise<void> {
     if (m.badges < GIANT_DEN.minBadges) throw refuse('locked');
     if (m.partySize < 1) throw refuse('noParty');
+    // a den gives a sure catch on every floor: a challenge run's creatures are the first it meets on each route
+    if (m.inRun) throw new HttpError(409, 'challenge');
     const p = await deps.presenceMirror.lookup(id);
     if (p !== null && (p.battleId !== null || p.tradeId !== null)) throw refuse('busy');
     if ((await deps.arena.liveRoom(id)) !== null) throw refuse('busy');
@@ -83,7 +85,7 @@ export function registerDenRoutes(app: FastifyInstance, deps: RestDeps): void {
     });
   });
 
-  app.post('/den/open', bearer, async (req) => {
+  app.post('/den/open', { onRequest: requireAuth(deps), preHandler: rateLimit(deps, 'openRun') }, async (req) => {
     requireOn();
     const id = req.user.sub;
     const m = await me(id);

@@ -31,7 +31,7 @@ import type { ArenaDifficulty, ArenaKind, QuestProgressEntry, ResearchLevelUp, R
 import type { BattleStartSnapshot, Db, Repos, StreakState } from '@ewa/persist';
 import type { Logger } from '../log';
 import type { RoomMetrics } from '../metrics';
-import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
+import { heldAfterTurn, isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { DAILY_TRAINER, dailyMarks, dailyPuzzle, dailySeed, dailySides } from '../game/daily';
 import { failIfNothingLeft, orbsOnly } from '../game/challenge';
 import { plantFlower } from '../game/traces';
@@ -59,6 +59,7 @@ import { settleRaid } from '../game/camps';
 import { NEMESIS_MAX, nemesisFullName, nemesisPromoteChance, nemesisScarRibbon } from '@ewa/content';
 import type { NemesisScar } from '@ewa/content';
 import type { Nemesis, Tx } from '@ewa/persist';
+import { DAY_MS } from '../liveops/schedule';
 import { EMPTY_TRACK, isNemesisSpawn, nemesisCreature, promotionOf, rankUpOf, riseNemesis, trackNemesis } from '../game/nemesis';
 import type { NemesisTrack } from '../game/nemesis';
 import { villagerTeam } from '../game/villagers';
@@ -69,6 +70,11 @@ import { rivalReward, rivalTrainerId } from '@ewa/content';
 import type { RivalTeamMember } from '@ewa/protocol';
 
 export const TURN_DEADLINE_MS = 60_000;
+/**
+ * Battles of the same two trainers that pay (trainer exp, and between trainers who picked each other also rating and
+ * faction points) in a UTC day. A friend is good for a few; nobody climbs on one who only gives up.
+ */
+export const PVP_PAID_PER_PAIR = 3;
 export const REPLACEMENT_DEADLINE_MS = 20_000;
 /** The champion id checked anywhere in server code (NON-NEGOTIABLE 11). */
 export const CHAMPION_ID = 'zeon';
@@ -211,6 +217,13 @@ export interface BattleHost {
   onStart(session: BattleSession): void;
   /** cleanup: state.battles.delete, inBattle false, battleId null, spawn release, presence */
   onEnd(session: BattleSession, outcome: BattleOutcome | 'void' | 'playerLeft'): void;
+  /**
+   * The players' parties are about to be read for a battle (`on`), or no battle came of it (off): between the two the
+   * save is not edited over REST (`refuseInBattle`), so the copy the battle fights with is the creature as it is.
+   */
+  onLoad?(playerId: string, on: boolean): void;
+  /** the player fights elsewhere in this room (a raid, its lobby): no battle opens for them */
+  taken?(playerId: string): boolean;
   /** watching battles: a turn committed (`session.state` is the new state); the zone room updates its summary and feed */
   onTurn?(session: BattleSession, events: readonly BattleEvent[]): void;
   /** refresh the room's per-player caches (flags/badges for beats and gates, inventory for surf) */
@@ -555,6 +568,7 @@ export function bandsOf(inventory: Readonly<Record<string, number>>): BandKind[]
 export class BattleCoordinator {
   private readonly sessions = new Map<string, BattleSession>();
   private readonly byPlayer = new Map<string, string>();
+  private closing = false;
 
   constructor(
     private readonly rng: Rng,
@@ -567,6 +581,11 @@ export class BattleCoordinator {
 
   get(battleId: string): BattleSession | null {
     return this.sessions.get(battleId) ?? null;
+  }
+
+  /** In a battle here, or in the room's raid: nothing else starts for them. */
+  private busy(playerId: string): boolean {
+    return this.byPlayer.has(playerId) || this.deps.host.taken?.(playerId) === true;
   }
 
   ofPlayer(playerId: string): BattleSession | null {
@@ -599,8 +618,23 @@ export class BattleCoordinator {
    * Reads party + inventory under the player lock and marks the opposing lead seen: the start transaction. Challenge
    * modes: each player's active run; with `encounterZone` (a wild or static battle) the zone's first encounter of the
    * run is consumed here (its flag set) and only that one may be caught (`canCatch`).
+   *
+   * Every start opens its battle in the same breath as this returns, or gives up: what is still without a battle a
+   * moment later is let go again.
    */
-  private async loadPlayers(
+  private async loadPlayers(...args: Parameters<BattleCoordinator['readPlayers']>): Promise<Map<string, LoadedPlayer>> {
+    const ids = args[0];
+    for (const id of ids) this.deps.host.onLoad?.(id, true);
+    try {
+      return await this.readPlayers(...args);
+    } finally {
+      setImmediate(() => {
+        for (const id of ids) if (!this.byPlayer.has(id)) this.deps.host.onLoad?.(id, false);
+      });
+    }
+  }
+
+  private async readPlayers(
     ids: readonly string[],
     seenSpecies: string | null,
     encounterZone: string | null = null,
@@ -737,12 +771,12 @@ export class BattleCoordinator {
    * nemesis at the spawn's level (held near the lead), with its name, look, ability and gained move.
    */
   async startWild(p: PlayerSeat, spawn: SpawnRecord, at: BattleAt, nemesis?: Nemesis): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const loaded = await this.loadPlayers([p.playerId], spawn.speciesId, this.deps.zone.id, { water: spawn.medium === 'water' });
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, true, me.canCatch, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     // Dex research: at level 5 for this species the player's shiny odds double (the spawn's own roll, read at their odds)
     const isShiny = shinyFor(spawn, me.research >= SHINY_RESEARCH_LEVEL ? RESEARCH_SHINY_ODDS : SHINY_ODDS);
     const wild =
@@ -785,11 +819,12 @@ export class BattleCoordinator {
 
   /** §30.4.6 `static`: format wild, canFlee false, canCatch true; flag set on win or catch. */
   async startStatic(p: PlayerSeat, st: LegendaryStatic, at: BattleAt): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const loaded = await this.loadPlayers([p.playerId], st.species, this.deps.zone.id);
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, false, me.canCatch, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const wild = withSyntheticId(newCreature(this.deps.content, st.species, st.level), `static:${st.species}`);
     const side1: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'wild', party: [projectBattler(wild, this.deps.content)], active: 0, trainerId: null, canFlee: false, canCatch: false };
     const { session } = this.open(
@@ -830,7 +865,7 @@ export class BattleCoordinator {
     beatId: string | null,
     at: BattleAt,
   ): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const trainerId = def.kind === 'trainer' ? def.trainer.id : def.league.id;
     const team: CreatureInstance[] =
@@ -842,6 +877,7 @@ export class BattleCoordinator {
     const loaded = await this.loadPlayers([p.playerId], team[0]!.speciesId);
     const side0 = this.playerSide(loaded.get(p.playerId)!.party, p.playerId, false, false, loaded.get(p.playerId)!.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const usable = side0.party.filter((b) => b.creature.hp > 0).length;
     // a trainer pair (content TRAINER_PAIRS) fights as one side: the faced trainer's team, then the partner's, their
     // leads on positions 0 and 1. With one usable creature the faced trainer fights alone in singles (never a refusal)
@@ -903,7 +939,7 @@ export class BattleCoordinator {
    * floor's reward instead of trainer rewards.
    */
   startTower(p: PlayerSeat, picks: readonly CreatureInstance[], foes: readonly CreatureInstance[], trainerId: string, climb: { readonly week: number; readonly floor: number }, at: BattleAt): StartResult {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const side0: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'player', party: picks.map((c) => projectBattler(c, content)), active: 0, trainerId: p.playerId, canFlee: false, canCatch: false };
     const side1: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'npc', party: foes.map((c) => projectBattler(c, content)), active: 0, trainerId, canFlee: false, canCatch: false };
@@ -945,7 +981,7 @@ export class BattleCoordinator {
     foe: { readonly kind: 'echo'; readonly echoId: string; readonly trainer: TrainerDef } | { readonly kind: 'grass'; readonly creature: CreatureInstance },
     o: { readonly runId: string; readonly bands: readonly BandKind[]; readonly at: BattleAt },
   ): StartResult {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const sides = dreamSides(p.playerId, party, foe, o.bands, this.deps.content);
     if (sides === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
     const [side0, side1] = sides;
@@ -978,9 +1014,9 @@ export class BattleCoordinator {
   /** §30.4.5 step 3: lock both players in one tx (ascending uuid) to read parties; seed = createRng(battleId). */
   async startPvp(challenger: PlayerSeat, accepter: PlayerSeat, at: BattleAt): Promise<StartResult> {
     const busy = (): StartResult | null =>
-      this.byPlayer.has(challenger.playerId)
+      this.busy(challenger.playerId)
         ? { ok: false, code: 'busy', detail: 'inBattle', playerId: challenger.playerId }
-        : this.byPlayer.has(accepter.playerId)
+        : this.busy(accepter.playerId)
           ? { ok: false, code: 'busy', detail: 'inBattle', playerId: accepter.playerId }
           : null;
     const before = busy();
@@ -1031,7 +1067,7 @@ export class BattleCoordinator {
    */
   async startArena(a: ArenaStart, battleId: string = randomUUID()): Promise<StartResult> {
     const busy = (): StartResult | null => {
-      const p = a.players.find((x) => this.byPlayer.has(x.playerId));
+      const p = a.players.find((x) => this.busy(x.playerId));
       return p === undefined ? null : { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
     };
     const before = busy();
@@ -1095,12 +1131,12 @@ export class BattleCoordinator {
    * the world with (own levels, at most six, synthetic ids: nothing of the owner's is read again or written).
    */
   async startGhost(p: PlayerSeat, ghost: { readonly ownerId: string; readonly name: string; readonly party: readonly CreatureInstance[]; readonly topLevel: number }, at: BattleAt): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
     const loaded = await this.loadPlayers([p.playerId], null, this.deps.zone.id);
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, false, false, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const trainerId = ghostTrainerId(ghost.name);
     const party = arenaCopies(ghost.party.slice(0, 6), null, content).map((c) => projectBattler(c, content));
@@ -1136,12 +1172,12 @@ export class BattleCoordinator {
    * species, seeded by the NPC so it fields the same ones every time, a few levels under the player's strongest.
    */
   async startVillager(p: PlayerSeat, npcId: string, at: BattleAt, seed: string): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const loaded = await this.loadPlayers([p.playerId], null);
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, false, false, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const trainerId = villagerTrainerId(npcId);
     const top = Math.max(...me.party.map((c) => c.level));
@@ -1179,13 +1215,13 @@ export class BattleCoordinator {
    * catch; the reward is a route trainer's at the signature creature's level.
    */
   async startRival(p: PlayerSeat, rival: { readonly name: string; readonly team: readonly RivalTeamMember[]; readonly cooldownMs: number }, at: BattleAt): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     if (rival.team.length === 0) return { ok: false, code: 'notAllowed', detail: 'rivalNoTeam' };
     const loaded = await this.loadPlayers([p.playerId], rival.team[0]!.speciesId);
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, false, false, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const trainerId = rivalTrainerId(rival.name);
     const team = rival.team.map((m, i) => withSyntheticId(newCreature(content, m.speciesId, m.level), `npc:rival:${i}`));
@@ -1222,13 +1258,13 @@ export class BattleCoordinator {
    * written). `noExp` (see `open`); no flee, no catch. The end settles the raid (`settleRaid`).
    */
   async startCampRaid(p: PlayerSeat, camp: { readonly ownerId: string; readonly ownerName: string; readonly zoneId: string; readonly guard: readonly CreatureInstance[] }, at: BattleAt): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
     const loaded = await this.loadPlayers([p.playerId], null, this.deps.zone.id);
     const me = loaded.get(p.playerId)!;
     const side0 = this.playerSide(me.party, p.playerId, false, false, me.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
     if (camp.guard.length === 0) return { ok: false, code: 'notAllowed', detail: 'campFree' };
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const trainerId = campGuardTrainerId(camp.ownerName);
     const party = arenaCopies(camp.guard.slice(0, 6), null, content).map((c) => projectBattler(c, content));
@@ -1265,7 +1301,7 @@ export class BattleCoordinator {
    * no items; nothing about the player's creatures is read or written.
    */
   async startDaily(p: PlayerSeat, dayKey: string, battleId: string = randomUUID()): Promise<StartResult> {
-    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
+    if (this.busy(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle', playerId: p.playerId };
     const content = this.deps.content;
     const { team, foe } = dailyPuzzle(dayKey, content);
     const [side0, side1] = dailySides(team, foe, p.playerId, content);
@@ -1480,6 +1516,12 @@ export class BattleCoordinator {
     }
   }
 
+  /** Whether a battle between these two still pays today (`PVP_PAID_PER_PAIR`); both sides read the same number. */
+  private async pairPays(tx: Tx, playerId: string, foeId: string, nowMs: number): Promise<boolean> {
+    const today = new Date(Math.floor(nowMs / DAY_MS) * DAY_MS);
+    return (await this.deps.repos.history.foughtSince(tx, playerId, foeId, today, PVP_PAID_PER_PAIR)) < PVP_PAID_PER_PAIR;
+  }
+
   /** §30.4.3 step 3 — the one transaction. Throws to roll back (the caller keeps `before`). */
   private async persistTurn(
     session: BattleSession,
@@ -1544,7 +1586,7 @@ export class BattleCoordinator {
             status: after.status,
             exp: after.exp,
             level: after.level,
-            heldItem: after.heldItem,
+            heldItem: heldAfterTurn(cur.heldItem, b === undefined ? after.heldItem : b.heldItem, after.heldItem),
             ...(after.honor !== undefined ? { honor: after.honor } : {}),
             ...(falls ? { ribbons: [...cur.ribbons, FALLEN_RIBBON] } : {}),
           };
@@ -1642,7 +1684,7 @@ export class BattleCoordinator {
                 if (ranked) ratingDelta = eloDrawDelta(me.rating, foe.rating)[0];
               } else if (outcome.winner === side) {
                 if (ranked) ratingDelta = eloDelta(me.rating, foe.rating).winnerDelta;
-                trainerExpGain += TRAINER_EXP.pvpWin;
+                if (await this.pairPays(tx, pid, foe.id, nowMs)) trainerExpGain += TRAINER_EXP.pvpWin;
                 questEvents.push({ kind: 'win', format: 'pvp' });
                 // Weekly Cup milestones: 3 / 7 / 12 cup wins this week, granted at the win that reaches them
                 if (session.arena.kind === 'cup') {
@@ -1655,7 +1697,7 @@ export class BattleCoordinator {
                 }
               } else {
                 if (ranked) ratingDelta = eloDelta(foe.rating, me.rating).loserDelta;
-                trainerExpGain += TRAINER_EXP.pvpLoss;
+                if (await this.pairPays(tx, pid, foe.id, nowMs)) trainerExpGain += TRAINER_EXP.pvpLoss;
               }
               if (ranked && ratingDelta !== null) d.rating = (await repos.players.applyRating(tx, pid, ratingDelta)).rating;
               // Majin vs Tenjin seasons: a ranked win earns the winner's side its points
@@ -1686,7 +1728,7 @@ export class BattleCoordinator {
             if (pay !== null && (await repos.champion.towerPay(tx, pid, week, floor, now))) {
               reward = pay;
               money += reward.money;
-              for (const [item, qty] of Object.entries(reward.items)) d.items[item] = await repos.inventory.add(tx, pid, item, qty);
+              for (const [item, qty] of Object.entries(reward.items)) d.items[item] = await repos.inventory.grant(tx, pid, item, qty);
               rewardItems = { ...reward.items };
               await repos.audit.write(tx, { actorId: pid, action: 'tower.reward', subject: session.id, detail: { week, floor, streak: streak.current, money: reward.money, items: reward.items } }, now);
             }
@@ -1761,11 +1803,13 @@ export class BattleCoordinator {
           } else if (session.format === 'trainer' && won && session.npc !== null) {
             money += session.npc.reward;
             trainerExpGain += TRAINER_EXP.trainerWin;
-            flagsToSet.push(`trainer:${session.npc.trainerId}:beaten`);
+            // a rematch counts its days from this win, not from the first one
+            const beaten = [session.npc.trainerId, ...(session.npc.partnerId !== undefined ? [session.npc.partnerId] : [])].map((id) => `trainer:${id}:beaten`);
+            if (session.rematch) await repos.progress.clearFlags(tx, pid, beaten);
+            flagsToSet.push(...beaten);
             questEvents.push({ kind: 'defeatTrainer', trainerId: session.npc.trainerId }, { kind: 'win', format: 'trainer' });
             // a trainer pair: one win beats the partner too (its reward is already in npc.reward)
             if (session.npc.partnerId !== undefined) {
-              flagsToSet.push(`trainer:${session.npc.partnerId}:beaten`);
               questEvents.push({ kind: 'defeatTrainer', trainerId: session.npc.partnerId });
             }
           } else if (session.format === 'league' && won && session.npc?.leagueId != null && session.rematch) {
@@ -1800,20 +1844,23 @@ export class BattleCoordinator {
           } else if (session.format === 'pvp' && outcome.winner !== 'fled' && outcome.winner !== 'caught') {
             const me = rows.get(pid)!;
             const foe = rows.get(session.seats[other].playerId!)!;
+            // two trainers who pick each other: the first few of a day count, the rest are for the fun of it
+            const pays = await this.pairPays(tx, pid, foe.id, nowMs);
             if (outcome.winner === 'draw') {
-              ratingDelta = eloDrawDelta(me.rating, foe.rating)[0];
+              if (pays) ratingDelta = eloDrawDelta(me.rating, foe.rating)[0];
             } else if (outcome.winner === side) {
-              ratingDelta = eloDelta(me.rating, foe.rating).winnerDelta;
-              trainerExpGain += TRAINER_EXP.pvpWin;
+              if (pays) {
+                ratingDelta = eloDelta(me.rating, foe.rating).winnerDelta;
+                trainerExpGain += TRAINER_EXP.pvpWin;
+              }
               questEvents.push({ kind: 'win', format: 'pvp' });
-            } else {
+            } else if (pays) {
               ratingDelta = eloDelta(foe.rating, me.rating).loserDelta;
               trainerExpGain += TRAINER_EXP.pvpLoss;
             }
-            const r = await repos.players.applyRating(tx, pid, ratingDelta);
-            d.rating = r.rating;
+            if (ratingDelta !== null) d.rating = (await repos.players.applyRating(tx, pid, ratingDelta)).rating;
             // Majin vs Tenjin seasons: a ranked win earns the winner's side its points
-            if (outcome.winner === side) await repos.factions.award(tx, seasonAt(nowMs).number, pid, FACTION_POINTS.rankedWin);
+            if (pays && outcome.winner === side) await repos.factions.award(tx, seasonAt(nowMs).number, pid, FACTION_POINTS.rankedWin);
           }
           if (money !== 0) d.money = await repos.players.addMoney(tx, pid, money);
           // challenge modes: beating the Champion clears the run; nothing left that has not fallen fails it (the fallen
@@ -2056,6 +2103,15 @@ export class BattleCoordinator {
     this.deps.host.onEnd(session, 'void');
   }
 
+  /**
+   * The server is going away: whoever is sent out now did not give up. Battles between two trainers end undecided (no
+   * rating, no exp), the others as they do when a player leaves.
+   */
+  shutdown(): void {
+    this.closing = true;
+    for (const s of this.all()) if (s.format === 'pvp' && !s.resolving) this.voidBattle(s);
+  }
+
   /** Ends `playerId`'s battle now as a void draw: `battleEnd { winner: 'draw' }`, nothing written (the Dreamrift's end). */
   voidFor(playerId: string): void {
     const session = this.ofPlayer(playerId);
@@ -2069,6 +2125,7 @@ export class BattleCoordinator {
   async forfeitIfActive(playerId: string, _reason: 'disconnect' | 'kicked'): Promise<void> {
     const session = this.ofPlayer(playerId);
     if (session === null) return;
+    if (this.closing && session.format === 'pvp') return this.voidBattle(session);
     if (session.format !== 'pvp') {
       this.drop(session);
       this.deps.host.onEnd(session, session.state.turn === 0 ? 'playerLeft' : 'void');

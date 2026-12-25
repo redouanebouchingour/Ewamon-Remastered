@@ -46,6 +46,8 @@ import type { RejectReason } from './movement';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { RoomLoop } from './timestep';
+import { HeldSeats, KICK_TOPIC } from './seat';
+import type { KickPush, Reconnection } from './seat';
 
 /** The den's own orb: a guaranteed catch (as in a Max Lair), never in a bag. */
 export const DEN_ORB = 'aether_orb';
@@ -90,6 +92,8 @@ export interface DenUserData {
   readonly playerId: string;
   readonly limiter: RateLimiterState;
   replaced: boolean;
+  /** the server closed this seat (rooms/seat.ts): nothing it still sends counts */
+  closed?: true;
   lastSeq: number;
   budgetMs: number;
   lastInputAt: number;
@@ -154,7 +158,9 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
   private readonly worldZone = new Map<string, string>();
   private readonly emoteSetAt = new Map<string, number>();
   private dirty = false;
-  private readonly loop = new RoomLoop(this, DEN_TICK_MS, (dtMs) => this.tick(dtMs));
+  private readonly loop = new RoomLoop(this, DEN_TICK_MS, (dtMs) => this.tick(dtMs), null, undefined, (e) => this.deps.log.error({ err: e }, 'den tick failed'));
+  override maxMessagesPerSecond = 400;
+  private readonly held = new HeldSeats();
   private finishing = false;
   private createdAt = 0;
   private codeRefreshedAt = 0;
@@ -193,6 +199,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     this.codeRefreshedAt = this.createdAt;
     this.maxClients = DEN_CREW_MAX * 2;
     this.autoDispose = true;
+    await this.presence.subscribe(KICK_TOPIC, this.onKick);
     this.seatReservationTimeout = 30;
     const state = new ZoneState();
     state.timeOfDay = DEN_TIME_OF_DAY;
@@ -269,7 +276,9 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     }
     const zoneId = this.worldZone.get(playerId) ?? (prev !== null && prev.dream !== true && prev.arena !== true ? prev.zoneId : auth.zoneId);
     this.worldZone.set(playerId, zoneId);
-    deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId: zoneId as ZoneId, shard: 0, battleId: client.userData.battleId, tradeId: null, since: now, dream: true, den: true });
+    const before = deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId: zoneId as ZoneId, shard: 0, battleId: client.userData.battleId, tradeId: null, since: now, dream: true, den: true });
+    // one seat a player: a tab left behind in the world goes (its battle too)
+    if (before !== null) void this.presence.publish(KICK_TOPIC, { playerId, exceptRoomId: this.roomId } satisfies KickPush);
     this.subscribePlayer(playerId);
     let ps = this.state.players.get(playerId);
     if (ps === undefined) {
@@ -300,11 +309,13 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
 
   override onDrop(client: DenClient, code?: number): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented || code === CLOSE_CODES.kicked) return;
+    if (ud === undefined || ud.replaced || ud.closed === true || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented || code === CLOSE_CODES.kicked) return;
     if (this.run.phase === 'ended') return;
     this.run.setPresent(ud.playerId, false);
     this.dirty = true;
-    this.allowReconnection(client, DEN_RECONNECT_S).catch(() => undefined);
+    const kept = this.allowReconnection(client, DEN_RECONNECT_S);
+    kept.catch(() => undefined);
+    this.held.keep(ud.playerId, kept as unknown as Reconnection);
   }
 
   override onReconnect(client: DenClient): void {
@@ -361,8 +372,29 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
     if (ended) await this.finishRun();
   }
 
+  /** A ban, an admin's kick, a new password, or the same player in another room (rooms/seat.ts). */
+  private readonly onKick = (m: KickPush): void => {
+    if (m.exceptRoomId === this.roomId) return;
+    const c = this.clientOf(m.playerId);
+    if (c?.userData === undefined) {
+      this.held.drop(m.playerId);
+      return;
+    }
+    c.userData.closed = true;
+    this.sendMsg(c, m.notice !== undefined ? { type: 'toast', level: 'warn', text: m.notice } : { type: 'error', code: 'busy', detail: 'replaced' });
+    c.leave(m.notice !== undefined ? CLOSE_CODES.kicked : CLOSE_CODES.replaced);
+  };
+
+  /** A restart ends the run where it stands: every depth reached is paid before the doors close. */
+  override onBeforeShutdown(): void {
+    const live = this.run !== undefined && this.run.phase !== 'gathering' && this.run.phase !== 'ended';
+    if (live) this.run.end('faded', this.now());
+    void (live ? this.finishRun() : Promise.resolve()).finally(() => super.onBeforeShutdown());
+  }
+
   override onDispose(): void {
     this.loop.stop();
+    void this.presence.unsubscribe(KICK_TOPIC, this.onKick);
     this.raid?.close(this.now());
     this.raid = null;
     for (const id of [...this.subs.keys()]) this.unsubscribePlayer(id);
@@ -489,7 +521,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
 
   private dispatch(client: DenClient, type: ClientMessageType, payload: unknown): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced) return;
+    if (ud === undefined || ud.replaced || ud.closed === true) return;
     this.metrics.msgsIn += 1;
     const now = this.now();
     const key = roomLimitKey(type);
@@ -784,7 +816,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
         if (this.run.isLegendChamber && this.run.legendHeldBy(ud.playerId)) return this.refuse(client, 'legendCaught');
         // the den's orb, whatever the client named
         const err = await raid.catchAttempt(ud.playerId, DEN_ORB);
-        if (err !== null && err.detail === 'noOrb' && this.run.isLegendChamber) return this.refuse(client, 'legendCaught');
+        if (err !== null && err.detail === 'legendCaught') return this.refuse(client, 'legendCaught');
         return reply(err);
       }
       case 'raidLeave':
@@ -964,7 +996,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
           const items: Record<string, number> = {};
           let money: number | null = null;
           if (pay.money > 0) money = await repos.players.addMoney(tx, pid, pay.money);
-          for (const [item, qty] of Object.entries(pay.items)) items[item] = await repos.inventory.add(tx, pid, item, qty);
+          for (const [item, qty] of Object.entries(pay.items)) items[item] = await repos.inventory.grant(tx, pid, item, qty);
           if (money !== null || Object.keys(items).length > 0) messages.push({ type: 'inventoryDelta', items, money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
           rewards = { money: pay.money, items: { ...pay.items }, trainerExp: pay.trainerExp, ratingDelta: null, badge: null };
           const work = await advanceQuests(tx, repos, pid, fresh.map(() => ({ kind: 'dream' as const })), nowMs);

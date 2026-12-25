@@ -228,6 +228,12 @@ export class WildDirector {
     return 'ok';
   }
 
+  /** Its battle goes on: the time after which a stalled engagement is freed starts over. */
+  keep(spawnId: string, now: number): void {
+    const r = this.records.get(spawnId);
+    if (r !== undefined && r.engagedBy !== null) r.engagedAt = now;
+  }
+
   release(spawnId: string, outcome: 'caught' | 'ko' | 'fled' | 'timeout' | 'playerLeft', now: number): void {
     const r = this.records.get(spawnId);
     if (r === undefined) return;

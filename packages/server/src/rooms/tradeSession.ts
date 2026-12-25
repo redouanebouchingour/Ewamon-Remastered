@@ -30,6 +30,14 @@ export const TRADE_MAX_CREATURES = 6;
 
 export type { TradePhase };
 
+/** What a trainer looks at when they agree to a creature: its hp and exp may move while a trade is open, these may not. */
+function lookOf(c: CreatureInstance): string {
+  return JSON.stringify([c.speciesId, c.nickname, c.level, c.ability, c.heldItem, c.isAlpha, c.isShiny === true, c.honor ?? 0, c.bandborn === true, [...c.ribbons], c.moves.map((m) => m.id)]);
+}
+
+/** An offered creature was changed after it was shown (an item taken off, a move swapped): nobody agreed to this one. */
+class OfferChanged extends Error {}
+
 function emptyOffer(playerId: string): TradeOffer {
   return { playerId, creatureIds: [], money: 0, confirmed: false };
 }
@@ -37,6 +45,8 @@ function emptyOffer(playerId: string): TradeOffer {
 export class TradeSession {
   phase: TradePhase = 'requested';
   offers: [TradeOffer, TradeOffer];
+  /** the offered creatures as both sides were shown them, by id */
+  shown: ReadonlyMap<string, CreatureInstance> = new Map();
   lastActivity: number;
 
   constructor(
@@ -77,7 +87,7 @@ export class TradeSession {
   }
 
   /** Replaces the sender's offer and clears BOTH confirmed flags (any change re-opens the negotiation). */
-  setOffer(playerId: string, creatureIds: readonly string[], money: number, now: number): 'ok' | 'notParty' | 'badPhase' {
+  setOffer(playerId: string, creatureIds: readonly string[], money: number, now: number, creatures: readonly CreatureInstance[] = []): 'ok' | 'notParty' | 'badPhase' {
     const i = this.idx(playerId);
     if (i === -1) return 'notParty';
     if (this.phase !== 'open' && this.phase !== 'confirming') return 'badPhase';
@@ -87,9 +97,23 @@ export class TradeSession {
     ];
     next[i] = { playerId, creatureIds: [...creatureIds], money, confirmed: false };
     this.offers = next;
+    const on = new Set(next.flatMap((o) => o.creatureIds));
+    this.shown = new Map([...this.shown, ...creatures.map((c) => [c.id, c] as const)].filter(([id]) => on.has(id)));
     this.phase = 'open';
     this.lastActivity = now;
     return 'ok';
+  }
+
+  /** The offered creatures as they are now are the ones that were shown. */
+  asShown(now: readonly CreatureInstance[]): boolean {
+    return now.length === this.shown.size && now.every((c) => this.shown.has(c.id) && lookOf(this.shown.get(c.id)!) === lookOf(c));
+  }
+
+  /** Shows the offered creatures as they are now, and asks both sides again. */
+  showAgain(now: readonly CreatureInstance[]): void {
+    this.shown = new Map(now.map((c) => [c.id, c] as const));
+    this.offers = [{ ...this.offers[0], confirmed: false }, { ...this.offers[1], confirmed: false }];
+    this.phase = 'open';
   }
 
   /** Confirms the CURRENT offers; a hash computed over any other pair is `staleOffer`. */
@@ -120,7 +144,7 @@ export class TradeSession {
   }
 
   toMessage(): ServerMessage {
-    return { type: 'tradeUpdate', tradeId: this.id, phase: this.phase, offers: this.offers, offerHash: this.offerHash() };
+    return { type: 'tradeUpdate', tradeId: this.id, phase: this.phase, offers: this.offers, offerHash: this.offerHash(), ...(this.shown.size > 0 ? { creatures: [...this.shown.values()] } : {}) };
   }
 }
 
@@ -132,6 +156,8 @@ export interface TradeHost {
   eligible(fromId: string, toId: string): boolean;
   /** the player's current open trade id (userData.tradeId) */
   tradeOf(playerId: string): string | null;
+  /** a request came to nothing (`false`) or was accepted (rooms/asked.ts) */
+  answered?(fromId: string, toId: string, yes: boolean): void;
 }
 
 export interface TradeDeps {
@@ -165,6 +191,7 @@ export class TradeCoordinator {
   }
 
   private end(t: TradeSession, phase: 'complete' | 'cancelled'): void {
+    if (t.phase === 'requested') this.deps.host.answered?.(t.a, t.b, false);
     t.phase = phase;
     this.sessions.delete(t.id);
     for (const p of [t.a, t.b]) if (this.deps.host.tradeOf(p) === t.id) this.deps.host.setTrade(p, null);
@@ -200,6 +227,7 @@ export class TradeCoordinator {
       return { code: 'notAllowed', detail: 'unavailable' };
     }
     t.open(this.deps.clock());
+    host.answered?.(t.a, t.b, true);
     host.setTrade(playerId, t.id);
     // the target's other pending requests are void now that it is trading
     for (const other of [...this.sessions.values()]) if (other !== t && other.phase === 'requested' && other.has(playerId)) this.end(other, 'cancelled');
@@ -219,6 +247,7 @@ export class TradeCoordinator {
     if (creatureIds.length > TRADE_MAX_CREATURES) return { code: 'notAllowed', detail: 'tooMany' };
     if (new Set(creatureIds).size !== creatureIds.length) return { code: 'notAllowed', detail: 'duplicate' };
     const { repos } = this.deps;
+    const picked: CreatureInstance[] = [];
     const verdict = await repos.db.transaction(async (tx) => {
       const player = await repos.players.byId(tx, playerId);
       if (player === null) return 'notFound';
@@ -233,6 +262,7 @@ export class TradeCoordinator {
         if (c.locked) return 'locked';
         // challenge modes: a fallen creature cannot be traded
         if (isFallen(c)) return 'fallen';
+        picked.push(toInstance(c));
         if (c.slotKind === 'party') partyGiven++;
       }
       const partySize = owned.filter((c) => c.slotKind === 'party').length;
@@ -242,7 +272,7 @@ export class TradeCoordinator {
     if (verdict !== 'ok') return { code: 'notAllowed', detail: verdict };
     // the session may have ended while the read was in flight
     if (this.sessions.get(tradeId) !== t) return { code: 'notFound', detail: null };
-    const r = t.setOffer(playerId, creatureIds, money, this.deps.clock());
+    const r = t.setOffer(playerId, creatureIds, money, this.deps.clock(), picked);
     if (r !== 'ok') return { code: 'notAllowed', detail: r };
     this.broadcast(t);
     return null;
@@ -254,6 +284,25 @@ export class TradeCoordinator {
     if (t === undefined || !t.has(playerId)) return { code: 'notFound', detail: null };
     if (this.completing.has(t.id)) return { code: 'busy', detail: 'completing' };
     if (t.isEmpty()) return { code: 'notAllowed', detail: 'emptyTrade' };
+    // what is on the table is what was shown: a creature changed since is shown again, and both decide again
+    const ids = t.offers.flatMap((o) => o.creatureIds);
+    const { repos } = this.deps;
+    const now: CreatureInstance[] = [];
+    if (ids.length > 0) {
+      await repos.db.transaction(async (tx) => {
+        for (const id of ids) {
+          const c = await repos.creatures.byId(tx, id);
+          if (c !== null) now.push(toInstance(c));
+        }
+      });
+    }
+    if (this.sessions.get(tradeId) !== t) return { code: 'notFound', detail: null };
+    if (this.completing.has(t.id)) return { code: 'busy', detail: 'completing' };
+    if (hash === t.offerHash() && !t.asShown(now)) {
+      t.showAgain(now);
+      this.broadcast(t);
+      return { code: 'notAllowed', detail: 'offerChanged' };
+    }
     const r = t.confirm(playerId, hash, this.deps.clock());
     if (r !== 'ok') return { code: 'notAllowed', detail: r };
     this.broadcast(t);
@@ -273,6 +322,11 @@ export class TradeCoordinator {
   /** onLeave / entering a battle: every trade (pending or open) involving the player is cancelled. */
   cancelFor(playerId: string): void {
     for (const t of [...this.sessions.values()]) if (t.has(playerId) && !this.completing.has(t.id)) this.end(t, 'cancelled');
+  }
+
+  /** One of them blocked the other: whatever was open between the two is over. */
+  endBetween(a: string, b: string): void {
+    for (const t of [...this.sessions.values()]) if (t.has(a) && t.has(b) && !this.completing.has(t.id)) this.end(t, 'cancelled');
   }
 
   /** §30.2.8 step 8 — 120 s without activity → cancelled. */
@@ -303,6 +357,7 @@ export class TradeCoordinator {
           if (rec === null || rec.ownerId !== owner) throw new Error(`trade ${t.id}: ${id} not owned by ${owner}`);
           if (rec.locked) throw new Error(`trade ${t.id}: ${id} locked`);
           if (rec.slotKind !== 'party' && rec.slotKind !== 'box') throw new Error(`trade ${t.id}: ${id} is ${rec.slotKind}`);
+          if (lookOf(toInstance(rec)) !== lookOf(t.shown.get(id)!)) throw new OfferChanged(`trade ${t.id}: ${id} is not as it was shown`);
           await repos.creatures.moveToSlot(tx, id, 'trade_escrow', 'nextBox');
         }
         await repos.history.completeTrade(tx, t.id, { playerId: t.a, creatureIds: oa.creatureIds, money: oa.money }, { playerId: t.b, creatureIds: ob.creatureIds, money: ob.money }, now);

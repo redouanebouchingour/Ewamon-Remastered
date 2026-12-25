@@ -16,10 +16,11 @@ import { CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, challengeActive, challengeMetFlag
 import type { ChallengeMode, RaidHotspot, ZoneDef } from '@ewa/content';
 import { TRAINER_EXP, calcMaxHp, chooseNpcAction, clampStage, createBattle, creatureOutsideGiant, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
 import type { Action, ActionError, BattleEvent, BattleState, Battler, ContentIndex, CreatureInstance, Rng, Side, Terrain } from '@ewa/core';
+import { isPersistError } from '@ewa/persist';
 import type { Db, Repos } from '@ewa/persist';
 import type { QuestProgressEntry, RaidFeedHit, RewardsSummary, ServerMessage } from '@ewa/protocol';
 import { failIfNothingLeft } from '../game/challenge';
-import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
+import { heldAfterTurn, isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
 import { plantFlower } from '../game/traces';
 import { raidedTogether } from '../game/companions';
@@ -263,6 +264,31 @@ export class RaidSession {
     return 'ok';
   }
 
+  /**
+   * The party a trainer has now, for the one they had when they joined (the lobby lasts, and a potion or a swap in it
+   * counts). Lobby only. False when nobody in it can fight.
+   */
+  reseat(playerId: string, party: readonly CreatureInstance[]): boolean {
+    const p = this.participants.get(playerId);
+    if (p === undefined || this.phase !== 0) return p !== undefined;
+    const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), this.content));
+    const active = battlers.findIndex((b) => b.creature.hp > 0);
+    if (active === -1) return false;
+    if (JSON.stringify(battlers.map((b) => b.creature)) === JSON.stringify(p.state.sides[0].party.map((b) => b.creature))) return true;
+    const { state } = createBattle(
+      {
+        id: p.state.id, format: 'raid', zoneId: this.hotspot.zoneId, terrain: this.terrain, seed: p.state.rng,
+        sides: [
+          { kind: 'player', party: battlers, active, trainerId: playerId, canFlee: false, canCatch: false },
+          { kind: 'wild', party: [this.bossBattler], active: 0, trainerId: null, canFlee: false, canCatch: false },
+        ],
+      },
+      this.content,
+    );
+    p.state = state;
+    return true;
+  }
+
   /** The lobby starts the fight when all present are ready, or RAID_LOBBY_MS elapsed with ≥ 1 ready (tick). */
   ready(playerId: string): void {
     const p = this.participants.get(playerId);
@@ -413,6 +439,16 @@ export class RaidSession {
     this.deadlineAt = now + RAID_ROUND_MS;
   }
 
+  /** Whether `tick` would start the fight now. */
+  startsNow(now: number, awaiting: readonly string[] = []): boolean {
+    if (this.phase !== 0) return false;
+    const present = this.trainers();
+    const readyCount = present.filter((p) => p.ready).length;
+    const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
+    const lobbyFrom = this.opts.lobbyFromFirstJoin === true ? (this.firstJoinAt ?? now) : this.openedAt;
+    return present.length > 0 && (everyone || (now >= lobbyFrom + RAID_LOBBY_MS && readyCount > 0));
+  }
+
   /**
    * Lobby start / catch-window end — the timer-only transitions (no DB). Returns true when the phase changed. The early
    * start (everyone joined is ready) also waits for every id of `awaiting` to have joined and readied (the Dreamrift: the
@@ -420,12 +456,8 @@ export class RaidSession {
    */
   tick(now: number, awaiting: readonly string[] = []): boolean {
     if (this.phase === 0) {
-      const present = this.trainers();
-      const readyCount = present.filter((p) => p.ready).length;
-      const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
-      const lobbyFrom = this.opts.lobbyFromFirstJoin === true ? (this.firstJoinAt ?? now) : this.openedAt;
-      if (present.length > 0 && (everyone || (now >= lobbyFrom + RAID_LOBBY_MS && readyCount > 0))) {
-        for (const p of present) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
+      if (this.startsNow(now, awaiting)) {
+        for (const p of this.trainers()) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
         if (this.opts.seatScaledHp === true) this.scaleBossToSeats();
         this.phase = 1;
         this.round = 1;
@@ -468,6 +500,12 @@ export class RaidSession {
     }
     p.caughtAttempted = true;
     return 'ok';
+  }
+
+  /** The try could not be written down: it did not happen. */
+  catchFailed(playerId: string): void {
+    const p = this.participants.get(playerId);
+    if (p !== undefined && this.phase === 3) p.caughtAttempted = false;
   }
 
   /**
@@ -683,6 +721,8 @@ export interface RaidHost {
   send(playerId: string, msg: ServerMessage): void;
   /** fight start/end for a participant: userData.battleId / PlayerState.inBattle / presence battle (raidId or null) */
   setFighting(playerId: string, raidId: string | null): void;
+  /** false when another battle has the trainer: the raid starts without them (absent: always free) */
+  free?(playerId: string): boolean;
   /** refresh the room's per-player inventory cache */
   onInventory(playerId: string, inventory: Readonly<Record<string, number>>): void;
   /** the Giant Den: a catch inserted this creature (after its transaction committed) */
@@ -734,6 +774,9 @@ export class RaidRunner {
   private readonly paid = new Set<string>();
   /** the companions were asked for (again after the lobby emptied) */
   private asked = false;
+  /** the trainers who joined with their own party and bag: both are read again when the fight starts */
+  private readonly fromSave = new Set<string>();
+  private starting = false;
 
   constructor(
     readonly session: RaidSession,
@@ -746,6 +789,12 @@ export class RaidRunner {
 
   isParticipant(playerId: string): boolean {
     return this.session.participants.has(playerId);
+  }
+
+  /** In the lobby, on their feet in the fight, or before the fallen boss: no other battle starts for them. */
+  holds(playerId: string): boolean {
+    const p = this.session.participants.get(playerId);
+    return p !== undefined && this.session.phase !== 4 && !p.spectator;
   }
 
   fighting(playerId: string): boolean {
@@ -764,6 +813,7 @@ export class RaidRunner {
     const r = this.session.join(playerId, loaded.party, loaded.badges.length, now);
     if (r !== 'ok') return { code: r === 'already' ? 'busy' : 'notAllowed', detail: r };
     this.inventory.set(playerId, loaded.inventory);
+    this.fromSave.add(playerId);
     // challenge modes: the run's rules follow the participant into the raid (the catch counts as the zone's encounter)
     const run = challengeActive(loaded.flags);
     this.challenge.delete(playerId);
@@ -809,6 +859,7 @@ export class RaidRunner {
     if (r !== 'ok') return { code: r === 'already' ? 'busy' : 'notAllowed', detail: r };
     // the Giant Den: one catch with the den's orb (the Dreamrift: nothing to catch)
     this.inventory.set(playerId, opts.catchOrb !== undefined ? { [opts.catchOrb]: 1 } : {});
+    this.fromSave.delete(playerId);
     this.challenge.delete(playerId);
     if (opts.catchOrb !== undefined) this.catchSpent.delete(playerId);
     else this.catchSpent.add(playerId);
@@ -866,7 +917,18 @@ export class RaidRunner {
   /** Room tick step 7: lobby start, deadlines (one transaction per round), catch window end. Never overlaps itself. */
   async tick(now: number): Promise<void> {
     const s = this.session;
+    if (this.starting) return;
     const before = s.phase;
+    if (before === 0 && this.fromSave.size > 0 && s.startsNow(now, this.deps.awaiting?.() ?? [])) {
+      this.starting = true;
+      try {
+        await this.freshParties();
+      } finally {
+        this.starting = false;
+      }
+      // whoever changed their mind meanwhile: the lobby goes on, and nobody is held for a fight that did not start
+      if (!s.startsNow(now, this.deps.awaiting?.() ?? [])) return this.releaseFighters();
+    }
     if (s.tick(now, this.deps.awaiting?.() ?? [])) {
       if (before === 0 && s.phase === 1) {
         for (const p of s.trainers()) this.deps.host.setFighting(p.playerId, s.id);
@@ -882,6 +944,38 @@ export class RaidRunner {
       await this.resolveRound(now);
     } finally {
       this.resolving = false;
+    }
+  }
+
+  /**
+   * The fight is about to start: from here the save is not edited over REST (`setFighting`), and each trainer fights with
+   * the party and bag they have now. Who has another battle, or nobody left who can fight, stays out.
+   */
+  private async freshParties(): Promise<void> {
+    const s = this.session;
+    const { repos, host, log } = this.deps;
+    const going = s.trainers().filter((p) => p.ready && this.fromSave.has(p.playerId)).map((p) => p.playerId).sort();
+    const free = going.filter((pid) => host.free?.(pid) !== false);
+    for (const pid of free) host.setFighting(pid, s.id);
+    let read: Map<string, { party: CreatureInstance[]; inventory: Record<string, number> }>;
+    try {
+      read = await repos.db.transaction(async (tx) => {
+        await repos.players.lockMany(tx, free);
+        const out = new Map<string, { party: CreatureInstance[]; inventory: Record<string, number> }>();
+        for (const pid of free) out.set(pid, { party: await repos.creatures.party(tx, pid), inventory: await repos.inventory.all(tx, pid) });
+        return out;
+      });
+    } catch (e) {
+      log.error({ err: e, raidId: s.id }, 'raid: the parties could not be read again');
+      read = new Map();
+    }
+    for (const pid of going) {
+      const now = read.get(pid);
+      if (now !== undefined) this.inventory.set(pid, now.inventory);
+      if (now !== undefined && s.reseat(pid, now.party)) continue;
+      this.leave(pid);
+      host.setFighting(pid, null);
+      host.send(pid, { type: 'error', code: 'notAllowed', detail: now === undefined ? 'inBattle' : 'noParty' });
     }
   }
 
@@ -932,7 +1026,7 @@ export class RaidRunner {
                 status: after.status,
                 exp: after.exp,
                 level: after.level,
-                heldItem: after.heldItem,
+                heldItem: heldAfterTurn(cur.heldItem, b === undefined ? after.heldItem : b.heldItem, after.heldItem),
                 ...(after.honor !== undefined ? { honor: after.honor } : {}),
                 ...(falls ? { ribbons: [...cur.ribbons, FALLEN_RIBBON] } : {}),
               };
@@ -952,7 +1046,12 @@ export class RaidRunner {
             }
             // consumables used this round
             for (const ev of round.events.get(pid) ?? []) {
-              if (ev.t === 'itemUsed' && ev.who.side === 0 && !ev.consumedHeld) o.inventory[ev.item] = await repos.inventory.add(tx, pid, ev.item, -1);
+              if (ev.t !== 'itemUsed' || ev.who.side !== 0 || ev.consumedHeld) continue;
+              // one trainer's bag never stops everybody's round
+              o.inventory[ev.item] = await repos.inventory.add(tx, pid, ev.item, -1).catch((e: unknown) => {
+                if (isPersistError(e, 'InsufficientItems')) return 0;
+                throw e;
+              });
             }
           }
           // companions: whoever fought it was there when it fell, paid today or not
@@ -1087,7 +1186,11 @@ export class RaidRunner {
       });
     } catch (e) {
       this.deps.log.info({ err: e, raidId: s.id }, 'raid catch transaction failed');
-      return { code: 'notAllowed', detail: 'noOrb' };
+      if (isPersistError(e, 'InsufficientItems')) return { code: 'notAllowed', detail: 'noOrb' };
+      if (e instanceof Error && e.message === 'legendCaught') return { code: 'notAllowed', detail: 'legendCaught' };
+      // nothing was written and no orb spent: the try is still theirs
+      s.catchFailed(playerId);
+      return { code: 'internal', detail: null };
     }
     const inv2 = this.deps.virtualOrbs === true ? { ...(this.inventory.get(playerId) ?? {}), [orb]: 0 } : { ...(this.inventory.get(playerId) ?? {}), ...outcome.inventory };
     this.inventory.set(playerId, inv2);

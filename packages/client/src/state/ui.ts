@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import type { Action, BattleFormat, BattleOutcome, BattleState, TypeName } from '@ewa/core';
+import type { Action, BattleFormat, BattleOutcome, BattleState, CreatureInstance, TypeName } from '@ewa/core';
 import type { RematchMark, RewardsSummary, ServerMessageOf, TradeOffer, WorldFull } from '@ewa/protocol';
 import type { EncounterFx } from '../battle/encounter';
 import type { CalloutKind } from '../battle/timeline';
@@ -193,6 +193,8 @@ export interface TradeUi {
   readonly phase: 'requested' | 'open' | 'confirming' | 'complete' | 'cancelled';
   readonly offers: readonly [TradeOffer, TradeOffer];
   readonly offerHash: string;
+  /** every offered creature of both sides, as the server read it */
+  readonly creatures?: readonly CreatureInstance[];
 }
 
 export interface DialogueUi {

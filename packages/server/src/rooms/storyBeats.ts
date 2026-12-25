@@ -3,7 +3,7 @@
  * `beatDoneFlag`, `flagsAfterBeat`; beats are idempotent per player through the done flag, and
  * `ZoneState.harvestState` is never written here (harvest is per player, derived from done flags).
  */
-import { STORY, badgeFlag, flagsAfterBeat, nextStoryBeat } from '@ewa/content';
+import { STORY, badgeFlag, beatDoneFlag, flagsAfterBeat, nextStoryBeat } from '@ewa/content';
 import type { BadgeId, StoryBeat, ZoneId } from '@ewa/content';
 import type { QuestProgressEntry } from '@ewa/protocol';
 import type { Repos, Tx } from '@ewa/persist';
@@ -56,15 +56,18 @@ export interface BeatCompletion {
 /**
  * Step 4 completion, inside the caller's transaction: `setFlags([...beat.set, beatDoneFlag(beat.id)])`,
  * quest objectives of kind `flag` (and `restoreZone` for a beat with `harvest.to === 'intact'`) advance, audit `story.beat`. Nothing else is persisted for a harvest beat.
- * Phase D1: `beat.grant` items are added in the same transaction (the done flag makes it once per player).
+ * Phase D1: `beat.grant` items are added in the same transaction. Once per player: behind the player's lock, a beat that
+ * is done already gives nothing (its flags are answered again, so whoever asks twice stands where the beat left them).
  */
-export async function completeBeatInTx(tx: Tx, repos: Pick<Repos, 'progress' | 'audit' | 'inventory' | 'runs'>, playerId: string, beat: StoryBeat, now: Date): Promise<BeatCompletion> {
+export async function completeBeatInTx(tx: Tx, repos: Pick<Repos, 'players' | 'progress' | 'audit' | 'inventory' | 'runs'>, playerId: string, beat: StoryBeat, now: Date): Promise<BeatCompletion> {
   const flags = flagsAfterBeat(beat);
+  await repos.players.lock(tx, playerId);
+  if ((await repos.progress.flagSetAt(tx, playerId, beatDoneFlag(beat.id))) !== null) return { flags, questProgress: [], items: {} };
   await repos.progress.setFlags(tx, playerId, flags, now);
   // verified speedruns: every beat is a split on the play clock
   await repos.runs.split(tx, playerId, beatSplit(beat.id), now);
   const items: Record<string, number> = {};
-  for (const id of Object.keys(beat.grant ?? {}).sort()) items[id] = await repos.inventory.add(tx, playerId, id, beat.grant![id]!);
+  for (const id of Object.keys(beat.grant ?? {}).sort()) items[id] = await repos.inventory.grant(tx, playerId, id, beat.grant![id]!);
   // Phase B2: a beat that returns a zone to `intact` also advances `restoreZone` objectives
   const events: QuestEvent[] = [{ kind: 'flags', flags }];
   if (beat.harvest?.to === 'intact') events.push({ kind: 'restoreZone', zoneId: beat.harvest.zoneId });

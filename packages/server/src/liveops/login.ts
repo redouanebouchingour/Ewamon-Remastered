@@ -53,7 +53,7 @@ export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progres
   await repos.progress.setFlags(tx, playerId, set, now);
   const reward = streakReward(streak);
   const money = reward.money > 0 ? await repos.players.addMoney(tx, playerId, reward.money) : (await repos.players.byId(tx, playerId))!.money;
-  const inventory = Object.keys(reward.items).length > 0 ? await repos.inventory.addMany(tx, playerId, reward.items) : {};
+  const inventory = Object.keys(reward.items).length > 0 ? await repos.inventory.grantMany(tx, playerId, reward.items) : {};
   const exp = await repos.players.addTrainerExp(tx, playerId, TRAINER_EXP.dailyLogin);
   await repos.audit.write(tx, { actorId: playerId, action: 'liveops.login', subject: today, detail: { streak } }, now);
   // and the objectives the save already proves: a chain that opened after its badge was won is not stuck past a day

@@ -52,6 +52,7 @@ export function registerDreamriftRoutes(app: FastifyInstance, deps: RestDeps): v
     const p = await deps.presenceMirror.lookup(id);
     if (p !== null && (p.battleId !== null || p.tradeId !== null)) throw refuse('busy');
     if ((await deps.arena.liveRoom(id)) !== null) throw refuse('busy');
+    if ((await deps.den.liveRoom(id)) !== null) throw refuse('busy');
     const dream = await lobby.liveRoom(id);
     if (dream !== null && dream.roomId !== allowRoom) throw refuse('busy');
   }
@@ -91,7 +92,7 @@ export function registerDreamriftRoutes(app: FastifyInstance, deps: RestDeps): v
   });
 
   /** A new crew with this player as its leader: the room, the seat, the code. */
-  app.post('/dreamrift/open', bearer, async (req) => {
+  app.post('/dreamrift/open', { onRequest: requireAuth(deps), preHandler: rateLimit(deps, 'openRun') }, async (req) => {
     requireOn();
     const id = req.user.sub;
     const m = await me(id);

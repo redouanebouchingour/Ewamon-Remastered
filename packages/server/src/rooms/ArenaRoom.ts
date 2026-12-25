@@ -14,7 +14,7 @@
  *   ended     — after `battleEnd`; the client leaves and re-enters the world (POST /zone/enter).
  *
  * Presence: each seated player's entry points at this room with `arena: true` (zoneId = where they stood in the
- * world); the room never publishes `ewa:kick` (the client leaves its zone room itself). The per-player arena topic is
+ * world); the client leaves its zone room itself, any other tab of theirs is sent out (rooms/seat.ts). The per-player arena topic is
  * forwarded here too, so "queue again" from the result screen reaches the player.
  *
  * Spectator mode (game/liveBoard.ts): a queued match between two players (standard, Level 50, ranked, cup) is published
@@ -38,6 +38,8 @@ import { ArenaLobby, cupView, idleStatus, statusMsg } from './arenaLobby';
 import type { ArenaMeta } from './arenaLobby';
 import { arenaTopic } from './arenaQueue';
 import { BattleCoordinator } from './battleSession';
+import { HeldSeats, KICK_TOPIC } from './seat';
+import type { KickPush, Reconnection } from './seat';
 import type { BattleHost, BattleSession } from './battleSession';
 import type { ArenaMatch } from './matchmaking';
 import { LIVE_DELAY_TURNS } from '../game/liveBoard';
@@ -62,6 +64,8 @@ export interface ArenaUserData {
   readonly limiter: RateLimiterState;
   /** a newer socket of the same player took the seat: this one's leave changes nothing */
   replaced: boolean;
+  /** the server closed this seat (rooms/seat.ts): nothing it still sends counts */
+  closed?: true;
 }
 
 export type ArenaClient = Client<{ userData: ArenaUserData; auth: ArenaAuth }>;
@@ -81,6 +85,8 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
   match!: ArenaMatch;
   battles!: BattleCoordinator;
   metrics!: RoomMetrics;
+  override maxMessagesPerSecond = 400;
+  private readonly held = new HeldSeats();
   private phase: ArenaPhase = 'waiting';
   private reason: string | null = null;
   private cup: ActiveCup | null = null;
@@ -108,6 +114,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
     // each human may hold a second (rejoin) reservation while the first socket waits out its reconnection
     this.maxClients = match.players.length * 2;
     this.autoDispose = true;
+    await this.presence.subscribe(KICK_TOPIC, this.onKick);
     // the reserved seats outlive the arrival window (the room cancels a no-show itself)
     this.seatReservationTimeout = Math.ceil(ARENA_ARRIVAL_MS / 1000) + 5;
     const state = new ArenaState();
@@ -173,7 +180,8 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
       zoneId = (row?.zoneId ?? 'mirevale') as ZoneId;
     }
     const live = this.battleId !== null && this.battles.ofPlayer(playerId)?.id === this.battleId ? this.battleId : null;
-    deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId, shard: 0, battleId: live, tradeId: null, since: deps.clock(), arena: true });
+    const before = deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId, shard: 0, battleId: live, tradeId: null, since: deps.clock(), arena: true });
+    if (before !== null) void this.presence.publish(KICK_TOPIC, { playerId, exceptRoomId: this.roomId } satisfies KickPush);
     if (auth.ip !== null) deps.presenceStore.ipEnter(auth.ip);
     this.subscribePlayer(playerId);
     this.sendMsg(client, this.arenaState());
@@ -188,9 +196,11 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
 
   override onDrop(client: ArenaClient, code?: number): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented) return;
+    if (ud === undefined || ud.replaced || ud.closed === true || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented) return;
     if (this.phase !== 'waiting' && this.phase !== 'fighting') return;
-    this.allowReconnection(client, ARENA_RECONNECT_S).catch(() => undefined);
+    const kept = this.allowReconnection(client, ARENA_RECONNECT_S);
+    kept.catch(() => undefined);
+    this.held.keep(ud.playerId, kept as unknown as Reconnection);
   }
 
   override async onLeave(client: ArenaClient, _code?: number): Promise<void> {
@@ -208,7 +218,27 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
     await deps.repos.db.transaction((tx) => deps.repos.runs.stop(tx, playerId, new Date(deps.clock()))).catch((e: unknown) => deps.log.error({ err: e, playerId }, 'play clock stop failed'));
   }
 
+  /** A ban, an admin's kick, a new password, or the same player in another room (rooms/seat.ts). */
+  private readonly onKick = (m: KickPush): void => {
+    if (m.exceptRoomId === this.roomId) return;
+    const c = this.clientOf(m.playerId);
+    if (c?.userData === undefined) {
+      this.held.drop(m.playerId);
+      return;
+    }
+    c.userData.closed = true;
+    this.sendMsg(c, m.notice !== undefined ? { type: 'toast', level: 'warn', text: m.notice } : { type: 'error', code: 'busy', detail: 'replaced' });
+    c.leave(m.notice !== undefined ? CLOSE_CODES.kicked : CLOSE_CODES.replaced);
+  };
+
+  /** A restart decides no match: it ends undecided, and no rating moves. */
+  override onBeforeShutdown(): void {
+    this.battles?.shutdown();
+    super.onBeforeShutdown();
+  }
+
   override onDispose(): void {
+    void this.presence.unsubscribe(KICK_TOPIC, this.onKick);
     this.battles?.dispose();
     for (const id of [...this.subs.keys()]) this.unsubscribePlayer(id);
   }
@@ -269,7 +299,7 @@ export class ArenaRoom extends Room<{ state: ArenaState; metadata: ArenaMeta; cl
   /** battleAction / battleResync: the zone room's rate limits and payload validation. */
   private dispatch(client: ArenaClient, type: 'battleAction' | 'battleResync', payload: unknown): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced) return;
+    if (ud === undefined || ud.replaced || ud.closed === true) return;
     this.metrics.msgsIn += 1;
     const now = this.deps.clock();
     if (!allow(ud.limiter, type, now)) {

@@ -73,6 +73,8 @@ import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { rollWild } from './spawnDirector';
 import { RoomLoop } from './timestep';
+import { HeldSeats, KICK_TOPIC } from './seat';
+import type { KickPush, Reconnection } from './seat';
 
 export interface DreamCreateOptions {
   /** server-only join ticket (R2) */
@@ -104,6 +106,8 @@ export interface DreamUserData {
   readonly limiter: RateLimiterState;
   /** a newer socket of the same player took the seat: this one's leave changes nothing */
   replaced: boolean;
+  /** the server closed this seat (rooms/seat.ts): nothing it still sends counts */
+  closed?: true;
   lastSeq: number;
   budgetMs: number;
   lastInputAt: number;
@@ -175,6 +179,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private ground!: readonly DreamFloorGround[];
   private bossOf!: { readonly species: string; readonly level: number };
   private test: DreamTestOptions = {};
+  override maxMessagesPerSecond = 400;
+  private readonly held = new HeldSeats();
   private heightfield!: Heightfield;
   private grass: readonly PlanEllipse[] = [];
   private table: EncounterTable | null = null;
@@ -197,7 +203,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private readonly onBlocksCb = (m: BlocksPush): void => this.onBlocks(m);
   private dirty = false;
   /** server IMPLEMENTATION-NOTES N1 (as ZoneRoom): tick, then its patch, in one callback on a drift-free 20 Hz timeline */
-  private readonly loop = new RoomLoop(this, DREAM_TICK_MS, (dtMs) => this.tick(dtMs));
+  private readonly loop = new RoomLoop(this, DREAM_TICK_MS, (dtMs) => this.tick(dtMs), null, undefined, (e) => this.deps.log.error({ err: e }, 'dream tick failed'));
   private finishing = false;
   private createdAt = 0;
   private codeRefreshedAt = 0;
@@ -274,6 +280,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     // anything else means nothing here (no kick: a client may flush a world message on arrival)
     this.onMessage('*', () => undefined);
     await this.presence.subscribe(BLOCKS_TOPIC, this.onBlocksCb);
+    await this.presence.subscribe(KICK_TOPIC, this.onKick);
     // N1: not `clock.setInterval` on Colyseus' own patch timer (a setInterval: ~19.5 Hz, the input budget drained)
     this.loop.start();
   }
@@ -346,7 +353,9 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     }
     const zoneId = this.worldZone.get(playerId) ?? (prev !== null && prev.dream !== true && prev.arena !== true ? prev.zoneId : auth.zoneId);
     this.worldZone.set(playerId, zoneId);
-    deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId: zoneId as ZoneId, shard: 0, battleId: client.userData.battleId, tradeId: null, since: now, dream: true });
+    const before = deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId: zoneId as ZoneId, shard: 0, battleId: client.userData.battleId, tradeId: null, since: now, dream: true });
+    // one seat a player: a tab left behind in the world goes (its battle too)
+    if (before !== null) void this.presence.publish(KICK_TOPIC, { playerId, exceptRoomId: this.roomId } satisfies KickPush);
     this.subscribePlayer(playerId);
     if (!this.blockPeers.has(playerId)) void this.loadBlockPeers(playerId);
 
@@ -382,11 +391,13 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
 
   override onDrop(client: DreamClient, code?: number): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented || code === CLOSE_CODES.kicked) return;
+    if (ud === undefined || ud.replaced || ud.closed === true || code === CLOSE_CODES.replaced || code === CLOSE_CODES.consented || code === CLOSE_CODES.kicked) return;
     if (this.run.phase === 'ended') return;
     this.run.setPresent(ud.playerId, false);
     this.dirty = true;
-    this.allowReconnection(client, DREAM_RECONNECT_S).catch(() => undefined);
+    const kept = this.allowReconnection(client, DREAM_RECONNECT_S);
+    kept.catch(() => undefined);
+    this.held.keep(ud.playerId, kept as unknown as Reconnection);
   }
 
   override onReconnect(client: DreamClient): void {
@@ -447,8 +458,29 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     if (ended) await this.finishRun();
   }
 
+  /** A ban, an admin's kick, a new password, or the same player in another room (rooms/seat.ts). */
+  private readonly onKick = (m: KickPush): void => {
+    if (m.exceptRoomId === this.roomId) return;
+    const c = this.clientOf(m.playerId);
+    if (c?.userData === undefined) {
+      this.held.drop(m.playerId);
+      return;
+    }
+    c.userData.closed = true;
+    this.sendMsg(c, m.notice !== undefined ? { type: 'toast', level: 'warn', text: m.notice } : { type: 'error', code: 'busy', detail: 'replaced' });
+    c.leave(m.notice !== undefined ? CLOSE_CODES.kicked : CLOSE_CODES.replaced);
+  };
+
+  /** A restart ends the dream where it stands: every depth reached is paid before the doors close. */
+  override onBeforeShutdown(): void {
+    const live = this.run !== undefined && this.run.phase !== 'gathering' && this.run.phase !== 'ended';
+    if (live) this.run.end('faded', this.now());
+    void (live ? this.finishRun() : Promise.resolve()).finally(() => super.onBeforeShutdown());
+  }
+
   override onDispose(): void {
     this.loop.stop();
+    void this.presence.unsubscribe(KICK_TOPIC, this.onKick);
     this.battles?.dispose();
     this.raid?.close(this.now());
     this.raid = null;
@@ -584,7 +616,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
 
   private dispatch(client: DreamClient, type: ClientMessageType, payload: unknown): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced) return;
+    if (ud === undefined || ud.replaced || ud.closed === true) return;
     this.metrics.msgsIn += 1;
     const now = this.now();
     const key = roomLimitKey(type);
@@ -1231,7 +1263,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
           const items: Record<string, number> = {};
           let money: number | null = null;
           if (pay.money > 0) money = await repos.players.addMoney(tx, pid, pay.money);
-          for (const [item, qty] of Object.entries(pay.items)) items[item] = await repos.inventory.add(tx, pid, item, qty);
+          for (const [item, qty] of Object.entries(pay.items)) items[item] = await repos.inventory.grant(tx, pid, item, qty);
           if (money !== null || Object.keys(items).length > 0) messages.push({ type: 'inventoryDelta', items, money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
           rewards = { money: pay.money, items: { ...pay.items }, trainerExp: pay.trainerExp, ratingDelta: null, badge: null };
           const work = await advanceQuests(tx, repos, pid, fresh.map(() => ({ kind: 'dream' as const })), nowMs);

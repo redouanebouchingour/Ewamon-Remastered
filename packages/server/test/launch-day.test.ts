@@ -66,12 +66,17 @@ describe('many players behind one address', () => {
     expect((await signUp(uniqueName('cls'), ip)).statusCode).toBe(429);
   }, 60_000);
 
-  it('one account still takes ten wrong passwords, from any address', async () => {
+  it('one account takes ten wrong passwords from an address, and a hundred from everywhere; its owner still gets in', async () => {
     const a = await register(s);
+    const login = async (ip: string, password: string): Promise<number> => (await s.booted.rest.inject({ method: 'POST', url: '/auth/login', payload: { username: a.username, password }, remoteAddress: ip })).statusCode;
     const tries: number[] = [];
-    for (let i = 0; i < LIMITS.login.max + 1; i++) tries.push((await s.booted.rest.inject({ method: 'POST', url: '/auth/login', payload: { username: a.username, password: 'wrong password' }, remoteAddress: `198.51.101.${i}` })).statusCode);
+    for (let i = 0; i < LIMITS.login.max + 1; i++) tries.push(await login('198.51.101.1', 'wrong password'));
     expect(tries.slice(0, -1).every((c) => c === 401)).toBe(true);
     expect(tries.at(-1)).toBe(429);
+    // somebody else's wrong guesses do not lock the door for the one who has the key
+    expect(await login('198.51.101.2', 'correct horse battery')).toBe(200);
+    for (let i = 0; i < LIMITS.loginName.max; i++) await s.booted.runtime.limiter.allow(`user:${a.username}`, 'loginName');
+    expect(await login('198.51.101.3', 'correct horse battery')).toBe(429);
   }, 60_000);
 
   it('an IPv6 subscriber is one address, however many it uses', () => {
@@ -92,9 +97,9 @@ describe('many players behind one address', () => {
 
 describe('names', () => {
   it('nobody new poses as staff or carries a slur', () => {
-    for (const n of ['admin', 'admin_1', '4dm1n', 'the_admin', 'adminredouane', 'sysadmin', 'moderator7', 'mod', 'mod_42', 'ewamon', 'ewamon_team', 'ewam0n', 'staff', 'game_master', 'support', 'server']) expect(nameRefusal(n), n).toBe('reservedName');
-    for (const n of ['fuck_you', 'xfuckx', 'f_u_c_k', 'n1gger']) expect(nameRefusal(n), n).toBe('blockedWord');
-    for (const n of ['redouane', 'badminton_fan', 'modest', 'devon', 'spicey', 'flagship', 'serverless', 'mira', 'x_x_x', '12345', 'cocoa', 'supporter', 'rooted', 'classic_gamer']) expect(nameRefusal(n), n).toBeNull();
+    for (const n of ['admin', 'admin_1', '4dm1n', 'the_admin', 'adminredouane', 'sysadmin', 'moderator7', 'mod', 'mod_42', 'ewamon', 'ewamon_team', 'ewam0n', 'staff', 'game_master', 'support', 'server', 'admln', 'adm1n', 'ewarnon', 'modteam', 'team_mod', 'gamemod', 'supportteam', 'the_real_admin']) expect(nameRefusal(n), n).toBe('reservedName');
+    for (const n of ['fuck_you', 'xfuckx', 'f_u_c_k', 'n1gger', 'kankerjong', 'kut_joch']) expect(nameRefusal(n), n).toBe('blockedWord');
+    for (const n of ['redouane', 'badminton_fan', 'modest', 'devon', 'spicey', 'flagship', 'serverless', 'mira', 'x_x_x', '12345', 'cocoa', 'supporter', 'rooted', 'classic_gamer', 'torpedo', 'grapefruit', 'therapist', 'team_rocket', 'gamer', 'lars', 'milan', 'arnold', 'sakuta']) expect(nameRefusal(n), n).toBeNull();
   });
 
   it('registering one answers 400 on the username field, before any hash or row', async () => {

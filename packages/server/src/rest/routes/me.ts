@@ -12,7 +12,7 @@ import { streakFromFlags } from '../../liveops/login';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, missionsForQuest, weeklyQuestId } from '../../liveops/missions';
 import type { DailyMission } from '../../liveops/missions';
 import { dayKey, liveOpsSummary, weekKey } from '../../liveops/schedule';
-import { containsBlocked } from '../../chat/filter';
+import { containsBlocked, sanitizeChat } from '../../chat/filter';
 import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from '../../rooms/matchmaking';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, rateLimit, refuseInBattle, requireAuth, toProfile } from '../http';
@@ -141,6 +141,14 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
         return out(deps, ZoneEnterRes, { seat: { ...seat } });
       }
     }
+    // a reload: the room they are still standing in, while it has a seat (the avatar stays where it was)
+    if (presence !== null && presence.zoneId === body.zoneId && presence.arena !== true && presence.dream !== true) {
+      const room = await zoneRoomById(presence.roomId);
+      if (room !== null && room.locked !== true && room.clients < room.maxClients) {
+        const seat = await reserveZoneSeat(room, { zoneId: body.zoneId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket }).catch(() => null);
+        if (seat !== null) return out(deps, ZoneEnterRes, { seat: { ...seat } });
+      }
+    }
     // a zone with several rooms: into the one where friends already are
     const friends = (await repos.db.transaction((tx) => repos.social.friendLists(tx, id))).friends.flatMap((f) => deps.presenceStore.get(f.id)?.roomId ?? []);
     const seat = await takeZoneSeat(body.zoneId, deps.ticket, { friends });
@@ -172,13 +180,14 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
   app.post('/profile', bearer, async (req) => {
     const body = profileReq.parse(req.body);
     // every trainer can read a motto: it goes by the rule of a message
-    if (body.motto !== undefined && containsBlocked(body.motto)) throw new HttpError(400, 'blockedWord');
+    const motto = body.motto === undefined ? undefined : (sanitizeChat(body.motto, 120) ?? '');
+    if (motto !== undefined && containsBlocked(motto)) throw new HttpError(400, 'blockedWord');
     const id = req.user.sub;
     const row = await repos.db.transaction(async (tx) => {
       if (body.title !== undefined && !TITLES.includes(body.title) && !dexTitlesOf(await repos.progress.claimedRewards(tx, id)).includes(body.title) && !flagTitlesOf(await repos.progress.flags(tx, id)).includes(body.title)) {
         throw new HttpError(403, 'titleLocked');
       }
-      await repos.players.setIdentity(tx, id, body);
+      await repos.players.setIdentity(tx, id, { ...body, ...(motto !== undefined ? { motto } : {}) });
       return (await repos.players.byId(tx, id))!;
     });
     // §30.5: the room holding the avatar re-reads `body` (PlayerState)

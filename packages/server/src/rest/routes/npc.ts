@@ -2,6 +2,8 @@
  * NPC talk (client `src/talk`): the local model talking as an NPC picks tools after each reply; the ones that
  * touch the save come here. The NPC must stand in the player's zone (a ZoneDef npc or an interior resident).
  *
+ * - Everything given has an end per UTC day over all villagers together (`NPC_GIFT_MONEY_PER_DAY` beyond what the
+ *   player gave them, `NPC_GIFT_CREATURES_PER_DAY`), counted from the audit rows.
  * - giveMoney / takeMoney: up to NPC_MONEY_MAX. Each NPC has a wallet per player (seeded 300–2 000 from the world seed
  *   and its id): giving draws from it (409 npcPurseEmpty when it is empty), taking adds to it; taking is capped by the
  *   player's money (409 playerBroke at 0).
@@ -27,12 +29,13 @@
  * rest/routes/haggle.ts.
  */
 import { createRng } from '@ewa/core';
-import { NPC_MEMORY_NOTE_MAX, NPC_MONEY_MAX, NpcActReq, NpcActRes, NpcMemoryParams, NpcMemoryReq, NpcMemoryRes } from '@ewa/protocol';
+import { NPC_GIFT_CREATURES_PER_DAY, NPC_GIFT_MONEY_PER_DAY, NPC_MEMORY_NOTE_MAX, NPC_MONEY_MAX, NpcActReq, NpcActRes, NpcMemoryParams, NpcMemoryReq, NpcMemoryRes } from '@ewa/protocol';
 import type { NpcDeed } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
 import { pickSlot, zoneSlots } from '../../game/villagers';
 import { applyDeeds, npcInZone, npcMemoryView, recordNpcDeed } from '../../game/npcMemory';
+import { DAY_MS } from '../../liveops/schedule';
 import { registerNpcQuestRoutes } from './npcQuests';
 import { registerHaggleRoutes } from './haggle';
 import { registerRumourRoutes } from './rumours';
@@ -141,8 +144,16 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
       return out(deps, NpcActRes, { money: row?.money ?? 0, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [], creaturesRemoved: [] });
     }
 
+    // what a purse and a cooldown stood at, moved under the player's lock and put back when nothing came of it
+    let undo = (): void => undefined;
+    const setWallet = (wallet: number): void => {
+      const was = wallets.get(key);
+      undo = () => void (was === undefined ? wallets.delete(key) : wallets.set(key, was));
+      wallets.set(key, { wallet, at: t });
+    };
     const res = await repos.db.transaction(async (tx) => {
       const row = await repos.players.lock(tx, id);
+      const today = new Date(Math.floor(t / DAY_MS) * DAY_MS);
       const audit = async (detail: Record<string, unknown>): Promise<void> => {
         await repos.audit.write(tx, { actorId: id, action: `npc.${body.action}`, subject: body.npcId, detail: { ...detail, zone: zone.id } }, now);
         await recordNpcDeed(repos, tx, id, body.npcId, zone.id, DEED_OF[body.action]!, now);
@@ -150,11 +161,13 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
       switch (body.action) {
         case 'giveMoney': {
           const wallet = walletOf(key, body.npcId);
-          if (wallet <= 0) throw new HttpError(409, 'npcPurseEmpty');
-          const amount = Math.min(asked, wallet);
+          const [given, got] = [await repos.audit.tally(tx, id, 'npc.giveMoney', today), await repos.audit.tally(tx, id, 'npc.takeMoney', today)];
+          const amount = Math.min(asked, wallet, NPC_GIFT_MONEY_PER_DAY + got.sum - given.sum);
+          if (amount <= 0) throw new HttpError(409, 'npcPurseEmpty');
           const money = await repos.players.addMoney(tx, id, amount);
           await audit({ amount });
-          return { money, amount, wallet: wallet - amount, creaturesAdded: [], creaturesRemoved: [], commit: (): void => void wallets.set(key, { wallet: wallet - amount, at: t }) };
+          setWallet(wallet - amount);
+          return { money, amount, wallet: wallet - amount, creaturesAdded: [], creaturesRemoved: [] };
         }
         case 'takeMoney': {
           const amount = Math.min(asked, row.money);
@@ -162,10 +175,11 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
           const money = await repos.players.addMoney(tx, id, -amount);
           const wallet = walletOf(key, body.npcId) + amount;
           await audit({ amount });
-          return { money, amount, wallet, creaturesAdded: [], creaturesRemoved: [], commit: (): void => void wallets.set(key, { wallet, at: t }) };
+          setWallet(wallet);
+          return { money, amount, wallet, creaturesAdded: [], creaturesRemoved: [] };
         }
         case 'giveCreature': {
-          if ((giftAt.get(key) ?? 0) > t) throw new HttpError(409, 'npcNoCreature');
+          if ((giftAt.get(key) ?? 0) > t || (await repos.audit.tally(tx, id, 'npc.giveCreature', today)).n >= NPC_GIFT_CREATURES_PER_DAY) throw new HttpError(409, 'npcNoCreature');
           const rng = createRng(`${deps.worldSeed}:npc-gift:${key}:${t}`);
           const slot = pickSlot(zoneSlots(zone.id), rng);
           const level = slot.levelMin + Math.floor(rng.next() * (slot.levelMax - slot.levelMin + 1));
@@ -176,7 +190,9 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
           const added = await repos.creatures.insert(tx, c, used.size >= 6 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: idx });
           await repos.progress.markCaught(tx, id, slot.species, false, now, false);
           await audit({ species: slot.species, level });
-          return { money: row.money, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [added], creaturesRemoved: [], commit: (): void => void giftAt.set(key, t + NPC_GIFT_COOLDOWN_MS) };
+          giftAt.set(key, t + NPC_GIFT_COOLDOWN_MS);
+          undo = () => void giftAt.delete(key);
+          return { money: row.money, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [added], creaturesRemoved: [] };
         }
         case 'takeCreature': {
           const party = await repos.creatures.party(tx, id);
@@ -184,15 +200,15 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
           if (pick === undefined) throw new HttpError(409, 'npcCannotTake');
           await repos.creatures.release(tx, pick.id, id);
           await audit({ creature: pick.id, species: pick.speciesId, level: pick.level });
-          return { money: row.money, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [], creaturesRemoved: [pick.id], commit: (): void => undefined };
+          return { money: row.money, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [], creaturesRemoved: [pick.id] };
         }
         case 'battle':
           throw new HttpError(500, 'internal'); // answered above
       }
+    }).catch((e: unknown) => {
+      undo();
+      throw e;
     });
-    // in-memory state moves only once the transaction committed
-    res.commit();
-    const { commit: _commit, ...reply } = res;
-    return out(deps, NpcActRes, reply);
+    return out(deps, NpcActRes, res);
   });
 }

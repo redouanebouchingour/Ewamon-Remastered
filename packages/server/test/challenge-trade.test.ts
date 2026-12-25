@@ -11,6 +11,7 @@ import { getHeightfield, nearestWalkable } from '@ewa/content';
 import { TRAINER_EXP, canonicalJson, fnv1a32 } from '@ewa/core';
 import { tradeOfferHash } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
+import { ASK_WAIT_MS } from '../src/rooms/asked';
 import { TRADE_IDLE_MS, TradeSession } from '../src/rooms/tradeSession';
 import { START_EXP, START_MONEY, api, content, enter, ofType, placePlayer, rawQuery, register, sleep, snapshot, startServer, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
@@ -244,8 +245,8 @@ describe('trades (§30.8.3, §30.5.1 #21)', () => {
     await waitFor(() => ofType(b.j.msgs, 'tradeUpdate').length === 1, 3000);
     b.j.room.send('tradeReply', { tradeId: lastTrade(b.j).tradeId, accept: false });
     await waitFor(() => lastTrade(a.j).phase === 'cancelled', 3000);
-    // idle
-    await sleep(1100);
+    // idle (after a no, the same trainer asks again a little later: rooms/asked.ts)
+    s.time.advance(ASK_WAIT_MS);
     a.j.room.send('tradeRequest', { targetId: b.acc.id });
     await waitFor(() => ofType(b.j.msgs, 'tradeUpdate').filter((m) => m.phase === 'requested').length === 2, 3000);
     b.j.room.send('tradeReply', { tradeId: lastTrade(b.j).tradeId, accept: true });

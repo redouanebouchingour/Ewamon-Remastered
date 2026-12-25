@@ -31,6 +31,8 @@ export const RESTART_HOLD_MS = 2 * 60_000;
 export const AWAY_MS = 2 * 60_000 + 30_000;
 /** Let in, but not in the world yet: the seat runs out after 15 s, a slow computer asks again. */
 export const ENTERING_MS = 30_000;
+/** Asking again keeps that place, but not for ever: whoever has not come in by now stands in the line again. */
+export const ENTERING_MAX_MS = 90_000;
 /** Silent for this long, somebody in the line lets the ones behind go first (a closed tab holds nobody up); the place stays theirs. */
 export const ASLEEP_MS = 70_000;
 /** The estimate looks back this far, and says nothing before `ETA_MIN_SAMPLES` places came free. */
@@ -85,7 +87,7 @@ interface Recent {
 export class Door {
   /** in the world, an arena, a dream or a den (mirrors the presence store) */
   private readonly inside = new Set<string>();
-  private readonly entering = new Map<string, number>();
+  private readonly entering = new Map<string, { readonly since: number; readonly until: number }>();
   private readonly recent = new Map<string, Recent>();
   /** id → when they last asked; insertion order is the order of the line */
   private readonly line = new Map<string, number>();
@@ -128,7 +130,9 @@ export class Door {
     if (this.max === 0 || this.inside.has(id)) return { in: true };
     const now = this.clock();
     this.sweep(now);
-    if (admin || this.entering.has(id)) return this.letIn(id, now);
+    const coming = this.entering.get(id);
+    if (admin || (coming !== undefined && now - coming.since < ENTERING_MAX_MS)) return this.letIn(id, now);
+    this.entering.delete(id);
     const back = this.recent.get(id);
     if (back !== undefined) {
       if (back.turnAt === null) {
@@ -153,7 +157,7 @@ export class Door {
   private letIn(id: string, now: number): Answer {
     this.line.delete(id);
     this.recent.delete(id);
-    this.entering.set(id, now + ENTERING_MS);
+    this.entering.set(id, { since: this.entering.get(id)?.since ?? now, until: now + ENTERING_MS });
     return { in: true };
   }
 
@@ -193,7 +197,7 @@ export class Door {
   private sweep(now: number): void {
     this.tokens = Math.min(BURST, this.tokens + ((now - this.tokensAt) / 1000) * RATE_PER_S);
     this.tokensAt = now;
-    for (const [id, until] of this.entering) if (until <= now) this.entering.delete(id);
+    for (const [id, e] of this.entering) if (e.until <= now) this.entering.delete(id);
     for (const [id, r] of this.recent) {
       if (!r.freed && r.holdUntil <= now) {
         r.freed = true;

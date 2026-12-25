@@ -16,7 +16,8 @@ export const LIMITS = {
   // the per-IP rows leave room for one address shared by many players (a school, a mobile carrier's NAT): a whole class
   // signs up in one lesson, and every player refreshes once per 15 min and once per page load
   register: { max: 60, windowMs: 3_600_000 }, // per IP
-  login: { max: 10, windowMs: 900_000 }, // per username_lower: the guard on one account's password
+  login: { max: 10, windowMs: 900_000 }, // per username_lower and address: a wrong password, again and again
+  loginName: { max: 100, windowMs: 900_000 }, // per username_lower over every address: the guard on one account's password
   loginIp: { max: 150, windowMs: 900_000 }, // per IP
   refresh: { max: 600, windowMs: 900_000 }, // per IP
   // Phase C6 email routes
@@ -28,6 +29,7 @@ export const LIMITS = {
   bid: { max: 30, windowMs: 3_600_000 }, // per player (MARKET.bidMaxPerHour)
   message: { max: 20, windowMs: 60_000 }, // DMs per player
   friendReq: { max: 20, windowMs: 3_600_000 },
+  block: { max: 100, windowMs: 3_600_000 }, // POST /social/block: whoever needs it often needs it most
   guildOp: { max: 10, windowMs: 60_000 },
   restRead: { max: 240, windowMs: 60_000 }, // every GET, per player
   restWrite: { max: 60, windowMs: 60_000 }, // every other POST, per player
@@ -36,6 +38,7 @@ export const LIMITS = {
   npcMemory: { max: 12, windowMs: 60_000 }, // POST /npc/memory per player (one per ended conversation)
   journal: { max: 12, windowMs: 60_000 }, // POST /journal/day/:day per player (a day's entry, rewritten now and then)
   llm: { max: 30, windowMs: 60_000 }, // GET /npc/llm/gate per player (each one a call to the NPC model)
+  openRun: { max: 6, windowMs: 60_000 }, // POST /dreamrift/open and /den/open per player: each one a room with a floor of its own
   start: { max: 10, windowMs: 3_600_000 }, // POST /start per player (it can succeed once)
   // room messages (per client), from the spine §4.3
   input: { max: 30, windowMs: 1_000 },
@@ -203,14 +206,17 @@ export function presenceRateLimiter(p: CounterPresence, clock: () => number): Ra
       const hashKey = `ewa:rl:${scope}:${key}`;
       const bucket = Math.floor(now / 1000);
       const oldest = Math.floor((now - limit.windowMs) / 1000);
+      const ttl = Math.ceil(limit.windowMs / 1000) + 1;
+      // counted first and read after, so a hundred at the same instant are a hundred; one too many is taken off again
+      await p.hincrbyex(hashKey, String(bucket), 1, ttl);
       const all = await p.hgetall(hashKey);
       let sum = 0;
       for (const [field, v] of Object.entries(all ?? {})) {
         if (Number(field) > oldest) sum += Number(v);
       }
-      if (sum >= limit.max) return false;
-      await p.hincrbyex(hashKey, String(bucket), 1, Math.ceil(limit.windowMs / 1000) + 1);
-      return true;
+      if (sum <= limit.max) return true;
+      await p.hincrbyex(hashKey, String(bucket), -1, ttl);
+      return false;
     },
   };
 }

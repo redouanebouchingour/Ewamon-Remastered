@@ -54,6 +54,8 @@ export const Email = z.email().max(254);
 export const ZoneIdSchema = z.enum(ZONE_IDS);
 export const IsoDate = z.iso.datetime({ offset: true });
 export const Money = z.number().int().min(0);
+/** What a player may ask or offer for something: far above any purse, far below what the database counts to. */
+export const Price = z.number().int().min(1).max(999_999_999);
 export const Qty = z.number().int().min(1).max(99);
 export const ItemId = z.string().min(1).max(40);
 export const Page = z.coerce.number().int().min(1).default(1);
@@ -557,15 +559,15 @@ export const MARKET_DURATIONS = [12, 24, 48] as const;
 export const ListCreateReq = z
   .object({
     creatureId: Uuid,
-    startingBid: z.number().int().min(100),
-    buyNowPrice: z.number().int().min(1).nullable(),
+    startingBid: Price.min(100),
+    buyNowPrice: Price.nullable(),
     durationHours: z.union([z.literal(12), z.literal(24), z.literal(48)]),
   })
   .refine((v) => v.buyNowPrice === null || v.buyNowPrice > v.startingBid, {
     path: ['buyNowPrice'],
     message: 'buyNowPrice must exceed startingBid',
   });
-export const BidReq = z.object({ amount: z.number().int().min(1) });
+export const BidReq = z.object({ amount: Price });
 /** `ListingView` (spine §4.7) + the caller's money / creature changes of list, bid, buy-now and cancel (P1). */
 export const ListingMutationRes = ListingViewSchema.extend({ inventoryDelta: InventoryDeltaBodySchema });
 /** The market's own stall (content stall.ts): the day's offers, and whether the caller bought them. */
@@ -626,7 +628,9 @@ export const SendMessageReq = z.object({ text: z.string().min(1).max(300) });
 
 export const GuildsQuery = z.object({ search: z.string().max(24).optional() });
 export const GuildParams = z.object({ id: Uuid });
-export const GuildCreateReq = z.object({ name: z.string().min(3).max(24), tag: z.string().regex(GUILD_TAG_RE) });
+/** Letters of the Latin alphabet (accents too), digits, and what a name needs between them: nothing unseen, nothing that only looks like another guild. */
+export const GUILD_NAME_RE = /^(?!.* {2})[\p{Script=Latin}\d][\p{Script=Latin}\d '&.!-]*$/u;
+export const GuildCreateReq = z.object({ name: z.string().trim().min(3).max(24).regex(GUILD_NAME_RE), tag: z.string().regex(GUILD_TAG_RE) });
 export const GuildMemberReq = z.object({ playerId: Uuid.optional() });
 /** POST /guilds/:id/motd: the leader or an officer writes the guild message; empty (or only spaces) clears it. */
 export const GuildMotdReq = z.object({ motd: z.string().max(GUILD_MOTD_MAX) });
@@ -1206,6 +1210,13 @@ export const EggMoveReq = z.object({ place: z.enum(EGG_PLACES) });
  * nothing). Slap / kick are client-only.
  */
 export const NPC_MONEY_MAX = 1000;
+/**
+ * What all villagers together give one player in a UTC day, beyond what the player gave them: a purse that fills again
+ * and a town full of people would otherwise be an income without an end. Counted from the audit rows, so a restart
+ * changes nothing.
+ */
+export const NPC_GIFT_MONEY_PER_DAY = 1500;
+export const NPC_GIFT_CREATURES_PER_DAY = 3;
 export const NPC_ACTIONS = ['giveMoney', 'takeMoney', 'giveCreature', 'takeCreature', 'battle'] as const;
 /** The NPC side's `trainerId` in a battle with a villager (`battle`): `villager:<npc id>`. */
 const VILLAGER_PREFIX = 'villager:';
@@ -1366,6 +1377,8 @@ export const NPC_QUEST_STATUSES = ['offered', 'active', 'claimed', 'declined', '
 export type NpcQuestStatus = (typeof NPC_QUEST_STATUSES)[number];
 /** favours a player holds at once (offered and active together), one per NPC */
 export const NPC_QUEST_OPEN_MAX = 3;
+/** Favours that pay in a UTC day, over every villager together: more than anybody walks, less than a script asks for. */
+export const NPC_QUESTS_PER_DAY = 12;
 /** the money a favour pays at most */
 export const NPC_QUEST_MONEY_MAX = 800;
 /** after a hand-in, the same NPC asks again only after this long */
@@ -1663,7 +1676,7 @@ export interface RouteDef {
   /** `null` = 204 No Content */
   readonly response: z.ZodType | null;
   /** 30-server-netcode.md §30.6.4 key, when the route has a dedicated limit (else restRead/restWrite). */
-  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
+  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
 }
 
 const route = <const R extends RouteDef>(r: R): R => r;
@@ -1745,7 +1758,7 @@ export const ROUTES = {
   socialPrefsSet: route({ method: 'POST', path: '/social/prefs', auth: 'bearer', request: SocialPrefsSchema, response: SocialPrefsSchema }),
   socialRelation: route({ method: 'GET', path: '/social/relation/:username', auth: 'bearer', params: UsernameParams, response: RelationRes }),
   socialBlocks: route({ method: 'GET', path: '/social/blocks', auth: 'bearer', response: BlockListRes }),
-  socialBlock: route({ method: 'POST', path: '/social/block', auth: 'bearer', request: UsernameReq, response: BlockListRes, limit: 'friendReq' }),
+  socialBlock: route({ method: 'POST', path: '/social/block', auth: 'bearer', request: UsernameReq, response: BlockListRes, limit: 'block' }),
   socialUnblock: route({ method: 'POST', path: '/social/unblock', auth: 'bearer', request: UsernameReq, response: BlockListRes }),
   guilds: route({ method: 'GET', path: '/guilds', auth: 'bearer', query: GuildsQuery, response: GuildListRes }),
   guildMine: route({ method: 'GET', path: '/guilds/mine', auth: 'bearer', response: MyGuildRes }),

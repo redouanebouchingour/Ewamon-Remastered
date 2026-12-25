@@ -46,7 +46,7 @@ export async function recordCupWin(tx: Tx, repos: Pick<Repos, 'progress' | 'inve
     if (row?.claimedAt != null) continue;
     await repos.progress.advance(tx, playerId, questId, m.id, Math.min(wins, m.wins), wins >= m.wins);
     if (wins < m.wins || !(await repos.progress.claimObjective(tx, playerId, questId, m.id, now))) continue;
-    for (const [item, qty] of Object.entries(m.items)) items[item] = await repos.inventory.add(tx, playerId, item, qty);
+    for (const [item, qty] of Object.entries(m.items)) items[item] = await repos.inventory.grant(tx, playerId, item, qty);
     reached.push(m);
     await repos.audit.write(tx, { actorId: playerId, action: 'cup.milestone', subject: battleId, detail: { week: questId, milestone: m.id, items: m.items } }, now);
   }

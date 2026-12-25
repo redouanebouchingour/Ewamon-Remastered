@@ -30,7 +30,7 @@ import {
   TutorReq,
 } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
-import { sanitizeChat } from '../../chat/filter';
+import { containsBlocked, sanitizeChat } from '../../chat/filter';
 import { refuseFallen } from '../../game/challenge';
 import { companionsOf } from '../../game/companions';
 import { healParty } from '../../game/rest';
@@ -51,6 +51,18 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
   async function own(tx: Tx, owner: string, id: string): Promise<CreatureRecord> {
     const rec = await repos.creatures.recordById(tx, id);
     if (rec === null || rec.ownerId !== owner) throw new HttpError(404, 'NotFound');
+    return rec;
+  }
+
+  /**
+   * The same, to be changed: every route that writes a creature reads it here, behind the locks of whatever is changing
+   * it now (persist `lockOwned`; one on the market or at the Daycare is 409 `InvalidSlot`). A battle that began while
+   * this request waited has the party: asked again under the lock.
+   */
+  async function edit(tx: Tx, owner: string, id: string): Promise<CreatureRecord> {
+    const rec = await repos.creatures.lockOwned(tx, owner, id);
+    if (rec === null) throw new HttpError(404, 'NotFound');
+    refuseInBattle(deps, owner);
     return rec;
   }
 
@@ -82,8 +94,8 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     const res = await repos.db.transaction(async (tx) => {
-      await own(tx, id, body.partyId);
-      refuseFallen(await own(tx, id, body.boxId)); // challenge modes: a fallen creature never rejoins the party
+      await edit(tx, id, body.partyId);
+      refuseFallen(await edit(tx, id, body.boxId)); // challenge modes: a fallen creature never rejoins the party
       await repos.creatures.swap(tx, id, body.partyId, body.boxId);
       return partyBox(tx, id);
     });
@@ -95,7 +107,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     const res = await repos.db.transaction(async (tx) => {
-      const rec = await own(tx, id, body.id);
+      const rec = await edit(tx, id, body.id);
       refuseFallen(rec);
       if (rec.slotKind !== 'box') throw new HttpError(409, 'InvalidSlot');
       await repos.creatures.moveToSlot(tx, body.id, 'party', await freePartyIndex(tx, id));
@@ -109,7 +121,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     const res = await repos.db.transaction(async (tx) => {
-      const rec = await own(tx, id, body.id);
+      const rec = await edit(tx, id, body.id);
       if (rec.slotKind !== 'party') throw new HttpError(409, 'InvalidSlot');
       await repos.creatures.moveToSlot(tx, body.id, 'box', 'nextBox');
       return partyBox(tx, id);
@@ -126,8 +138,10 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     refuseInBattle(deps, id);
     const nickname = body.nickname === null ? null : sanitizeChat(body.nickname, 16);
     if (body.nickname !== null && nickname === null) throw new HttpError(400, 'invalidPayload');
+    // it stands over the creature in every battle, trade and shared replay
+    if (nickname !== null && containsBlocked(nickname)) throw new HttpError(400, 'blockedWord');
     const c = await repos.db.transaction(async (tx) => {
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       const next: CreatureInstance = { ...toInstance(rec), nickname };
       await repos.creatures.update(tx, next);
       return next;
@@ -146,7 +160,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     const c = await repos.db.transaction(async (tx) => {
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       const sp = content.species(rec.speciesId);
       for (const m of body.moves) {
         if (rec.moves.some((s) => s.id === m)) continue;
@@ -175,8 +189,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     refuseInBattle(deps, id);
     const items: Record<string, number> = {};
     const c = await repos.db.transaction(async (tx) => {
-      await repos.players.lock(tx, id);
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       const sp = content.species(rec.speciesId);
       if (!sp.abilities.includes(body.ability)) throw new HttpError(409, 'badAbility');
       if (body.heldItem !== null && body.heldItem !== rec.heldItem) {
@@ -214,8 +227,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     refuseInBattle(deps, id);
     const now = new Date(clock());
     const res = await repos.db.transaction(async (tx) => {
-      await repos.players.lock(tx, id);
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       refuseFallen(rec);
       const cur = toInstance(rec);
       const evo = content.species(rec.speciesId).evolution;
@@ -273,8 +285,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     if (zone === null || !zone.npcs.some((n) => n.tutor?.includes(body.move) ?? false)) throw new HttpError(409, 'noTutorHere');
     const now = new Date(clock());
     const res = await repos.db.transaction(async (tx) => {
-      await repos.players.lock(tx, id);
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       const sp = content.species(rec.speciesId);
       const mv = content.move(body.move);
       if (rec.moves.some((m) => m.id === body.move)) throw new HttpError(409, 'alreadyKnown');
@@ -303,7 +314,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     await repos.db.transaction(async (tx) => {
-      await own(tx, id, cid);
+      await edit(tx, id, cid);
       await repos.creatures.release(tx, cid, id);
     });
     return reply.status(204).send();
@@ -348,7 +359,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const id = req.user.sub;
     refuseInBattle(deps, id);
     const c = await repos.db.transaction(async (tx) => {
-      const rec = await own(tx, id, cid);
+      const rec = await edit(tx, id, cid);
       const next: CreatureInstance = { ...toInstance(rec), favorite: body.favorite ?? rec.favorite, locked: body.locked ?? rec.locked };
       await repos.creatures.update(tx, next);
       return next;
@@ -412,7 +423,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
       // the balance check is the repo's: going negative throws InsufficientItems (409)
       await repos.inventory.add(tx, id, body.item, -body.qty);
       if (body.target === null) throw new HttpError(409, 'needsTarget');
-      const rec = await own(tx, id, body.target);
+      const rec = await edit(tx, id, body.target);
       refuseFallen(rec); // no item, a revive included, brings a fallen creature back
       let c = toInstance(rec);
       const maxHp = (x: CreatureInstance): number => calcMaxHp(content.species(x.speciesId).baseHp, x.level);

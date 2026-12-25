@@ -98,6 +98,13 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+.theirs {
+  display: grid;
+  gap: var(--s-2);
+  max-block-size: 300px;
+  overflow: auto;
+}
+
 .offer {
   display: flex;
   flex-direction: column;

@@ -10,9 +10,17 @@ import { nameRefusal } from '../../chat/names';
 import { grantStarter } from '../../game/starter';
 import { dailyLogin } from '../../liveops/login';
 import { RESET_TTL_MS, VERIFY_TTL_MS, deliver, resetEmail, verifyEmail } from '../../mail/mailer';
+import { KICK_TOPIC } from '../../rooms/seat';
+import type { KickPush } from '../../rooms/seat';
 import { dummyHash, hashPassword, issueTokens, rotateTokens, verifyPassword } from '../auth';
 import { HttpError, out, rateLimit, requireAuth, toProfile } from '../http';
+import { ipScope } from '../rateLimit';
 import type { RestDeps } from '../http';
+
+/** The mailbox an address ends up in: "name+anything@host" is "name@host". */
+export function mailbox(email: string): string {
+  return email.trim().toLowerCase().replace(/\+[^@]*(?=@)/, '');
+}
 
 export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, content, clock } = deps;
@@ -40,7 +48,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
         const verify = await repos.auth.issueEmailToken(tx, id, 'verify', VERIFY_TTL_MS, now);
         return { res: out(deps, AuthRes, { ...tokens, player: toProfile(row) }), mail: verifyEmail(deps.env, row.email, row.username, verify.token) };
       });
-      deliver(deps.mailer, req.log, created.mail);
+      // one address gets a few letters an hour, whoever types it in and whatever stands behind its plus sign
+      if (await deps.limiter.allow(`welcome:${mailbox(body.email)}`, 'forgotEmail')) deliver(deps.mailer, req.log, created.mail);
       return created.res;
     } catch (e) {
       // duplicate username/email → 409 { code: 'taken', field } (mapped from the unique check, never pre-checked)
@@ -53,7 +62,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
   app.post('/auth/login', { preHandler: rateLimit(deps, 'loginIp', 'ip') }, async (req) => {
     const body = LoginReq.parse(req.body);
     const lower = body.username.toLowerCase();
-    if (!(await deps.limiter.allow(`user:${lower}`, 'login'))) throw new HttpError(429, 'rateLimited', { retryAfterS: 900 });
+    // ten tries from one address; somebody else's wrong guesses do not keep the owner out of their own account
+    if (!(await deps.limiter.allow(`user:${lower}:${ipScope(req.ip)}`, 'login')) || !(await deps.limiter.allow(`user:${lower}`, 'loginName'))) throw new HttpError(429, 'rateLimited', { retryAfterS: 900 });
     const row = await repos.db.transaction((tx) => repos.players.byUsername(tx, lower));
     // a missing row still runs verifyPassword against a fixed dummy PHC (no timing oracle)
     const ok = await verifyPassword(row?.passwordHash ?? (await dummyHash()), body.password);
@@ -89,7 +99,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
   app.post('/auth/forgot', { preHandler: rateLimit(deps, 'forgot', 'ip') }, async (req, reply) => {
     const body = ForgotReq.parse(req.body);
     const email = body.email.trim().toLowerCase();
-    if (await deps.limiter.allow(`email:${email}`, 'forgotEmail')) {
+    if (await deps.limiter.allow(`email:${mailbox(email)}`, 'forgotEmail')) {
       const now = new Date(clock());
       const mail = await repos.db.transaction(async (tx) => {
         const row = await repos.players.byEmail(tx, email);
@@ -112,14 +122,17 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
     const body = ResetReq.parse(req.body);
     const passwordHash = await hashPassword(body.password);
     const now = new Date(clock());
-    await repos.db.transaction(async (tx) => {
+    const playerId = await repos.db.transaction(async (tx) => {
       const r = await repos.auth.consumeEmailToken(tx, body.token, 'reset', now);
       if (!r.ok) throw new HttpError(400, 'badToken', { reason: r.reason });
       await repos.players.setPasswordHash(tx, r.playerId, passwordHash);
       const revoked = await repos.auth.revokeAll(tx, r.playerId, now);
       await repos.players.markEmailVerified(tx, r.playerId, now);
       await repos.audit.write(tx, { actorId: r.playerId, action: 'auth.passwordReset', subject: r.playerId, detail: { revoked } }, now);
+      return r.playerId;
     });
+    // whoever plays on it now is out as well
+    deps.bus.publish(KICK_TOPIC, { playerId } satisfies KickPush);
     return reply.status(204).send();
   });
 

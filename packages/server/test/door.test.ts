@@ -68,6 +68,20 @@ describe('the line', () => {
     expect(wait(door.ask('b'))).toMatchObject({ ahead: 0, waiting: 2 });
   });
 
+  it('a place on the way in is not kept by asking for it over and over', () => {
+    const { door, pass } = doorOf(1);
+    expect(door.ask('a').in).toBe(true);
+    let b = false;
+    for (let t = 0; t < 10 && !b; t++) {
+      pass(25_000);
+      door.ask('b');
+      door.ask('a');
+      pass(500);
+      b = door.ask('b').in;
+    }
+    expect(b).toBe(true);
+  });
+
   it('a place nobody asks after is given up; a sleeping one holds nobody up', () => {
     const { door, pass, full } = doorOf(2);
     full();

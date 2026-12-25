@@ -82,6 +82,15 @@ export function persistableAfterBattle(c: CreatureInstance): CreatureInstance {
   return { ...c, status: removeStatus(c.status, 'confuse'), moves: c.moves.map((m) => ({ ...m })) };
 }
 
+/**
+ * What a creature holds after a turn: the change the battle made, laid over what the save says now. The battle fights
+ * with a copy; a copy never puts an item back that left the creature in the meantime.
+ */
+export function heldAfterTurn(now: string | null, before: string | null, after: string | null): string | null {
+  if (after === before) return now;
+  return now === before ? after : now;
+}
+
 /** Full heal (POST /heal): hp = maxHp, no status, pp = ppMax. */
 export function healed(content: ContentIndex, c: CreatureInstance): CreatureInstance {
   const sp = content.species(c.speciesId);

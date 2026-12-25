@@ -5,7 +5,7 @@
  *   current `offerHash` (any change to either offer resets both confirmations server-side);
  *   complete / cancelled — the router toasts and clears `ui.trade`; the rows arrive as `inventoryDelta`.
  * `useBlocker` holds navigation while a trade is open / confirming (§20.1.3 (b), the second sanctioned blocker).
- * The other player's creatures are known only by id on the wire, so their side shows counts and money.
+ * Their side shows every creature they put down (`tradeUpdate.creatures`, as the server read it) and the money.
  * Settings › Social `allowTrades: false` declines incoming requests automatically.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -159,9 +159,19 @@ export function TradeModal() {
         <section className={s.column} aria-label={`${otherName}'s offer`}>
           <h3 className={s.heading}>{otherName}</h3>
           <div className={s.offer}>
-            <p className={s.text}>
-              {theirOffer === null || theirOffer.creatureIds.length === 0 ? 'No creatures yet' : `${theirOffer.creatureIds.length} creature${theirOffer.creatureIds.length === 1 ? '' : 's'}`}
-            </p>
+            {theirOffer === null || theirOffer.creatureIds.length === 0 ? (
+              <p className={s.text}>No creatures yet</p>
+            ) : (
+              <div className={s.theirs} role="list" aria-label={`What ${otherName} gives`}>
+                {(trade.creatures ?? [])
+                  .filter((c) => theirOffer.creatureIds.includes(c.id))
+                  .map((c) => (
+                    <div key={c.id} role="listitem">
+                      <CreatureCard creature={c} variant="row" />
+                    </div>
+                  ))}
+              </div>
+            )}
             <p className={s.caption}>{(theirOffer?.money ?? 0).toLocaleString()} money</p>
             {theirOffer?.confirmed === true && <p className={s.confirmed}>Confirmed</p>}
           </div>

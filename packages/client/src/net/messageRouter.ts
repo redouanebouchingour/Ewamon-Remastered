@@ -58,6 +58,9 @@ const DETAIL_TEXT: Readonly<Record<string, string>> = {
   inTrade: 'Finish your trade first.',
   inScene: 'There is a scene going on. Wait until it is over.',
   noUsableParty: 'Your party needs healing first.',
+  askedJustNow: 'You asked them a moment ago. Give them some time.',
+  offerChanged: 'Something about this offer changed. Look again before you confirm.',
+  bagFull: 'You cannot carry more of those.',
   alreadyBeaten: 'You have beaten them already.',
   rematchLater: 'They want a rest first. Come back another day.',
   alreadyTaken: 'You picked that up already.',
@@ -155,7 +158,7 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
         if (m.phase === 'complete') uiSound('ui_trade');
         toast(m.phase === 'complete' ? 'success' : 'info', m.phase === 'complete' ? 'Trade complete.' : 'Trade cancelled.');
       } else {
-        useUiStore.getState().setTrade({ tradeId: m.tradeId, phase: m.phase, offers: m.offers, offerHash: m.offerHash });
+        useUiStore.getState().setTrade({ tradeId: m.tradeId, phase: m.phase, offers: m.offers, offerHash: m.offerHash, creatures: m.creatures ?? [] });
       }
       return;
     case 'handover':

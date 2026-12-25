@@ -375,6 +375,12 @@ export class SpawnDirector {
     return 'ok';
   }
 
+  /** Its battle goes on: the time after which a stalled engagement is freed starts over. */
+  keep(spawnId: string, now: number): void {
+    const r = this.records.get(spawnId);
+    if (r !== undefined && r.engagedBy !== null) r.engagedAt = now;
+  }
+
   /** Despawns for caught/ko/fled/timeout (reported by the next `tick`); frees for playerLeft. */
   release(spawnId: string, outcome: 'caught' | 'ko' | 'fled' | 'timeout' | 'playerLeft', _now: number): void {
     const r = this.records.get(spawnId);

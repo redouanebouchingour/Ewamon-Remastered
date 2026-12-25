@@ -54,6 +54,7 @@ export interface LoopRoom {
 export class RoomLoop {
   private readonly rate: FixedRate;
   private running = false;
+  private tellAt = Number.NEGATIVE_INFINITY;
 
   /**
    * `step(dtMs)` runs once a period with `dtMs` = the periods it stands for × `periodMs`; `patched(ms)` hears how long
@@ -65,6 +66,8 @@ export class RoomLoop {
     private readonly step: (dtMs: number) => void,
     private readonly patched: ((ms: number) => void) | null = null,
     private readonly now: () => number = () => performance.now(),
+    /** hears a step that threw (at most once a minute): the room goes on, and so does every other room of the process */
+    private readonly failed: ((e: unknown) => void) | null = null,
   ) {
     this.rate = new FixedRate(periodMs);
   }
@@ -90,6 +93,12 @@ export class RoomLoop {
     const steps = this.rate.advance(this.now());
     try {
       this.step(steps * this.rate.periodMs);
+    } catch (e) {
+      if (this.failed === null) throw e;
+      if (this.now() >= this.tellAt) {
+        this.tellAt = this.now() + 60_000;
+        this.failed(e);
+      }
     } finally {
       const p0 = this.now();
       this.room.broadcastPatch();

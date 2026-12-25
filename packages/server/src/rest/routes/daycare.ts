@@ -97,7 +97,7 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
       refuseFallen(rec);
       if (rec.slotKind !== 'party' && rec.slotKind !== 'box') throw new HttpError(409, 'InvalidSlot');
       if ((await repos.breeding.pair(tx, id)).length >= 2) throw new HttpError(409, 'daycareFull');
-      await repos.creatures.moveToSlot(tx, body.id, 'daycare', 'nextBox');
+      await repos.creatures.moveToSlot(tx, body.id, 'daycare', 'nextBox', ['party', 'box']);
       await repos.champion.stayBegins(tx, body.id, new Date(now));
       const pair = await repos.breeding.pair(tx, id);
       await repos.breeding.setEggAt(tx, id, canBreed(content, pair) ? new Date(now + EGG_READY_MS) : null);
