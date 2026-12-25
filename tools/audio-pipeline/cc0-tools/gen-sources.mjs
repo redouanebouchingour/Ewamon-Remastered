@@ -338,10 +338,13 @@ const SFX = {
   impact_fairy: [KX + 'impactBell_heavy_002.ogg', KX + 'impactBell_heavy_003.ogg'],
   move_cosmic: [MIX('move_cosmic_1')],
   impact_cosmic: [MIX('impact_cosmic_1')],
-  // the living world (mix.py, recipes <id>_<n>): loops, wild animals, weight, the orb
+  // the living world (mix.py, recipes <id>_<n>): loops, wild animals, weight, the orb, petting, calls, the halls' sets
   ...mixed({
     loop_bike: 1, loop_brook: 1, loop_fire: 1, loop_flight: 1, loop_hail: 1, loop_lava: 1, loop_night: 1, loop_rain: 1, loop_sand: 1, loop_shore: 1, loop_wind: 1,
     wings_burst: 2, wing_flap: 3, herd_run: 2, herd_stir: 3, hit_body: 4, body_fall: 2, orb_pull: 1, orb_land: 2,
+    pet_stroke: 3, purr: 1, chew: 2, owl: 2, bird_call: 6, frog: 3, gull: 2, raven: 2,
+    hall_tide_in: 1, hall_tide_out: 1, hall_roots: 1, hall_forge: 1, hall_quench: 1, hall_charge: 2, hall_discharge: 1, hall_wall_hit: 2, hall_wall_fall: 1, hall_dark: 1,
+    hall_candles: 1, hall_anvil: 1, hall_wind: 1, hall_ledger: 1, hall_count: 1, hall_echo: 1, hall_hold: 1, hall_turn: 1,
   }),
 };
 

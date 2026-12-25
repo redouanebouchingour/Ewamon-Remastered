@@ -328,3 +328,89 @@ Then run `pnpm --filter @ewa/audio-pipeline ingest` and `pnpm --filter @ewa/audi
 - `process` rewrites `public/audio/` from the manifest and dropped `emote_whip_nae_nae.mp3` (and its manifest entry),
   a clip added to `public/audio` by hand outside the pipeline; both were restored before the commit. Check
   `git status packages/client/public/audio` after a `process` run until that clip has a source manifest entry.
+
+## The living world: loops, animals, weight, the halls (2026-12-25)
+
+45 new sfx ids, 71 clips (237 ids, 376 variants, 455 jobs; 76.09 MiB of 80, + 2.58 MiB): eleven loops, wings, herds, the
+weight under a hit, the orb's pull and landing, petting and eating, five wild voices and the sets of the twelve halls. All
+are recipes in `cc0-tools/mix.py` (from "the living world" down), deterministic, built from the CC0 files that were there
+and from synthesis; nothing was downloaded. **Not heard by a human**: everything below is measured.
+
+**Pipeline.**
+- `loop: true` on an sfx of the source manifest: one variant, sfx bus, `durationSec` up to 20 (`SFX_LOOP_MAX_SEC`). The job
+  is `SFX_LOOP_FADE_SEC` (1 s) longer than the loop, the ingest only cuts it (`cutLoop`: no silence search, no fade), and
+  `process` folds the last second into the head (`bakeCrossfadeLoop`). The output entry carries `loop: true`.
+- `process --only <prefixes>`: just those sfx/ui jobs, nothing deleted, entries merged into the manifest and the report
+  that are there (`mergeSfx`, `mergeReport`). A clip added by hand stays. Two partial runs at the same time would write
+  the same manifest: run them one after the other.
+- `variants` up to 6 (`bird_call`). An empty `parts` list in `sources.json` means synthesis: nobody to credit.
+- Deviation from SPEC 40.4.5: an encoder profile of its own for loops, `loop` (Opus 40 kb/s in `lowdelay` mode, AAC 48). At the sfx profile the loops alone cost 2.2 MiB. Plain `audio` mode turns to SILK under
+  56 kb/s, and SILK made rain 2.4 dB quieter (5 dB around 7 kHz); `lowdelay` is CELT and keeps every band.
+- The size ESTIMATE in `budget.test` and `plan.test` is now taken from the manifest re-timed by `sources.json`: with the
+  bible's longer nominal themes it stands at 82.1 MiB although 76 ship. The check on the real directory did not change.
+- A loop's webm decodes to exactly the loop (measured with ffmpeg, all eleven). The m4a fallback has up to 16 ms of padding
+  behind it: a player that sets `loopEnd` to `durationSec` is right for both.
+
+**Levels.** Loops have `gainDb` 0, the client's `soundscape.ts` sets each layer. A one-shot's `gainDb` is its wanted level
+against `hit_normal` (which itself measures -22.2 LUFS, because it stops at the true-peak ceiling) plus what the clip
+falls short of -20 LUFS. After a change that moves a clip's loudness, move its gain with it.
+
+**Rebuild one sound.** Edit its recipe in `cc0-tools/mix.py`, copy the file to `assets-src/audio/cc0/_tools/` (the two are
+kept identical), then the four commands of the README ("One sound at a time"), then `python cc0-tools/check.py hit_body`.
+
+**How it was checked.** `cc0-tools/check.py` decodes the shipped webm files and holds each against `EXPECT` (centroid,
+length, where its loudest moment belongs, no click at either end; for loops the step, the sample jump, the likeness and
+the loudness over the seam, and no line that whistles). `--png DIR` draws waveform and spectrogram. It found and this
+batch fixed: hums at 230 and 540 Hz and a 5.5 kHz whistle inside the water recordings, a 440 Hz tone in the wind recording
+(so the wind is synthesis), bike ticks 3 dB too loud in the cross-fade, and a white hiss under every low layer.
+
+| id | n | sec | LUFS | peak dBTP | centroid Hz | under 120 Hz | loudest at | gainDb | built from |
+|---|---|---|---|---|---|---|---|---|---|
+| `loop_wind` | 1 | 14.00 | -19.8 | -8.5 | 973 | 11 % | loop, spread 3.7 dB | 0 | synthesis: one noise spectrum with a moving tilt |
+| `loop_brook` | 1 | 12.00 | -19.9 | -8.1 | 2883 | 1 % | loop, spread 1.8 dB | 0 | grains of four water recordings, ~1100 bubbles |
+| `loop_shore` | 1 | 16.00 | -19.4 | -5.0 | 1352 | 10 % | loop, spread 19.3 dB | 0 | noise swell, break and backwash, four beach waves |
+| `loop_rain` | 1 | 12.00 | -20.0 | -9.5 | 3536 | 1 % | loop, spread 0.8 dB | 0 | grains of `loop_rain` and "rain and thunders", leaf and earth taps |
+| `loop_hail` | 1 | 8.00 | -19.9 | -8.9 | 3932 | 0 % | loop, spread 1.9 dB | 0 | modal pellets with bounces, grains of `stones`, noise |
+| `loop_sand` | 1 | 10.00 | -19.8 | -8.2 | 2872 | 11 % | loop, spread 3.0 dB | 0 | synthesis: low wind, gritty hiss, 420 grains a second |
+| `loop_fire` | 1 | 10.00 | -20.0 | -3.5 | 1413 | 12 % | loop, spread 3.1 dB | 0 | noise flame, clustered crackles, grains of `spell_fire` |
+| `loop_lava` | 1 | 10.00 | -20.0 | -8.2 | 166 | 34 % | loop, spread 5.6 dB | 0 | noise rumble, slow bubbles, `loop_bubbles` and boiling water at 0.4 |
+| `loop_night` | 1 | 16.00 | -19.9 | -9.4 | 3764 | 2 % | loop, spread 1.2 dB | 0 | `crickets` grains, six synthesised crickets, noise air |
+| `loop_bike` | 1 | 4.00 | -20.0 | -5.2 | 1693 | 6 % | loop, spread 0.3 dB | 0 | noise (tyre, grit), 12 modal ticks a second, rubberduck `rolling` |
+| `loop_flight` | 1 | 8.00 | -20.0 | -8.2 | 403 | 22 % | loop, spread 1.9 dB | 0 | synthesis: three moving noise bands |
+| `wings_burst` | 2 | 1.00 | -20.0 to -19.9 | -5.4 to -4.4 | 1412 to 1465 | 0 % | 0.07 to 0.26 s | -9 | noise wing beats, cloth, footstep_grass |
+| `wing_flap` | 3 | 0.50 | -22.5 to -20.0 | -4.3 to -2.7 | 412 to 537 | 32 to 34 % | 0.08 to 0.09 s | -8 | noise swell, low push, `cloth-heavy` |
+| `herd_run` | 2 | 2.60 | -20.0 | -5.7 to -3.7 | 249 to 255 | 62 to 65 % | 0.47 to 0.94 s | -8 | synthesised gallops, RPG footsteps, footstep_grass |
+| `herd_stir` | 3 | 0.90 | -22.4 to -20.0 | -3.9 to -2.3 | 937 to 1117 | 2 to 42 % | 0.01 s | -11.5 | synthesised hooves, footsteps, grass, torn fibres, cloth |
+| `hit_body` | 4 | 0.35 | -22.6 to -21.4 | -3.2 to -2.9 | 73 to 110 | 92 to 95 % | 0.01 s | -0.5 | falling sine 95 to 45 Hz, noise slap, impactSoft, carpet step |
+| `body_fall` | 2 | 0.80 | -21.1 to -20.9 | -3.2 to -2.9 | 88 to 97 | 89 % | 0.01 s | -3 | falling sine twice, `dropLeather`, footstep, dust |
+| `orb_pull` | 1 | 1.10 | -19.9 | -8.2 | 2094 | 5 % | 0.88 s | -6 | rising noise band, seven glints, modal clack, `lock_02` |
+| `orb_land` | 2 | 0.55 | -24.0 to -23.2 | -3.0 to -2.7 | 193 to 202 | 57 to 58 % | 0.01 s | -3.5 | modal knock, low thump, impactWood_light, grass |
+| `pet_stroke` | 3 | 0.70 | -20.0 to -19.9 | -6.7 to -4.8 | 2555 to 3568 | 0 % | 0.17 to 0.29 s | -12 | noise brush with hair flutter, `cloth4` |
+| `purr` | 1 | 2.60 | -20.0 | -7.5 | 154 | 71 % | 1.23 s | -11 | synthesis: 24 Hz pulses through a small chest, hum |
+| `chew` | 2 | 0.80 | -23.6 to -22.6 | -3.0 to -2.2 | 2962 to 3177 | 0 % | 0.04 to 0.05 s | -9 | torn fibres, taps, `eat_01` / `eat_04` |
+| `owl` | 2 | 1.60 | -20.0 | -10.6 to -9.1 | 339 to 386 | 0 % | 0.69 to 0.78 s | -13 | synthesis: whistle, breath, two echoes |
+| `bird_call` | 6 | 0.40 to 1.20 | -20.4 to -19.9 | -11.3 to -3.1 | 2677 to 5426 | 0 % | 0.02 to 0.97 s | -14 | synthesis: curved whistles, breath, trees |
+| `frog` | 3 | 0.50 | -20.9 to -19.9 | -3.0 | 1377 to 1736 | 0 % | 0.16 to 0.27 s | -15 | synthesis: pulse train on damped modes |
+| `gull` | 2 | 1.20 | -20.0 | -8.9 to -7.3 | 1633 to 1681 | 0 % | 0.14 to 0.49 s | -13 | synthesis: harmonics under formants, far filter |
+| `raven` | 2 | 0.70 | -20.0 | -7.0 to -5.7 | 1426 to 1438 | 0 % | 0.08 to 0.16 s | -13 | synthesis: rough harmonics and noise under formants |
+| `hall_tide_in` | 1 | 2.20 | -19.9 | -5.3 | 1985 | 11 % | 0.75 s | -5 | moving noise band, three splashes, bubbles, room |
+| `hall_tide_out` | 1 | 1.80 | -20.0 | -6.0 | 2348 | 0 % | 0.20 s | -5 | sinking noise band, two water loops, gurgles, room |
+| `hall_roots` | 1 | 1.50 | -19.9 | -4.5 | 345 | 15 % | 0.34 s | -5.5 | stick-slip creaks, two `creak`, wood cracks, noise leaves |
+| `hall_forge` | 1 | 1.60 | -19.9 | -3.5 | 709 | 10 % | 0.43 s | -5 | noise breath, noise flame, `spell_fire_07`, crackles |
+| `hall_quench` | 1 | 1.20 | -19.9 | -3.2 | 2199 | 0 % | 0.01 s | -5 | noise hiss, modal knock, `splash_02`, bubbles |
+| `hall_charge` | 2 | 0.90 | -20.0 | -8.4 to -8.0 | 283 to 321 | 24 to 57 % | 0.43 to 0.45 s | -5 | synthesis: rising harmonics, fizz, cracks |
+| `hall_discharge` | 1 | 1.40 | -20.8 | -2.7 | 495 | 80 % | 0.03 s | -4.5 | gated noise arc, falling sine, thunder, explosionCrunch |
+| `hall_wall_hit` | 2 | 0.70 | -24.0 to -21.1 | -2.7 to -2.5 | 207 to 255 | 82 to 87 % | 0.01 s | -3 | impactMining, falling sine, explosionCrunch, stones |
+| `hall_wall_fall` | 1 | 1.80 | -20.0 | -5.3 | 179 | 76 % | 0.30 s | -5 | nine impactMining / impactPlank blows, stones, dust noise |
+| `hall_dark` | 1 | 1.60 | -19.9 | -3.7 | 757 | 10 % | 0.26 s | -5.5 | synthesis: six puffs, low breath, room |
+| `hall_candles` | 1 | 1.20 | -20.0 | -6.9 | 1122 | 2 % | 0.16 s | -5 | synthesis: six flares, warm flutter, room |
+| `hall_anvil` | 1 | 1.20 | -20.8 | -2.3 | 860 | 34 % | 0.01 s | -4.5 | modal pairs that beat, `hammer_01`, `metal_08`, thump |
+| `hall_wind` | 1 | 1.80 | -19.9 | -4.3 | 865 | 7 % | 0.35 s | -5.5 | synthesis: two moving noise bands |
+| `hall_ledger` | 1 | 0.90 | -19.9 | -3.1 | 3395 | 1 % | 0.04 s | -8.5 | noise scratch, torn fibres, two `paper`, thump |
+| `hall_count` | 1 | 1.10 | -21.4 | -3.0 | 1206 | 0 % | 0.17 s | -7 | modal beads, three `wood_hit`, modal chime |
+| `hall_echo` | 1 | 1.60 | -21.6 | -2.6 | 201 | 43 % | 0.02 s | -3.5 | impactPunch, falling sine, three filtered returns |
+| `hall_hold` | 1 | 1.60 | -20.0 | -7.6 | 544 | 0 % | 0.82 s | -5 | synthesis: twelve voices under formants |
+| `hall_turn` | 1 | 2.60 | -20.0 | -3.8 | 228 | 75 % | 1.48 s | -2 | rising sine and noise, falling sine boom, two explosions, stones |
+
+**Trust least** (synthesis with nothing real in it, or a likeness that numbers cannot judge): `gull`, `raven`, `purr`,
+`hall_hold`, `bird_call`, `frog`, `chew`, then `loop_bike`. Listen to these first.

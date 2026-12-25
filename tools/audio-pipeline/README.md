@@ -43,6 +43,9 @@ An sfx entry of the source manifest with `loop: true` (one variant, up to 20 s) 
 second longer than `durationSec`, `process` folds that second into the head with an equal-power cross-fade, and the file
 decodes to exactly the loop, so a player repeats the whole buffer. The output entry carries `loop: true`.
 
+`python cc0-tools/check.py [--png DIR] [id-prefix ...]` measures the shipped files (loudness, peak, centroid, clicks, the
+seam of a loop, where the loudest moment falls) against what each sound should be; it exits 1 when one is off.
+
 ## The key
 
 The recommended provider is **Stability AI Stable Audio 2.5** (bible §9). The adapter reads `EWA_AUDIO_API_KEY` and

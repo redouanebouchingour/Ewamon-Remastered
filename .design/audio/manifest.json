@@ -164,6 +164,20 @@
     },
     {
       "bus": "sfx",
+      "gainDb": -14,
+      "id": "bird_call",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 1.2,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 3320928203,
+        "text": "One short call of a small songbird, each variant another bird: a falling finch phrase, a two-tone tit, a wren trill, a blackbird flute, two needle calls, a rising warbler."
+      },
+      "variants": 6
+    },
+    {
+      "bus": "sfx",
       "gainDb": -3,
       "id": "body_fall",
       "maxConcurrent": 2,
@@ -203,6 +217,20 @@
         "text": "Two heartbeats speeding up and falling into step over a rising drone, a breath of silence, one great bell with rising chimes, then a bright choir swell and a healing shimmer."
       },
       "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -9,
+      "id": "chew",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.8,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 2185449204,
+        "text": "A small animal eats something crisp: three or four soft crunches, no smacking."
+      },
+      "variants": 2
     },
     {
       "bus": "sfx",
@@ -542,6 +570,20 @@
     },
     {
       "bus": "sfx",
+      "gainDb": -15,
+      "id": "frog",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.5,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 1962562343,
+        "text": "A small frog croaks once by the water, dry and rattling, close to the ground."
+      },
+      "variants": 3
+    },
+    {
+      "bus": "sfx",
       "gainDb": -10,
       "id": "grass_rustle",
       "maxConcurrent": 3,
@@ -553,6 +595,272 @@
         "text": "Walking through tall grass: a single brushing rustle of long stems against legs."
       },
       "variants": 3
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -13,
+      "id": "gull",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.2,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 2294532648,
+        "text": "A gull calls far away over the water: a few falling cries, no close wind."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -4.5,
+      "id": "hall_anvil",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2348210228,
+        "text": "A great glowing anvil is struck once: a dull heavy blow and a long soft ring."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_candles",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1354122117,
+        "text": "Six candles catch again one after another: small soft flares and a warm quiet flame."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_charge",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 0.9,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 4098395560,
+        "text": "A coil fills with electricity: a rising hum with small cracks, full at half a second."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -7,
+      "id": "hall_count",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.1,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3983131300,
+        "text": "Three beads of a wooden counting frame click over, then one soft chime."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5.5,
+      "id": "hall_dark",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 4276328812,
+        "text": "A row of six candles goes out one after another, soft puffs, then a low breath in the dark."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -4.5,
+      "id": "hall_discharge",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.4,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 861522808,
+        "text": "A charged coil lets go all at once: a dull thunderclap, a torn arc, a few last cracks."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -3.5,
+      "id": "hall_echo",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1248954410,
+        "text": "A blow in a stone room comes back three times, softer and duller each time."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_forge",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2971225395,
+        "text": "A forge wakes: one breath of the bellows, then the flame roars up and settles."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_hold",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2096774497,
+        "text": "Many low voices hold one open vowel: breathed in, held, let go, no words and no melody."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -8.5,
+      "id": "hall_ledger",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 0.9,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 4231920412,
+        "text": "A heavy pen strokes through paper once, hard enough to tear it."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_quench",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1014393800,
+        "text": "Hot metal goes into water: a dull knock, a thick hiss and a short boil."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5.5,
+      "id": "hall_roots",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.5,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2644568093,
+        "text": "Thick roots grow through a floor: heavy wood creaks under strain, then leaves rustle open."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_tide_in",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1592530839,
+        "text": "A wave rushes in over a stone floor: it builds, breaks at 0.8 s and runs out between the stones."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_tide_out",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3765169310,
+        "text": "Water drains away from a stone floor: a rush that sinks, then a few low gurgles."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -2,
+      "id": "hall_turn",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3692869614,
+        "text": "The turning point of a fight: something deep climbs for 1.4 s, one great boom, dust falls."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5,
+      "id": "hall_wall_fall",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 576847032,
+        "text": "A masonry wall comes down course by course: heavy stones, rubble, dust."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -3,
+      "id": "hall_wall_hit",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3181604048,
+        "text": "A masonry wall takes a heavy blow: a deep dull knock, grit falls."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -5.5,
+      "id": "hall_wind",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3892008016,
+        "text": "The wind in a high hall swings round: one swell passes, a smaller one follows from the other side."
+      },
+      "variants": 1
     },
     {
       "bus": "sfx",
@@ -570,7 +878,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -10,
+      "gainDb": -11.5,
       "id": "herd_stir",
       "maxConcurrent": 2,
       "prompt": {
@@ -1673,7 +1981,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -1.5,
+      "gainDb": -3.5,
       "id": "orb_land",
       "maxConcurrent": 1,
       "prompt": {
@@ -1729,6 +2037,48 @@
     },
     {
       "bus": "sfx",
+      "gainDb": -13,
+      "id": "owl",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 284627579,
+        "text": "An owl far away at night: two soft round hoots with a short echo from the trees."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -12,
+      "id": "pet_stroke",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2230866892,
+        "text": "A hand through thick fur: one soft slow brush, single hairs in it, no voice."
+      },
+      "variants": 3
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -11,
+      "id": "purr",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.6,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 3059964067,
+        "text": "A warm content purr: a slow roll of 24 beats a second over a low voice, it swells and lets go."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
       "gainDb": -10,
       "id": "pylon_crackle",
       "maxConcurrent": 2,
@@ -1768,6 +2118,20 @@
         "text": "An enormous monster roar, deep and long, with a ground-shaking low end."
       },
       "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -13,
+      "id": "raven",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 0.7,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 153934393,
+        "text": "A raven calls from a distance: one or two hoarse low croaks."
+      },
+      "variants": 2
     },
     {
       "bus": "sfx",
@@ -3110,7 +3474,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -7,
+      "gainDb": -8,
       "id": "wing_flap",
       "maxConcurrent": 3,
       "prompt": {

@@ -867,9 +867,10 @@ def _peak(x, target=1.0):
 
 
 def _curve(f, points):
-    """a spectrum in dB from [(Hz, dB), ...], straight lines over log frequency"""
+    """a spectrum in dB from [(Hz, dB), ...], straight lines over log frequency; past both ends it falls 24 dB an octave"""
     hz, g = zip(*points)
-    return np.interp(np.log(np.maximum(f, 1.0)), np.log(hz), g)
+    f = np.maximum(f, 1.0)
+    return np.interp(np.log(f), np.log(hz), g) - 24 * (np.maximum(0, np.log2(hz[0] / f)) + np.maximum(0, np.log2(f / hz[-1])))
 
 
 def _bell(f, fc, octaves):
@@ -994,9 +995,9 @@ def _seam(t, L):
     return 1.0
 
 
-def _soft(x, knee=0.5):
-    """round the peaks above `knee` × peak: the loudness pass then reaches its level under the true-peak ceiling"""
-    x = _peak(x)
+def _soft(x, knee=0.5, drive=1.0):
+    """round the peaks above `knee` × peak (more of them with `drive`), so that a blow reaches its loudness under the ceiling"""
+    x = drive * _peak(x)
     a = np.abs(x)
     return np.where(a <= knee, x, np.sign(x) * (knee + (1 - knee) * np.tanh((a - knee) / (1 - knee))))
 
@@ -1255,7 +1256,7 @@ def _wing_flap(low, open_, rate, late):
         c = _filt(rec(AP + 'inventory/cloth-heavy.wav', rate), None, 900, 1)
         _add(x, _peak(c) * _env(len(c), [(0, 0), (0.05, 1), (len(c) / SR, 0)]), 0.0, 2)
         _add(x, 0.13 * _color(rng, 0.22, [(900, -20), (2200, 0), (6000, -4), (14000, -24)]) * _env(_n(0.22), [(0, 0), (0.06, 1), (0.22, 0)]), late, 0)
-        return _st(_soft(x, 0.35))
+        return _st(_soft(x, 0.35, 1.3))
     return fn
 
 
@@ -1317,13 +1318,14 @@ def _herd_stir(steps, rip, cloth):
     def fn(rng):
         x = np.zeros(_n(0.9))
         for t, f, g in steps:
+            t += 0.006  # a breath before the first hoof: the codec smears a contact on sample one into a click
             _add(x, _thud(rng, f, 0.03, 0.5), t, g)
             _add(x, rec(KR + f'footstep0{int(rng.integers(3, 8))}.ogg', 0.85, 'lowpass=f=1100')[:_n(0.22)], t, g - 3)
             _add(x, rec(KX + f'footstep_grass_00{int(rng.integers(5))}.ogg', 0.95, 'highpass=f=600')[:_n(0.4)], t + 0.015, g - 1)
         _add(x, _rip(rng, rip[1], 46), rip[0], rip[2])
         c = _filt(rec(KR + cloth, 0.8), 300, 3500, 1)
         _add(x, _peak(c) * _env(len(c), [(0, 0), (0.08, 1), (len(c) / SR, 0)]), 0.1, -8)
-        return _st(_soft(x * _env(len(x), [(0, 1), (0.72, 1), (0.9, 0)]), 0.22))
+        return _st(_soft(x * _env(len(x), [(0, 1), (0.72, 1), (0.9, 0)]), 0.3, 1.5))
     return fn
 
 
@@ -1407,7 +1409,7 @@ def _orb_land(f, second, grass):
             _add(x, _fall(_n(0.2), 150 * k, 85 * k, 0.018, 0.003, 0.032), t, g)
             _add(x, _filt(rec(KX + f'impactWood_light_00{grass}.ogg', 0.9 * k), None, 1500, 1), t, g - 6)
             _add(x, rec(KX + f'footstep_grass_00{grass}.ogg', 1.2, 'highpass=f=900')[:_n(0.16)] * _hit(_n(0.16), 0.002, 0.04), t + 0.002, g - 9)
-        return _st(_soft(x * _env(len(x), [(0, 1), (0.4, 1), (0.55, 0)]), 0.25))
+        return _st(_soft(x * _env(len(x), [(0, 1), (0.4, 1), (0.55, 0)]), 0.3, 1.6))
     return fn
 
 
@@ -1426,7 +1428,7 @@ def _pet_stroke(sec, tone, press):
         x += 0.5 * _unit(_filt(rng.standard_normal(n), 170, 620, 1)) * np.clip(1 + 0.4 * _flutter(rng, n, 6, 20), 0.1, 3) * move ** 1.3
         c = _filt(rec(KR + 'cloth4.ogg', 0.75), 250, 4000, 1)
         _add(x, _unit(c) * _env(len(c), [(0, 0), (0.12, 1), (len(c) / SR, 0)]), 0.05, -9)
-        return _st(_soft(x, 0.6))
+        return _st(_soft(_filt(x, 130), 0.6))
     return fn
 
 
@@ -1451,7 +1453,7 @@ def purr_1(rng):
     roll = 0.5 + 0.5 * np.cos(2 * np.pi * turns)
     hum = sum(np.sin(2 * np.pi * 3 * k * turns + k) / k ** 1.2 for k in range(1, 6)) * (0.3 + 0.7 * roll)
     breath = _color(rng, 2.6, [(120, -10), (300, 0), (900, -6), (2500, -18), (8000, -36)]) * (0.45 + 0.55 * roll)
-    x = _unit(x) + 0.34 * _unit(hum) + 0.16 * breath
+    x = _filt(1.5 * np.tanh(_unit(x) / 1.5) + 0.5 * _unit(hum), None, 1500) + 0.16 * breath
     return _st(_soft(x * _env(n, [(0, 0.05), (0.55, 0.72), (1.2, 1), (1.75, 0.8), (2.6, 0)]), 0.5))
 
 
@@ -1487,7 +1489,7 @@ def _whistle(rng, dst, t, pitch, loud, g=0.0, h2=0.07, air=0.10, shake=0.004):
     f = _glide(n, pitch) * (1 + shake * np.clip(_flutter(rng, n, 18, 70), -2, 2))
     ph = 2 * np.pi * np.cumsum(f) / SR + rng.uniform(0, 6.28)
     y = np.sin(ph) + h2 * np.sin(2 * ph + 1) + 0.25 * h2 * np.sin(3 * ph)
-    b = _filt(rng.standard_normal(n + 960), None, 420, 1)[960:]
+    b = _filt(rng.standard_normal(n + 960), None, 260)[960:]
     y = y * (1 + 0.10 * np.clip(_flutter(rng, n, 25, 110), -2, 2)) + air * 3 * b / (np.std(b) + 1e-9) * np.sin(ph + 0.7)
     _add(dst, y * _env(n, loud), t, g)
 
@@ -1522,6 +1524,7 @@ def _bird(sec, song):
     def fn(rng):
         x = np.zeros(_n(sec))
         song(rng, x)
+        x = _filt(x, 1500, None, 4)
         return _st(_soft(_outside(rng, x) * _env(len(x), [(0, 1), (sec * 0.88, 1), (sec, 0)]), 0.6))
     return fn
 
@@ -1543,8 +1546,8 @@ def _bird_falling(rng, x):  # a finch: three steps down, each quicker, and a flo
 def _bird_two_tones(rng, x):  # a tit: high, low, high, low, like a small pump
     for k in range(3):
         t = k * 0.265 + rng.normal(0, 0.004) * (k > 0)
-        _whistle(rng, x, t, [(0, 5250), (0.03, 5050), (0.085, 4950)], [(0, 0), (0.014, 1), (0.05, 0.75), (0.085, 0)], -2)
-        _whistle(rng, x, t + 0.115, [(0, 3950), (0.04, 3720), (0.12, 3660)], [(0, 0), (0.018, 1), (0.07, 0.8), (0.12, 0)], 0)
+        _whistle(rng, x, t, [(0, 5650), (0.03, 5250), (0.085, 4850)], [(0, 0), (0.014, 1), (0.05, 0.7), (0.085, 0)], -2)
+        _whistle(rng, x, t + 0.115, [(0, 4300), (0.045, 3650), (0.12, 3900)], [(0, 0), (0.018, 1), (0.07, 0.75), (0.12, 0)], 0)
 
 
 def _bird_trill(rng, x):  # a wren: a rattle that swells, and a kick upwards
@@ -1562,8 +1565,8 @@ def _bird_flute(rng, x):  # a blackbird: three round slow notes and a thin after
 
 
 def _bird_tsip(rng, x):  # two needle calls in passing
-    _chip(rng, x, 0.0, 0.055, 6100, 4600, 0, 6300)
-    _chip(rng, x, 0.17, 0.05, 5700, 4500, -4, 5900)
+    _chip(rng, x, 0.0, 0.055, 5500, 4200, 0, 5700)
+    _chip(rng, x, 0.17, 0.05, 5150, 4050, -4, 5350)
 
 
 def _bird_rising(rng, x):  # a warbler asks: hoo-eet, and once more, higher
@@ -1586,7 +1589,7 @@ def _frog(croaks, f):
                 _add(x, shape * _unit(_tap(rng, f * k * 1.4, 0.002, 0.6)), t + u, g - 20)
                 u += 1 / (r0 + (r1 - r0) * u / sec) * rng.uniform(0.96, 1.04)
                 i += 1
-        return _st(_soft(_outside(rng, _filt(x, 250, 5000, 1), 0.3, -16, 3500, 0.06) * _env(len(x), [(0, 1), (0.4, 1), (0.5, 0)]), 0.45))
+        return _st(_soft(_outside(rng, _filt(x, 250, 5000), 0.3, -16, 3500, 0.06) * _env(len(x), [(0, 1), (0.4, 1), (0.5, 0)]), 0.45))
     return fn
 
 
@@ -1643,6 +1646,341 @@ def _raven(calls):
 
 for _i, _a in enumerate((((0.0, 0.25, 262, 0), (0.33, 0.24, 250, -2)), ((0.0, 0.46, 205, 0),)), start=1):
     RECIPES[f'raven_{_i}'] = _raven(_a)
+
+# ── the halls: twelve sets that move, each sound laid against its picture (t = 0 is the frame that starts it) ──
+
+STONE = [R3 + 'stones_01.ogg', R3 + 'stones_02.ogg', R3 + 'stones_03.ogg', R5 + 'sfx100v2_stones_01.ogg', R5 + 'sfx100v2_stones_03.ogg']
+
+
+def _bells(sec, centre, width, rng):
+    """noise in a band whose centre moves: centre(u) in Hz, width in octaves"""
+    n = _n(sec)
+    return _unit(_tv(rng.standard_normal(n + 2048), lambda f, u: _bell(f, centre(u), width), 512)[:n])
+
+
+def _path(*points):
+    """a curve over time in octaves, for `_bells`"""
+    ts, fs = zip(*points)
+    return lambda u: 2 ** np.interp(u, ts, np.log2(fs))
+
+
+@recipe
+def hall_tide_in_1(rng):
+    sec = 2.2
+    n = _n(sec)
+    x = _bells(sec, _path((0, 260), (0.45, 480), (0.8, 1300), (1.2, 2100), (2.2, 2900)), 1.3, rng) * _env(n, [(0, 0.09), (0.42, 0.38), (0.8, 1), (1.2, 0.5), (1.7, 0.2), (2.2, 0)])
+    x += 0.6 * _color(rng, sec, [(35, -6), (80, 0), (200, -3), (600, -20)]) * _env(n, [(0, 0.1), (0.5, 0.5), (0.8, 1), (1.3, 0.35), (2.2, 0)])
+    for f, t, g, r in ((R6 + 'splash_07.ogg', 0.70, 2, 0.8), (R6 + 'splash_01.ogg', 0.62, -3, 0.85), (R6 + 'splash_05.ogg', 0.86, -3, 0.9)):
+        _add(x, _filt(rec(f, r), 200, 7000, 1), t, g)
+    for t in _poisson(rng, 1.2, 55):  # what stays behind runs between the stones
+        _add(x, _bubble(float(np.exp(rng.uniform(np.log(450), np.log(2600)))), rng.uniform(0.02, 0.2)), 0.9 + t, -15 - 8 * t + rng.normal(0, 3))
+    return _st(_soft(_room(rng, x, 1.0, -13), 0.5) * _env(n, [(0, 1), (1.8, 1), (2.2, 0)]))
+
+
+@recipe
+def hall_tide_out_1(rng):
+    sec = 1.8
+    n = _n(sec)
+    x = _bells(sec, _path((0, 2300), (0.5, 1200), (1.2, 560), (1.8, 380)), 1.2, rng) * _env(n, [(0, 0.45), (0.13, 1), (0.5, 0.7), (1.1, 0.26), (1.8, 0)])
+    w = _texture(rng, [rec(R5 + 'sfx100v2_loop_water_01.ogg'), rec(R6 + 'loop_water_01.ogg', 0.9, 'highpass=f=500')], sec, 0.4, 0.8)
+    x += 0.6 * w * _env(n, [(0, 0.4), (0.15, 1), (0.8, 0.6), (1.8, 0)])
+    for t in _poisson(rng, 1.45, 42):  # the last of it gurgles away, lower and lower
+        _add(x, _bubble(float(rng.uniform(260, 1100) * (1.25 - 0.5 * t)), rng.uniform(0.1, 0.35)), t, -9 + rng.normal(0, 3) - 3 * t)
+    for k, t in enumerate((0.98, 1.13, 1.30, 1.45)):
+        _add(x, _bubble(230 - 14 * k, 0.4), t, -5 - 2 * k)
+    return _st(_soft(_room(rng, x, 0.9, -14), 0.5) * _env(n, [(0, 1), (1.45, 1), (1.8, 0)]))
+
+
+def _creak(rng, sec, rate, wood, loose=0.18):
+    """wood under strain: it sticks and slips `rate(u)` times a second and every slip rings the same few modes"""
+    x, u = np.zeros(_n(sec)), 0.0
+    while u < sec - 0.02:
+        _add(x, _modes(0.09, [(f * rng.uniform(0.99, 1.01), tau, a) for f, tau, a in wood], 0.0008), u, rng.normal(0, 2.5))
+        u += max(0.004, (1 + rng.normal(0, loose)) / rate(u))
+    return x
+
+
+@recipe
+def hall_roots_1(rng):
+    sec = 1.5
+    n = _n(sec)
+    curve = lambda *p: (lambda u: float(np.interp(u, *zip(*p))))
+    big = _creak(rng, sec, curve((0, 38), (0.3, 96), (0.75, 58), (1.5, 26)), [(172, 0.022, 1), (390, 0.014, 0.8), (815, 0.008, 0.5), (1540, 0.004, 0.25)])
+    thin = _creak(rng, sec, curve((0, 70), (0.35, 170), (0.9, 90), (1.5, 60)), [(480, 0.010, 1), (1130, 0.006, 0.7), (2350, 0.003, 0.4)])
+    x = _unit(big) * _env(n, [(0, 0.25), (0.3, 1), (0.7, 0.55), (1.5, 0)]) + 0.35 * _unit(thin) * _env(n, [(0, 0), (0.12, 0.6), (0.38, 1), (0.8, 0.2), (1.2, 0)])
+    x += 0.7 * _color(rng, sec, [(40, -6), (75, 0), (160, -4), (400, -20)]) * _env(n, [(0, 0.2), (0.32, 1), (0.8, 0.4), (1.5, 0)])
+    for f, t, g, r in ((KR + 'creak1.ogg', 0.02, -4, 0.5), (KR + 'creak2.ogg', 0.45, -9, 0.45), (R7 + 'wood_cracking_02.ogg', 0.27, -5, 0.8), (R7 + 'wood_cracking_03.ogg', 0.62, -10, 0.8)):
+        _add(x, _filt(rec(f, r), 120, 3600, 1), t, g)
+    # leaves come out: a rustle in small handfuls
+    leaf = _color(rng, sec, [(700, -24), (1800, -6), (3600, 0), (7000, -5), (11000, -16)]) * np.clip(0.5 + 0.9 * _flutter(rng, n, 9, 45), 0, 3)
+    x += 0.22 * leaf * _env(n, [(0, 0), (0.18, 0.2), (0.42, 1), (0.8, 0.7), (1.35, 0)])
+    return _st(_soft(_room(rng, x, 0.7, -17), 0.35) * _env(n, [(0, 1), (1.1, 1), (1.5, 0)]))
+
+
+@recipe
+def hall_forge_1(rng):
+    sec = 1.6
+    n = _n(sec)
+    x = 0.4 * _bells(sec, _path((0, 420), (0.2, 900), (0.34, 620), (1.6, 500)), 0.8, rng) * _env(n, [(0, 0.05), (0.17, 1), (0.33, 0.1), (0.4, 0), (1.6, 0)])
+    burn = np.clip(1 + 0.35 * _flutter(rng, n, 5, 16), 0.2, 2.2) * _env(n, [(0, 0), (0.27, 0.02), (0.43, 1), (0.56, 0.68), (0.9, 0.42), (1.6, 0)])
+    x += 1.2 * _color(rng, sec, [(40, -7), (90, 0), (300, -1), (800, -8), (2500, -19), (8000, -34)]) * burn
+    x += 0.25 * _color(rng, sec, [(500, -16), (1500, 0), (4000, -4), (10000, -14)]) * burn ** 1.4
+    _add(x, _filt(rec(R3 + 'spell_fire_07.ogg', 0.8), None, 3000, 1), 0.18, 1)  # its own peak comes at 0.44
+    for t in _poisson(rng, 1.05, 24):
+        _add(x, _tap(rng, float(np.exp(rng.uniform(np.log(1000), np.log(4500)))), rng.uniform(0.0008, 0.002), 0.8), 0.4 + t, -3 + rng.normal(0, 4) - 8 * t)
+    return _st(_soft(_room(rng, x, 0.6, -18), 0.45) * _env(n, [(0, 1), (1.2, 1), (1.6, 0)]))
+
+
+@recipe
+def hall_quench_1(rng):
+    sec = 1.2
+    n = _n(sec)
+    hiss = _color(rng, sec, [(600, -22), (1500, -6), (3000, 0), (5500, -3), (9000, -14), (16000, -32)])
+    x = hiss * np.clip(1 + 0.5 * _flutter(rng, n, 16, 55), 0.1, 3) * _hit(n, 0.016, 0.26)
+    _add(x, _peak(_modes(0.4, [(290, 0.045, 1), (655, 0.03, 0.6), (1190, 0.016, 0.35)], 0.002)), 0.0, 4)
+    _add(x, _filt(rec(R6 + 'splash_02.ogg', 0.8), 200, 2600, 1), 0.0, 2)
+    for t in _poisson(rng, 0.85, 70):  # it boils where the iron is
+        _add(x, _bubble(float(np.exp(rng.uniform(np.log(260), np.log(1300)))), rng.uniform(0.02, 0.2)), 0.03 + t, -4 - 14 * t + rng.normal(0, 3))
+    return _st(_soft(_room(rng, _filt(x, None, 7000, 1), 0.5, -17), 0.3, 1.8) * _env(n, [(0, 1), (0.85, 1), (1.2, 0)]))
+
+
+def _sparks(rng, sec, rate, lo, hi):
+    """small electric cracks: rate(u) a second, each a tick and a frayed tail"""
+    x, u = np.zeros(_n(sec)), 0.0
+    while True:
+        u += rng.exponential(1 / rate(u))
+        if u > sec - 0.03:
+            return x
+        f, g = float(np.exp(rng.uniform(np.log(lo), np.log(hi)))), rng.normal(-3, 4)
+        _add(x, _tap(rng, f, rng.uniform(0.0006, 0.0016), 0.9), u, g)
+        for _ in range(int(rng.integers(0, 5))):
+            _add(x, _tap(rng, f * rng.uniform(0.8, 1.5), 0.0005, 0.9), u + rng.exponential(0.006), g - 6)
+
+
+def _hall_charge(f0, f1):
+    def fn(rng):
+        sec = 0.9
+        n = _n(sec)
+        rise = _env(n, [(0, 0.12), (0.46, 1), (0.66, 0.6), (0.9, 0)])
+        f = _glide(n, [(0, f0), (0.5, f1), (0.9, f1 * 1.02)])
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        hum = sum(np.sin(k * ph + 0.9 * k * k) * k ** -0.9 * (0.25 + 0.75 * rise) ** (0.35 * k) for k in range(1, 15))
+        x = _filt(_unit(hum), 60, 2200, 1) * rise
+        fizz = _color(rng, sec, [(900, -20), (2500, -3), (5000, 0), (10000, -8)]) * (0.5 + 0.5 * np.cos(2 * ph)) ** 4
+        x += 0.3 * fizz * rise ** 1.6
+        s = _sparks(rng, sec, lambda u: 14 + 70 * min(1, u / 0.45) * (u < 0.62), 2200, 7500)
+        return _st(_soft(x + 1.0 * _peak(s) * (0.3 + 0.7 * rise), 0.45))
+    return fn
+
+
+for _i, _a in enumerate(((52, 104), (60, 124)), start=1):
+    RECIPES[f'hall_charge_{_i}'] = _hall_charge(*_a)
+
+
+@recipe
+def hall_discharge_1(rng):
+    sec = 1.4
+    n = _n(sec)
+    t = np.arange(n) / SR
+    arc = _color(rng, sec, [(200, -10), (900, 0), (3000, -1), (7000, -7), (14000, -20)])
+    arc *= (0.25 + 0.75 * (0.5 + 0.5 * np.sin(2 * np.pi * 104 * t + 0.8 * _flutter(rng, n, 8, 30))) ** 3) * np.clip(1 + 0.6 * _flutter(rng, n, 12, 45), 0.05, 3)
+    x = 0.8 * arc * _hit(n, 0.003, 0.15)
+    _add(x, _fall(n, 120, 40, 0.05, 0.004, 0.22), 0.0, 3)
+    roll = _filt(rec(R5 + 'sfx100v2_thunder_01.ogg', 1.0, '', (0, 1.6)), 60, 3200, 1)[:n]
+    _add(x, roll * _hit(len(roll), 0.004, 0.4), 0.0, -1)
+    _add(x, _filt(rec(KS + 'explosionCrunch_000.ogg', 1.1), None, 2500, 1), 0.0, -4)
+    x += 0.5 * _peak(_sparks(rng, sec, lambda u: max(2, 60 * np.exp(-u / 0.35)), 1800, 6500)) * _hit(n, 0.002, 0.5)
+    return _st(_soft(_room(rng, x, 0.9, -15), 0.3, 2.0) * _env(n, [(0, 1), (0.95, 1), (1.4, 0)]))
+
+
+def _grit(rng, dst, t0, sec, count, g, slow=6.0):
+    """what comes loose: pebbles and crumbs, many at first, then single ones"""
+    for u in sec * np.sort(rng.uniform(0, 1, count)) ** 1.7:
+        s = rec(STONE[rng.integers(len(STONE))], round(float(rng.uniform(0.75, 1.25)), 1))
+        k = _n(rng.uniform(0.05, 0.16))
+        a = int(rng.integers(max(1, len(s) - k)))
+        s = s[a:a + k]
+        s = _filt(s, None, 3200, 1)
+        _add(dst, _peak(s) * np.hanning(2 * len(s))[len(s):] * np.minimum(1, np.arange(len(s)) / 48), t0 + u, g - slow * u / sec + rng.normal(0, 3))
+
+
+def _hall_wall_hit(rock, f):
+    def fn(rng):
+        sec = 0.7
+        n = _n(sec)
+        x = np.zeros(n)
+        _add(x, _fall(n, f, f * 0.42, 0.04, 0.003, 0.075), 0.0, 3)
+        _add(x, _filt(rec(KX + f'impactMining_00{rock}.ogg', 0.75), None, 3500, 1), 0.0, 0)
+        _add(x, _filt(rec(KS + 'explosionCrunch_002.ogg', 1.1)[_n(0.18):_n(0.5)], 200, 3000, 1) * _hit(_n(0.32), 0.003, 0.05), 0.0, 0)
+        _add(x, _peak(_tap(rng, 900, 0.012, 0.9)), 0.0, -1)
+        _grit(rng, x, 0.05, 0.5, 22, -9)
+        x += 0.10 * _color(rng, sec, [(200, -10), (700, 0), (2500, -4), (7000, -16)]) * _hit(n, 0.03, 0.16)
+        return _st(_soft(_room(rng, x, 0.5, -16), 0.3, 2.2) * _env(n, [(0, 1), (0.5, 1), (0.7, 0)]))
+    return fn
+
+
+for _i, _a in enumerate(((1, 125), (3, 108)), start=1):
+    RECIPES[f'hall_wall_hit_{_i}'] = _hall_wall_hit(*_a)
+
+
+@recipe
+def hall_wall_fall_1(rng):
+    sec = 1.8
+    n = _n(sec)
+    x = np.zeros(n)
+    _add(x, _filt(rec(KX + 'impactMining_001.ogg', 0.7), None, 3500, 1), 0.0, -3)
+    _add(x, _peak(_creak(rng, 0.2, lambda u: 90, [(240, 0.02, 1), (610, 0.01, 0.7), (1300, 0.005, 0.4)])), 0.02, -9)
+    for k, t in enumerate((0.13, 0.22, 0.29, 0.37, 0.47, 0.58, 0.72, 0.89, 1.08)):  # course by course
+        g = -1.2 * abs(k - 3) + rng.normal(0, 1)
+        _add(x, _fall(_n(0.4), rng.uniform(85, 130), rng.uniform(38, 52), 0.04, 0.004, 0.08), t, g + 1)
+        _add(x, _filt(rec(KX + f'impactMining_00{k % 5}.ogg', round(0.6 + 0.05 * (k % 4), 2)), None, 3000, 1), t, g - 2)
+        _add(x, _filt(rec(KX + f'impactPlank_medium_00{k % 5}.ogg', 0.6), 100, 1800, 1), t + 0.01, g - 7)
+    _grit(rng, x, 0.12, 1.35, 90, -12, 8)
+    x += 0.36 * _color(rng, sec, [(35, -5), (65, 0), (150, -4), (500, -18)]) * _env(n, [(0, 0), (0.35, 1), (0.8, 0.5), (1.8, 0)])
+    x += 0.11 * _color(rng, sec, [(250, -9), (800, 0), (2500, -4), (8000, -18)]) * _env(n, [(0, 0), (0.45, 1), (1.0, 0.6), (1.8, 0)])
+    return _st(_soft(_room(rng, x, 0.8, -15), 0.3) * _env(n, [(0, 1), (1.35, 1), (1.8, 0)]))
+
+
+@recipe
+def hall_dark_1(rng):
+    sec = 1.6
+    n = _n(sec)
+    x = np.zeros(n)
+    for k, t in enumerate((0.0, 0.13, 0.25, 0.36, 0.49, 0.62)):  # one after another down the row
+        m = _n(0.2)
+        puff = _bells(0.2, _path((0, 1500 - 110 * k), (0.06, 620 - 40 * k), (0.2, 320)), 0.9, rng)[:m] * _hit(m, 0.009, 0.034)
+        _add(x, _peak(puff), t, -0.6 * k)
+        _add(x, _tap(rng, 3600 - 250 * k, 0.012, 0.6), t + 0.012, -15)
+    x += 0.2 * _color(rng, sec, [(50, -6), (110, 0), (260, -2), (600, -13), (2000, -34)]) * _env(n, [(0, 0), (0.62, 0.1), (1.0, 1), (1.6, 0)])
+    return _st(_soft(_room(rng, x, 1.0, -14), 0.5) * _env(n, [(0, 1), (1.35, 1), (1.6, 0)]))
+
+
+@recipe
+def hall_candles_1(rng):
+    sec = 1.2
+    n = _n(sec)
+    x = np.zeros(n)
+    for k, t in enumerate((0.0, 0.11, 0.21, 0.32, 0.43, 0.56)):  # they catch: a soft flare each, the flame stands up
+        m = _n(0.3)
+        flare = _bells(0.3, _path((0, 480), (0.05, 1150 + 60 * k), (0.3, 700)), 0.9, rng)[:m] * _hit(m, 0.026, 0.062)
+        _add(x, _peak(flare), t, -abs(k - 2) * 0.8)
+        for u in _poisson(rng, 0.09, 55):
+            _add(x, _tap(rng, float(rng.uniform(1800, 4200)), 0.0012, 0.8), t + u, -13 + rng.normal(0, 3))
+    warm = _color(rng, sec, [(70, -6), (170, 0), (420, -3), (1100, -14), (4000, -34)]) * np.clip(1 + 0.35 * _flutter(rng, n, 5, 13), 0.2, 2)
+    x += 0.13 * warm * _env(n, [(0, 0.05), (0.5, 1), (0.8, 0.8), (1.2, 0)])
+    return _st(_soft(_room(rng, x, 0.9, -16), 0.5) * _env(n, [(0, 1), (0.95, 1), (1.2, 0)]))
+
+
+@recipe
+def hall_anvil_1(rng):
+    # a great anvil, glowing: the blow is dull with heat, the ring long and round, every partial a close pair that beats
+    sec = 1.2
+    n = _n(sec)
+    x = np.zeros(n)
+    ring = [(431, 0.34, 0.45), (1012, 0.40, 0.8), (1587, 0.30, 0.9), (2391, 0.20, 0.5), (3344, 0.12, 0.28), (4520, 0.06, 0.15)]
+    _add(x, _peak(_modes(sec, [(f * k, tau, a * g) for f, tau, a in ring for k, g in ((1, 1), (1.0031, 0.6))], 0.0016)), 0.0, -3)
+    _add(x, _fall(_n(0.3), 150, 72, 0.02, 0.003, 0.05), 0.0, -4)
+    _add(x, _filt(rec(R7 + 'hammer_01.ogg', 0.7), 200, 4200, 1), 0.0, -4)
+    _add(x, _filt(rec(R4 + 'metal_08.ogg', 0.85), None, 2500, 1), 0.0, -7)
+    return _st(_soft(_room(rng, x, 1.1, -16), 0.3, 1.8) * _env(n, [(0, 1), (0.8, 0.9), (1.2, 0)]))
+
+
+@recipe
+def hall_wind_1(rng):
+    # it comes from the left, swings through and settles behind you: two swells, the band moving with them
+    sec = 1.8
+    n = _n(sec)
+    turn = _env(n, [(0, 0.12), (0.42, 1), (0.88, 0.3), (1.22, 0.55), (1.8, 0)])
+    x = _bells(sec, _path((0, 260), (0.42, 950), (0.88, 380), (1.22, 640), (1.8, 240)), 0.95, rng) * turn
+    x += 0.7 * _color(rng, sec, [(40, -6), (90, 0), (220, -1), (500, -12), (2000, -34)]) * turn ** 0.8
+    x += 0.3 * _bells(sec, _path((0, 1200), (0.42, 3600), (0.9, 1500), (1.22, 2600), (1.8, 1000)), 0.7, rng) * turn ** 2
+    x *= np.clip(1 + 0.16 * _flutter(rng, n, 4, 14), 0.4, 1.6)
+    return _st(_soft(x, 0.55) * _env(n, [(0, 1), (1.45, 1), (1.8, 0)]))
+
+
+@recipe
+def hall_ledger_1(rng):
+    sec = 0.9
+    n = _n(sec)
+    push = _env(n, [(0, 0.35), (0.05, 1), (0.22, 0.8), (0.40, 0.55), (0.47, 0), (0.9, 0)])  # the nib goes down and across
+    catch = np.clip(1 + 0.8 * _flutter(rng, n, 50, 210), 0.05, 3.2)
+    x = _bells(sec, _path((0, 2900), (0.15, 3300), (0.42, 2100), (0.9, 2000)), 0.85, rng) * push * catch
+    x += 0.45 * _bells(sec, _path((0, 420), (0.45, 330), (0.9, 330)), 0.7, rng) * push * np.clip(1 + 0.5 * _flutter(rng, n, 20, 70), 0.1, 3)
+    _add(x, _fall(_n(0.2), 165, 90, 0.015, 0.003, 0.028), 0.0, 2)
+    _add(x, _peak(_rip(rng, 0.36, 80)), 0.06, -3)  # and through the paper
+    _add(x, _filt(rec(R4 + 'paper_02.ogg', 0.9), 300, 5000, 1), 0.02, -2)
+    _add(x, _filt(rec(R4 + 'paper_01.ogg', 0.85)[:_n(0.3)], 500, 5000, 1) * _hit(_n(0.3), 0.01, 0.09), 0.5, -11)  # the page settles
+    return _st(_soft(x, 0.4) * _env(n, [(0, 1), (0.6, 1), (0.9, 0)]))
+
+
+@recipe
+def hall_count_1(rng):
+    sec = 1.1
+    n = _n(sec)
+    x = np.zeros(n)
+    for k, t in enumerate((0.0, 0.16, 0.33)):  # three beads against the frame
+        f = 1 + 0.045 * k
+        _add(x, _peak(_modes(0.1, [(1180 * f, 0.011, 1), (2540 * f, 0.006, 0.55), (4050 * f, 0.0028, 0.22), (540 * f, 0.016, 0.6)], 0.0012)), t, -1 + 0.4 * k)
+        _add(x, _filt(rec(R7 + f'wood_hit_0{(5, 7, 4)[k]}.ogg', 1.35), 250, 4500, 1)[:_n(0.12)] * _hit(_n(0.12), 0.001, 0.03), t, -6)
+    chime = _modes(0.6, [(1318, 0.17, 1), (1322, 0.17, 0.5), (2637, 0.10, 0.4), (3638, 0.06, 0.22), (5510, 0.03, 0.08)], 0.009)
+    _add(x, _peak(chime), 0.50, -10)
+    return _st(_soft(_room(rng, x, 0.8, -17), 0.3, 1.8) * _env(n, [(0, 1), (0.85, 1), (1.1, 0)]))
+
+
+@recipe
+def hall_echo_1(rng):
+    sec = 1.6
+    n = _n(sec)
+    m = _n(0.4)
+    hit = _fall(m, 130, 58, 0.035, 0.003, 0.055)
+    _add(hit, _filt(rec(KX + 'impactPunch_medium_001.ogg', 0.95), 100, 3800, 1)[:m], 0.0, 1)
+    _add(hit, _peak(_tap(rng, 1100, 0.010, 0.9)), 0.0, -4)
+    x = np.zeros(n)
+    for t, g, top in ((0.0, 0, 8000), (0.33, -8, 2600), (0.68, -14.5, 1600), (1.05, -21, 1000)):  # the room gives it back three times
+        y = _filt(hit, 90 if t else None, top, 1)
+        if t:
+            y = _sig.fftconvolve(y, _hit(_n(0.03), 0.002, 0.008) * rng.standard_normal(_n(0.03)))[:m]
+        _add(x, _peak(y), t, g)
+    return _st(_soft(_room(rng, x, 1.3, -13, 120, 2600, 0.03), 0.3, 1.8) * _env(n, [(0, 1), (1.25, 1), (1.6, 0)]))
+
+
+@recipe
+def hall_hold_1(rng):
+    # many low voices on one open 'oh', breathed in, held, let go
+    sec = 1.6
+    n = _n(sec)
+    x = np.zeros(n)
+    mouth = ((430, 0.38, 1.0), (840, 0.28, 0.5), (2500, 0.22, 0.09), (190, 0.5, 0.5))
+    for f, g in ((110.0, 0), (164.8, -2), (220.0, -3), (277.2, -9)):
+        for cents in (-9, -2, 7):
+            late = float(rng.uniform(0, 0.05))
+            v = _voice(rng, sec - late, [(0, f * 0.985 * 2 ** (cents / 1200)), (0.3, f * 2 ** (cents / 1200)), (sec - late, f * 2 ** (cents / 1200))],
+                       [(0, 0.05), (0.52, 1), (1.12, 0.92), (sec - late, 0)], mouth, (5.2, 0.06), 0.20, 4500, 0.004)
+            _add(x, v, late, g)
+    return _st(_soft(_room(rng, _filt(x, 80, 3500, 1), 1.2, -10, 120, 2500), 0.6) * _env(n, [(0, 1), (1.2, 1), (1.6, 0)]))
+
+
+@recipe
+def hall_turn_1(rng):
+    # the fight tips: something deep climbs for 1.4 s, the floor answers, dust
+    sec, at = 2.6, 1.40
+    n = _n(sec)
+    t = np.arange(n) / SR
+    up = _env(n, [(0, 0.06), (0.7, 0.24), (1.2, 0.62), (at - 0.05, 0.85), (at - 0.004, 0.18), (at + 0.02, 0), (sec, 0)])
+    f = _glide(n, [(0, 37), (at, 74), (sec, 74)])
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = 0.55 * (np.sin(ph) + 0.45 * np.sin(2 * ph + 0.5) + 0.25 * np.sin(3 * ph + 1.1)) * up
+    x += 0.42 * _bells(sec, _path((0, 90), (0.8, 220), (at, 1000), (sec, 1000)), 1.0, rng) * up ** 1.2
+    x += 0.35 * _color(rng, sec, [(30, -5), (60, 0), (150, -3), (400, -16)]) * up
+    m = _n(1.1)
+    _add(x, _fall(m, 105, 33, 0.09, 0.005, 0.30), at, 5)
+    _add(x, _filt(rec(KS + 'explosionCrunch_003.ogg', 0.8), None, 2200, 1), at, 0)
+    _add(x, _filt(rec(KS + 'lowFrequency_explosion_001.ogg', 0.9), None, 1200, 1), at, -2)
+    _add(x, _peak(_tap(rng, 700, 0.02, 1.0)), at, -4)
+    dust = np.zeros(n)
+    _grit(rng, dust, at + 0.10, 0.95, 46, -14, 9)
+    x += dust + 0.15 * _color(rng, sec, [(200, -10), (700, 0), (2500, -4), (8000, -18)]) * _env(n, [(0, 0), (at, 0), (at + 0.09, 1), (at + 0.5, 0.42), (sec, 0)])
+    return _st(_soft(_room(rng, x, 1.1, -15), 0.4) * _env(n, [(0, 1), (2.1, 1), (2.6, 0)]))
 
 
 def main():
