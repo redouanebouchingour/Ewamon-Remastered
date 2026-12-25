@@ -9,6 +9,7 @@
  * `{partner}` in a line is the player's own Ewamon in front (its nickname when it has one).
  */
 import type { QuestDef, ZoneId } from '../types';
+import { LINE_FLAGS } from './nightLine';
 
 export interface TaleStep {
   readonly flag: string;
@@ -194,13 +195,15 @@ export const TALE_POSTS: readonly TalePost[] = Object.freeze([
   post('siege.hob', 'person', 'siege_route', 'Hob Tarrant, besieger', ['Talk to', 'a man, besieging'], -80, 7, -1.7, 'old_classy_male:v1', { need: ['siege_held'], not: [F.siegeSigned] }),
   post('siege.tent', 'thing', 'siege_route', "The besieger's tent", null, -77.4, 9.4, -1.4, 'tent', { need: ['siege_held'] }),
   post('siege.note', 'thing', 'siege_route', 'A note on a stick', ['Read', 'a note on a stick'], -80, 7, -1.7, 'sign', { need: [F.siegeSigned] }),
-  post('siege.guest', 'person', 'forgewall', 'Hob Tarrant, besieger', ['Talk to', 'Hob Tarrant'], 2.4, 7.6, -0.9, 'old_classy_male:v1', { need: [F.siegeSigned] }),
+  post('siege.guest', 'person', 'forgewall', 'Hob Tarrant, besieger', ['Talk to', 'Hob Tarrant'], 2.4, 7.6, -0.9, 'old_classy_male:v1', { need: [F.siegeSigned], not: [F.queueWindow] }),
   post('siege.sign', 'thing', 'forgewall', 'The board by the gate', ['Read', 'the board by the gate'], -5, 6, 0.3, 'sign', { need: [F.siegeSigned] }),
   // The Queue
   post('queue.front', 'person', 'solenne', 'A woman with one good shoe', ['Talk to', 'the woman at the front'], 8, -9.6, S, 'casual_female:v3', { need: ['act3_started'] }),
   post('queue.middle', 'person', 'solenne', 'A lady with a basket', ['Talk to', 'a lady with a basket'], 8.1, -8.2, S, 'old_classy_female:v2', { need: ['act3_started'] }),
   post('queue.second', 'person', 'solenne', 'A man who heard it from her', ['Talk to', 'a man in the queue'], 7.9, -6.8, S, 'casual_male:v1', { need: ['act3_started'] }),
   post('queue.last', 'person', 'solenne', 'The end of the queue', ['Join', 'the queue'], 8, -5.4, S, 'cowboy_male:v3', { need: ['act3_started'] }),
+  // once the queue has a book at its end, the besieger comes to look himself up
+  post('queue.hob', 'person', 'solenne', 'Hob Tarrant, besieger', ['Talk to', 'Hob Tarrant'], 8.1, -4, S, 'old_classy_male:v1', { need: [F.queueWindow, F.siegeSigned] }),
   post('queue.book', 'thing', 'solenne', 'The ledger', ['Read', 'the ledger'], 8, -11, 0, 'book', { need: [F.queueWindow] }),
 ]);
 
@@ -263,6 +266,9 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "The big clock on the coil tower. Nineteen minutes slow. Somebody has chalked 'NO IT ISN'T' underneath, and somebody else 'YES IT IS'.",
   ]),
   say('tale:minute.tower', [F.minuteRead], [], null, ["Nineteen minutes slow. A third hand has added: 'ask at the house on the west side'."]),
+  say('tale:minute.wife', [F.minuteLeft, LINE_FLAGS.lit], [], null, [
+    "The lamps are back on, this side. He says he can see me from up there now. So he waves, with the hand that's for holding on.",
+  ]),
   say('tale:minute.wife', [F.minuteLeft], [], null, [
     'There were a dozen of them on my step in the last storm. With soup. He came down and thought somebody had died.',
   ]),
@@ -305,6 +311,10 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "I don't know its name. I'd like to tell you it came back to me just now. It didn't.",
     "But it's gone and opened the tin. Look. Half each. It's done this before.",
     "Right. I'm Wat. You'd better start from the beginning with me.",
+  ]),
+  say('tale:lunch.wat_pit', [F.lunchShared, F.overTaught], [], null, [
+    "A postman with wet feet brought a bun, all the way from Saltmourn. 'For whoever is waiting', it said on the bag.",
+    'We had half each. It ate the bag as well. I think it can read.',
   ]),
   say('tale:lunch.wat_pit', [F.lunchShared], [], null, [
     "It showed me where it sleeps. I showed it my kitchen. It went straight to the drawer with the good cheese. So I suppose we've met.",
@@ -353,11 +363,13 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "The grey lot marched straight past me the other day, and besieged it themselves. At noon. Not so much as a knock.",
     "And now there's a white flag on the wall. A big one. So I think I've won. Would you ask them what time suits?",
   ]),
+  say('tale:siege.note', [F.siegeSigned, F.queueWindow], [], null, ['AT THE CAPITAL, READING. Please do not surrender while I am out. H. Tarrant (Siege)']),
   say('tale:siege.note', [F.siegeSigned], [], null, ['BACK ON WEDNESDAY. Please do not surrender while I am out. H. Tarrant (Siege)']),
   say('tale:siege.guest', [F.siegeSigned], [], null, [
     "It's Tuesday. It's been Tuesday since they found out I like the soup.",
     "I shall be back out there in the morning, of course. I'll want a flask.",
   ]),
+  say('tale:siege.sign', [F.siegeSigned, F.queueWindow], [], null, ['THIS TOWN IS UNDER SIEGE. The enemy is away, reading. The wall-watch is minding the siege for him. Tuesdays as usual.']),
   say('tale:siege.sign', [F.siegeSigned], [], null, ['THIS TOWN IS UNDER SIEGE. Except Tuesdays (washing). Signed for Forgewall: S. Anvard. Signed for the enemy: a potato.']),
   say('forgewall.quartermaster', [F.siegeTuesday], [F.siegeSigned], F.siegeSigned, [
     "Suspended on Tuesdays. In writing. He's stamped it with a potato. ...It's still a better treaty than the one the Office offered us.",
@@ -399,6 +411,10 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "It's the best thing in the city, and there's nothing on the end of it. Could you find me something for the front?",
   ]),
   say('tale:queue.front', [], [F.queueFront], null, ["It'll open soon, I'm sure. Don't look at my shoe."]),
+  say('tale:queue.hob', [F.queueWindow, F.siegeSigned], [], null, [
+    "I looked us up. The siege. Four generations outside that wall, and there's no line for it. We never cost anybody a thing.",
+    "I'm having that sewn on the tent. Then I'm going round again. It's the best-run line I ever stood in, and nobody's in charge of it.",
+  ]),
   say('tale:queue.book', [F.queueWindow], [], null, [
     "The Office's ledger, on a kitchen table. Somebody has left a pair of glasses beside it, with a label: 'for anyone'.",
     'Page four hundred and six. In the margin, in pencil, in six different hands: what the places were called.',

@@ -37,7 +37,7 @@ const LINES: Readonly<Record<string, string>> = {
   'ash_route.kindler': 'Fire against fire. Somebody has to be the hotter one.',
   'ash_route.hiker': 'I only came up here for the view. Well. Look at that.',
   'tide_route.swimmer': 'I swam past it this morning. Not doing that again alone.',
-  'tide_route.fisher': 'Forty years I have fished here. Never had a bite like that.',
+  'tide_route.fisher': 'I said I wanted a big one to bite, just once. I take it back. I am in.',
   'galvan_route.rocker': 'You hear that hum? That is my cue.',
   'galvan_route.guard': 'The span stays open on my watch. Beside you, then.',
   'deepcut_route.breaker': 'Stone breaks where it is tired. We will tire it.',
