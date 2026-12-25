@@ -3861,7 +3861,8 @@ Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts
   groups are drawn by the date.
 - What it costs at `low`, in the real client, nine pairs: +0.04 ms of GPU and nothing on the main thread by day, +0.2 and +0.1 ms at night.
 - A new call on `WildSim` has to ask whether the sim is one: in Utopia it is a `UtopiaSim`, and `arrived` would have thrown when another trainer came in.
-- The arrival: `scene/arrivalShot.ts` over `rig.cine`; `useArrivalStore` takes the interface off the screen (PlayShell `data-filming`). On a rainy night it flew into grey mist: hence `clearSky`. To see it again: `localStorage.removeItem('ewa.utopia.arrival')` and walk in.
+- The arrival: `scene/arrivalShot.ts` over `rig.cine`; `useArrivalStore` takes the interface off the screen (PlayShell `data-filming`). On a rainy night it flew into grey mist: hence `clearSky`. It began half a second
+  before the loading screen was gone and was ticked off at once: a zone that is loaded is not yet a zone that is shown (`getWorldBoot().ready`). To see it again: `localStorage.removeItem('ewa.utopia.arrival')` and walk in.
 
 ## A wild battle finds its own spot (2026-12-24)
 

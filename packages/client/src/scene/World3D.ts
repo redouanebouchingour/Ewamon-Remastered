@@ -65,7 +65,7 @@ import type { FolkFrame } from './TownsfolkViews';
 import type { LifeEnv } from './creatureLife';
 import { WildLifeViews } from './wild/WildLifeViews';
 import type { WildFrame } from './wild/WildLifeViews';
-import { ARRIVAL, ArrivalShot, clearSky, firstArrival, useArrivalStore } from './arrivalShot';
+import { ARRIVAL, ArrivalShot, arrivalDue, arrivalSeen, clearSky, useArrivalStore } from './arrivalShot';
 import { markSight, seenSights, tellNoise } from './wild/memory';
 import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
@@ -2093,7 +2093,7 @@ class World implements World3D {
     this.wild?.onZone(h === null ? null : z);
     this.arrival?.stop();
     this.showArrival(false);
-    if (h !== null && z?.id === 'ewa_utopia' && !getEffectiveSettings().reduced && Math.hypot(this.input.pose.x - z.spawn.x, this.input.pose.z - z.spawn.z) < ARRIVAL.gateM) this.arrival?.arm();
+    if (h !== null && z?.id === 'ewa_utopia' && !getEffectiveSettings().reduced && Math.hypot(this.input.pose.x - z.spawn.x, this.input.pose.z - z.spawn.z) < ARRIVAL.gateM && arrivalDue(useSessionStore.getState().profile?.id ?? '')) this.arrival?.arm();
     // the rumour board: the last town stood in is the board the More menu opens
     if (h !== null && z !== null) noteZone(z.id);
   }
@@ -4526,14 +4526,15 @@ class World implements World3D {
   /** Ewa Utopia, the first time: the camera rises and looks out; any key, click or step brings it down. */
   private stepArrival(frameDt: number, free: boolean): void {
     const a = this.arrival; if (a === null) return;
+    // the loading screen may lie over a zone that stands already: the shot is not for behind it
+    if (!getWorldBoot().ready) { this.showArrival(false); return; }
     // in rain or fog there is nothing to look out over: it waits for another visit
-    const clear = a.active || clearSky(this.regionWeatherDrawn ?? useRealWeatherStore.getState().kind ?? this.room?.state.weather ?? 'none');
-    if (a.frame(frameDt / 1000, this.input.renderX, this.input.renderZ, free && clear && !this.fpOn && this.zoneLoaded)) {
-      if (firstArrival(useSessionStore.getState().profile?.id ?? '')) {
-        const down = (): void => { this.arrival?.skip(); };
-        for (const e of ['keydown', 'pointerdown'] as const) window.addEventListener(e, down, { once: true, capture: true });
-      } else a.stop();
-    }
+    const go = a.active || (clearSky(this.regionWeatherDrawn ?? useRealWeatherStore.getState().kind ?? this.room?.state.weather ?? 'none') && Math.hypot(this.input.pose.vx, this.input.pose.vz) < 0.1);
+    const now = a.frame(frameDt / 1000, this.input.renderX, this.input.renderZ, free && go && !this.fpOn && this.zoneLoaded);
+    if (now === 'began') {
+      const down = (): void => { this.arrival?.skip(); };
+      for (const e of ['keydown', 'pointerdown'] as const) window.addEventListener(e, down, { once: true, capture: true });
+    } else if (now === 'seen') arrivalSeen(useSessionStore.getState().profile?.id ?? '');
     this.showArrival(a.active);
   }
 

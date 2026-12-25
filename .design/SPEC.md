@@ -6329,7 +6329,8 @@ same hours. Whoever flies past the fliers is joined by them for a while, at thei
 6 to 16 bodies by preset, and at most 3 to 6 of a group, so that there is one in the air and one on the ground. To look at, never an encounter.
 
 **The arrival** <!-- added 2026-12-25 -->. The first time a player walks into Ewa Utopia the camera rises behind them, looks out over the land and comes back
-to their shoulder (`scene/arrivalShot.ts`, 8.6 s). Nothing is locked: a step, a key or a click brings it down in 0.7 s. Once per player on a machine, only under
+to their shoulder (`scene/arrivalShot.ts`, 8.6 s). Nothing is locked: a step, a key or a click brings it down in 0.7 s. It waits for the
+loading screen to be gone, the zone's name to have been read and the trainer to stand. Once per player on a machine (it counts once the land lies open), only under
 a clear sky (in rain, hail or sand it waits for another visit), and never with reduced motion. The interface steps aside while it runs, as for a scene.
 
 ## §20.6 IN-WORLD HUD

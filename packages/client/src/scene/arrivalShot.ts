@@ -20,8 +20,8 @@ export const ARRIVAL = Object.freeze({
   driftM: 9,
   /** a step of this much ends it (m), and it only begins this near to the gate (m) */
   stepM: 0.9, gateM: 30,
-  /** it waits this long for the world to stand still, then lets it be (s) */
-  waitS: 6,
+  /** the zone's name has the screen first (s); it waits this long for the trainer to stand still, then lets it be (s) */
+  nameS: 1.4, waitS: 8,
 });
 
 const smooth = (k: number): number => k * k * k * (k * (k * 6 - 15) + 10);
@@ -38,23 +38,26 @@ export class ArrivalShot {
   /** The zone is gone: at once. */
   stop(): void { if (this.active) this.drop(); this.phase = 'off'; }
 
-  /** (x, z): the trainer; `free`: nothing else holds the camera or the screen. True the frame it begins. */
-  frame(dt: number, x: number, z: number, free: boolean): boolean {
-    if (this.phase === 'off') return false;
+  /**
+   * (x, z): the trainer; `free`: nothing else holds the camera or the screen, and to begin they stand still. Says when it begins, and when the land lies
+   * open: only from then on it has been seen.
+   */
+  frame(dt: number, x: number, z: number, free: boolean): 'began' | 'seen' | null {
+    if (this.phase === 'off') return null;
     this.t += dt;
     if (this.phase === 'wait') {
-      if (this.t > ARRIVAL.waitS) { this.phase = 'off'; return false; }
-      if (!free || this.cine.k > 0 || this.t < 0.5) return false;
+      if (this.t > ARRIVAL.waitS) { this.phase = 'off'; return null; }
+      if (!free || this.cine.k > 0 || this.t < ARRIVAL.nameS) return null;
       this.phase = 'on'; this.t = 0; this.x0 = x; this.z0 = z; this.k = 0; this.place(0);
-      return true;
+      return 'began';
     }
     if (!free || Math.hypot(x - this.x0, z - this.z0) > ARRIVAL.stepM) this.skip();
     const A = ARRIVAL; const end = A.riseS + A.lookS;
     if (this.phase === 'on') { this.k = this.t < A.riseS ? smooth(this.t / A.riseS) : this.t < end ? 1 : 1 - smooth(Math.min(1, (this.t - end) / A.downS)); if (this.t >= end + A.downS) this.k = 0; }
     else this.k = Math.max(0, this.k - dt / A.awayS);
-    if (this.k <= 0 && this.t > 0.1) { this.drop(); this.phase = 'off'; return false; }
+    if (this.k <= 0 && this.t > 0.1) { this.drop(); this.phase = 'off'; return null; }
     this.place(this.k);
-    return false;
+    return this.phase === 'on' && this.t - dt < A.riseS && this.t >= A.riseS ? 'seen' : null;
   }
 
   private place(k: number): void {
@@ -67,12 +70,11 @@ export class ArrivalShot {
 }
 
 const KEY = 'ewa.utopia.arrival';
-/** True once per player on this machine; without storage never. */
-export function firstArrival(player: string): boolean {
-  try {
-    const had = (localStorage.getItem(KEY) ?? '').split(' ').filter((s) => s !== '');
-    if (had.includes(player)) return false;
-    localStorage.setItem(KEY, [...had.slice(-9), player].join(' '));
-    return true;
-  } catch { return false; }
+const players = (): string[] => (localStorage.getItem(KEY) ?? '').split(' ').filter((s) => s !== '');
+/** Whether this player has yet to see it on this machine; without storage never. */
+export function arrivalDue(player: string): boolean {
+  try { return !players().includes(player); } catch { return false; }
+}
+export function arrivalSeen(player: string): void {
+  try { if (!players().includes(player)) localStorage.setItem(KEY, [...players().slice(-9), player].join(' ')); } catch { /* it plays again */ }
 }
