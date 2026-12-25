@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.7.1, §20.7.2, §20.7.3, §20.7.4, §20.8.1; `40-pipelines.md` §40.4.1, §40.4.2 · The world is heard
+Why: on the default sliders the music arrives at about -66 LUFS and out in the world it was all there was. The eleven beds were shipped and never played, no step was ever asked for, rain fell without a sound, and the first of every sound was dropped because its file was not there yet. The world gets a bus and a slider of its own (`audio.world`, "Surroundings"); sounds say how much they matter; the ears stand beside the trainer instead of in the lens; the panner is equal power, because HRTF took 5 to 12 dB off the top of whatever is in front.
+Evidence: `node scripts/sound-render.mjs` with `tools/audio-pipeline/cc0-tools/mixcheck.py` (scenes through the real code; no clip, no seam, 19 of 24 voices at the busiest); client `audio-voices.test`, `soundscape.test`, `cries.test`, `layers.test`; pipeline `only.test`. No human has heard it.
+Affects: `packages/client/src/audio/*`, `battle/timeline.ts`, `scene/World3D.ts`; render `worldfx/footsteps.ts` `onStep`; `.design/audio-bible.md` §13.
+
 ## 2026-12-25 · `00-spine.md` §3.32, §4.4, §4.7; `20-client.md` §20.4.18, §20.9.9q · A trail for everybody, and a page that says what is left
 Why: one catch ended the season's roamer for the whole server, and meeting it was a roll of the dice; and nothing showed a Champion in one look what was still there for them.
 Evidence: content `roamer.test`; persist `champion.test`; server `roamer.test`; protocol `server-messages.test`; client `roamer-trail.test`, `whats-left.test`.

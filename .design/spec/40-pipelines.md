@@ -612,7 +612,8 @@ export interface ThemeSpec {
 export interface SfxSpec {
   readonly id: string;                                     // hit_normal, hit_super, faint, switch, orb_throw, orb_shake, orb_catch, status_burn … ui_click, ui_confirm (the id list 20-client.md §20.7.4 validates at boot)
   readonly bus: 'sfx' | 'ui';
-  readonly variants: 1 | 2 | 3 | 4;                        // round-robin clips; each variant re-rolls the seed (seed + i)
+  readonly variants: 1 | 2 | 3 | 4 | 5 | 6;                // round-robin clips; each variant re-rolls the seed (seed + i)
+  readonly loop?: true;                                    // added 2026-12-25: a seamless loop of up to 20 s (one variant; process cross-fades its last second into its head), copied to the output manifest
   readonly prompt: AudioPrompt;                            // durationSec ≤ 4
   readonly gainDb: number; readonly maxConcurrent: number; // copied to the output manifest
 }
@@ -647,7 +648,7 @@ Commands (`tsx src/cli.ts <plan|generate|process|all>`):
 
 - **`plan`** — needs no key. Expands the source manifest into the job list (one job per stem × theme = 68, one per ambience = 11, one per sfx variant ≈ 250), computes each `requestHash = sha256(provider.name, kind, JSON(prompt))`, diffs against `.cache/audio/jobs.json`, and writes `qa/plan.json` (`{ total, cached, toGenerate, estimatedSeconds, estimatedCost: null }`). Exit 0. This is the command CI runs; it proves the manifest is well-formed without spending anything.
 - **`generate`** — runs the uncached jobs through the provider. When `provider.configured()` is false it prints `audio-pipeline: EWA_AUDIO_API_KEY not set — skipping generation (N jobs pending); run plan to see them` and exits 0 (the `50-verification-budget.md` test "skipped with a clear message when no API key is set" reads that line). Raw WAVs land in `.cache/audio/raw/<requestHash>.wav` and are never committed.
-- **`process`** — §40.4.3–40.4.5 over every cached WAV; writes `public/audio/`. Needs `ffmpeg` (§40.4.5).
+- **`process`** — §40.4.3–40.4.5 over every cached WAV; writes `public/audio/`. `--only <id prefixes>` (added 2026-12-25) encodes just those sfx / ui jobs into the directory and the manifest that are there and touches nothing else. Needs `ffmpeg` (§40.4.5).
 
 ### 40.4.3 Normalise
 

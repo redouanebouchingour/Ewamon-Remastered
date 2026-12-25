@@ -1022,8 +1022,16 @@ AudioBufferSourceNode (stem) ─┼─> GainNode(stem) ─> GainNode(music) ─�
 ...                            ┘                                                                    │
 AudioBufferSourceNode (sfx) ─> GainNode(voice) ─> PannerNode(HRTF) ─┬─> GainNode(sfx) ───────────┼─> GainNode(master) ─> DynamicsCompressorNode ─> destination
                                                                     └─> GainNode(reverbSend) ─> ConvolverNode(zoneIR) ─> GainNode(sfx)
-AudioBufferSourceNode (ui) ─> GainNode(ui) ─────────────────────────────────────────────────────────┘
+AudioBufferSourceNode (ui) ─> GainNode(ui) ─────────────────────────────────────────────────────────┤
+AudioBufferSourceNode (ui_stinger_*) ─> GainNode(stinger, the music slider) ─> the world's music ───┤
+bed, loop_* ─> lowpass ─> highpass ─> GainNode ─> [PannerNode] ─> room made ─> held breath ─> GainNode(world) ─┘
 ```
+
+<!-- added 2026-12-25: the world is heard -->
+What the world sounds like is decided in three pure files and one that measures: `soundscape.ts` (bed and layers of a spot), `steps.ts` (a
+foot by its ground, pace and weight), `cries.ts` (the voice of a species in six moods), and `worldSound.ts`, which feels out the spot eight
+times a second and takes the events of World3D. `ambience.ts` plays the bed and the layers. The listening levels are measured offline:
+`node scripts/sound-render.mjs` renders scenes through the real code, `tools/audio-pipeline/cc0-tools/mixcheck.py` reads them.
 
 All nodes are standard WebAudio (`AudioContext`, `GainNode`, `PannerNode`, `ConvolverNode`, `DynamicsCompressorNode`, `AudioBufferSourceNode`); no library. The context is created on first user gesture (`pointerdown`/`keydown`, once) and `resume()`d; before that every `play()` is a no-op.
 
@@ -1050,10 +1058,13 @@ slider ships at 0.1. The voice bus follows `audio.voices`. The first gesture any
 | stem `base` | 1 |
 | harvested zone | every stem low-passed at 1 200 Hz (`BiquadFilterNode`, Q 0.7) and `night` forced 0 — the audio equivalent of the flat-shaded look |
 | battle mood <!-- added 2026-10-20: music that follows the battle --> | the player's active battler (the lowest of two in doubles) as the timeline's HP bars show it: at or under ½ max hp the `biome` stem × 0.45; at or under ¼ `biome` 0, `base` × 0.55, `threat` × 1.2; a Majin form low-passes every stem at 1 400 Hz (the lower of it and the harvest filter) with `threat` × 1.3; a Tenjin form `biome` × 1.25 (not when critical); every change ramps 900 ms; neutral outside a battle (`stemLevel`, `musicLowpassHz`, `MIXER.battleMood`) |
-| panner | `panningModel 'HRTF'`, `distanceModel 'inverse'`, `refDistance 4`, `maxDistance 60`, `rolloffFactor 1.5`, cone omnidirectional |
-| listener | position = camera position; forward = camera forward; up = (0,1,0); updated once per rendered frame |
+| panner <!-- amended 2026-12-25: the world is heard --> | `panningModel 'equalpower'` (HRTF took 5 to 12 dB off the top of what is before the listener, measured in Chrome, and a convolution per voice), `distanceModel 'inverse'`, `refDistance 4`, `maxDistance 60`, `rolloffFactor 1.5`, cone omnidirectional |
+| listener <!-- amended 2026-12-25: the world is heard --> | position = on the line from the trainer's chest to the camera, 0.6 of the way and at most 3.2 m from the trainer (in a battle from the ring's middle, at most 5 m); forward = camera forward; up = (0,1,0); updated once per rendered frame |
 | reverb send | outdoor 0.12, town plaza 0.18, interior (gym/shop/healer) 0.35, cave/shrine/rift 0.50; IR = algorithmic exponentially decaying white noise, 0.5 s outdoor / 1.2 s interior / 2.4 s cave, generated once at boot into `AudioBuffer`s (no IR files) |
-| polyphony | 24 simultaneous sfx voices; per-id cooldown 40 ms; per-id concurrency ≤ 4; the quietest (by distance) voice is stolen |
+| polyphony <!-- amended 2026-12-25: the world is heard --> | 24 simultaneous sfx voices; per-id cooldown 40 ms; per-id concurrency ≤ 4; at once at most 5 steps, 3 creatures, 7 sounds of hits, 6 of the wild (the layers of one sound count as one); a full table gives up its least important voice (priority 0 texture, 1 world, 2 creature or move, 3 awaited), then the softest, never for a sound that matters less; what would arrive under −42 dB is not started below priority 2; a sound whose file lands within 0.25 s still plays |
+| surroundings | world bus −9 dB under its own slider (`audio.world`, "Surroundings", default 0.8); one bed per biome crossfading over 2.6 s; layers ease with 0.45 s; −7 dB for the length of a priority 3 sound; −17 dB while an orb wobbles; −9 dB behind a cutscene |
+| air | a positional sound beyond 11 m is low-passed from 18 kHz, an octave less every 15 m, never under 1.8 kHz |
+| stinger | `ui_stinger_*` −7 dB under the music slider's scene curve: silent at Music 0 |
 | ui sfx | non-positional; hover 0, click −14 dB, error −10 dB, toast −12 dB |
 | loudness target | stems −16 LUFS integrated, sfx peaks ≤ −3 dBTP (enforced by `40-pipelines.md`'s normalise step; the engine trusts the manifest `lufs`) |
 
@@ -1067,9 +1078,12 @@ export interface AudioDirector {
   setThreat(on: boolean): void; setNight(t01: number): void; setHarvested(on: boolean): void;
   setBattleMood(mood: { hp: 'steady' | 'low' | 'critical'; form: 'none' | 'majin' | 'tenjin' } | null): void;   // added 2026-10-20: BattleController via BattleView.setMood (battle/mood.ts); null when the battle closes
   duck(on: boolean): void;
-  play(sfxId: string, at: { x: number; y: number; z: number } | null): void;   // null = non-positional (ui bus if id starts with 'ui_', else sfx bus centred)
+  play(sfxId: string, at: { x: number; y: number; z: number } | null, opts?: number | PlayOpts): void;   // null = non-positional (ui bus if id starts with 'ui_', else sfx bus centred); opts: a rate, or pitch, slide, edges, filters, priority, group (audio/playOpts.ts)
+  playLayers(layers: readonly { id: string; opts: PlayOpts }[], at: { x: number; y: number; z: number } | null, opts?: PlayOpts): void;   // several recordings that are one sound (a cry)
+  preload(sfxIds: readonly string[]): void; hush(on: boolean): void;
+  readonly ambience: Ambience;                                                   // setBed, bedTone, layer, clearLayers (audio/ambience.ts)
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
-  setBus(bus: 'master' | 'music' | 'sfx' | 'ui', gain01: number): void;        // from SettingsState.audio, linear 0..1 → applied as gain^2 (perceptual)
+  setBus(bus: 'master' | 'music' | 'sfx' | 'ui' | 'voice' | 'world', gain01: number): void;        // from SettingsState.audio, linear 0..1 → applied as gain^2 (perceptual)
   setReverbZone(kind: 'outdoor' | 'plaza' | 'interior' | 'cave'): void;
   step(): void;                                                                  // per fixed step: ramps, voice GC, stem loop scheduling 200 ms ahead
   suspend(): void; resume(): void;                                               // document.hidden → suspend after 2 s; music only, sfx already stop
@@ -1088,8 +1102,8 @@ export interface AudioManifest {
   readonly version: 1;
   readonly builtAt: string;                                                      // ISO-8601
   readonly themes: Readonly<Record<string, { readonly stems: { readonly base: StemRef; readonly threat: StemRef; readonly biome: StemRef; readonly night: StemRef }; readonly bpm: number }>>; // theme ids: one per biome (11) + battle, gym, elite, champion, raid, victory
-  readonly sfx: Readonly<Record<string, { readonly clips: readonly AudioClipRef[]; readonly gainDb: number; readonly bus: 'sfx' | 'ui'; readonly maxConcurrent: number }>>; // clips.length 1..4 round-robin variants
-  readonly ambience: Readonly<Record<string, StemRef>>;                          // per-biome bed, looped on the music bus at −12 dB
+  readonly sfx: Readonly<Record<string, { readonly clips: readonly AudioClipRef[]; readonly gainDb: number; readonly bus: 'sfx' | 'ui'; readonly maxConcurrent: number; readonly loop?: true }>>; // clips.length 1..6 round-robin variants; loop: one clip, the whole buffer repeats without a seam
+  readonly ambience: Readonly<Record<string, StemRef>>;                          // per-biome bed, looped on the world bus (amended 2026-12-25; it was never played before)
   readonly zoneThemes: Readonly<Record<string, string>>;                         // ZoneId -> theme id; all 21 present (validated at client boot in dev)
 }
 ```
@@ -1110,7 +1124,7 @@ export type InputAction = 'forward' | 'back' | 'left' | 'right' | 'run' | 'inter
 export interface SettingsState {
   readonly graphics: { readonly reducedEffects: boolean; readonly renderScale: 0.75 | 1; readonly dof: boolean; readonly bloom: boolean; readonly grain: boolean; readonly chroma: boolean; readonly shake: boolean; readonly hitstop: boolean; readonly slowmo: boolean };
   readonly accessibility: { readonly reducedMotion: 'system' | 'on' | 'off'; readonly colorblind: Colorblind; readonly interfaceSize: 'small' | 'normal' | 'large' | 'huge' /* 2026-12-24 */; readonly uiScale: number /* the text alone, 0.9..1.4 step 0.05 */; readonly battleSpeed: '1' | '1.5' | '2' /* 2026-12-24 */; readonly battleTextSpeed: 'normal' | 'fast' | 'instant'; readonly screenFlash: boolean; readonly heldKeys: 'hold' | 'toggle' /* 2026-12-24 */; readonly hud: 'quiet' | 'all' /* 2026-12-24 */; readonly subtitleSize: 'normal' | 'large' | 'huge'; readonly subtitleBacking: boolean /* 2026-12-24 */; readonly speedrunTimer: boolean /* added 2026-10-20: verified speedruns, default false */ };
-  readonly audio: { readonly master: number; readonly music: number; readonly sfx: number; readonly ui: number; readonly muteWhenHidden: boolean }; // 0..1
+  readonly audio: { readonly master: number; readonly music: number; readonly sfx: number; readonly world: number; readonly ui: number; readonly muteWhenHidden: boolean }; // 0..1; world: the surroundings (an older blob takes the lower of 0.8 and its sfx)
   readonly keybinds: Readonly<Record<InputAction, readonly string[]>>;         // KeyboardEvent.code values, 1..2 per action
   readonly social: { readonly showChat: boolean; readonly allowChallenges: boolean; readonly allowTrades: boolean; readonly allowDmsFrom: 'everyone' | 'friends' };
   set<K extends keyof SettingsState>(k: K, v: Partial<SettingsState[K]>): void;
