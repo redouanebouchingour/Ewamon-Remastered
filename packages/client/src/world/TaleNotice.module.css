@@ -1,0 +1,39 @@
+/* A subtitle for what is noticed, not said: paper white on a carbon strip just wide enough, low in the picture, under every panel. */
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 22%;
+  z-index: var(--z-chrome);
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding-inline: var(--s-5);
+  pointer-events: none;
+}
+
+.line[hidden] {
+  display: none;
+}
+
+.text {
+  max-inline-size: 620px;
+  padding: var(--s-2) var(--s-4);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  text-align: center;
+  text-wrap: balance;
+  animation: come var(--motion-panel) var(--ease-out) both;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

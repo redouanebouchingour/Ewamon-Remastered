@@ -13,6 +13,7 @@ import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
 import { ROUND, ROUND_FLAGS } from './windRound';
+import { TALE_QUESTS } from './tales';
 import { LEAGUE, POSTGAME_FLAG, leagueRematchFlag } from './league';
 
 export const QUESTS: readonly QuestDef[] = [
@@ -50,7 +51,7 @@ export const QUESTS: readonly QuestDef[] = [
     rewards: { money: 900, items: { ember_orb: 3, superpotion: 2 }, creature: null, flag: null },
     talk: {
       open: "One by day, one after dark. The night half of the page is always the emptier half.",
-      done: "Both rosters, filled. Same hedge. You'd think they'd have met.",
+      done: "Both rosters, filled. And there's one minute at dusk when they're both out. They nod. I'd always gone home by then.",
     },
   },
   {
@@ -68,8 +69,8 @@ export const QUESTS: readonly QuestDef[] = [
     ],
     rewards: { money: 1400, items: { tide_orb: 3, revive: 1 }, creature: null, flag: null },
     talk: {
-      open: "Kindler on the road, fennorange in the ash, Karn in his forge. Any order. I'm not fussy.",
-      done: "There. Useful. I said I'd say it, and I've said it.",
+      open: "Kindler on the road, fennorange in the ash, Karn in his forge. Do all three and I'll call you useful. I've called two people useful.",
+      done: "Useful. There. It's on the yard door, in chalk. The ash has it off by noon, so I write it up again every morning.",
     },
   },
   {
@@ -106,8 +107,8 @@ export const QUESTS: readonly QuestDef[] = [
     // a held item anyone can wear: the TM Cross Poison that stood here taught nobody who did not know it already (Vesperveil sells it)
     rewards: { money: 2200, items: { 'Speed Scarf': 1, phantom_orb: 3, hyper_potion: 2 }, creature: null, flag: null },
     talk: {
-      open: "Ampmite any hour, darkone only after dark. Out on the span, both. Mind the third pylon.",
-      done: "Line's been quiet two nights running. You don't know what that's worth. I do.",
+      open: "Something chews my line, and something hums on it. Ampmite any hour, darkone after dark. Bring me both and we'll see what's left.",
+      done: "The chewing's stopped. The hum hasn't. So I walked out to the third pylon, and it's Tam. He hums while he works. That one stays in.",
     },
   },
   {
@@ -164,7 +165,7 @@ export const QUESTS: readonly QuestDef[] = [
     rewards: { money: 5000, items: { mythos_orb: 1, prism_orb: 3 }, creature: null, flag: null },
     talk: {
       open: "Three full heals, over this counter. Acier's out on the Siege Road, in the hulks. The badge you know about.",
-      done: "Paid, all three lines. I've put you on the roll. It's a short roll, so stand up straight.",
+      done: "Paid. Three of the watch had a cough they wouldn't tell me about. They've each found a full heal in a boot. You're on the roll. Say nothing.",
     },
   },
   {
@@ -353,6 +354,8 @@ export const QUESTS: readonly QuestDef[] = [
       done: "Eight lamps over Skyrend, and they stay lit. Rowan Vane has filled in the line under Wynn's.",
     },
   },
+  // The side stories (data/tales.ts, SPEC §3.35): a row each, its steps the room's flags
+  ...TALE_QUESTS,
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,
   // the new trainer's checklist (kind 'checklist')

@@ -10,7 +10,7 @@
 import { Frustum, Matrix4, Sphere, Vector3 } from 'three';
 import type { Group } from 'three/webgpu';
 import type { PerspectiveCamera } from 'three/webgpu';
-import { ambientFor, foosballClubIn, isOut, staticsFor, townsfolkFor, zonePlan } from '@ewa/content';
+import { TALE_POSTS, ambientFor, foosballClubIn, isOut, sinceLines, staticsFor, townsfolkFor, zonePlan } from '@ewa/content';
 import type { Townsperson, ZoneDef } from '@ewa/content';
 import { Broom } from '@ewa/render';
 import type { CharacterPool } from '@ewa/render';
@@ -120,7 +120,7 @@ export class TownsfolkViews {
     const rows = townsfolkFor(z.id);
     const plan = zonePlan(z.id);
     const club = foosballClubIn(z.id);
-    const standing = [...z.npcs, ...z.trainers, ...z.warps, ...z.items, ...z.lore, ...staticsFor(z.id), ...ambientFor(z.id), ...(club === null ? [] : [club.table, ...club.players])];
+    const standing = [...z.npcs, ...z.trainers, ...z.warps, ...z.items, ...z.lore, ...staticsFor(z.id), ...ambientFor(z.id), ...TALE_POSTS.filter((t) => t.zoneId === z.id), ...(club === null ? [] : [club.table, ...club.players])];
     const map = buildFolkMap(plan, (a, b) => this.d.passable(a, b), standing);
     if (map === null) return;
     this.hour = hour;
@@ -311,6 +311,6 @@ export class TownsfolkViews {
 
 /** What they say the `n`th time: what they make of something this trainer did (`since`), else after dark their late lines, if they have any. Pure. */
 export function lineOf(who: Townsperson, hour: number, n: number, flags?: ReadonlySet<string>): string {
-  const l = who.since !== undefined && flags?.has(who.since.flag) === true ? who.since.lines : who.late !== undefined && (hour >= 18.8 || hour < 6.2) ? who.late : who.lines;
+  const l = (flags === undefined ? null : sinceLines(who, flags)) ?? (who.late !== undefined && (hour >= 18.8 || hour < 6.2) ? who.late : who.lines);
   return l[n % l.length]!;
 }

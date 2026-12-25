@@ -6,7 +6,7 @@
  * Best first: a raid that is open, a legendary that has woken, the road to Ewa Utopia; then the nearest of treasure the team can reach,
  * a trainer, something lying about close by.
  */
-import { OBSTACLE_HM, RAID_HOTSPOTS, ROUND, ROUND_FLAGS, ROUND_SPINNER, ROUND_SPINNER_HOUSE, roundNext, zonePlan, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, raidDoneFlag, raidWindowAt, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
+import { TALES, taleNext, talePlace, OBSTACLE_HM, RAID_HOTSPOTS, ROUND, ROUND_FLAGS, ROUND_SPINNER, ROUND_SPINNER_HOUSE, roundNext, zonePlan, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, raidDoneFlag, raidWindowAt, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, LinkDir, RaidHotspot, ZoneId } from '@ewa/content';
 import { habitatsOf } from '../data/dexInfo';
 import { itemInfo, species, speciesName } from '../data/content';
@@ -41,6 +41,7 @@ const MINUTE = 60_000;
 export const RAID_SOON_MS = 15 * MINUTE;
 const TRAINER_WITHIN_M = 70;
 const ITEM_WITHIN_M = 45;
+const TALE_WITHIN_M = 50;
 
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const DAY_MS = 86_400_000;
@@ -107,6 +108,12 @@ export function sidesFor(g: SideInput): readonly Side[] {
     const at = who ?? door ?? ROUND.perch;
     const say = next === null ? null : BELLS[next.flag];
     if (say != null) out.push({ id: `bells:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
+  }
+  // a side story: whoever begins one is worth a word when the player comes by; once it is begun, its next step is
+  for (const t of TALES) {
+    const step = taleNext(t, flags);
+    if (step === null || step.zoneId !== zoneId) continue;
+    out.push({ id: `tale:${step.flag}`, icon: 'star', title: step.guide[0], note: step.guide[1], ...talePlace(step), rank: 2, within: step === t.steps[0] ? TALE_WITHIN_M : null });
   }
   for (const [dir, to] of Object.entries(z.links) as [LinkDir, ZoneId][]) {
     const wild = zoneDef(to);

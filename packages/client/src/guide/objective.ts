@@ -8,7 +8,7 @@
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
-import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, lampGuests, roundNext } from '@ewa/content';
+import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, TALES, lampGuests, roundNext, talePlace } from '@ewa/content';
 import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
@@ -236,6 +236,8 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       // the bells of Skyrend: somebody to talk to, or the perch
       const step = ROUND_FLAG_IDS.includes(o.flag) ? roundNext(new Set(ROUND_FLAG_IDS.slice(0, ROUND_FLAG_IDS.indexOf(o.flag)))) : null;
       if (step !== null) return step.npc !== null ? npcPlace(step.npc, from) : from === ROUND.zoneId ? spot(ROUND.zoneId, ROUND.perch.x, ROUND.perch.z, 'The perch') : wholeZone(ROUND.zoneId);
+      const told = TALES.flatMap((t) => t.steps).find((s) => s.flag === o.flag);
+      if (told !== undefined) { const at = talePlace(told); return from === told.zoneId ? spot(told.zoneId, at.x, at.z, told.guide[0]) : wholeZone(told.zoneId); }
       const c = CHALLENGES.find((x) => x.flag === o.flag);
       return c === undefined ? null : challengePlace(c, from, flags);
     }

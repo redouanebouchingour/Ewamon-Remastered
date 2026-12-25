@@ -38,6 +38,11 @@ function build(): BufferGeometry {
   block(-BROOM_M + 0.22, -BROOM_M + 0.3, 0.07, 0.034, 0.03, 0.026, straw, strawD);
   block(-BROOM_M + 0.19, -BROOM_M + 0.22, 0.082, 0.04, 0.074, 0.037, cord, cord);
   block(-BROOM_M, -BROOM_M + 0.19, 0.155, 0.045, 0.08, 0.038, straw, strawD);
+  return personGeometry('ewa:broom', pos, nrm, col, idx);
+}
+
+/** Triangles (positions already divided by their scale, −1 … 1; linear colours) in the attribute formats of the people's GLBs, bound to one bone. */
+export function personGeometry(name: string, pos: readonly number[], nrm: readonly number[], col: readonly number[], idx: readonly number[]): BufferGeometry {
   const n = pos.length / 3;
   const p = new Int16Array(n * 4); const m = new Int8Array(n * 4); const c = new Uint8Array(n * 4); const j = new Uint8Array(n * 4); const w = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -51,8 +56,15 @@ function build(): BufferGeometry {
   g.setAttribute('skinIndex', new BufferAttribute(j, 4));
   g.setAttribute('skinWeight', new BufferAttribute(w, 4, true));
   g.setIndex(new BufferAttribute(Uint16Array.from(idx), 1));
-  g.name = 'ewa:broom';
+  g.name = name;
   return g;
+}
+
+/** `mesh` stands still in one bone: the skinning of the people's program with nothing to move. */
+export function stillSkeleton(mesh: SkinnedMesh, into: Group): void {
+  const bone = new Bone();
+  into.add(bone, mesh);
+  mesh.bind(new Skeleton(new Array<Bone>(RIG.bones).fill(bone), Array.from({ length: RIG.bones }, () => new Matrix4())), new Matrix4());
 }
 
 const _y = new Vector3(); const _x = new Vector3(); const _z = new Vector3(); const _m = new Matrix4(); const _q = new Quaternion();
@@ -65,7 +77,6 @@ export class Broom {
   constructor(material: Material) {
     shared ??= build();
     users++;
-    const bone = new Bone();
     const mesh = new SkinnedMesh(shared, material);
     mesh.name = 'ewa:broom';
     mesh.userData = { sharp: 0, ewaActor: 'broom' };
@@ -74,8 +85,7 @@ export class Broom {
     mesh.boundingSphere = new Sphere(new Vector3(0, -BROOM_M / 2 / S, 0), BROOM_M / S);
     this.object.name = 'ewa:broom';
     this.object.scale.setScalar(S);
-    this.object.add(bone, mesh);
-    mesh.bind(new Skeleton(new Array<Bone>(RIG.bones).fill(bone), Array.from({ length: RIG.bones }, () => new Matrix4())), new Matrix4());
+    stillSkeleton(mesh, this.object);
     this.object.visible = false;
     this.mesh = mesh;
   }

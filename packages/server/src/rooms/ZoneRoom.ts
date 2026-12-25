@@ -116,6 +116,9 @@ import { interiorNpcs } from '@ewa/content';
 import { ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk } from '@ewa/content';
 import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../game/windRound';
 import type { RoundFlight } from '../game/windRound';
+import { taleTalk } from '@ewa/content';
+import { judgeTale } from '../game/tales';
+import type { TaleSitting } from '../game/tales';
 import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
@@ -261,6 +264,8 @@ export interface ZoneUserData {
   flyY?: number;
   /** the bells of Skyrend: the flight from the perch (held, flying, or the bells rung and not down yet); null = none */
   round?: RoundFlight | null;
+  /** a side story in which nothing is asked but to sit still (game/tales.ts) */
+  sitting?: TaleSitting | null;
   /** Ewa Utopia: the last place they stood on the ground (a disconnect mid-flight saves it) */
   groundX?: number;
   groundZ?: number;
@@ -1739,6 +1744,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
     if (m.kind === 'camp') return this.onSitDown(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
+    if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
     const cell = ud.cell ?? cellOf(ps.x, ps.z);
     let tx = target?.x ?? 0;
@@ -1811,6 +1817,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (r.touched.length > 0) this.sendMsg(client, progressionOnly({ questProgress: r.touched }));
         const step = this.zone.id === ROUND.zoneId ? (roundTalk(npcId, ud.flags)?.sets ?? null) : null;
         if (step !== null) await this.roundFlag(client, [step], step === ROUND_FLAGS.wool ? ROUND_SCARF : null);
+        const told = taleTalk(npcId, ud.flags)?.sets ?? null;
+        if (told !== null) await this.roundFlag(client, [told]);
         for (const s of r.short) this.sendMsg(client, { type: 'toast', level: 'info', text: `Bring ${s.qty} × ${this.itemName(s.item)} to deliver.` });
         return;
       }
@@ -3973,6 +3981,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private async roundBoard(playerId: string): Promise<RoundBoard> {
     const { repos } = this.deps;
     return repos.db.transaction(async (tx) => ({ rows: (await repos.rounds.board(tx, ROUND.zoneId, ROUND.boardRows)).map((r) => ({ name: r.name, ms: r.ms })), mine: await repos.rounds.mine(tx, playerId, ROUND.zoneId) }));
+  }
+
+  /** The side stories (SPEC §3.35): a word with somebody of theirs, something looked at, or sitting still before it. */
+  private async onTale(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, id: string): Promise<void> {
+    const v = judgeTale({ zoneId: this.zone.id, id, flags: ud.flags, night: !isDay(this.state.timeOfDay), now: this.now(), x: ps.x, z: ps.z, sitting: ud.sitting ?? null });
+    ud.sitting = v.kind === 'sit' ? v.sitting : null;
+    if (v.kind === 'none') return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (v.kind === 'far') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    if (v.kind === 'step') await this.roundFlag(client, [v.flag]);
   }
 
   /** Writes the steps the trainer has not taken yet (and `gift`, once, with the first), and tells the client. */

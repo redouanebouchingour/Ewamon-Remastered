@@ -173,6 +173,8 @@ export { SCENE_ACTOR_PREFIX, SceneStage } from './stage/sceneStage.js';
 export type { CastBody, StageRequest } from './stage/sceneStage.js';
 export { SCENE_FX_TABLE } from './stage/sceneFx.js';
 export { BROOM_M, Broom } from './stage/broom.js';
+export { TALE_THINGS, TaleThing } from './stage/taleThings.js';
+export type { TaleThingKind } from './stage/taleThings.js';
 export { FACEOFF } from './stage/faceoff.js';
 export { SEND_OUT, SendOut } from './stage/sendOut.js';
 export { TRANSFORMATION } from './stage/transformation.js';

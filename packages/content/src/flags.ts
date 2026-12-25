@@ -10,6 +10,7 @@ import { LEAGUE, leagueRematchFlag } from './data/league';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
 import { ROUND_FLAG_IDS } from './data/windRound';
+import { TALE_FLAG_IDS } from './data/tales';
 import { SCENE_SEEN_FLAGS } from './sceneIds';
 import { SIGHT_SEEN_FLAGS } from './sights';
 
@@ -98,6 +99,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   ...UTOPIA_CAMPS.map((c) => ({ id: utopiaCampFlag(c.id), setBy: 'server' })),
   // the bells of Skyrend (data/windRound.ts): the room sets them as somebody is heard or a flight ends (quest q18 counts five)
   ...ROUND_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
+  // the side stories (data/tales.ts): the room sets a step as the player takes it (their quests count them)
+  ...TALE_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

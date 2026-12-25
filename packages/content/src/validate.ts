@@ -5,6 +5,8 @@
  */
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { roundProblems } from './windRound';
+import { TALE_FLAG_IDS } from './data/tales';
+import { taleProblems } from './tales';
 import { HONOR_MAX, HONOR_MIN, TYPE_NAMES, evolutionChildren, formsOf } from '@ewa/core';
 import type { ConsumableDef, ItemDef, MoveDef, OrbDef, SpeciesDef } from '@ewa/core';
 import type {
@@ -247,6 +249,9 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   // the bells of Skyrend: the room writes each step (quest q18)
   for (const f of ROUND_FLAG_IDS) setFlags.add(f);
   for (const p of roundProblems()) err(`skyrend bells: ${p}`);
+  // the side stories: the room writes each step
+  for (const f of TALE_FLAG_IDS) setFlags.add(f);
+  for (const p of taleProblems()) err(`side stories: ${p}`);
   {
     // every landmark and star stone stands on reachable ground in the playable field
     const uh = getZoneSurface('ewa_utopia').heightfield;

@@ -5,7 +5,7 @@
  * `winBattles`) need `count`, every other kind is done on its first match; a quest is claimable when every
  * objective is done (POST /quests/claim re-checks).
  */
-import { QUESTS, zone as zoneDef } from '@ewa/content';
+import { QUESTS, TALES, zone as zoneDef } from '@ewa/content';
 import type { Act, QuestDef, QuestObjective, ZoneId } from '@ewa/content';
 import type { Progression } from '../state/session';
 import { itemInfo, speciesName, zoneName } from './content';
@@ -63,6 +63,8 @@ export function questStatus(q: QuestDef, p: QuestProgress | null): QuestStatus {
  */
 export function questOffered(q: QuestDef, p: QuestProgress | null): boolean {
   const first = q.objectives[0];
+  // a side story is in the journal from the moment somebody has begun to tell it
+  if (TALES.some((t) => t.id === q.id)) return p?.quests[q.id]?.[first!.id]?.done === true || p?.questsClaimed.includes(q.id) === true;
   if (q.act !== 3 || q.giver !== null || q.requires.length > 0 || (first?.objective.kind !== 'flag' && first?.objective.kind !== 'reachZone') || (q.kind ?? 'story') !== 'story') return true;
   return p?.quests[q.id]?.[first.id]?.done === true || p?.questsClaimed.includes(q.id) === true;
 }

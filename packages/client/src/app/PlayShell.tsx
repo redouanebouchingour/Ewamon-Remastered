@@ -34,6 +34,7 @@ import { AimReticle } from '../world/AimReticle';
 import { CatchCard } from '../world/CatchCard';
 import { useWindRoundStore } from '../state/windRound';
 import { WindRoundHud } from '../world/WindRoundHud';
+import { TaleNotice } from '../world/TaleNotice';
 import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
 import { PostBattlePrompts } from '../world/PostBattlePrompts';
@@ -379,6 +380,7 @@ export function PlayShell() {
       {/* LLM feature 6: the talk with a party creature, and the lead's speech bubble over the live world */}
       <BuddyTalk />
       {!hasPanel && !inBattle && !inArena && worldCapability() && <BuddyBubble />}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <TaleNotice />}
       {/* the Mire Route foosball club arguing over a klinker, over the speakers' heads */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <FoosballBanter />}
       <NpcStrikeFx />

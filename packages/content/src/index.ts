@@ -374,8 +374,8 @@ export type { FoosballBanterLine, FoosballClub, FoosballModel, FoosballPlayer } 
 export { TRAINER_PAIRS, TRAINER_PAIR_MAX_TEAM, trainerPairOf, trainerPartnerId } from './data/trainerPairs';
 export type { TrainerPair } from './data/trainerPairs';
 // ─── ambient creatures (a layer beside ZoneDef: Ewamon living in towns and on routes as dressing) ──────
-export { TOWNSFOLK, isOut, townsfolkFor, townsfolkProblems } from './data/townsfolk';
-export type { FolkHabit, Townsperson } from './data/townsfolk';
+export { TOWNSFOLK, isOut, sinceLines, townsfolkFor, townsfolkProblems } from './data/townsfolk';
+export type { FolkHabit, Since, Townsperson } from './data/townsfolk';
 export { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_MIN_HEIGHT_M, AMBIENT_NEAR_M, ambientFor } from './data/ambientCreatures';
 export type { AmbientCreature } from './data/ambientCreatures';
 export { ambientProblems } from './ambientCheck';
@@ -935,4 +935,7 @@ export {
   ALL_BELLS, FLAG_TITLES, GREAT_BELL, LAMP_GUEST_ONE_IN, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_FLAG_IDS, ROUND_NOT_YET, ROUND_SCARF, ROUND_SPINNER, ROUND_SPINNER_HOUSE, ROUND_TALK,
 } from './data/windRound';
 export type { RoundBell, RoundTalk } from './data/windRound';
+export { TALES, TALE_FLAGS, TALE_FLAG_IDS, TALE_POSTS, TALE_QUESTS, TALE_TALK } from './data/tales';
+export type { TaleDef, TalePost, TaleStep, TaleTalk } from './data/tales';
+export { TALE_ZONES, taleLine, taleNext, talePlace, talePost, talePosts, taleProblems, taleTalk } from './tales';
 export { bellDistance, bellY, bellsLeft, flagTitlesOf, lampGuests, roundFloor, roundMode, roundNext, roundProblems, roundTalk, roundWind, windLeft, withWind } from './windRound';

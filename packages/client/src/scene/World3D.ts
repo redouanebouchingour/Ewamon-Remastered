@@ -163,6 +163,9 @@ import { FollowerViews } from './FollowerViews';
 import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { WindRoundViews } from './WindRoundViews';
+import { TaleViews } from './TaleViews';
+import type { TaleFrame } from './TaleViews';
+import { noNotice, noticed } from '../state/tales';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
@@ -503,6 +506,7 @@ class World implements World3D {
   private wild: WildLifeViews | null = null;
   /** the people of the towns and roads who have no part in the story (content `townsfolkFor`) */
   private folk: TownsfolkViews | null = null;
+  private tales: TaleViews | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
@@ -835,6 +839,19 @@ class World implements World3D {
         quality: () => r.quality ?? 'high',
         sound: (id, x, y, z) => this.audio.play(id, { x, y, z }),
       });
+      this.tales = new TaleViews({
+        parent: group, actors: p3.actors, standing, targets: this.targets,
+        interactKey: () => this.keyLabel('interact'),
+        camera: () => r.camera.camera,
+        selfId: () => this.ws.selfId,
+        flags: () => this.flags(),
+        partner: () => this.field?.currentLead?.name ?? null,
+        cry: (sp, x, y, z) => this.sound.creature(sp, 'call', { x, y, z }),
+        notice: noticed, quiet: noNotice,
+        partnerAt: (at) => p3.followers.hold(this.ws.selfId, at),
+        send: (id) => this.ws.send('interact', { targetId: id, kind: 'npc' }),
+        open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),
+      });
       // small birds burst out of the grass before somebody who runs (render worldfx/flyers.ts)
       p3.worldFx.life.flyers.onStartle = (x, y, z) => this.audio.play('grass_rustle', { x, y, z });
       // Phase C1: the boss in the alpha treatment (glow rim) marks the den
@@ -1010,6 +1027,7 @@ class World implements World3D {
     this.partners?.clear();
     this.ambient?.clear();
     this.folk?.clear();
+    this.tales?.clear();
     this.wild?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
@@ -1022,6 +1040,7 @@ class World implements World3D {
     this.ownEwamon?.dispose();
     this.ownEwamon = null;
     this.folk = null;
+    this.tales = null;
     this.wild = null;
     this.raidDen = null;
     this.spectators = null;
@@ -1361,6 +1380,11 @@ class World implements World3D {
     this.stripFrom = st;
     const party = st.sides[b.seat].party;
     this.hudWriter.setParty(partyStrip(party.map((x) => x.creature), (i) => party[i]!.maxHp));
+  }
+
+  /** `flags` and the quests whose reward was taken (`quest:<id>`): what the townsfolk speak of (content `Since`). */
+  private sinceFlags(): ReadonlySet<string> {
+    return new Set([...this.flags(), ...(useSessionStore.getState().progression?.questsClaimed ?? []).map((q) => `quest:${q}`)]);
   }
 
   private flags(): ReadonlySet<string> {
@@ -1741,7 +1765,7 @@ class World implements World3D {
       this.zoneLoaded = false;
       if (!staged && focus !== null) this.faceArrival(this.renderer, zoneId, focus);
       if (!this.firstFrame) performance.mark('ewa:zone-load');
-      const townsfolk = this.folk?.preload(zoneId).catch(() => undefined);
+      const townsfolk = Promise.all([this.folk?.preload(zoneId), this.tales?.preload(zoneId)]).catch(() => undefined);
       await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus);
       // their bodies came along with the zone; a slow line does not hold it up
       await Promise.race([townsfolk, new Promise((r) => setTimeout(r, FOLK_WAIT_MS))]);
@@ -1915,6 +1939,7 @@ class World implements World3D {
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
     this.ownEwamon?.onZone(h === null || z === null || this.inArena || this.dreamFloor() !== null ? null : z);
+    this.tales?.onZone(h === null ? null : z);
     this.folk?.onZone(h === null ? null : z);
     this.wild?.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
@@ -2625,7 +2650,8 @@ class World implements World3D {
       case 'npc': {
         const npc = z.npcs.find((n) => n.id === t.id);
         if (npc === undefined) {
-          const said = this.folk?.talk(t.id, this.flags()) ?? null;
+          if (this.tales?.activate(t.id) === true) return;
+          const said = this.folk?.talk(t.id, this.sinceFlags()) ?? null;
           if (said !== null) {
             ui.setDialogue({ speaker: said.speaker, lines: [said.line], index: 0, targetId: t.id, noTalk: true });
             return;
@@ -3646,7 +3672,7 @@ class World implements World3D {
       } else {
         // first person: the body under the camera faces where the player looks
         // Ewa Utopia: aiming an orb, the body faces the aim
-        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : (this.ownEwamon?.facing ?? this.input.pose.angle);
+        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : (this.tales?.facing ?? this.ownEwamon?.facing ?? this.input.pose.angle);
         this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking || this.input.riding);
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
@@ -3807,6 +3833,7 @@ class World implements World3D {
       battle: ui.battle === null ? null : { phase: ui.battle.phase, turn: ui.battle.turnLabel, log: ui.battle.log.slice(-4).map((l) => l.text), desyncs: ui.battle.desyncs, result: ui.battle.result, raid: ui.battle.raid ?? null },
       raid: room === null ? null : raidInfoOf(room.state, selfId), raidDen: this.raidDen === null ? null : { id: this.raidDen.raidId, phase: this.raidDen.phase, visible: this.raidDen.visible, dressed: this.raidDen.dressed }, modal: ui.modal,
       folk: this.folk?.list() ?? [],
+      tales: this.tales?.list() ?? [],
       ownEwamon: this.ownEwamon?.debug() ?? null,
       wild: this.wild === null ? null : { bodies: this.wild.bodies, cap: this.wild.cap, groups: this.wild.list() },
       dialogue: ui.dialogue, chat: this.hudWriter.current().chat.map((c) => `${c.name}: ${c.text}`), connection: ui.connection,
@@ -4161,8 +4188,9 @@ class World implements World3D {
   /** Other players come first: the townsfolk take what those leave of the rigs, and the interpolator the rest. */
   private shareRigs(): void {
     if (this.rigRoom <= 0) return;
-    this.folk?.setRoom(this.rigRoom - this.remotes.size);
-    this.remotes.cap = Math.max(8, this.rigRoom - (this.folk?.reserve ?? 0));
+    const told = this.tales?.reserve ?? 0;
+    this.folk?.setRoom(this.rigRoom - told - this.remotes.size);
+    this.remotes.cap = Math.max(8, this.rigRoom - told - (this.folk?.reserve ?? 0));
     if (this.ready) part3Of(this.renderer)?.worldFx.life.setShare(this.renderer.quality === 'low' ? 0.6 : 1);
   }
 
@@ -4173,6 +4201,7 @@ class World implements World3D {
   }
 
   private readonly folkFrame: FolkFrame = { hour: 12, x: 0, z: 0, battleX: Number.NaN, battleZ: Number.NaN, shown: true, still: false, talking: null };
+  private readonly taleFrame: TaleFrame = { hour: 12, x: 0, z: 0, moving: false, battleX: Number.NaN, battleZ: Number.NaN, shown: true, talking: null };
   private readonly lifeEnv: LifeEnv = { px: 0, pz: 0, pace: 0, hour: 12, still: false, passable: (x, z) => this.dryGround(x, z) };
   private readonly lifeFright = (x: number, z: number): void => this.audio.play('grass_rustle', { x, y: this.stepCollider?.height(x, z) ?? 0, z });
 
@@ -4199,6 +4228,9 @@ class World implements World3D {
     f.still = still;
     f.talking = useUiStore.getState().dialogue?.targetId ?? null;
     this.folk?.frame(frameDt, f);
+    const st = this.taleFrame;
+    st.hour = hour; st.x = x; st.z = z; st.moving = this.input.moving; st.battleX = f.battleX; st.battleZ = f.battleZ; st.shown = f.shown; st.talking = f.talking;
+    this.tales?.frame(frameDt, st);
     // the wild ones of the routes; whoever creeps goes low
     const creeping = this.input.sneaking && f.shown && battle === null;
     if (creeping !== this.creeping) { this.creeping = creeping; part3Of(this.renderer)?.actors.setCrouch(this.ws.selfId, creeping); }
@@ -4220,6 +4252,7 @@ class World implements World3D {
     this.syncRegionWeather(sx, sz);
     this.partners?.setViewer(sx, sz);
     this.ambient?.setViewer(sx, sz);
+    this.tales?.setViewer(sx, sz);
     if (this.wild !== null) {
       const q = this.wildFrame;
       q.lead = this.field?.currentLead?.speciesId ?? null;

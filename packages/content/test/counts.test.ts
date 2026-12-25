@@ -17,6 +17,7 @@ import {
   SEASONAL_EVENTS,
   SPECIES,
   STORY,
+  TALES,
   TYPE_CHART,
   ZONES,
   ZONE_ORDER,
@@ -49,7 +50,9 @@ describe('counts', () => {
     expect(ENCOUNTER_TABLES.length).toBe(15);
     expect(LEGENDARY_STATICS.length).toBe(10);
     expect(LEAGUE.length).toBe(12);
-    expect(QUESTS.filter((q) => (q.kind ?? 'story') === 'story').length).toBe(18);
+    const tale = new Set(TALES.map((t) => t.id));
+    expect(QUESTS.filter((q) => (q.kind ?? 'story') === 'story' && !tale.has(q.id)).length).toBe(18);
+    expect(QUESTS.filter((q) => tale.has(q.id)).length).toBe(6);
     expect(QUESTS.filter((q) => q.kind === 'checklist').length).toBe(1);
     expect(QUESTS.filter((q) => q.kind === 'achievement').length).toBe(46);
     expect(STORY.length).toBeGreaterThanOrEqual(24);
