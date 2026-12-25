@@ -327,10 +327,11 @@ function benchLevels(events: readonly BattleEvent[], standsOn: (r: Ref) => boole
   return [...to.values()].join(', ');
 }
 
-/** The opening of a wild battle in the order it is seen: theirs, yours, and the rest as it came. */
-function wildFirst(events: readonly BattleEvent[], seat: 0 | 1): readonly BattleEvent[] {
-  const ins = events.filter((e) => e.t === 'switchIn');
-  return [...ins.filter((e) => e.t === 'switchIn' && e.who.side !== seat), ...ins.filter((e) => e.t === 'switchIn' && e.who.side === seat), ...events.filter((e) => e.t !== 'switchIn')];
+/** An opening in the order it is seen: who enters (a wild one before yours), and the rest as it came. */
+function entrancesFirst(events: readonly BattleEvent[], first: 0 | 1 | null): readonly BattleEvent[] {
+  const ins = events.filter((e): e is Extract<BattleEvent, { t: 'switchIn' }> => e.t === 'switchIn');
+  const order = first === null ? ins : [...ins.filter((e) => e.who.side === first), ...ins.filter((e) => e.who.side !== first)];
+  return [...order, ...events.filter((e) => e.t !== 'switchIn')];
 }
 
 function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, fOther: number): Timeline {
@@ -492,6 +493,12 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
 
   push({ at: 0, k: 'inputLock', locked: true });
 
+  // an opening is its entrances: what the sky already does comes after them, stands in the log and costs no time
+  // (the weather came first, and broke up the leads that land together); a wild one was there before yours
+  const wild = ctx.wildFirst === true && field === null;
+  const opens = wild || (ctx.faceoff === true && !reduced);
+  const list = opens ? entrancesFirst(events, wild ? (seat === 0 ? 1 : 0) : null) : events;
+
   // the face-off: both orbs are in the air as it ends, so the leads it throws come out together
   let thrown = 0;
   /** the shinies just out, who sparkle once everyone who landed with them stands */
@@ -500,12 +507,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     push({ at: t, k: 'faceoff' });
     for (const [at, id] of [[0, 'switch'], [FACEOFF_OWN_MS, 'switch'], [FACEOFF_CLASH_MS, 'hit_crit'], [FACEOFF_THROW_MS, 'orb_throw']] as const) push({ at: t + at, k: 'sfx', id, at3d: null });
     advance(FACEOFF_LAND_MS, 'fixed');
-    while (thrown < events.length && events[thrown]!.t === 'switchIn') thrown++;
+    while (thrown < list.length && list[thrown]!.t === 'switchIn') thrown++;
   }
 
-  // a wild one was there first: it comes out of the grass, then you send yours; what the sky does stands in the log and costs no time
-  const opens = ctx.wildFirst === true && field === null;
-  const list = opens ? wildFirst(events, seat) : events;
   for (const [n, e] of list.entries()) {
     switch (e.t) {
       case 'turnStart':

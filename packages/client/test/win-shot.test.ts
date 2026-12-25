@@ -49,6 +49,10 @@ describe('a wild battle opens', () => {
     const said = f.frames.flatMap((x) => (x.k === 'log' ? [x.text] : [])); expect(said).toHaveLength(4); expect(said[0]).toMatch(/Mossling/); expect(said[1]).toMatch(/Bramblecub/); expect(said[2]).toMatch(/sunlight/i);
     expect(f.durationMs).toBeLessThan(buildTimeline(opening, c(false)).durationMs - 600);
   });
+  it('a face-off in the rain throws both leads at once, as it does under a clear sky', () => {
+    const enters = (ev: BattleEvent[]): number[] => buildTimeline(ev, { ...c(false), faceoff: true }).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.at] : []));
+    const rain = enters(opening); expect(rain).toHaveLength(2); expect(rain[1]).toBe(rain[0]); expect(rain).toEqual(enters(opening.slice(1)));
+  });
   it('any other battle keeps its order', () => { expect(buildTimeline(opening, c(false)).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : []))).toEqual([0, 1]); });
 });
 
