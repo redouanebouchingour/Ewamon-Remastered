@@ -4,7 +4,7 @@
 // The scenes (`scripts/sound/scenes.ts`) drive the real director, soundscape, steps and cries (packages/client/src/audio) into an
 // OfflineAudioContext in a headless Chrome that draws nothing (no GPU, no queue). Per scene: <out>/<scene>.wav, and in <out>/report.json the voices at
 // the busiest moment, the loudest sources, the events. `python tools/audio-pipeline/cc0-tools/mixcheck.py <out>` measures the WAVs.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -62,10 +62,13 @@ if (!list) mkdirSync(out, { recursive: true });
 const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => existsSync(p)) ?? 'chrome';
 const profile = mkdtempSync(join(tmpdir(), 'ewa-sound-'));
 const p = spawn(chrome, ['--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', '--disable-extensions', `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/#${encodeURIComponent(JSON.stringify({ only, list, debug: args.includes('--debug') }))}`], { stdio: 'ignore' });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => finish('stopped'));
 const timer = setTimeout(() => finish('timeout'), Number(process.env.SOUND_TIMEOUT_MS ?? 150_000));
 const how = await finished;
 clearTimeout(timer);
-p.kill();
+// all of it: on Windows a killed browser leaves its helpers behind, and they fill the memory of a machine that many share
+if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' });
+else p.kill();
 server.close();
 await new Promise((r) => setTimeout(r, 400));
 try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome lets go of it in its own time */ }
