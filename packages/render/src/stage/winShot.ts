@@ -27,6 +27,8 @@ export interface WinShotDeps {
   trainerId(side: 0 | 1): string | null;
   /** feet (world) and height of the winner's standing creature; null: nobody stands */
   winner(out: Vector3): number | null;
+  /** doubles: the feet of the one that stands beside the winner; false: nobody does */
+  partner(out: Vector3): boolean;
   /** turns the winner (rad about +Y; null: back to the fight) */
   face(yaw: number | null): void;
   /** the unit direction from the other side to the player's */
@@ -38,7 +40,7 @@ export interface WinShotDeps {
 }
 
 const EMOTE_HAPPY = 2; const EMOTE_SAD = 3;
-const _w = new Vector3(); const _f = new Vector3(); const _r = new Vector3(); const _t = new Vector3(); const _q = new Vector3();
+const _w = new Vector3(); const _f = new Vector3(); const _r = new Vector3(); const _t = new Vector3(); const _q = new Vector3(); const _p = new Vector3();
 
 export class WinShot {
   private kind: WinShotKind | null = null; private clock: (() => number) | null = null; private own = 0; private fired = 0; private size = 1;
@@ -71,6 +73,8 @@ export class WinShot {
     if ((this.fired & 1) === 0) { this.fired |= 1; const me = this.d.trainerId(0); const foe = this.d.trainerId(1); if (me !== null) this.d.actors.setEmote(me, EMOTE_HAPPY); if (foe !== null) this.d.actors.setEmote(foe, EMOTE_SAD); this.d.cheer(0.8); }
     if (t >= first && (this.fired & 2) === 0) { this.fired |= 2; if (kind !== 'breath') this.d.burst(700); this.d.cheer(1); }
     this.d.axis(_f); _r.set(_f.z, 0, -_f.x);
+    // in doubles the lens keeps to the side the partner is not on: it filled the picture
+    const beside = this.d.partner(_p); if (beside && _p.sub(_w).dot(_r) > 0) _r.negate();
     c.k = 1; c.roll = 0;
     if (t >= W.totalMs) { const u = seg(t, W.totalMs, W.totalMs + W.homeMs); c.k = 1 - u * u * (3 - 2 * u); }
     const u = Math.min(1, t / W.totalMs); const e = easeOut(u);
@@ -91,7 +95,7 @@ export class WinShot {
         this.d.trainerSpot(0, _t); const id = this.d.trainerId(0); if (id !== null) this.d.actors.feetOf(id, _t);
         const z = this.size;
         // they stand metres apart: the winner near the lens, its trainer behind it, past its shoulder
-        _q.copy(_w).sub(_t).setY(0).normalize(); const d = 1.15 + tall * lerp(1.75, 1.5, e); const aside = lerp(0.62, 0.42, e) * d * 0.55;
+        _q.copy(_w).sub(_t).setY(0).normalize(); const d = 1.15 + tall * lerp(1.75, 1.5, e); const aside = lerp(0.62, 0.42, e) * d * 0.55 * (beside && _p.z * _q.x - _p.x * _q.z > 0 ? -1 : 1);
         c.pos.copy(_w).addScaledVector(_q, d); c.pos.x += -_q.z * aside; c.pos.z += _q.x * aside; c.pos.y = _w.y + 0.3 + tall * 0.3;
         c.look.copy(_w).lerp(_t, 0.22); c.look.y = lerp(_w.y + tall * 0.6, _t.y + z * 1.05, 0.4); c.fov = 44;
         if (id !== null) this.d.actors.setAct(id, 'point', t / 1000, seg(t, 160, 320) * (1 - seg(t, W.totalMs - 260, W.totalMs)));

@@ -74,6 +74,19 @@ describe('the win', () => {
     stage.setBattler(OWN, null); expect(stage.win(kind, null)).toBe(false);
   });
 
+  it.each(WIN_SHOTS.map((k) => [k]))('%s in doubles: the partner does not stand between the lens and the winner', async (kind) => {
+    const { stage, rig } = await makeStage(); const w = new Vector3(); const p = new Vector3(); const mate = { side: 0 as const, slot: 1 };
+    stage.setBattler(mate, desc('second')); stage.setBattler({ side: 1, slot: 1 }, desc('wild')); for (let i = 0; i < 60; i++) stage.update(16, 16);
+    stage.battler(OWN)!.feet(w); stage.battler(mate)!.feet(p); expect(p.distanceTo(w)).toBeGreaterThan(1);
+    let t = 0; expect(stage.win(kind, () => t)).toBe(true);
+    for (t = kind === 'loser' ? WIN_SHOT.acrossMs + 40 : 40; t < WIN_SHOT.totalMs; t += 60) {
+      stage.update(16, 16);
+      const c = rig.cine.pos; const l = Math.hypot(w.x - c.x, w.z - c.z); const ux = (w.x - c.x) / l; const uz = (w.z - c.z) / l;
+      const along = (p.x - c.x) * ux + (p.z - c.z) * uz; const off = Math.abs((p.x - c.x) * uz - (p.z - c.z) * ux);
+      if (along > 0 && along < l) expect(off / along, `${kind} at ${t}`).toBeGreaterThan(0.4);
+    }
+  });
+
   it('reduced effects: no shot', async () => { const { stage, rig } = await makeStage({ ...ALL_EFFECTS, shake: false }); expect(stage.win('round')).toBe(false); expect(rig.cine.k).toBe(0); });
 });
 

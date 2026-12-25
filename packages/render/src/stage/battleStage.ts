@@ -551,6 +551,11 @@ export class Stage implements BattleStage {
       trainerSpot: (s, out) => this.trainerSpot(s, out),
       trainerId: (s) => this.trainers[s],
       winner: (out) => { const b = this.winnerNow(); if (b === null) return null; b.bb.feet(out); return b.h * b.grow; },
+      partner: (out) => {
+        const w = this.winnerNow();
+        for (const b of this.battlerList) if (b !== w && b.ref.side === 0 && b.bb.currentPose !== 'faint') { b.bb.feet(out); return true; }
+        return false;
+      },
       face: (yaw) => { for (const b of this.battlerList) if (b.ref.side === 0) b.bb.setHeading(yaw); },
       axis: (out) => forwardOfYaw(d.rig.dioramaYaw, out).negate(),
       dressing: (on) => { this.showDressing(on); for (const id of this.spectators) d.actors.setHidden(id, !on); },
