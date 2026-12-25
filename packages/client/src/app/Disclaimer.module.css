@@ -36,3 +36,27 @@
 .button {
   margin-top: var(--s-6);
 }
+
+/* a phone or a tablet */
+:global(:root[data-touch]) .page {
+  inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  overflow: auto;
+}
+
+:global(:root[data-touch]) .button {
+  block-size: 54px;
+}
+
+:global(:root[data-phone]) .page {
+  padding: var(--s-5);
+}
+
+:global(:root[data-phone]) .card {
+  max-inline-size: 640px;
+  padding: var(--s-6);
+}
+
+:global(:root[data-phone]) .button {
+  inline-size: 100%;
+  margin-block-start: var(--s-5);
+}

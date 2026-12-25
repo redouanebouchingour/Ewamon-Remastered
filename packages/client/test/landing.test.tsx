@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The landing page (`/`): one call to play, which a window too narrow for the game replaces by a word on where to play; the trailer
- * only with a film on the server; and what the page shows and says is there: every picture on disk, the numbers content's own.
+ * The landing page (`/`): one call to play, on a computer and on a phone, which a window too narrow for the game or a browser that
+ * cannot draw it replaces by a word on where to play; what stands between a page and its reader (`gateFor`); the trailer only with a film on the server; and what the page shows and says is there: every picture on disk, the numbers content's own.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -10,7 +10,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { FLYABLE_SPECIES, RIDEABLE_SPECIES, SPECIES, UTOPIA_REGIONS, ZONES } from '@ewa/content';
-import { ViewportGate } from '../src/app/UnsupportedViewport';
+import { ViewportGate, gateFor } from '../src/app/UnsupportedViewport';
+import { setWorldCapabilityOverride } from '../src/scene/worldHost';
+import { startTouchDevice } from '../src/touch/device';
+import type { TouchView } from '../src/touch/device';
 import { LandingPage } from '../src/screens/LandingPage';
 import { BATTLE, CATCH, DEX_TOTAL, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA } from '../src/screens/landing';
 
@@ -24,15 +27,27 @@ const width = (px: number): void => {
     removeEventListener: () => undefined,
   }));
 };
+/** A phone or a tablet of this size, for the length of a test. */
+let letGo: () => void = () => undefined;
+const phone = (w: number, h: number): void => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: coarse'), addEventListener: () => undefined, removeEventListener: () => undefined }));
+  vi.stubGlobal('innerWidth', w);
+  vi.stubGlobal('innerHeight', h);
+  letGo = startTouchDevice();
+};
 const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>);
 
 beforeEach(() => {
   width(1440);
+  setWorldCapabilityOverride(true);
   answer = () => new Response(null, { status: 404 });
   vi.stubGlobal('fetch', vi.fn(async () => answer()));
 });
 afterEach(() => {
   cleanup();
+  letGo();
+  letGo = () => undefined;
+  setWorldCapabilityOverride(null);
   vi.unstubAllGlobals();
 });
 
@@ -45,11 +60,34 @@ describe('the call to play', () => {
     expect(screen.getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login');
   });
 
-  it('on a phone says where the game is played instead of leading into the "make it wider" message', () => {
+  it('in a window too narrow for it says where the game is played instead of leading into the "make it wider" message', () => {
     width(390);
     mount();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.getAllByTestId('landing-elsewhere')[0]!.textContent).toContain('1280 pixels');
+    expect(screen.getAllByRole('button', { name: 'Send the link' })).toHaveLength(2);
+  });
+
+  it.each([['upright', 390, 844], ['on its side', 844, 390]])('on a phone %s leads to a new trainer too, and says how it is held', (_name, w, h) => {
+    phone(w, h);
+    mount();
+    expect(screen.getAllByRole('link', { name: 'Play free' }).map((a) => a.getAttribute('href'))).toEqual(['/register', '/register']);
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeTruthy();
+    expect(screen.queryByTestId('landing-elsewhere')).toBeNull();
+    expect(screen.getAllByText(/screen on its side/)).toHaveLength(2);
+  });
+
+  it('a computer hears nothing about screens on their side', () => {
+    mount();
+    expect(screen.queryByText(/screen on its side/)).toBeNull();
+  });
+
+  it('a phone that cannot draw the world is told so before it signs up', () => {
+    setWorldCapabilityOverride(false);
+    phone(390, 844);
+    mount();
+    expect(screen.queryByRole('link', { name: 'Play free' })).toBeNull();
+    expect(screen.getAllByTestId('landing-elsewhere')[0]!.textContent).toContain('cannot draw the world');
     expect(screen.getAllByRole('button', { name: 'Send the link' })).toHaveLength(2);
   });
 
@@ -61,6 +99,44 @@ describe('the call to play', () => {
     unmount();
     render(<ViewportGate router={at('/login')}><p>page</p></ViewportGate>);
     expect(screen.getByTestId('unsupportedviewport')).toBeTruthy();
+  });
+});
+
+describe('what stands between a page and its reader', () => {
+  const computer: TouchView = { touch: false, phone: false, landscape: true, room: true };
+  const upright: TouchView = { touch: true, phone: true, landscape: false, room: false };
+  const side: TouchView = { touch: true, phone: true, landscape: true, room: true };
+  const tiny: TouchView = { ...side, room: false };
+
+  it.each<[string, string, boolean, TouchView, boolean, ReturnType<typeof gateFor>]>([
+    ['the front page is open to everybody', '/', false, upright, false, 'open'],
+    ['a computer with a wide window plays', '/play', true, computer, true, 'open'],
+    ['a narrow window on a computer', '/play', false, computer, true, 'wider'],
+    ['a narrow window on a computer, at a form', '/login', false, computer, true, 'wider'],
+    ['a phone fills in a form upright', '/register', false, upright, true, 'open'],
+    ['with the link from an email', '/reset', false, upright, true, 'open'],
+    ['and on its side', '/login', false, tiny, true, 'open'],
+    ['the world upright', '/play', false, upright, true, 'turn'],
+    ['a menu of the world upright', '/play/bag', false, upright, true, 'turn'],
+    ['the world on its side', '/play', false, side, true, 'open'],
+    ['on its side with too little left of it', '/play', false, tiny, true, 'small'],
+    ['no graphics, before an account is made', '/register', true, computer, false, 'cannot'],
+    ['no graphics, at the world, however it is held', '/play', false, upright, false, 'cannot'],
+    ['no graphics, logging in', '/login', false, upright, false, 'open'],
+  ])('%s', (_name, path, wide, view, draws, gate) => {
+    expect(gateFor(path, wide, view, draws)).toBe(gate);
+  });
+
+  it('a new trainer whose phone is still upright is asked to turn it, with the world kept underneath', () => {
+    phone(390, 844);
+    const router = { state: { location: { pathname: '/play' } }, subscribe: () => () => undefined };
+    render(<ViewportGate router={router}><p>world</p></ViewportGate>);
+    const gate = screen.getByTestId('unsupportedviewport');
+    expect(gate.dataset['gate']).toBe('turn');
+    expect(gate.textContent).toContain('on its side');
+    // jsdom cannot turn a page, like an iPhone: the hand does it, and the lock is the usual reason that nothing happens
+    expect(gate.textContent).toContain('rotation lock');
+    expect(screen.getByText('world')).toBeTruthy();
   });
 });
 

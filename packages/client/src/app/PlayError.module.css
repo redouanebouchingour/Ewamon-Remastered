@@ -72,3 +72,30 @@
   gap: var(--s-3);
   margin-top: var(--s-5);
 }
+
+/* a phone or a tablet: never higher than the screen, and buttons for a finger */
+:global(:root[data-touch]) .card {
+  max-inline-size: calc(100% - 2 * var(--s-5));
+  max-block-size: calc(100% - 2 * var(--s-5) - var(--safe-b));
+  overflow: auto;
+}
+
+:global(:root[data-phone]) .card {
+  padding: var(--s-5) var(--s-6);
+}
+
+:global(:root[data-phone]) .icon {
+  display: none;
+}
+
+:global(:root[data-phone]) .title {
+  font-size: var(--t-h1);
+}
+
+:global(:root[data-phone]) .actions {
+  margin-block-start: var(--s-4);
+}
+
+:global(:root[data-touch]) .actions > button {
+  min-block-size: 48px;
+}

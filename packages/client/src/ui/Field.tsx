@@ -28,6 +28,10 @@ export interface TextFieldProps {
   readonly disabled?: boolean;
   readonly className?: string;
   readonly inputMode?: 'text' | 'numeric' | 'email' | 'search';
+  /** a name to log in with, an address: the phone's keyboard leaves it as it is typed (no capital, no correction) */
+  readonly verbatim?: boolean;
+  /** the word on the Enter key of an on-screen keyboard */
+  readonly enterKeyHint?: 'next' | 'go' | 'done' | 'search' | 'send';
   readonly pattern?: string;
   readonly min?: number;
   readonly max?: number;
@@ -54,6 +58,8 @@ export function TextField({
   disabled = false,
   className,
   inputMode,
+  verbatim = false,
+  enterKeyHint,
   pattern,
   min,
   max,
@@ -84,6 +90,10 @@ export function TextField({
           maxLength={maxLength}
           disabled={disabled}
           inputMode={inputMode}
+          autoCapitalize={verbatim ? 'none' : undefined}
+          autoCorrect={verbatim ? 'off' : undefined}
+          spellCheck={verbatim ? false : undefined}
+          enterKeyHint={enterKeyHint}
           pattern={pattern}
           min={min}
           max={max}

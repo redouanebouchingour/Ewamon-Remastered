@@ -1,11 +1,11 @@
 /**
- * Phase C6 — account recovery and email verification, in the `/login` layout (key art, story column, glass card):
+ * Phase C6: account recovery and email verification, in the `/login` layout (key art, story column, glass card):
  *
- * - `/forgot`          — email → `POST /auth/forgot`. The server answers 204 whether or not the address has an
+ * - `/forgot`: email → `POST /auth/forgot`. The server answers 204 whether or not the address has an
  *                        account, so the screen always says "if an account uses it, a link is on its way".
- * - `/reset?token=`    — new password (twice) → `POST /auth/reset`. Every device is signed out by the server, so
+ * - `/reset?token=`: new password (twice) → `POST /auth/reset`. Every device is signed out by the server, so
  *                        this browser's session is ended too and the player logs in again.
- * - `/verify?token=`   — the loader posts `POST /auth/verify` once; the screen reports the result. Verification never
+ * - `/verify?token=`: the loader posts `POST /auth/verify` once; the screen reports the result. Verification never
  *                        gates play.
  *
  * The non-blocking "confirm your email" line of the settings panel is `EmailNudge.tsx` (kept out of this chunk).
@@ -18,6 +18,7 @@ import { ApiFailure, apiFetch, endSession } from '../net/api';
 import { describeError, statusOf } from '../net/errors';
 import { hasRefreshToken } from '../net/tokens';
 import { useSessionStore } from '../state/session';
+import { touchView } from '../touch/device';
 import { Button } from '../ui/Button';
 import { FormError, TextField } from '../ui/Field';
 import { Icon } from '../ui/Icon';
@@ -54,7 +55,7 @@ const REFUSAL_COPY: Readonly<Record<'reset' | 'verify', Readonly<Record<TokenRef
 function AccountPage({ testId, eyebrow, headline, lede, title, children }: { readonly testId: string; readonly eyebrow: string; readonly headline: string; readonly lede: string; readonly title: string; readonly children: ReactNode }) {
   return (
     <div className={a.page} data-testid={testId}>
-      <KeyArt scene="campfire" />
+      <KeyArt scene="campfire" className={a.art ?? ''} />
       <Link to="/" className={a.logo}>
         <img className={a.mark} src="/icons/emblem.png" alt="" />
         Ewamon
@@ -125,7 +126,7 @@ export function ForgotScreen() {
         <>
           <Form method="post" className={a.form} noValidate>
             <div className={a.fields}>
-              <TextField label="Email" name="email" type="email" autoComplete="email" autoFocus required maxLength={254} error={result?.fieldError ?? null} />
+              <TextField label="Email" name="email" type="email" autoComplete="email" inputMode="email" verbatim enterKeyHint="send" autoFocus={!touchView().touch} required maxLength={254} error={result?.fieldError ?? null} />
             </div>
             {result?.formError !== undefined && <FormError>{result.formError}</FormError>}
             <Button type="submit" variant="primary" size="lg" busy={submitting} className={a.submit}>
@@ -208,8 +209,8 @@ export function ResetScreen() {
       <Form method="post" className={a.form} noValidate>
         <input type="hidden" name="token" value={token} />
         <div className={a.fields}>
-          <TextField label="New password" name="password" type="password" autoComplete="new-password" autoFocus required maxLength={128} error={errors.password ?? null} icon="lock" />
-          <TextField label="Repeat the new password" name="confirm" type="password" autoComplete="new-password" required maxLength={128} error={errors.confirm ?? null} icon="lock" />
+          <TextField label="New password" name="password" type="password" autoComplete="new-password" verbatim enterKeyHint="next" autoFocus={!touchView().touch} required maxLength={128} error={errors.password ?? null} icon="lock" />
+          <TextField label="Repeat the new password" name="confirm" type="password" autoComplete="new-password" verbatim enterKeyHint="go" required maxLength={128} error={errors.confirm ?? null} icon="lock" />
         </div>
         {result?.formError !== undefined && <FormError>{result.formError}</FormError>}
         <Button type="submit" variant="primary" size="lg" busy={submitting} className={a.submit}>

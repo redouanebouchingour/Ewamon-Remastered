@@ -84,3 +84,18 @@
   gap: var(--s-3);
   margin-top: var(--s-4);
 }
+
+/* a phone or a tablet: never higher than the screen, and buttons for a finger */
+:global(:root[data-touch]) .card {
+  max-inline-size: calc(100% - 2 * var(--s-5));
+  max-block-size: calc(100% - 2 * var(--s-5) - var(--safe-b));
+  overflow: auto;
+}
+
+:global(:root[data-phone]) .card {
+  padding: var(--s-5) var(--s-6);
+}
+
+:global(:root[data-touch]) .actions > button {
+  min-block-size: 48px;
+}

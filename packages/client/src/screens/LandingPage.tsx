@@ -102,6 +102,7 @@ function Words({ id, title, children, className }: { readonly id: string; readon
 export function LandingPage() {
   const page = useRef<HTMLDivElement>(null);
   const here = useCanPlayHere();
+  const { touch } = useTouchView();
   // the page scrolls in its own box (the document never does), so the box takes the focus: Space, Page Down and the arrows work at once
   useEffect(() => page.current?.focus({ preventScroll: true }), []);
   return (
@@ -232,8 +233,12 @@ export function LandingPage() {
               {(['a', 'b', 'x', 'y'] as const).map((b) => <span key={b}><PadGlyph id={b} family="xbox" /></span>)}
               {(['a', 'b', 'x', 'y'] as const).map((b) => <span key={b}><PadGlyph id={b} family="playstation" /></span>)}
             </p>
-            <Words id="landing-pad" title="Or pick up a controller">
-              <p>Walking, battles and every menu work with one. The keyboard is only for typing.</p>
+            <Words id="landing-pad" title={touch ? 'Two thumbs, or a controller' : 'Or pick up a controller'}>
+              <p>
+                {touch
+                  ? 'The left thumb walks, the right one does the rest. Or pair a controller: walking, battles and every menu work with one.'
+                  : 'Walking, battles and every menu work with one. The keyboard is only for typing.'}
+              </p>
             </Words>
           </div>
         </section>

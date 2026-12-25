@@ -240,3 +240,78 @@
     font-size: var(--t-poster);
   }
 }
+
+/* a phone on its side: the same card and the same row, both a size smaller, and nobody behind the notch */
+:global(:root[data-phone]) .card {
+  gap: var(--s-3);
+  inline-size: min(440px, calc(100% - 2 * var(--s-5)));
+  margin: var(--s-4) var(--s-5) 0;
+  padding: var(--s-4) var(--s-5);
+  inset-inline-start: var(--safe-l);
+}
+
+:global(:root[data-phone]) .title {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .place {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .number,
+:global(:root[data-phone]) .next {
+  font-size: var(--t-display);
+  line-height: 1;
+}
+
+:global(:root[data-phone]) .unit {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .eta {
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+}
+
+:global(:root[data-phone]) .how {
+  max-inline-size: none;
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+:global(:root[data-touch]) .leave {
+  min-block-size: 44px;
+}
+
+:global(:root[data-phone]) .street {
+  gap: var(--s-4);
+  min-block-size: 88px;
+  padding-inline: var(--s-5);
+  border: solid transparent;
+  border-width: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+}
+
+:global(:root[data-phone]) .row {
+  padding-block-end: var(--s-5);
+}
+
+:global(:root[data-phone]) .other {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+:global(:root[data-phone]) .you {
+  padding-block-end: var(--s-4);
+}
+
+:global(:root[data-phone]) .partner {
+  inline-size: 80px;
+  block-size: 80px;
+}
+
+:global(:root[data-phone]) .tip {
+  gap: 0;
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}

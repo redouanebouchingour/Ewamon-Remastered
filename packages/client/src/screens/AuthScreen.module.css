@@ -218,3 +218,194 @@
   font-size: var(--t-body);
   line-height: var(--lh-body);
 }
+
+/* ---- a phone or a tablet (touch/device.ts) ---- */
+
+/* what a finger types in: at 16 px or more an iPhone does not zoom in on it, and the interface is never drawn under 0.9 */
+:global(:root[data-touch]) .form input {
+  block-size: 54px;
+  font-size: var(--t-h3);
+}
+
+:global(:root[data-touch]) .form [role='radio'] {
+  flex: 1 1 auto;
+  min-block-size: 48px;
+  padding-inline: var(--s-3);
+}
+
+:global(:root[data-touch]) .form [role='radiogroup'] {
+  display: flex;
+}
+
+:global(:root[data-touch]) .submit {
+  block-size: 54px;
+}
+
+:global(:root[data-touch]) :is(.forgot, .switchLink) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+:global(:root[data-touch]) .forgot {
+  margin-block: calc(var(--s-4) * -1);
+}
+
+/* the name, the address and the password come first; a run is an extra */
+:global(:root[data-touch]) .fieldGrid {
+  order: -1;
+}
+
+:global(:root[data-touch]) .legend {
+  margin-block-end: var(--s-3);
+}
+
+/* upright: the picture is a strip with the headline on a slab under it, and the card is the rest of the page. The card's clear border
+   is what the keyboard and the bar at the bottom cover, so the page scrolls until the button is over them. */
+@media (orientation: portrait) {
+  :global(:root[data-touch]) .page {
+    grid-template: calc(17svh + var(--safe-t)) auto 1fr / minmax(0, 1fr);
+    align-items: start;
+    gap: 0;
+    padding: 0;
+    background: var(--bg-1);
+  }
+
+  :global(:root[data-touch]) .art {
+    inset-block-end: auto;
+    block-size: calc(20svh + var(--safe-t));
+  }
+
+  :global(:root[data-touch]) .logo {
+    inset-block-start: calc(12px + var(--safe-t));
+    inset-inline-start: 16px;
+  }
+
+  :global(:root[data-touch]) .story {
+    grid-row: 2;
+    align-self: stretch;
+    gap: var(--s-2);
+    max-inline-size: none;
+    padding: var(--s-4) var(--s-5);
+    background: var(--bg-0);
+  }
+
+  :global(:root[data-touch]) .headline {
+    font-size: var(--t-h1);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  :global(:root[data-touch]) :is(.card, .cardWide) {
+    grid-row: 3;
+    inline-size: 100%;
+    padding: var(--s-5);
+    border: solid transparent;
+    border-width: 0 0 calc(var(--safe-b) + var(--keyboard));
+    box-shadow: none;
+  }
+
+  :global(:root[data-phone]) .eyebrow,
+  :global(:root[data-phone]) .aside {
+    display: none;
+  }
+
+  :global(:root[data-phone]) .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(:root[data-phone]) .form {
+    gap: var(--s-4);
+  }
+
+  /* a tablet has room for a margin, the same one from top to bottom */
+  :global(:root[data-touch]:not([data-phone])) .logo {
+    inset-inline-start: 64px;
+  }
+
+  :global(:root[data-touch]:not([data-phone])) .story {
+    padding: var(--s-5) var(--s-9);
+  }
+
+  :global(:root[data-touch]:not([data-phone])) .headline {
+    font-size: var(--t-display);
+  }
+
+  :global(:root[data-touch]:not([data-phone])) :is(.card, .cardWide) {
+    padding: var(--s-7) var(--s-9);
+  }
+
+  /* the card says what to do; the words over it are the welcome */
+  :global(:root[data-phone]) .title {
+    font-size: var(--t-h2);
+  }
+}
+
+/* a phone on its side: the picture on the left, the card from top to bottom on the right, and only the card scrolls */
+@media (orientation: landscape) {
+  :global(:root[data-phone]) .page {
+    grid-template-columns: minmax(0, 1fr) calc(520px + var(--safe-r));
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  :global(:root[data-phone]) .art {
+    inset-inline-end: calc(520px + var(--safe-r));
+  }
+
+  :global(:root[data-phone]) .logo {
+    inset-block-start: calc(12px + var(--safe-t));
+    inset-inline-start: calc(16px + var(--safe-l));
+  }
+
+  :global(:root[data-phone]) .story {
+    align-self: end;
+    gap: var(--s-2);
+    padding: var(--s-4) var(--s-5);
+    border-inline-start: var(--safe-l) solid transparent;
+    background: var(--bg-0);
+  }
+
+  :global(:root[data-phone]) .headline {
+    font-size: var(--t-h1);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  :global(:root[data-phone]) :is(.eyebrow, .aside) {
+    display: none;
+  }
+
+  :global(:root[data-phone]) :is(.card, .cardWide) {
+    gap: var(--s-3);
+    inline-size: auto;
+    block-size: 100%;
+    overflow: auto;
+    padding: var(--s-4) var(--s-6);
+    border: solid transparent;
+    border-width: 0 var(--safe-r) calc(var(--safe-b) + var(--keyboard)) 0;
+    box-shadow: none;
+  }
+
+  :global(:root[data-phone]) .title {
+    font-size: var(--t-h2);
+  }
+
+  :global(:root[data-phone]) .form {
+    gap: var(--s-3);
+  }
+
+  :global(:root[data-phone]) .form :is(input, .submit) {
+    block-size: 50px;
+  }
+
+  :global(:root[data-phone]) .challenge {
+    gap: var(--s-2);
+  }
+
+  /* a tablet on its side keeps the computer's layout, with less air round it */
+  :global(:root[data-touch]:not([data-phone])) .page {
+    padding-inline: var(--s-8);
+  }
+}

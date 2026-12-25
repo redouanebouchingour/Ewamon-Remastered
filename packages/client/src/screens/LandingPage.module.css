@@ -831,9 +831,13 @@
 }
 
 @media (orientation: portrait) {
-  /* the picture goes on behind both lines of the title, down to the words */
-  :global(:root[data-phone]) .hero > picture {
-    block-size: calc(100% - 210px);
+  /* the picture ends with the title's first line, so the trainer and her partner stand over it on a short phone too */
+  :global(:root[data-touch]) .hero {
+    background: var(--bg-0);
+  }
+
+  :global(:root[data-touch]) .hero > picture {
+    block-size: calc(100% - 330px);
   }
 }
 
@@ -865,6 +869,20 @@
 
   :global(:root[data-phone]) .play {
     padding: var(--s-4) var(--s-6);
+  }
+
+  /* it says more than one line: the pitch stands beside its top */
+  :global(:root[data-phone]) .pitch:has(> .elsewhere) {
+    align-items: flex-start;
+  }
+
+  :global(:root[data-phone]) .pitch > .elsewhere {
+    gap: var(--s-3);
+  }
+
+  :global(:root[data-phone]) .pitch > .elsewhere p {
+    font-size: var(--t-body);
+    line-height: var(--lh-body);
   }
 
   :global(:root[data-phone]) .towns {

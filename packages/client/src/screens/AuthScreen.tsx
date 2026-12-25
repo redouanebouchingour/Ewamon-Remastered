@@ -8,9 +8,11 @@ import { Form, Link, useActionData, useNavigation, useSearchParams } from 'react
 import type { AuthActionData } from '../app/actions';
 import { prefetchGame } from '../app/gamePrefetch';
 import { useFarewellStore } from '../state/farewellStore';
+import { touchView } from '../touch/device';
 import { Button } from '../ui/Button';
 import { FormError, TextField } from '../ui/Field';
 import { KeyArt } from '../ui/KeyArt';
+import { cx } from '../ui/cx';
 import { NotificationHost } from '../app/NotificationHost';
 import s from './AuthScreen.module.css';
 import { CHALLENGE_LABELS, CHALLENGE_MODES } from '@ewa/content';
@@ -37,7 +39,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
 
   return (
     <div className={s.page} data-testid={register ? 'register' : 'login'}>
-      <KeyArt scene={register ? 'mirevale' : 'campfire'} />
+      <KeyArt scene={register ? 'mirevale' : 'campfire'} className={s.art ?? ''} />
       <Link to="/" className={s.logo}>
         <img className={s.mark} src="/icons/emblem.png" alt="" />
         Ewamon
@@ -45,7 +47,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       <aside className={s.story}>
         <p className={s.eyebrow}>{register ? 'New trainer' : farewell.length > 0 ? 'Rest well' : 'Welcome back'}</p>
         <h1 className={s.headline}>{register ? 'Someone has to remember it.' : 'The grove kept your place.'}</h1>
-        <p className={s.lede}>
+        <p className={cx(s.lede, farewell.length === 0 && s.aside)}>
           {register
             ? 'Make your account. The rest begins inside: who you are, and who walks beside you.'
             : farewell.length > 0
@@ -74,13 +76,15 @@ export function AuthScreen({ mode }: AuthScreenProps) {
               label="Username"
               name="username"
               autoComplete="username"
-              autoFocus={!register}
+              autoFocus={!register && !touchView().touch}
               required
               maxLength={20}
+              verbatim
+              enterKeyHint="next"
               error={errors.username ?? null}
               icon="party"
             />
-            {register && <TextField label="Email" name="email" type="email" autoComplete="email" required maxLength={254} error={errors.email ?? null} />}
+            {register && <TextField label="Email" name="email" type="email" autoComplete="email" inputMode="email" verbatim enterKeyHint="next" required maxLength={254} error={errors.email ?? null} />}
             <TextField
               label="Password"
               name="password"
@@ -88,6 +92,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
               autoComplete={register ? 'new-password' : 'current-password'}
               required
               maxLength={128}
+              verbatim
+              enterKeyHint="go"
               error={errors.password ?? null}
               icon="lock"
             />

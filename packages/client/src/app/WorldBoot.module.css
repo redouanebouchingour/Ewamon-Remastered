@@ -86,3 +86,7 @@
     transform: translateX(340%);
   }
 }
+
+:global(:root[data-touch]) .center {
+  inline-size: min(400px, calc(100% - 2 * var(--s-6)));
+}

@@ -94,3 +94,7 @@
   inline-size: 100%;
   opacity: 0.4;
 }
+
+:global(:root[data-touch]) .center {
+  inline-size: min(400px, calc(100% - 2 * var(--s-6)));
+}
