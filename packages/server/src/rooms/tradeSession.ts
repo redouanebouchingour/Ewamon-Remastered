@@ -7,11 +7,13 @@
  *   `tradeComplete` exp). Nothing moves before that transaction, so a cancellation writes nothing. No Colyseus
  *   import: the room is a `TradeHost`.
  *
+ * Until both wear a badge a trade is a `barter` (content purse.ts): Ewamon only, no money, and none that holds an item.
+ *
  * The offer hash is protocol's `tradeOfferHash` (fnv1a32 of the canonical `{ playerId, creatureIds, money }` pair,
  * sorted by playerId, `confirmed` excluded) — the one function both client and server call.
  */
 import { randomUUID } from 'node:crypto';
-import { SPECIES, TRADE_EVOLVE_RIBBON, isFallen } from '@ewa/content';
+import { SPECIES, TRADE_EVOLVE_RIBBON, isFallen, purseOpen } from '@ewa/content';
 import { TRAINER_EXP, tradeEvolutionTarget } from '@ewa/core';
 import type { CreatureInstance } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
@@ -38,6 +40,11 @@ function lookOf(c: CreatureInstance): string {
 /** An offered creature was changed after it was shown (an item taken off, a move swapped): nobody agreed to this one. */
 class OfferChanged extends Error {}
 
+/** Until both wear a badge: what may not go over, or null. */
+function barterRefusal(money: number, creatures: readonly { readonly heldItem: string | null }[]): 'firstBadge' | 'firstBadgeItem' | null {
+  return money > 0 ? 'firstBadge' : creatures.some((c) => c.heldItem !== null) ? 'firstBadgeItem' : null;
+}
+
 function emptyOffer(playerId: string): TradeOffer {
   return { playerId, creatureIds: [], money: 0, confirmed: false };
 }
@@ -47,6 +54,8 @@ export class TradeSession {
   offers: [TradeOffer, TradeOffer];
   /** the offered creatures as both sides were shown them, by id */
   shown: ReadonlyMap<string, CreatureInstance> = new Map();
+  /** one of the two wears no badge yet: Ewamon only */
+  barter = false;
   lastActivity: number;
 
   constructor(
@@ -144,7 +153,7 @@ export class TradeSession {
   }
 
   toMessage(): ServerMessage {
-    return { type: 'tradeUpdate', tradeId: this.id, phase: this.phase, offers: this.offers, offerHash: this.offerHash(), ...(this.shown.size > 0 ? { creatures: [...this.shown.values()] } : {}) };
+    return { type: 'tradeUpdate', tradeId: this.id, phase: this.phase, offers: this.offers, offerHash: this.offerHash(), ...(this.shown.size > 0 ? { creatures: [...this.shown.values()] } : {}), ...(this.barter ? { barter: true } : {}) };
   }
 }
 
@@ -156,6 +165,8 @@ export interface TradeHost {
   eligible(fromId: string, toId: string): boolean;
   /** the player's current open trade id (userData.tradeId) */
   tradeOf(playerId: string): string | null;
+  /** money may go to and from this player (content purse.ts); the completion asks the rows again */
+  purse?(playerId: string): boolean;
   /** a request came to nothing (`false`) or was accepted (rooms/asked.ts) */
   answered?(fromId: string, toId: string, yes: boolean): void;
 }
@@ -227,6 +238,7 @@ export class TradeCoordinator {
       return { code: 'notAllowed', detail: 'unavailable' };
     }
     t.open(this.deps.clock());
+    t.barter = host.purse !== undefined && !(host.purse(t.a) && host.purse(t.b));
     host.answered?.(t.a, t.b, true);
     host.setTrade(playerId, t.id);
     // the target's other pending requests are void now that it is trading
@@ -270,6 +282,8 @@ export class TradeCoordinator {
       return 'ok';
     });
     if (verdict !== 'ok') return { code: 'notAllowed', detail: verdict };
+    const barter = t.barter ? barterRefusal(money, picked) : null;
+    if (barter !== null) return { code: 'notAllowed', detail: barter };
     // the session may have ended while the read was in flight
     if (this.sessions.get(tradeId) !== t) return { code: 'notFound', detail: null };
     const r = t.setOffer(playerId, creatureIds, money, this.deps.clock(), picked);
@@ -298,6 +312,9 @@ export class TradeCoordinator {
     }
     if (this.sessions.get(tradeId) !== t) return { code: 'notFound', detail: null };
     if (this.completing.has(t.id)) return { code: 'busy', detail: 'completing' };
+    // an item put into the hands of an Ewamon after it was offered
+    const barter = t.barter ? barterRefusal(0, now) : null;
+    if (barter !== null) return { code: 'notAllowed', detail: barter };
     if (hash === t.offerHash() && !t.asShown(now)) {
       t.showAgain(now);
       this.broadcast(t);
@@ -352,10 +369,14 @@ export class TradeCoordinator {
       result = await repos.db.transaction(async (tx) => {
         await repos.players.lockMany(tx, [t.a, t.b]);
         const offered = [...oa.creatureIds.map((id) => ({ id, owner: t.a })), ...ob.creatureIds.map((id) => ({ id, owner: t.b }))].sort((x, y) => (x.id < y.id ? -1 : 1));
+        const badges = [await repos.progress.badges(tx, t.a), await repos.progress.badges(tx, t.b)];
+        const purse = badges.every((b) => purseOpen(b.length));
+        if (!purse && oa.money + ob.money > 0) throw new Error(`trade ${t.id}: money before the first badge`);
         for (const { id, owner } of offered) {
           const rec = await repos.creatures.recordById(tx, id);
           if (rec === null || rec.ownerId !== owner) throw new Error(`trade ${t.id}: ${id} not owned by ${owner}`);
           if (rec.locked) throw new Error(`trade ${t.id}: ${id} locked`);
+          if (!purse && rec.heldItem !== null) throw new Error(`trade ${t.id}: ${id} holds an item before the first badge`);
           if (rec.slotKind !== 'party' && rec.slotKind !== 'box') throw new Error(`trade ${t.id}: ${id} is ${rec.slotKind}`);
           if (lookOf(toInstance(rec)) !== lookOf(t.shown.get(id)!)) throw new OfferChanged(`trade ${t.id}: ${id} is not as it was shown`);
           await repos.creatures.moveToSlot(tx, id, 'trade_escrow', 'nextBox');

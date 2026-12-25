@@ -149,6 +149,7 @@ export function registerBountyRoutes(app: FastifyInstance, deps: RestDeps): void
       const alive = ghost !== null && ghost.party.length > 0 && ghostFadesAt(ghost) > nowMs && target!.bannedAt === null;
       const mine = await repos.bounties.openBy(tx, id, now);
       const why = postRefusal({
+        badges: (await repos.progress.badges(tx, id)).length,
         partySpecies: (await repos.creatures.party(tx, id)).map((c) => c.speciesId),
         reward: body.reward,
         ownGhost: target?.id === id,

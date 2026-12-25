@@ -129,7 +129,7 @@ import type { RoundFlight } from '../game/windRound';
 import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
-import { RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
+import { purseOpen, RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
 import { LINE, LINE_NOT_YET, lineTalk } from '@ewa/content';
 import { NightLine } from './nightLine';
 import { RingForge } from './ringForge';
@@ -643,6 +643,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         },
         eligible: (fromId, toId) => this.challengeable(fromId, toId, true),
         tradeOf: (playerId) => this.clientOf(playerId)?.userData?.tradeId ?? null,
+        purse: (playerId) => purseOpen(this.clientOf(playerId)?.userData?.badges.length ?? 0),
         answered: (fromId, toId, yes) => (yes ? this.asked.yes(fromId, toId) : this.asked.no(fromId, toId, this.now())),
       },
     });

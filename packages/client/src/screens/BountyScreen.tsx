@@ -12,6 +12,7 @@ import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { toast } from '../state/notifications';
 import { keepView, lastView } from '../state/panelMemory';
+import { usePurse } from '../state/purse';
 import { applyInventoryDelta, toInventoryDelta, useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
@@ -92,6 +93,7 @@ export function BountyScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const zoneId = useSessionStore((st) => st.zoneId);
+  const purse = usePurse();
   useEffect(() => {
     const ctl = new AbortController();
     apiFetch('bounties', { signal: ctl.signal })
@@ -163,7 +165,9 @@ export function BountyScreen() {
 
           <section className={l.section} aria-label="Post a bounty">
             <h4 className={l.sectionTitle}>Post a bounty</h4>
-            {!view.you.badlander ? (
+            {!purse ? (
+              <p className={s.marshal}>{BOUNTY_REFUSAL_TEXT.firstBadge}</p>
+            ) : !view.you.badlander ? (
               <p className={s.marshal}>{BOUNTY_REFUSAL_TEXT.noBadlander}</p>
             ) : !view.you.atBoard ? (
               <p className={s.marshal}>{BOUNTY_REFUSAL_TEXT.notAtBoard}</p>

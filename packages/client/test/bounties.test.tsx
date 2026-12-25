@@ -65,7 +65,7 @@ const view = (over: Partial<BountiesView> = {}): BountiesView => ({
 
 beforeEach(() => {
   api.mockReset();
-  useSessionStore.getState().hydrateFromMe(meFixture({ party: [creature('badlander', { id: 'c-bad' })] }));
+  useSessionStore.getState().hydrateFromMe(meFixture({ badges: ['bloom'], party: [creature('badlander', { id: 'c-bad' })] }));
 });
 afterEach(cleanup);
 
@@ -131,6 +131,14 @@ describe('the bounty board on the client', () => {
     render(<BountyScreen />);
     expect(await screen.findByText(BOUNTY_REFUSAL_TEXT.noBadlander)).toBeTruthy();
     expect(screen.getByTestId('bounty-board').textContent).toContain('No Lawlander in your party');
+  });
+
+  it('before the first badge the board says what opens it, and shows its posters all the same', async () => {
+    useSessionStore.getState().hydrateFromMe(meFixture({ badges: [], party: [creature('badlander', { id: 'c-bad' })] }));
+    api.mockResolvedValueOnce(view());
+    render(<BountyScreen />);
+    expect((await screen.findByTestId('bounty-board')).textContent).toContain(BOUNTY_REFUSAL_TEXT.firstBadge);
+    expect(screen.queryByRole('button', { name: /kestrel/i })).toBeNull();
   });
 
   it('the Marshal stands in every town and talks before the board opens; the history line', () => {

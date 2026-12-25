@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Money between trainers from the first badge on
+Why: two who start together should be able to swap an Ewamon on the first evening; money is for who has played for it.
+Evidence: server `first-badge.test`, `market-routes.test`, `bounties.test`; client `trade-window.test`.
+Affects: `packages/content/src/data/{purse,bounties}.ts`; `packages/protocol/src/messages/server.ts`; `packages/server/src/{rest/routes/{market,bounties},rooms/{tradeSession,ZoneRoom}}.ts`; `packages/client/src/{state/{purse,ui}.ts,net/messageRouter.ts,world/TradeModal.tsx,screens/{MarketScreen,ListingDetail,BountyScreen}.tsx}`.
+
 ## 2026-12-25 · `00-spine.md` §3.36, §4.3, §4.7; `10-render.md` §10.7.14; `20-client.md` §20.4.19, §20.9.16 · Playing together
 Why: the guild was a tag and a message, a friend a name in a list, and a wave from somebody's card told nobody that it was meant for them.
 Evidence: server `together.test` (one, two and three clients in a room: the week from deed to pay, going to a friend, the call, the wave, blocks), client `together.test`, `guild-friends.test`; two accounts in the real client (`.design/together.md`).

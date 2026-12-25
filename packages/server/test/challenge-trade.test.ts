@@ -13,7 +13,7 @@ import { tradeOfferHash } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
 import { ASK_WAIT_MS } from '../src/rooms/asked';
 import { TRADE_IDLE_MS, TradeSession } from '../src/rooms/tradeSession';
-import { START_EXP, START_MONEY, api, content, enter, ofType, placePlayer, rawQuery, register, sleep, snapshot, startServer, waitFor } from './helpers';
+import { START_EXP, START_MONEY, api, content, enter, ofType, placePlayer, rawQuery, registerBadged as register, sleep, snapshot, startServer, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
 describe('TradeSession (pure)', () => {

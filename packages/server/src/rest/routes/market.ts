@@ -2,9 +2,10 @@
  * §4.7 marketplace rows + §30.8.2. The rules live in `MarketRepo` (listing lock → player rows ascending uuid,
  * 50 minimum increment, escrow at bid time, 5 % fee floored, SKIP LOCKED expiry); this file is the server's
  * contract around them: rate limits, the in-battle guard for listing, dex marks and `tradeComplete` trainer exp
- * on buy-now, and the caller's `inventoryDelta` (P1).
+ * on buy-now, and the caller's `inventoryDelta` (P1). Listing, bidding and buying ask for a first badge (content
+ * purse.ts, 409 `firstBadge`); looking, the stall and taking a listing back do not.
  */
-import { STALL_ZONES, challengeActive, encounterTableFor, oldStallFlags, stallFlag, stallFor } from '@ewa/content';
+import { STALL_ZONES, challengeActive, encounterTableFor, oldStallFlags, purseOpen, stallFlag, stallFor } from '@ewa/content';
 import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { CreatureInstance } from '@ewa/core';
 import type { ListingView as PersistListing, Tx } from '@ewa/persist';
@@ -43,6 +44,11 @@ export function listingView(l: PersistListing): ListingView {
 export function registerMarketRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, clock } = deps;
   const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
+
+  /** Money between trainers: from the first badge on. */
+  async function needsBadge(tx: Tx, id: string): Promise<void> {
+    if (!purseOpen((await repos.progress.badges(tx, id)).length)) throw new HttpError(409, 'firstBadge');
+  }
 
   async function moneyOf(tx: Tx, id: string): Promise<number> {
     return (await repos.players.byId(tx, id))!.money;
@@ -149,6 +155,7 @@ export function registerMarketRoutes(app: FastifyInstance, deps: RestDeps): void
     refuseInBattle(deps, me);
     const now = new Date(clock());
     const l = await repos.db.transaction(async (tx) => {
+      await needsBadge(tx, me);
       // challenge modes: a fallen creature cannot be listed
       const rec = await repos.creatures.recordById(tx, body.creatureId);
       if (rec !== null && rec.ownerId === me) refuseFallen(rec);
@@ -164,6 +171,7 @@ export function registerMarketRoutes(app: FastifyInstance, deps: RestDeps): void
     const me = req.user.sub;
     const now = new Date(clock());
     const { l, money } = await repos.db.transaction(async (tx) => {
+      await needsBadge(tx, me);
       const l = await repos.market.placeBid(tx, id, me, body.amount, now);
       return { l, money: await moneyOf(tx, me) };
     });
@@ -176,6 +184,7 @@ export function registerMarketRoutes(app: FastifyInstance, deps: RestDeps): void
     const me = req.user.sub;
     const now = new Date(clock());
     const r = await repos.db.transaction(async (tx) => {
+      await needsBadge(tx, me);
       const l = await repos.market.buyNow(tx, id, me, now);
       const c = await creatureOf(tx, l.creatureId);
       await repos.progress.markSeen(tx, me, c.speciesId, now);

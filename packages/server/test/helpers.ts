@@ -4,7 +4,7 @@
  */
 import { Client as SdkClient } from '@colyseus/sdk';
 import type { Room as SdkRoom } from '@colyseus/sdk';
-import { createContentIndex } from '@ewa/content';
+import { BADGE_ORDER, createContentIndex } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { createRepos, openScratchDb } from '@ewa/persist';
 import type { AnyDb, Db, Repos } from '@ewa/persist';
@@ -111,6 +111,13 @@ export async function register(s: TestServer, starter: 'bramblecub' | 'glimfin' 
   if (res.statusCode !== 200) throw new Error(`register failed ${res.statusCode}: ${res.body}`);
   const body = res.json() as { access: string; refresh: string; player: { id: string; username: string } };
   return { id: body.player.id, username: body.player.username, access: body.access, refresh: body.refresh };
+}
+
+/** `register`, with the first badge won: whoever sells, bids, pays in a trade or posts a bounty needs one (content purse.ts). */
+export async function registerBadged(s: TestServer): Promise<Account> {
+  const a = await register(s);
+  await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, BADGE_ORDER[0]!, new Date(s.time.clock())));
+  return a;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON response bodies are asserted field by field

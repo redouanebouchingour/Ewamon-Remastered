@@ -16,7 +16,7 @@ import { newCreature } from '../src/game/creatures';
 import { runMarketExpiry } from '../src/jobs/marketExpiry';
 import { silentLogger } from '../src/log';
 import { dayKey } from '../src/liveops/schedule';
-import { api, content, enter, rawQuery, register, sleep, startServer } from './helpers';
+import { api, content, enter, rawQuery, registerBadged as register, sleep, startServer } from './helpers';
 import type { Account, TestServer } from './helpers';
 
 const HOUR = 3_600_000;

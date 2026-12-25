@@ -5,6 +5,7 @@
  */
 import { FAST_TRAVEL_REFUSALS, FIELD_POWER_REFUSALS, REST_REFUSALS, UPDRAFT_REFUSALS, LINE_REFUSALS, RING_REFUSALS, ROUND_REFUSALS } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
+import { PURSE_HELD_TEXT, PURSE_TRADE_TEXT } from '@ewa/content';
 import { installArenaFlow, routeArenaMessage } from '../app/arena';
 import type { ArenaSession } from '../app/arena';
 import { installDreamFlow, routeDreamMessage } from '../app/dreamrift';
@@ -62,6 +63,8 @@ const DETAIL_TEXT: Readonly<Record<string, string>> = {
   askedJustNow: 'You asked them a moment ago. Give them some time.',
   offerChanged: 'Something about this offer changed. Look again before you confirm.',
   bagFull: 'You cannot carry more of those.',
+  firstBadge: PURSE_TRADE_TEXT,
+  firstBadgeItem: PURSE_HELD_TEXT,
   alreadyBeaten: 'You have beaten them already.',
   rematchLater: 'They want a rest first. Come back another day.',
   alreadyTaken: 'You picked that up already.',
@@ -159,7 +162,7 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
         if (m.phase === 'complete') uiSound('ui_trade');
         toast(m.phase === 'complete' ? 'success' : 'info', m.phase === 'complete' ? 'Trade complete.' : 'Trade cancelled.');
       } else {
-        useUiStore.getState().setTrade({ tradeId: m.tradeId, phase: m.phase, offers: m.offers, offerHash: m.offerHash, creatures: m.creatures ?? [] });
+        useUiStore.getState().setTrade({ tradeId: m.tradeId, phase: m.phase, offers: m.offers, offerHash: m.offerHash, creatures: m.creatures ?? [], barter: m.barter === true });
       }
       return;
     case 'handover':

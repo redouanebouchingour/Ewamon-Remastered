@@ -200,6 +200,8 @@ export type ServerMessage =
       readonly offerHash: string;
       /** every offered creature of both sides, as the server read it: what a trainer agrees to is what they see here */
       readonly creatures?: readonly CreatureInstance[];
+      /** one of the two wears no badge yet (content purse.ts): a swap, no money and nothing held; absent = everything goes */
+      readonly barter?: true;
     }
   | { readonly type: 'raidEvents'; readonly raidId: string; readonly round: number; readonly events: readonly BattleEvent[]; readonly stateDigest: string }
   /** giant raids: every fighter's turn of the round just resolved, to every participant (the shared arena plays the others) */
@@ -567,6 +569,7 @@ export const TradeUpdateMsg = z.object({
   offers: z.tuple([TradeOfferSchema, TradeOfferSchema]),
   offerHash: Digest,
   creatures: z.array(CreatureInstanceSchema).max(12).optional(),
+  barter: z.literal(true).optional(),
 });
 export const RaidEventsMsg = z.object({
   type: z.literal('raidEvents'),

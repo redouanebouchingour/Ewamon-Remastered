@@ -22,7 +22,8 @@ import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { broughtInText, postGameBounties } from '../src/game/bounties';
 import { newCreature } from '../src/game/creatures';
 import type { SpawnRecord } from '../src/rooms/spawnDirector';
-import { api, content, enter, placePlayer, rawQuery, register, startServer, waitFor } from './helpers';
+import { api, content, enter, placePlayer, rawQuery, registerBadged as register, startServer, waitFor } from './helpers';
+import { register as registerPlain } from './helpers';
 import type { Account, TestServer } from './helpers';
 
 let s: TestServer;
@@ -99,6 +100,17 @@ async function beatGhost(ghost: Account, hunter: Account, on = true): Promise<Se
 }
 
 describe('the bounty board', () => {
+  it('takes a reward from who wears a badge', async () => {
+    const [ghost, poster] = [await register(s), await registerPlain(s)];
+    await haunt(ghost, 'mire_route');
+    const j = await enter(s, poster, 'mirevale');
+    await setMoney(poster.id, 5_000);
+    await addToParty(poster.id, 'badlander', 30);
+    expect(await api(s, 'POST', '/bounties', poster.access, { target: ghost.username, reward: 800 })).toMatchObject({ status: 409, body: { code: 'firstBadge' } });
+    expect(await money(poster.id)).toBe(5_000);
+    await j.room.leave(true);
+  }, 60_000);
+
   it('a Badlander party posts on a ghost in a town: escrow and cut taken; the refusals are named', async () => {
     const ghost = await register(s);
     const poster = await register(s);

@@ -25,6 +25,7 @@
  * Pure: the server keeps the posters and decides, the client shows the same words.
  */
 import type { InteriorDef, InteriorNpc, InteriorProp } from '../types';
+import { PURSE_TEXT, purseOpen } from './purse';
 
 /** Game bounties are posted on this schedule (UTC, from the epoch): 00:00, 06:00, 12:00, 18:00. */
 export const BOUNTY_PERIOD_MS = 6 * 3_600_000;
@@ -102,10 +103,12 @@ export function postExpiry(nowMs: number, ghostFadesAt: number): number {
   return Math.min(nowMs + BOUNTY_POST_HOURS * 3_600_000, ghostFadesAt);
 }
 
-export type BountyRefusal = 'noBadlander' | 'ownGhost' | 'noGhost' | 'tooLow' | 'tooHigh' | 'tooMany' | 'alreadyPosted' | 'notAtBoard';
+export type BountyRefusal = 'firstBadge' | 'noBadlander' | 'ownGhost' | 'noGhost' | 'tooLow' | 'tooHigh' | 'tooMany' | 'alreadyPosted' | 'notAtBoard';
 
 /** Why a trainer cannot post this bounty (null: they can). The money is checked when it is taken. */
 export function postRefusal(p: {
+  /** how many badges the poster wears (purse.ts: the reward goes to somebody else) */
+  readonly badges: number;
   readonly partySpecies: readonly string[];
   readonly reward: number;
   readonly ownGhost: boolean;
@@ -113,6 +116,7 @@ export function postRefusal(p: {
   readonly openPosts: number;
   readonly postedOnTarget: boolean;
 }): BountyRefusal | null {
+  if (!purseOpen(p.badges)) return 'firstBadge';
   if (!holdsLine(p.partySpecies, BADLANDER_LINE)) return 'noBadlander';
   if (p.ownGhost) return 'ownGhost';
   if (!p.ghostAlive) return 'noGhost';
@@ -125,6 +129,7 @@ export function postRefusal(p: {
 
 /** What the Marshal says about a refused post. */
 export const BOUNTY_REFUSAL_TEXT: Readonly<Record<BountyRefusal, string>> = Object.freeze({
+  firstBadge: PURSE_TEXT,
   noBadlander: 'Only a trainer running with a Badlander can post a bounty. The outlaws know where the ghosts walk.',
   ownGhost: 'A bounty on your own ghost? The board will not take it.',
   noGhost: 'That ghost has faded. There is nobody to bring in.',

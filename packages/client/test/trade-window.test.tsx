@@ -25,5 +25,17 @@ describe('the trade window', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).getByText(/Titanox/)).toBeTruthy();
     expect(within(list).getByText(/44/)).toBeTruthy();
+    expect(screen.getByLabelText('Money to offer')).toBeTruthy();
+  });
+
+  it('is a swap until both wear a badge: no field for money, and it says when that opens', () => {
+    useUiStore.getState().setTrade({
+      tradeId: 't1', phase: 'open', offerHash: '00000000', creatures: [], barter: true,
+      offers: [{ playerId: 'them', creatureIds: [], money: 0, confirmed: false }, { playerId: '', creatureIds: [], money: 0, confirmed: false }],
+    });
+    const router = createMemoryRouter([{ path: '/', element: <TradeModal /> }]);
+    render(<RouterProvider router={router} />);
+    expect(screen.queryByLabelText('Money to offer')).toBeNull();
+    expect(screen.getByText(/once you both wear a badge/)).toBeTruthy();
   });
 });

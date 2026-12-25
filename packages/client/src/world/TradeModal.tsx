@@ -6,12 +6,14 @@
  *   complete / cancelled — the router toasts and clears `ui.trade`; the rows arrive as `inventoryDelta`.
  * `useBlocker` holds navigation while a trade is open / confirming (§20.1.3 (b), the second sanctioned blocker).
  * Their side shows every creature they put down (`tradeUpdate.creatures`, as the server read it) and the money.
+ * Until both wear a badge it is a swap (`barter`): no field for money, and what holds an item is not in the list.
  * Settings › Social `allowTrades: false` declines incoming requests automatically.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { blocksPanelNavigation } from '../app/navigation';
 import { useShallow } from 'zustand/react/shallow';
+import { PURSE_TRADE_TEXT } from '@ewa/content';
 import { getWorldSession } from '../net/WorldSession';
 import { useRoomState } from '../net/useRoomState';
 import { toast } from '../state/notifications';
@@ -113,7 +115,8 @@ export function TradeModal() {
   const toggle = (id: string): void => {
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= 6 ? cur : [...cur, id]));
   };
-  const tradable = mine.filter((c) => !c.locked);
+  const barter = trade.barter === true;
+  const tradable = mine.filter((c) => !c.locked && !(barter && c.heldItem !== null));
   return (
     <Modal
       open
@@ -150,10 +153,14 @@ export function TradeModal() {
               </div>
             ))}
           </div>
-          <label className={s.money}>
-            Money
-            <input className={s.moneyInput} inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^0-9]/g, ''))} aria-label="Money to offer" />
-          </label>
+          {barter ? (
+            <p className={s.caption}>{PURSE_TRADE_TEXT} Whoever holds an item is not in this list: take it off first.</p>
+          ) : (
+            <label className={s.money}>
+              Money
+              <input className={s.moneyInput} inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^0-9]/g, ''))} aria-label="Money to offer" />
+            </label>
+          )}
           {myOffer?.confirmed === true && <p className={s.confirmed}>You confirmed</p>}
         </section>
         <section className={s.column} aria-label={`${otherName}'s offer`}>
@@ -172,7 +179,7 @@ export function TradeModal() {
                   ))}
               </div>
             )}
-            <p className={s.caption}>{(theirOffer?.money ?? 0).toLocaleString()} money</p>
+            {!barter && <p className={s.caption}>{(theirOffer?.money ?? 0).toLocaleString()} money</p>}
             {theirOffer?.confirmed === true && <p className={s.confirmed}>Confirmed</p>}
           </div>
           <p className={s.caption}>The trade goes through once you have both confirmed. If either offer changes, you both confirm again.</p>

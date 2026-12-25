@@ -5,9 +5,11 @@
  */
 import { useEffect, useState } from 'react';
 import { useLoaderData, useNavigate, useSearchParams } from 'react-router';
+import { PURSE_TEXT } from '@ewa/content';
 import type { listingLoader } from '../app/loaders';
 import { formatMoney } from '../app/TopBar';
 import { species, speciesName } from '../data/content';
+import { usePurse } from '../state/purse';
 import { useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
@@ -26,6 +28,7 @@ export const BID_STEP = 50;
 export function ListingDetail() {
   const { id, listing, missing } = useLoaderData<typeof listingLoader>();
   const me = useSessionStore((st) => st.profile?.id ?? '');
+  const purse = usePurse();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const fetcher = useIntent(`/play/market/${id}`);
@@ -86,7 +89,8 @@ export function ListingDetail() {
         <span />
         <span className={l.kvValue}>{active ? timeLeft(data.expiresAt) : data.status}</span>
       </div>
-      {active && !own && (
+      {active && !own && !purse && <p className={l.muted}>{PURSE_TEXT}</p>}
+      {active && !own && purse && (
         <div className={l.stack}>
           <TextField label="Your bid" type="number" inputMode="numeric" min={suggested} value={amount} onChange={setAmount} hint={`At least ${formatMoney(suggested)}.`} />
           <div className={l.row}>

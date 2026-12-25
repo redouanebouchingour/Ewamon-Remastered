@@ -195,6 +195,8 @@ export interface TradeUi {
   readonly offerHash: string;
   /** every offered creature of both sides, as the server read it */
   readonly creatures?: readonly CreatureInstance[];
+  /** one of the two wears no badge yet: a swap, without money and without items */
+  readonly barter?: boolean;
 }
 
 export interface DialogueUi {

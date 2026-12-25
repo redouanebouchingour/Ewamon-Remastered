@@ -8,12 +8,13 @@
  */
 import { useState } from 'react';
 import { Outlet, useLoaderData, useNavigate, useNavigation, useParams, useSearchParams } from 'react-router';
-import { MARKET } from '@ewa/content';
+import { MARKET, PURSE_TEXT } from '@ewa/content';
 import { MARKET_SORTS } from '@ewa/protocol';
 import type { ListingView } from '@ewa/protocol';
 import type { marketLoader, MarketTab } from '../app/loaders';
 import { formatMoney } from '../app/TopBar';
 import { displayName, speciesName } from '../data/content';
+import { usePurse } from '../state/purse';
 import { useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
@@ -134,6 +135,7 @@ export function MarketScreen() {
   const { listingId } = useParams();
   const [params, setParams] = useSearchParams();
   const [listing, setListing] = useState(false);
+  const purse = usePurse();
   const tab = data.tab;
   const refreshing = navigation.state === 'loading' && navigation.location.pathname.startsWith('/play/market');
 
@@ -162,11 +164,11 @@ export function MarketScreen() {
     <Panel
       title="Marketplace"
       eyebrow="Auctions"
-      subtitle="Bid on creatures other trainers have listed. The highest bid when the time runs out takes it home."
+      subtitle={purse ? 'Bid on creatures other trainers have listed. The highest bid when the time runs out takes it home.' : `Look around. ${PURSE_TEXT} The stall sells to everybody.`}
       onClose={close}
       refreshing={refreshing}
       actions={
-        <Button variant="primary" icon="tag" disabled={!available} onClick={() => setListing(true)}>
+        <Button variant="primary" icon="tag" disabled={!available || !purse} onClick={() => setListing(true)}>
           List a creature
         </Button>
       }
@@ -236,7 +238,7 @@ export function MarketScreen() {
               onRowClick={(r) => void navigate({ pathname: `/play/market/${r.id}`, search: params.toString() })}
               empty={
                 tab === 'browse' && !filtered ? (
-                  <EmptyState icon="market" title="No trainer is selling right now" hint="Put one of yours up. Listing costs nothing, and if nobody buys, it comes home to your box." />
+                  <EmptyState icon="market" title="No trainer is selling right now" hint={purse ? 'Put one of yours up. Listing costs nothing, and if nobody buys, it comes home to your box.' : 'With a badge you can put one of yours up.'} />
                 ) : tab === 'browse' ? (
                   <EmptyState icon="market" title="No listings match. Widen the filters." action={<Button onClick={() => setParams({})}>Clear filters</Button>} />
                 ) : (

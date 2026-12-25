@@ -68,8 +68,9 @@ describe('bounty board', () => {
   });
 
   it('only a Badlander party posts; never on your own ghost; within the limits', () => {
-    const base = { partySpecies: ['dustcub', 'badlander'], reward: 1_000, ownGhost: false, ghostAlive: true, openPosts: 0, postedOnTarget: false };
+    const base = { badges: 1, partySpecies: ['dustcub', 'badlander'], reward: 1_000, ownGhost: false, ghostAlive: true, openPosts: 0, postedOnTarget: false };
     expect(postRefusal(base)).toBeNull();
+    expect(postRefusal({ ...base, badges: 0 })).toBe('firstBadge');
     expect(postRefusal({ ...base, partySpecies: ['dustcub', 'lawlander'] })).toBe('noBadlander');
     expect(postRefusal({ ...base, ownGhost: true })).toBe('ownGhost');
     expect(postRefusal({ ...base, ghostAlive: false })).toBe('noGhost');

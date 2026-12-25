@@ -9,7 +9,7 @@ import { marketFee } from '@ewa/persist';
 import { newCreature } from '../src/game/creatures';
 import { runMarketExpiry } from '../src/jobs/marketExpiry';
 import { silentLogger } from '../src/log';
-import { START_MONEY, api, content, rawQuery, register, startServer } from './helpers';
+import { START_MONEY, api, content, rawQuery, registerBadged as register, startServer } from './helpers';
 import type { Account, TestServer } from './helpers';
 
 let s: TestServer;
