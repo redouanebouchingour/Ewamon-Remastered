@@ -9,7 +9,7 @@ De namen blijven zoals ze in het spel heten (Ewamon, Tide Route, Forgewall). Het
 
 Bio, kort:
 
-> 191 Ewamon om te vangen, in een wereld die je met iedereen deelt. Gratis, in je browser, ook op je telefoon. Fanproject, zonder winst.
+> 193 Ewamon om te vangen, in een wereld die je met iedereen deelt. Gratis, in je browser, ook op je telefoon. Fanproject, zonder winst.
 
 Langer:
 

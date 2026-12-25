@@ -331,6 +331,7 @@ Column order is fixed and machine-parsed: `zoneId | species | weight | levelMin 
 | ascent_route | serpyre | 3 | 39 | 42 | any | rare | land |
 | ascent_route | umbrit | 3 | 38 | 42 | night | rare | land |
 | ascent_route | meteorb | 2 | 35 | 37 | night | rare | land |
+| ascent_route | marmug | 5 | 35 | 39 | any | uncommon | land |
 | ascent_route | scalewisp | 1 | 42 | 42 | any | alpha | land |
 
 ### 6.9 saltmourn — town static: the drowned harbour, L14–24 (all water)
