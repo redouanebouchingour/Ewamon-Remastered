@@ -121,6 +121,20 @@ export const RingForgeMsg = z.discriminatedUnion('action', [
 export const RING_REFUSALS = ['noAnvil', 'ringFar', 'ringBusy', 'ringNotYet', 'ringNoLead', 'ringNone', 'ringCannot'] as const;
 export type RingRefusal = (typeof RING_REFUSALS)[number];
 
+/**
+ * The night line of Stormrook (SPEC §3.33): the reel off the drum, a knot at a post, the last knot undone, enough of it, or the tally (`board`). There is no field for a
+ * length: the server counts the metres. Refusals: a toast and `error { code: 'notAllowed', detail: LineRefusalDetail }`.
+ */
+export const NightLineMsg = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('start') }),
+  z.object({ action: z.literal('tie'), post: z.string().min(1).max(16) }),
+  z.object({ action: z.literal('untie') }),
+  z.object({ action: z.literal('leave') }),
+  z.object({ action: z.literal('board') }),
+]);
+export const LINE_REFUSALS = ['noLine', 'lineFar', 'lineBusy', 'lineNotYet', 'lineNone', 'lineTied', 'lineCoil', 'lineSpan', 'lineShort'] as const;
+export type LineRefusalDetail = (typeof LINE_REFUSALS)[number];
+
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
 export const BattleActionSchema = z.discriminatedUnion('kind', [
@@ -278,6 +292,7 @@ export const CLIENT_MESSAGES = {
   updraft: UpdraftMsg,
   windRound: WindRoundMsg,
   ringForge: RingForgeMsg,
+  nightLine: NightLineMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -313,7 +328,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 35;
+export const CLIENT_MESSAGE_COUNT = 36;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -332,6 +347,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   updraft: { max: 1, windowMs: 1_000 },
   windRound: { max: 2, windowMs: 1_000 },
   ringForge: { max: 10, windowMs: 1_000 },
+  nightLine: { max: 4, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

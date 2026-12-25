@@ -26,7 +26,7 @@ export const RING_VIEW = Object.freeze({
   /** the coals with nobody at them, once the old ring is done; at work, cold; and what a degree adds */
   embers: 0.34, stoked: 0.42, degree: 0.13,
   /** the lens over the lava: where from, on what (m from the anvil, over the deck), its angle, how it comes and goes (ms) */
-  cam: Object.freeze({ x: 1.95, y: 2.2, z: 3.05, lookX: -0.95, lookY: 0.72, lookZ: -0.75, fov: 38, inMs: 900, outMs: 700 }),
+  cam: Object.freeze({ x: 1.85, y: 2.25, z: 3.15, lookX: -1.1, lookY: 0.68, lookZ: -0.75, fov: 41, inMs: 900, outMs: 700 }),
   /** the last steps to the anvil take no longer than this (s), and end this near (m) */
   walkS: 1.6, nearM: 0.16,
   /** a flame over the coals this often (s) */

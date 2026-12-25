@@ -123,9 +123,11 @@ import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
 import { RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
+import { LINE, LINE_NOT_YET, lineTalk } from '@ewa/content';
+import { NightLine } from './nightLine';
 import { RingForge } from './ringForge';
 import type { Smith } from './ringForge';
-import type { RingRefusal, RoundBoard, RoundRefusal } from '@ewa/protocol';
+import type { LineRefusalDetail, RingRefusal, RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_TRAIL, ghostReport, seasonAt, shadowLevel } from '@ewa/content';
 import {
@@ -477,6 +479,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private fireside!: Fireside;
   /** the ring anvil of Cinderhold (null elsewhere) */
   private ringForge: RingForge | null = null;
+  /** the night line of Stormrook (likewise) */
+  private nightLine: NightLine | null = null;
   /**
    * player uuid → its `ewa:dm:<id>` callback (§30.7.2: DMs pushed live while the player is in this room) and its
    * `ewa:arena:<id>` callback (arena PvP: queue status, friend invites — a ServerMessage forwarded as is)
@@ -622,6 +626,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       send: (playerId, msg) => this.sendTo(playerId, msg),
     });
     this.fireside = new Fireside({ repos: deps.repos, content: deps.content });
+    if (this.zone.id === LINE.zoneId) {
+      this.nightLine = new NightLine({
+        repos: deps.repos, now: () => this.now(),
+        send: (id, m) => this.sendTo(id, m),
+        others: (id, m) => { for (const c of this.clients) if (c.userData !== undefined && !c.userData.replaced && c.userData.playerId !== id) this.sendMsg(c, m); },
+        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== undefined) await this.roundFlag(c, steps); },
+      });
+    }
     if (this.zone.id === RING_FORGE.zoneId) {
       this.ringForge = new RingForge({
         repos: deps.repos, content: deps.content, now: () => this.now(),
@@ -955,6 +967,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.road.drop(playerId);
     this.fireside.drop(playerId);
     this.ringForge?.drop(playerId);
+    this.nightLine?.drop(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1537,6 +1550,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onWindRound(client, data as ClientPayload<'windRound'>);
         case 'ringForge':
           return this.onRingForge(client, data as ClientPayload<'ringForge'>);
+        case 'nightLine':
+          return this.onNightLine(client, data as ClientPayload<'nightLine'>);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1864,6 +1879,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (r.touched.length > 0) this.sendMsg(client, progressionOnly({ questProgress: r.touched }));
         const step = this.zone.id === ROUND.zoneId ? (roundTalk(npcId, ud.flags)?.sets ?? null) : null;
         if (step !== null) await this.roundFlag(client, [step], step === ROUND_FLAGS.wool ? ROUND_SCARF : null);
+        const lineStep = lineTalk(npcId, ud.flags)?.sets ?? null;
+        if (lineStep !== null) await this.roundFlag(client, [lineStep]);
         const ringStep = ringTalk(npcId, ud.flags)?.sets ?? null;
         if (ringStep !== null) await this.roundFlag(client, [ringStep]);
         const told = taleTalk(npcId, ud.flags)?.sets ?? null;
@@ -3776,6 +3793,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.roundPass(now);
     // 9a'. the ring anvil of Cinderhold: whoever walked off has no iron in the fire
     this.ringForge?.tick(this.smith);
+    this.nightLine?.tick(this.smith);
     // 9b. Phase D13: ranked matches waiting in this arena room
     if (this.rankedArena.size > 0) this.rankedPass(now);
     // 9c. trainer sight: a spotted player whose client never sent the trainer's interact fights anyway
@@ -4115,6 +4133,19 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const busy = ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.inScene(playerId) || this.raid?.isParticipant(playerId) === true;
     return { id: playerId, x: ps.x, z: ps.z, busy, flags: ud.flags, lead: ud.lead?.speciesId ?? null };
   };
+
+  /** The night line of Stormrook (SPEC §3.33): the reel, a knot, the tally. */
+  private async onNightLine(client: ZoneClient, m: ClientPayload<'nightLine'>): Promise<void> {
+    const p = this.smith(client.userData!.playerId);
+    const why = this.nightLine === null || p === null ? 'noLine' : await this.nightLine.on(p, m);
+    if (why === null) return;
+    const text: Partial<Record<LineRefusalDetail, string>> = {
+      noLine: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
+      lineCoil: 'Nothing comes out of it. Two posts, and then it has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
+    };
+    if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
+    this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });
+  }
 
   private async onRingForge(client: ZoneClient, m: ClientPayload<'ringForge'>): Promise<void> {
     const p = this.smith(client.userData!.playerId);

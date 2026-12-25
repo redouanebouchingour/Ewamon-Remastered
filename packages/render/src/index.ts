@@ -162,6 +162,7 @@ export type { OrbKind } from './worldfx/thrownOrb.js';
 export { RING_METAL, orbRingGeometry, readRingCode, ringPlaceAngles, temperHex } from './worldfx/orbRing.js';
 export type { OrbRingLook } from './worldfx/orbRing.js';
 export type { RingForgeSpot } from './worldfx/ringForge.js';
+export type { NightDrum, NightPost } from './worldfx/nightLine.js';
 export { BATTLE_CATCH, BattleCatch } from './stage/battleCatch.js';
 export type { CatchPhase, CatchSubject } from './stage/battleCatch.js';
 export type { OrbPose } from './worldfx/thrownOrb.js';

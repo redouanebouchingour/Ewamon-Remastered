@@ -175,6 +175,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { WindRoundViews } from './WindRoundViews';
 import { RingForgeViews } from './RingForgeViews';
+import { NightLineViews } from './NightLineViews';
 import { TaleViews } from './TaleViews';
 import type { TaleFrame } from './TaleViews';
 import { noNotice, noticed } from '../state/tales';
@@ -189,7 +190,7 @@ import { PhotoTeam } from './PhotoTeam';
 import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
-import { LAMPS_SCENE_ID, RING_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
+import { LAMPS_SCENE_ID, LINE_SCENE_ID, RING_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
@@ -481,6 +482,8 @@ class World implements World3D {
   private bells: WindRoundViews | null = null;
   /** the ring anvil of Cinderhold */
   private rings: RingForgeViews | null = null;
+  /** the night line of Stormrook */
+  private wire: NightLineViews | null = null;
   private ringWorn = '';
   private readonly bellPose = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 };
   /** Ewa Utopia: the aimed throw and every catch near the player (SPEC §30.3.10) */
@@ -1102,6 +1105,8 @@ class World implements World3D {
     this.bells = null;
     this.rings?.dispose();
     this.rings = null;
+    this.wire?.dispose();
+    this.wire = null;
     this.liftActor = null;
     this.input.glider = null;
     // the creature atlases lived on the dead sprite pool: the residency goes with it (the rebuild makes a new one and
@@ -1352,6 +1357,7 @@ class World implements World3D {
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
           this.bells?.sync(this.flags());
           this.rings?.sync(this.flags());
+          this.wire?.sync(this.flags());
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },
@@ -1998,6 +2004,7 @@ class World implements World3D {
     if (this.input.flying) this.input.setFly(false);
     this.bells?.onZone(h === null ? null : z);
     this.rings?.onZone(h === null ? null : z);
+    this.wire?.onZone(h === null ? null : z);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
@@ -2281,6 +2288,9 @@ class World implements World3D {
         return;
       case 'ringForge':
         if (this.ready && this.zoneLoaded) this.rings?.onMessage(m);
+        return;
+      case 'nightLine':
+        if (this.ready && this.zoneLoaded) this.wire?.onMessage(m, performance.now());
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -2900,6 +2910,10 @@ class World implements World3D {
       case 'anvil':
         // the ring anvil of Cinderhold: the work, or the rail with the rings (the server keeps the iron)
         this.rings?.activate(t);
+        return;
+      case 'post':
+        // the night line of Stormrook: the reel, a knot, the tally (the server counts the posts and the metres)
+        this.wire?.activate(t);
         return;
       case 'updraft':
         // Ewa Utopia: ride the updraft (the server re-checks the range and that the trainer is free)
@@ -3802,6 +3816,7 @@ class World implements World3D {
       if (flying || this.input.flying) this.renderer.camera.follow(selfId);
       this.bells?.frame(now);
       this.rings?.frame(now, frameDt);
+      this.wire?.frame(now);
       if (this.bells?.holding === true) this.followerPool?.face(selfId, ROUND.perch.angle);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
@@ -4119,6 +4134,21 @@ class World implements World3D {
     }, (species) => speciesDef(species)?.types[0] ?? 'Normal');
     if (this.zone !== null && this.zoneLoaded) this.rings.onZone(this.zone);
     this.rings.sync(this.flags());
+    this.wire = new NightLineViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      send: (m) => this.ws.send('nightLine', m),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      fx: () => (this.disposed ? null : p3.worldFx.nightLine),
+      sound: (id, at, rate) => this.audio.play(id, at, rate),
+      spark: (x, y, z) => p3.worldFx.catchFx('click', x, y, z),
+      feet: () => ({ x: this.input.renderX, z: this.input.renderZ }),
+      hand: (out) => p3.actors.wristOf(this.ws.selfId, false, out),
+      firstLight: () => void this.playFirst(LINE_SCENE_ID, () => {}),
+      inScene: () => cutsceneOpen(),
+    });
+    if (this.zone !== null && this.zoneLoaded) this.wire.onZone(this.zone);
+    this.wire.sync(this.flags());
     // a take-off: a gust off the edge
     this.input.onGlide = (g) => p3.worldFx.field('gust', g.x0, (this.stepCollider?.height(g.x0, g.z0) ?? 0) + 0.6, g.z0, g.dx, g.dz);
     // the room joined before the renderer (or the renderer was rebuilt): the leads already in view

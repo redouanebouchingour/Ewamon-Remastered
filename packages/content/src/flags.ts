@@ -10,6 +10,7 @@ import { TOWER_FLAG } from './data/tower';
 import { LEAGUE, leagueRematchFlag } from './data/league';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
+import { LINE_FLAG_IDS } from './data/nightLine';
 import { RING_FLAG_IDS } from './data/ringForge';
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { TALE_FLAG_IDS } from './data/tales';
@@ -107,6 +108,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   ...TALE_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
   // the ring anvil of Cinderhold (data/ringForge.ts): the same, as somebody is heard or a ring is finished (quest q19 counts four)
   ...RING_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
+  // the night line of Stormrook (data/nightLine.ts): the same (quest q20 counts four)
+  ...LINE_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

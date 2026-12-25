@@ -25,6 +25,8 @@ import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
 import type { CompanionRepo } from './companions';
+import { nightLineRepo } from './nightLines';
+import type { NightLineRepo } from './nightLines';
 import { ringRepo } from './rings';
 import type { RingRepo } from './rings';
 import { roundRepo } from './rounds';
@@ -103,6 +105,8 @@ export interface Repos {
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
   readonly companions: CompanionRepo;
+  /** the night line of Stormrook: the shortest whole line per trainer (migration 0042) */
+  readonly nightLines: NightLineRepo;
   /** rings made at the anvil of Cinderhold, and the one a trainer wears (migration 0040) */
   readonly rings: RingRepo;
   /** flying rounds against the clock: the best time per player and round (migration 0037) */
@@ -164,6 +168,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     ghosts: ghostRepo,
     traces: traceRepo,
     companions: companionRepo,
+    nightLines: nightLineRepo,
     rings: ringRepo,
     rounds: roundRepo,
     champion: championRepo,

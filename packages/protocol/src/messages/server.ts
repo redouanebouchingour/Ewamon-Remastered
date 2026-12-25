@@ -343,6 +343,7 @@ export type ServerMessage =
   // the bells of Skyrend (SPEC §3.28): a flight's course, as the server sees it
   | WindRoundEvent
   | RingForgeEvent
+  | NightLineEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
@@ -445,6 +446,7 @@ export const SERVER_MESSAGE_TYPES = [
   'updraft',
   'windRound',
   'ringForge',
+  'nightLine',
   'petted',
 ] as const satisfies readonly ServerMessageType[];
 
@@ -807,6 +809,25 @@ export const RingForgeServerMsg = z.discriminatedUnion('event', [
 ]);
 export type RingForgeEvent = z.infer<typeof RingForgeServerMsg>;
 
+const LinePathSchema = z.array(z.string().min(1).max(16)).max(14);
+const LineBoardSchema = z.object({
+  rows: z.array(z.object({ name: z.string().max(32), dm: z.number().int().min(1) })).max(20),
+  mine: z.object({ dm: z.number().int().min(1), rank: z.number().int().min(1), path: LinePathSchema }).nullable(),
+});
+export type LineBoard = z.infer<typeof LineBoardSchema>;
+/**
+ * The night line of Stormrook (SPEC §3.33). `line`: the trainer's line as it is now, its metres in tenths, rounded up; `whole`: the fifth lamp is on it (`best` and `before` in tenths too);
+ * `end`: the reel is back on the drum; `board`: the shortest lines, and the trainer's own; `seen`: somebody else's line, for everybody in the town (empty: it is gone).
+ */
+export const NightLineServerMsg = z.discriminatedUnion('event', [
+  z.object({ type: z.literal('nightLine'), event: z.literal('line'), path: LinePathSchema, dm: z.number().int().min(0) }),
+  z.object({ type: z.literal('nightLine'), event: z.literal('whole'), path: LinePathSchema, dm: z.number().int().min(1), best: z.number().int().min(1), before: z.number().int().min(1).nullable(), board: LineBoardSchema, first: z.boolean() }),
+  z.object({ type: z.literal('nightLine'), event: z.literal('end'), why: z.enum(['left', 'time']) }),
+  z.object({ type: z.literal('nightLine'), event: z.literal('board'), board: LineBoardSchema }),
+  z.object({ type: z.literal('nightLine'), event: z.literal('seen'), by: z.string().min(1).max(64), path: LinePathSchema }),
+]);
+export type NightLineEvent = z.infer<typeof NightLineServerMsg>;
+
 const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
 /** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
 export const LeadStrikeOutMsg = z.object({
@@ -865,6 +886,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   UpdraftFlightMsg,
   WindRoundServerMsg,
   RingForgeServerMsg,
+  NightLineServerMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -912,6 +934,7 @@ export const SERVER_MESSAGES = {
   updraft: UpdraftFlightMsg,
   windRound: WindRoundServerMsg,
   ringForge: RingForgeServerMsg,
+  nightLine: NightLineServerMsg,
   petted: PettedMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
