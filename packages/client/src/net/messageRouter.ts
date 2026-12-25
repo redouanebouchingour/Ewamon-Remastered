@@ -193,6 +193,7 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       useTrailStore.setState({ trail: m });
       return;
     case 'guildWork':
+    case 'guildLeft':
     case 'guildCall':
       heardTogether(m);
       return;

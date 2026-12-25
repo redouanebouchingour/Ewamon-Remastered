@@ -12,23 +12,38 @@ import { builtBy } from '../game/guildWork';
 export const GUILD_LOOK_MS = 20_000;
 
 type GuildWorkMessage = Extract<ServerMessage, { type: 'guildWork' }>;
+type GuildLeftMessage = Extract<ServerMessage, { type: 'guildLeft' }>;
 
 export class GuildLook {
   private readonly told = new Map<string, { readonly guildId: string; readonly week: number; readonly points: number; readonly stage: number }>();
   private next = 0;
   private busy = false;
+  private again = false;
 
-  constructor(private readonly d: { readonly repos: Pick<Repos, 'guildWork'> & { readonly db: Db }; readonly zoneId: ZoneId; send(playerId: string, m: GuildWorkMessage): void }) {}
+  constructor(private readonly d: { readonly repos: Pick<Repos, 'guildWork'> & { readonly db: Db }; readonly zoneId: ZoneId; send(playerId: string, m: GuildWorkMessage | GuildLeftMessage): boolean }) {}
 
   due(now: number): boolean {
     return !this.busy && now >= this.next;
   }
 
-  /** `here`: who is in the room, and their guild. `now` forces a look for somebody who just came in. */
+  /** They came in or went: a page that starts anew has heard nothing yet, however well this room remembers them. */
+  forget(playerId: string): void {
+    this.told.delete(playerId);
+  }
+
+  /** `here`: who is in the room, and their guild; whoever was told of one and has none now hears that too. `force`: a look for somebody who just came in. */
   async look(now: number, here: ReadonlyMap<string, string>, force = false): Promise<void> {
-    if (this.busy || (!force && now < this.next)) return;
+    if (this.busy) {
+      // the look under way began without them: another right after it
+      if (force) this.again = true;
+      return;
+    }
+    if (!force && now < this.next) return;
     this.next = now + GUILD_LOOK_MS;
-    for (const id of this.told.keys()) if (!here.has(id)) this.told.delete(id);
+    for (const id of this.told.keys()) if (!here.has(id)) {
+      this.told.delete(id);
+      this.d.send(id, { type: 'guildLeft' });
+    }
     if (here.size === 0) return;
     this.busy = true;
     try {
@@ -47,11 +62,13 @@ export class GuildLook {
         const was = this.told.get(playerId);
         const known = was !== undefined && was.guildId === guildId && was.week === week;
         if (known && (ground ? was.points === points : was.stage === stage)) continue;
-        this.told.set(playerId, { guildId, week, points, stage });
-        this.d.send(playerId, { type: 'guildWork', week, work: guildWorkOf(guildId, week).id, points, stage, built: [...built.get(guildId)!], up: known && stage > was.stage });
+        const sent = this.d.send(playerId, { type: 'guildWork', week, work: guildWorkOf(guildId, week).id, points, stage, built: [...built.get(guildId)!], up: known && stage > was.stage });
+        if (sent) this.told.set(playerId, { guildId, week, points, stage });
       }
     } finally {
       this.busy = false;
+      if (this.again) this.next = 0;
+      this.again = false;
     }
   }
 }

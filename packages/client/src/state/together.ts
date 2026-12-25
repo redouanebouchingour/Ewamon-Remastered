@@ -20,12 +20,16 @@ export const ANSWER_MS = 28_000;
 
 export const useTogether = create<{ readonly work: GuildWorkState | null; readonly waver: Waver | null; readonly call: GuildCall | null }>()(() => ({ work: null, waver: null, call: null }));
 
-type TogetherMessage = Extract<ServerMessage, { type: 'guildWork' | 'waved' | 'guildCall' }>;
+type TogetherMessage = Extract<ServerMessage, { type: 'guildWork' | 'guildLeft' | 'waved' | 'guildCall' }>;
 
 export function heardTogether(m: TogetherMessage, now = Date.now()): void {
   if (m.type === 'guildWork') {
     useTogether.setState({ work: m });
     if (m.up) toast('success', guildStageText(m.stage, GUILD_WORK[m.work]));
+    return;
+  }
+  if (m.type === 'guildLeft') {
+    useTogether.setState({ work: null, call: null });
     return;
   }
   if (m.type === 'guildCall') {

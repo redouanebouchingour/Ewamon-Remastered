@@ -114,7 +114,7 @@ import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/co
 import { Fireside } from './fireside';
 import { GuildLook } from './guildLook';
 import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook, besideAngles, callKey, waitKey } from './meeting';
-import { guildDay } from '@ewa/content';
+import { GUILD_GROUND, guildDay } from '@ewa/content';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -990,7 +990,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (existing !== undefined) for (const w of [this.ringForge, this.nightLine, this.homeward]) w?.quit(playerId);
     // traces: the fires and flowers of this zone
     void this.loadTraces(client, playerId);
+    this.guildLook?.forget(playerId);
     if (loaded.guildId !== null) void this.lookAtGuilds(true);
+    // out of the guild while no room heard of it (an arena, on the road): its ground goes here
+    else if (this.zone.id === GUILD_GROUND.zoneId) this.sendMsg(client, { type: 'guildLeft' });
     void this.loadTrail(client);
     // a recurring rival: now and then, on a route, the rival is here (it shows itself after a walk)
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
@@ -1093,6 +1096,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.ringForge?.drop(playerId);
     this.nightLine?.drop(playerId);
     this.homeward?.drop(playerId);
+    this.guildLook?.forget(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1341,7 +1345,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   }
 
   private async lookAtGuilds(force = false): Promise<void> {
-    this.guildLook ??= new GuildLook({ repos: this.deps.repos, zoneId: this.zone.id, send: (id, m) => { const c = this.clientOf(id); if (c !== undefined) this.sendMsg(c, m); } });
+    this.guildLook ??= new GuildLook({ repos: this.deps.repos, zoneId: this.zone.id, send: (id, m) => { const c = this.clientOf(id); if (c === undefined) return false; this.sendMsg(c, m); return true; } });
     const here = new Map<string, string>();
     for (const c of this.clients as unknown as ZoneClient[]) if (c.userData?.guildId != null) here.set(c.userData.playerId, c.userData.guildId);
     await this.guildLook.look(this.now(), here, force).catch((e: unknown) => this.deps.log.warn({ err: e }, 'guild look failed'));

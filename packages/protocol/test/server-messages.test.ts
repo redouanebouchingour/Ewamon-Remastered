@@ -76,6 +76,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   whileAway: { type: 'whileAway', lines: ['misty rested at your fire.'] },
   guildWork: { type: 'guildWork', week: 2920, work: 'well', points: 84, stage: 2, built: ['table'], up: true },
   waved: { type: 'waved', fromId: 'p2', from: 'misty', back: true, gift: 'spark_orb' },
+  guildLeft: { type: 'guildLeft' },
   guildCall: { type: 'guildCall', fromId: 'p2', from: 'misty', zoneId: 'mire_route', raid: 'thornback', until: 1_798_000_000_000 },
   nightEgg: { type: 'nightEgg', eggId: U3, readyAt: 1_798_000_000_000 },
   fieldPower: {
@@ -155,7 +156,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(49); // + homeward (the walk home), + nightLine (the night line), + ringForge (the ring anvil), + petted (companions), + roamerTrail, + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(50); // + homeward (the walk home), + nightLine (the night line), + ringForge (the ring anvil), + petted (companions), + roamerTrail, + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

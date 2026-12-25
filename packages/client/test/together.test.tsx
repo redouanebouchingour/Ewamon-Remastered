@@ -29,6 +29,13 @@ afterEach(() => {
 });
 
 describe("the guild's ground", () => {
+  it('goes when the player leaves the guild, with the call that hung there', () => {
+    heardTogether(WORK);
+    heardTogether({ type: 'guildCall', fromId: 'p2', from: 'misty', zoneId: 'mire_route', raid: null, until: Date.now() + 60_000 });
+    heardTogether({ type: 'guildLeft' });
+    expect(useTogether.getState()).toMatchObject({ work: null, call: null });
+  });
+
   it('stands in Mirevale for a member, grows with the messages, and is nobody else\'s', () => {
     const shown: unknown[] = [];
     const glow: unknown[] = [];

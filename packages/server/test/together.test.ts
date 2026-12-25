@@ -122,6 +122,38 @@ describe("the guild's week", () => {
     expect([...g.week.built].sort()).toEqual([guildWorkOf(id, week - 2).id, guildWorkOf(id, week - 1).id].sort());
   });
 
+  it('whoever leaves or is removed hears that the ground is not theirs any more', async () => {
+    const [a, b, c] = [await register(s), await register(s), await register(s)];
+    const id = await guild(a, b, c);
+    const spot = [GUILD_GROUND.zoneId as 'mirevale', GUILD_GROUND.x, GUILD_GROUND.z + 3] as const;
+    const [ja, jb, jc] = [await at(a, ...spot), await at(b, ...spot), await at(c, ...spot)];
+    for (const j of [ja, jb, jc]) await waitFor(() => ofType(j.msgs, 'guildWork').length === 1, 5000);
+    expect((await api(s, 'POST', `/guilds/${id}/leave`, b.access, {})).status).toBe(200);
+    await waitFor(() => ofType(jb.msgs, 'guildLeft').length === 1, 5000);
+    expect((await api(s, 'POST', `/guilds/${id}/kick`, a.access, { playerId: c.id })).status).toBe(200);
+    await waitFor(() => ofType(jc.msgs, 'guildLeft').length === 1, 5000);
+    expect(ofType(ja.msgs, 'guildLeft')).toEqual([]);
+    for (const j of [ja, jb, jc]) await j.room.leave(true);
+  }, 60_000);
+
+  it('a page loaded again hears of the ground at once, while others keep the room', async () => {
+    const [a, b] = [await register(s), await register(s)];
+    await guild(a, b);
+    const spot = [GUILD_GROUND.zoneId as 'mirevale', GUILD_GROUND.x, GUILD_GROUND.z + 3] as const;
+    const [ja, jb] = [await at(a, ...spot), await at(b, ...spot)];
+    for (const j of [ja, jb]) await waitFor(() => ofType(j.msgs, 'guildWork').length === 1, 5000);
+    // F5: the new page is there before the old one is gone
+    const again = await enter(s, a, spot[0]);
+    expect(again.room.roomId).toBe(jb.room.roomId);
+    await waitFor(() => ofType(again.msgs, 'guildWork').length === 1, 5000);
+    // and out and in again
+    await again.room.leave(true);
+    const back = await enter(s, a, spot[0]);
+    await waitFor(() => ofType(back.msgs, 'guildWork').length === 1, 5000);
+    expect(ofType(jb.msgs, 'guildWork')).toHaveLength(1);
+    for (const j of [back, jb]) await j.room.leave(true);
+  }, 60_000);
+
   it('on the ground it grows while you stand there; elsewhere a member hears of a stage', async () => {
     const [a, b] = [await register(s), await register(s)];
     await guild(a, b);

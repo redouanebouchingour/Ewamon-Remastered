@@ -340,6 +340,7 @@ export type ServerMessage =
   | { readonly type: 'whileAway'; readonly lines: readonly string[] }
   /** playing together (SPEC §3.36): see `GuildWorkMsg`, `WavedMsg`, `GuildCallMsg` */
   | { readonly type: 'guildWork'; readonly week: number; readonly work: GuildWorkId; readonly points: number; readonly stage: number; readonly built: readonly GuildWorkId[]; readonly up: boolean }
+  | { readonly type: 'guildLeft' }
   | { readonly type: 'waved'; readonly fromId: string; readonly from: string; readonly back: boolean; readonly gift: string | null }
   | { readonly type: 'guildCall'; readonly fromId: string; readonly from: string; readonly zoneId: ZoneId; readonly raid: string | null; readonly until: number }
   /** arena PvP (../arena.ts): the queue state, a friend's invite, the invite's fate, the arena room's phase */
@@ -461,6 +462,7 @@ export const SERVER_MESSAGE_TYPES = [
   'homeward',
   'petted',
   'guildWork',
+  'guildLeft',
   'waved',
   'guildCall',
 ] as const satisfies readonly ServerMessageType[];
@@ -723,6 +725,8 @@ export const GuildWorkMsg = z.object({
   built: z.array(z.enum(GUILD_WORKS)),
   up: z.boolean(),
 });
+/** This player is in no guild any more (left, removed, or it is gone): its ground is nobody's. */
+export const GuildLeftMsg = z.object({ type: z.literal('guildLeft') });
 /** Somebody waved at this player (`back` false: one key answers), or answered them (`back` true: both hear it; `gift`: the first time these two met). */
 export const WavedMsg = z.object({ type: z.literal('waved'), fromId: z.string().min(1).max(64), from: z.string().min(1).max(24), back: z.boolean(), gift: z.string().max(32).nullable() });
 /** A guild mate calls the guild (`.design/together.md`): where, and what for (null: only the place). Whoever goes uses `fastTravel { beside }`. */
@@ -920,6 +924,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   RoamerTrailMsg,
   WhileAwayMsg,
   GuildWorkMsg,
+  GuildLeftMsg,
   WavedMsg,
   GuildCallMsg,
   NightEggMsg,
@@ -973,6 +978,7 @@ export const SERVER_MESSAGES = {
   roamerTrail: RoamerTrailMsg,
   whileAway: WhileAwayMsg,
   guildWork: GuildWorkMsg,
+  guildLeft: GuildLeftMsg,
   waved: WavedMsg,
   guildCall: GuildCallMsg,
   nightEgg: NightEggMsg,
