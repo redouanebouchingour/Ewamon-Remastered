@@ -40,7 +40,8 @@ const PROBE = `(() => {
 // on battery this laptop's GPU is slower: never compare the two
 const power = () => { try { return execFileSync('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_Battery).BatteryStatus'], { encoding: 'utf8' }).trim() === '1' ? 'ON BATTERY' : 'mains'; } catch { return 'power unknown'; } };
 
-const gpu = await takeGpu();
+// before and after belong in one turn: a caller that holds the GPU for both says so
+const gpu = process.env.EWA_GPU_HELD === '1' ? { release() {}, others: () => 0 } : await takeGpu();
 const profile = mkdtempSync(join(tmpdir(), 'ewa-load-'));
 const chrome = spawn(process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, '--enable-unsafe-webgpu', '--enable-gpu',
   '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--window-size=1440,900', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
@@ -83,7 +84,7 @@ try {
       }
     }
     let at = null;
-    for (let i = 0; i < 1200 && at === null; i++) { await sleep(100); at = (await ev(`return performance.getEntriesByName('ewa:first-frame')[0]?.startTime ?? null`)) ?? null; if (typeof at !== 'number') at = null; }
+    for (let i = 0; i < 1200 && at === null; i++) { await sleep(100); if (i === 20 && out !== null) { const p = await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); writeFileSync(join(resolve(out), `${kind}-wait.jpg`), Buffer.from(p.result.data, 'base64')); } at = (await ev(`return performance.getEntriesByName('ewa:first-frame')[0]?.startTime ?? null`)) ?? null; if (typeof at !== 'number') at = null; }
     if (process.argv.includes('--profile')) { const p = await send('Profiler.stop'); if (out !== null) writeFileSync(join(resolve(out), `${kind}.cpuprofile`), JSON.stringify(p.result.profile)); }
     if (out !== null) { await sleep(700); const p = await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); writeFileSync(join(resolve(out), `${kind}-first.jpg`), Buffer.from(p.result.data, 'base64')); }
     if (process.argv.includes('--profile')) { await send('Profiler.start'); await sleep(4000); const p = await send('Profiler.stop'); if (out !== null) writeFileSync(join(resolve(out), `${kind}-after.cpuprofile`), JSON.stringify(p.result.profile)); }
