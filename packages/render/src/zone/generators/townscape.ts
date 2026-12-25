@@ -631,9 +631,12 @@ function* quarter(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'quarter' }>, g
     const c = i % cols; const r = Math.floor(i / cols); const h1 = hash2(i, seed, 71); const h2 = hash2(i, seed, 73); const h3 = hash2(i, seed, 79);
     const x = q.x + ((c + 0.5 + (h1 - 0.5) * 0.5) / cols - 0.5) * q.w; const z = q.z + ((r + 0.5 + (h2 - 0.5) * 0.5) / rows - 0.5) * q.d;
     if (Math.max(Math.abs(x), Math.abs(z)) < 70) continue;                     // never on ground somebody walks
-    const y = ground(x, z); const yaw = Math.atan2(-x, -z) + (h3 - 0.5) * 0.5; const m = trs(x, y, z, yaw);
-    const big = q.tall !== null && i === Math.floor(q.n / 2);
-    const w = big ? 11 : 6 + h1 * 4.5; const d = big ? 11 : 6 + h2 * 3; const h = big ? 11 : 5.5 + h3 * 7; const wall = CITY_WALLS[Math.floor(h2 * 29) % CITY_WALLS.length]!; const roof = CITY_ROOFS[Math.floor(h3 * 31) % CITY_ROOFS.length]!;
+    const yaw = Math.atan2(-x, -z) + (h3 - 0.5) * 0.5; const big = q.tall !== null && i === Math.floor(q.n / 2);
+    const w = big ? 11 : 6 + h1 * 4.5; const d = big ? 11 : 6 + h2 * 3;
+    // on a slope a house stands by its lowest corner, dug in at the back: by its middle it hung in the air toward the town
+    let y = Infinity; const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)]; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const [u, v] = [(a * w) / 2, (b * d) / 2]; y = Math.min(y, ground(x + cy * u + sy * v, z - sy * u + cy * v)); }
+    y += 0.6; const m = trs(x, y, z, yaw);
+    const h = big ? 11 : 5.5 + h3 * 7; const wall = CITY_WALLS[Math.floor(h2 * 29) % CITY_WALLS.length]!; const roof = CITY_ROOFS[Math.floor(h3 * 31) % CITY_ROOFS.length]!;
     const e = m.elements; const P = (px: number, py: number, pz: number): V3 => [e[0]! * px + e[8]! * pz + e[12]!, e[13]! + py, e[2]! * px + e[10]! * pz + e[14]!]; const N = (nx: number, ny: number, nz: number): V3 => [e[0]! * nx + e[8]! * nz, ny, e[2]! * nx + e[10]! * nz];
     const rise = big ? 0 : (d / 2 + 0.4) * 0.7;
     for (const parts of tiers) {

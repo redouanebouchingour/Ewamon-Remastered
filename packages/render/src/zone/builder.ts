@@ -1414,7 +1414,9 @@ function* townscapeSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, pa
   }
   for (const [k, q] of (HORIZON[spec.id] ?? []).entries()) {
     const there = partsAt(q.x, q.z, false);
-    yield* horizonSteps(() => there, set, q, skirtY, k);
+    // the first terraces of a city stand in the field's own margin, the rest on the hills past it
+    const land = (x: number, z: number): number => (Math.max(Math.abs(x), Math.abs(z)) < h.size / 2 - 0.5 ? heightClamped(h, x, z) : skirtY(x, z));
+    yield* horizonSteps(() => there, set, q, q.kind === 'quarter' ? land : skirtY, k);
     yield 'townscape:horizon';
   }
   if ((spec.id === 'solenne' || spec.id === 'forgewall') && plan.plaza !== null) yield* inlaySteps(spec.biome, plan.plaza, plan.setPiece.hw + 0.4, (x, z) => heightClamped(h, x, z), at);
