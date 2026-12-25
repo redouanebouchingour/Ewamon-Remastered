@@ -259,6 +259,15 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../screens/RumoursScreen')).RumoursScreen }),
           }),
           child({
+            // after the title: what this Champion has left to do (it reads the dex, which GET /me does not carry)
+            path: 'champion',
+            shouldRevalidate: searchOnly,
+            lazy: async () => {
+              const [{ ChampionScreen }, l] = await Promise.all([import('../screens/ChampionScreen'), loaders()]);
+              return { Component: ChampionScreen, loader: l.dexLoader };
+            },
+          }),
+          child({
             // LLM feature 9: the adventure journal, a page a day (the More menu)
             path: 'journal',
             lazy: async () => ({ Component: (await import('../screens/JournalScreen')).JournalScreen }),

@@ -33,6 +33,11 @@ beforeAll(() => {
   }
 });
 
+// The shell is a lazy route: on a busy machine its first import alone outlasts the wait for the bar.
+beforeAll(async () => {
+  await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell')]);
+}, 300_000);
+
 const fakeWorld: WorldSession = {
   room: null,
   selfId: '',
@@ -142,7 +147,7 @@ describe('a new trainer', () => {
     expect(useNotificationsStore.getState().toasts.map((t) => t.text)).toContain('Dreamrift opens after your first badge.');
     fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
     const panel = await screen.findByRole('region', { name: 'Menu' }, { timeout: 15000 });
-    expect(within(panel).getByText(/15 more open as you travel/).textContent).toContain('Next: Shop, after your first win.');
+    expect(within(panel).getByText(/16 more open as you travel/).textContent).toContain('Next: Shop, after your first win.');
   });
 });
 

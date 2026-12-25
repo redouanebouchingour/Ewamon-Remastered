@@ -162,7 +162,7 @@ describe('D14 battle tower', () => {
     expect(modal.dataset['state']).toBe('won');
     // the beaten keeper has a word, and the second floor's rule is read before anybody climbs on
     expect(within(modal).getByText(towerKeeper(2971, 1).post)).toBeTruthy();
-    expect(within(modal).getByText('2,000 money, Rare Candy ×1', { selector: '[class*=rewardText]' })).toBeTruthy();
+    expect(within(modal).getByText('2,000 money, Rare Candy', { selector: '[class*=rewardText]' })).toBeTruthy();
     expect(screen.getByTestId('towerahead').textContent).toContain(towerRuleText(towerRule(2971, 2)).rule);
     fireEvent.click(screen.getByRole('button', { name: 'Next fight' }));
     fireEvent.click(screen.getByRole('button', { name: 'End the climb' }));

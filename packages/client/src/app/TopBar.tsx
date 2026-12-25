@@ -75,6 +75,7 @@ export const NAV: readonly NavItem[] = [
   { to: '/play/dex', label: 'Dex', icon: 'dex', group: 'creatures', primary: true, action: 'journal' },
   { to: '/play/map', label: 'Map', icon: 'map', group: 'adventure', primary: true, action: 'map' },
   { to: '/play/quests', label: 'Quests', icon: 'quest', group: 'adventure', primary: true },
+  { to: '/play/champion', label: 'What is left', icon: 'star', group: 'adventure' },
   { to: '/play/journal', label: 'Journal', icon: 'leaf', group: 'adventure' },
   { to: '/play/memories', label: 'Memories', icon: 'eye', group: 'adventure' },
   { to: '/play/rumours', label: 'Rumours', icon: 'tag', group: 'adventure' },

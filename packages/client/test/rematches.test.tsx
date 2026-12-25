@@ -11,7 +11,7 @@ import type { RematchMark, ServerMessageOf } from '@ewa/protocol';
 import { createBattleController } from '../src/battle/BattleController';
 import { STEP_MS } from '../src/battle/constants';
 import { gymPlan, leaguePostDialogue, rematchOfBattle } from '../src/scene/dialogue';
-import { leadIsStarter, openingFor, openingSaid, rematchFought, rematchKnown, useRematchesStore } from '../src/state/rematches';
+import { leadIsStarter, openingFor, openingSaid, rematchFought, rematchKnown, rematchPower, useRematchesStore } from '../src/state/rematches';
 import { trainerFought } from '../src/state/losses';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
@@ -64,6 +64,11 @@ describe('what they know', () => {
     expect([...k.partyTypes].sort()).toEqual(['Fairy', 'Fire', 'Steel']);
     expect(k.caught.has('noxmyth')).toBe(true);
     expect(k.wins).toBe(1);
+  });
+
+  it('their hall opens further into its second half every time, and never all the way', () => {
+    expect(rematchPower(undefined)).toBe(0);
+    expect([0, 1, 9].map((wins) => rematchPower({ wins }))).toEqual([0.4, 0.5, 0.7]);
   });
 
   it('says one, remembers it, says the next; the server tells how often they were beaten', () => {

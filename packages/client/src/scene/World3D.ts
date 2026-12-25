@@ -108,7 +108,7 @@ import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
-import { openingFor, openingSaid, rematchFought } from '../state/rematches';
+import { openingFor, openingSaid, rematchFought, rematchPower } from '../state/rematches';
 import { isReplayBattle } from '../battle/replayId';
 import { beatDialogue, gymPlan, leagueBeaten, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
 import type { DialogueLines, InteractPlan } from './dialogue';
@@ -3582,7 +3582,7 @@ class World implements World3D {
       sendOut: (ref, ms) => p3?.stage.sendOut(ref.side, ref.slot, ms),
       arrived: (ref) => p3?.stage.battler(ref)?.arrived ?? true,
       // a leader's hall (render stage/boss): the set the rule moves, the turning point, the finish
-      hallState: (h, hot, lost, of) => p3?.stage.setHall(h.rule.kind, { clock: h.clock, marks: h.marks, hot, lost, of, color: h.rule.kind === 'echo' ? typeHex(h.last[0]) : null }),
+      hallState: (h, hot, lost, of) => p3?.stage.setHall(h.rule.kind, { clock: h.clock, marks: h.marks, hot, lost, of, color: h.rule.kind === 'echo' ? typeHex(h.last[0]) : null }, rematchPower(useUiStore.getState().battle?.rematch)),
       hallBeat: (rule, cue, n, side, at, ms, type) => p3?.stage.boss.beat(rule, { cue, n, side, slot: (at?.slot ?? 0) as 0 | 1, touched: (at?.side ?? null) as 0 | 1 | null, ms, color: typeHex(type) }),
       bossBeat: (beat, clock) => {
         const boss = p3?.stage.boss;
@@ -4507,7 +4507,7 @@ class World implements World3D {
     }
     for (const a of this.director.pocketActors) {
       const d = Math.hypot(a.x - sx, a.z - sz);
-      if (d <= 18) list.push({ id: a.id, name: a.name, guildTag: '', inBattle: false, flair: '', d });
+      if (d <= 18 && !this.lentBy.includes(a.id)) list.push({ id: a.id, name: a.name, guildTag: '', inBattle: false, flair: '', d });
     }
     list.sort((a, b) => a.d - b.d);
     const next: HudNameplates = list.slice(0, 16).map(({ id, name, guildTag, inBattle, flair }) => ({ id, name, guildTag, inBattle, flair }));

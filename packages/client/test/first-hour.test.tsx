@@ -69,6 +69,9 @@ describe('systems open one at a time', () => {
     expect(locked()).not.toContain('/play/dreamrift');
     expect(locked()).toContain('/play/den');
     enter({ badges: ['bloom', 'ember', 'current', 'circuit'], flags: ['met_sable'], party: Array.from({ length: 6 }, () => creature('mossling')) });
+    // one page waits for the title
+    expect(locked()).toEqual(['/play/champion']);
+    enter({ badges: ['bloom', 'ember', 'current', 'circuit'], flags: ['met_sable', 'champion:zeon:beaten'], party: Array.from({ length: 6 }, () => creature('mossling')) });
     expect(locked()).toEqual([]);
   });
 
@@ -95,7 +98,7 @@ describe('moments', () => {
     expect(claims).toEqual([{ questId: 'ach_catch_1' }]);
     expect(card.textContent).toContain('+200');
     // the Dex is on this card, not on one of its own; the shop is told in a town, not in the wood
-    expect(card.textContent).toContain('in your Dex');
+    expect(card.textContent).toContain('Its page in the Dex');
     expect(screen.getByRole('button', { name: 'See its page' })).toBeTruthy();
     act(() => useSessionStore.getState().setZone('mire_route'));
     await tick(MOMENT_MS + UNLOCK_GAP_MS);

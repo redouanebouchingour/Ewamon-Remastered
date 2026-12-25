@@ -86,3 +86,6 @@ export function rematchFought(leagueId: string, winsBefore: number, won: boolean
   const wins = winsBefore + (won ? 1 : 0);
   if (wins !== m.wins) useRematchesStore.getState().put(me, leagueId, { ...m, wins });
 }
+
+/** How far into its second half a hall opens for who comes back: a little more every time they have won, never all the way (that is the turning point's). */
+export const rematchPower = (r: { readonly wins: number } | undefined): number => (r === undefined ? 0 : Math.min(0.7, 0.4 + 0.1 * r.wins));

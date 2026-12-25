@@ -43,11 +43,11 @@ export function towerFightLabel(t: Pick<TowerUi, 'set' | 'fight'>): string {
   return t.fight === TOWER.setLength ? `Floor ${t.set} · the keeper` : `Floor ${t.set} · fight ${t.fight} of ${TOWER.setLength}`;
 }
 
-/** A reward as one line ("2,000 money, Rare Candy ×1"), or null. */
+/** A reward as one line ("2,000 money, Rare Candy"), or null. */
 export function towerRewardLine(reward: TowerUi['reward']): string | null {
   if (reward === null) return null;
   const parts = [`${reward.money.toLocaleString()} money`];
-  for (const [id, n] of Object.entries(reward.items)) if (n > 0) parts.push(`${itemInfo(id).name} ×${n}`);
+  for (const [id, n] of Object.entries(reward.items)) if (n > 0) parts.push(n === 1 ? itemInfo(id).name : `${itemInfo(id).name} ×${n}`);
   return parts.join(', ');
 }
 

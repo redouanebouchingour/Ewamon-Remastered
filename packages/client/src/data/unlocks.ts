@@ -4,7 +4,7 @@
  * keys and the announcements read this: the server refuses nothing for it, a link into a panel always works, and an
  * account made before `UNLOCKS_SINCE` has everything open, so no save loses a panel it uses.
  */
-import { BIKE_ITEM, BIKE_PRICE } from '@ewa/content';
+import { BIKE_ITEM, BIKE_PRICE, POSTGAME_FLAG } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { IconName } from '../ui/Icon';
 import type { Inventory, Profile, Progression } from '../state/session';
@@ -20,6 +20,8 @@ export interface UnlockFacts {
   /** something is in the box, or the next catch goes there */
   readonly boxed: boolean;
   readonly trainerLevel: number;
+  /** holds the title */
+  readonly champion: boolean;
 }
 
 export interface Unlock {
@@ -51,6 +53,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { to: '/play/market', label: 'Market', icon: 'market', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'The market has a stall of its own: three Ewamon a day, one of them hard to find. Put one of yours up beside them.' },
   { to: '/play/factions', label: 'Factions', icon: 'shield', when: (f) => f.badges >= 3, how: 'after your third badge', line: 'Majin or Tenjin. Pick a side early: every raid you beat and every daily job counts for it, and the winner holds the sky over Solenne.' },
   { to: '/play/den', label: 'Giant Den', icon: 'orb', when: (f) => f.badges >= 4, how: 'after your fourth badge', line: 'Four chambers, four giants. Whatever your crew beats down there, you can catch.' },
+  { to: '/play/champion', label: 'What is left', icon: 'star', when: (f) => f.champion, how: 'when you hold the title', line: null },
 ];
 
 /**
@@ -82,7 +85,7 @@ export const POINTERS: readonly Pointer[] = [
   // the second half (.design/third-hour.md): a new thing on every stretch, and three as the credits end
   { id: 'tutors', label: 'Lessons', icon: 'shop', when: (f) => f.visited('vesperveil'), until: 7, line: 'The lantern-maker in Vesperveil teaches moves nobody learns alone. The roost-keeper in Skyrend knows four more.', to: null },
   { id: 'roamer', label: 'A legend on the move', icon: 'star', when: (f) => f.badges >= 6, until: 7, line: 'One of the old powers walks the routes this season, and it has left tracks for you. The map shows on which road. Find three, and you stand before it.', to: '/play/map' },
-  { id: 'champion', label: "The Champion's road", icon: 'trophy', when: (f) => f.flag('rift_seen'), until: 8, line: 'Old powers have woken, and every leader has trained on since you beat them. The guide takes you past them one by one, easiest first.', to: '/play/quests' },
+  { id: 'champion', label: "The Champion's road", icon: 'trophy', when: (f) => f.flag('rift_seen'), until: 8, line: 'Old powers have woken, and every leader has trained on since you beat them. The guide takes you past them one by one, and one page says what is left.', to: '/play/champion' },
   { id: 'tower', label: 'The battle tower', icon: 'sword', when: (f) => f.flag('rift_seen'), until: 8, line: 'Ask the attendant by the door of the league hall. Five floors, three of yours at Lv 50, and other people at the top of the stairs every week.', to: null },
   { id: 'witness', label: 'A hundred witnessed', icon: 'dex', when: (f) => f.flag('rift_seen'), until: 8, line: 'The shrine above the Ascent counts with you. At a hundred, something comes to it that nobody has seen in three centuries.', to: '/play/quests' },
   { id: 'utopia', label: 'Ewa Utopia', icon: 'map', when: (f) => f.badges >= 4, until: 7, line: 'The wild area is open: creatures you can see and creep up on, camps, and Ewamon you can ride. North from Deepcut.', to: '/play/map' },
@@ -106,6 +109,7 @@ export function unlockFacts(s: Save): UnlockFacts | null {
     metSable: p.flags.includes('met_sable'),
     boxed: box > 0 || party >= 6,
     trainerLevel: p.trainerLevel,
+    champion: p.flags.includes(POSTGAME_FLAG),
   };
 }
 

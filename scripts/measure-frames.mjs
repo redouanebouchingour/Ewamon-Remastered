@@ -77,6 +77,9 @@ const PLACES = {
   skyrend: { home: [5.5, 9.5], act: LOOP([[5.5, 9.5], [9, 6], [5.5, 9.5], [0, 11]]) },
   mire: { home: [-70, 24], act: LOOP([[-60, 24], [-70, 30], [-80, 24], [-70, 18]]) },
   utopia: { home: [0, 330], ride: true, act: LOOP([[0, 300], [20, 300], [20, 335], [0, 335]]) },
+  // inside the League Hall, at the ring of the first Warden and before the Champion's throne
+  veil: { home: [51, 17], act: LOOP([[51, 17], [49, 17], [51, 18.5], [53, 17]]) },
+  zeon: { home: [51, -22], act: LOOP([[51, -22], [49, -22], [51, -20.5], [53, -22]]) },
   battle: { battle: true },
 };
 
