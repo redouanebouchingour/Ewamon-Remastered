@@ -1395,6 +1395,7 @@ export class Stage implements BattleStage {
     ring.receiveShadow = true; ring.castShadow = false; ring.name = `${name}:ring`;
     const curb = new Mesh(this.geo.curb, this.d.materials.get('stone_wall'));
     curb.receiveShadow = true; curb.castShadow = true; curb.name = `${name}:curb`;
+    ring.renderOrder = curb.renderOrder = -1;   // before the hall's floor under them, which is then turned away by depth and not shaded (14 % of a hall fight's GPU frame)
     const posts = new Group();
     posts.name = `${name}:posts`;
     const timber = this.d.materials.get('timber');
