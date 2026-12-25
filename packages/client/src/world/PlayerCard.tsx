@@ -5,7 +5,7 @@
  *
  * - a quick message (POST /messages/:username) when they take one from the player, and the full conversation;
  * - Challenge and Trade (the room's walk-up handshakes), Watch while they battle (the spectator ring);
- * - add / accept a friend, wave, the public profile, block / unblock (a block stops DMs, friend requests,
+ * - add / accept a friend, wave, the public profile, report (ReportDialog.tsx), block / unblock (a block stops DMs, friend requests,
  *   challenges, trades and world chat between the two, both ways).
  *
  * Live facts (in battle, their battle, how far it is) come from the room state; the card closes itself when they leave.
@@ -32,6 +32,7 @@ import { TextField } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { Pill } from '../ui/Pill';
 import { Skeleton } from '../ui/Skeleton';
+import { ReportDialog } from './ReportDialog';
 import s from './PlayerCard.module.css';
 
 // a type alias, not an interface: useRoomState takes a record of primitives
@@ -95,6 +96,7 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -114,11 +116,12 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
 
   // they walked out of view or left the zone: the card goes with them
   useEffect(() => {
-    if (!live.here) {
+    // (a report is finished all the same)
+    if (!live.here && !reporting) {
       toast('info', `${name} is no longer nearby.`);
       close();
     }
-  }, [live.here, name]);
+  }, [live.here, name, reporting]);
 
   const run = async (key: string, fn: () => Promise<void>): Promise<void> => {
     setBusy(key);
@@ -177,6 +180,7 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
   const banner = pub?.banner !== undefined ? bannerModelOf(pub) : null;
   const blocked = rel?.blocked === true;
   const friendLabel = rel === null ? 'Add friend' : rel.friend === 'friends' ? 'Friends' : rel.friend === 'outgoing' ? 'Request sent' : rel.friend === 'incoming' ? 'Accept friend' : 'Add friend';
+  if (reporting) return <ReportDialog username={username} name={name} onClose={() => setReporting(false)} />;
   const friendDisabled = rel === null || blocked || rel.friend === 'friends' || rel.friend === 'outgoing';
 
   return (
@@ -286,6 +290,9 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
             </Button>
             <Button icon="shield" variant="ghost" busy={busy === 'block'} disabled={rel === null} onClick={toggleBlock} className={confirmBlock ? s.confirm : undefined}>
               {blocked ? 'Unblock' : confirmBlock ? 'Confirm block' : 'Block'}
+            </Button>
+            <Button icon="info" variant="ghost" onClick={() => setReporting(true)}>
+              Report
             </Button>
           </div>
           {confirmBlock && <p className={s.caption}>Blocking stops messages, friend requests, challenges, trades and chat between you. It ends a friendship.</p>}

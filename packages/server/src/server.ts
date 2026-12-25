@@ -17,6 +17,7 @@ import type { MatchMakerDriver, Presence } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { fnv1a32 } from '@ewa/core';
 import type { FastifyInstance } from 'fastify';
+import { Mutes, RecentChat } from './chat/speech';
 import type { AccessClaims, BanCache, ServerDeps } from './deps';
 import { envWarnings } from './env';
 import { startMarketExpiry } from './jobs/marketExpiry';
@@ -178,6 +179,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const presenceMirror = new PresenceMirror(presenceStore, presence);
   const bans = createBanCache(deps);
   await bans.refresh();
+  const mutes = new Mutes(deps.repos, deps.clock);
+  await mutes.refresh();
   const local = localRateLimiter(deps.clock);
   const limiter = env.REDIS_URL !== undefined ? presenceRateLimiter(presence, deps.clock) : local;
 
@@ -207,6 +210,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     bus: { publish: (topic, data) => void presence.publish(topic, data) },
     metrics,
     bans,
+    mutes,
+    recentChat: new RecentChat(deps.clock),
     limiter,
     ticket,
     worldSeed,
@@ -275,7 +280,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const restPort = (rest.server.address() as AddressInfo | null)?.port ?? env.PORT_REST;
   // 6. jobs (marketExpiry, liveOpsRollover are part 2; presenceSweep refreshes the 90 s presence keys)
   const timers: NodeJS.Timeout[] = [
-    setInterval(() => void bans.refresh().catch((e: unknown) => log.warn({ err: e }, 'ban cache refresh failed')), BAN_REFRESH_MS),
+    setInterval(() => void Promise.all([bans.refresh(), mutes.refresh()]).catch((e: unknown) => log.warn({ err: e }, 'ban cache refresh failed')), BAN_REFRESH_MS),
     setInterval(() => local.sweep(), RATE_SWEEP_MS),
     setInterval(() => presenceMirror.sweep(), PRESENCE_SWEEP_MS),
     setInterval(() => void matchQueue.tick().catch((e: unknown) => log.warn({ err: e }, 'ranked matcher pass failed')), RANKED_TICK_MS),

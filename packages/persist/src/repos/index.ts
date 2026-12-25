@@ -21,6 +21,8 @@ import { legendRepo } from './legends';
 import type { LegendRepo } from './legends';
 import { ghostRepo } from './ghosts';
 import type { GhostRepo } from './ghosts';
+import { moderationRepo } from './moderation';
+import type { ModerationRepo } from './moderation';
 import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
@@ -105,6 +107,8 @@ export interface Repos {
   readonly legends: LegendRepo;
   /** ghost trainers: the party a trainer left with, and its fights (migration 0015) */
   readonly ghosts: GhostRepo;
+  /** reports, mutes, a banned player's name (chat/speech.ts, rest/routes/admin.ts) */
+  readonly moderation: ModerationRepo;
   /** traces of other trainers: guests at a fire, flowers (migration 0035) */
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
@@ -174,6 +178,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     factions: factionRepo,
     legends: legendRepo,
     ghosts: ghostRepo,
+    moderation: moderationRepo,
     traces: traceRepo,
     companions: companionRepo,
     nightLines: nightLineRepo,
@@ -225,6 +230,9 @@ export type { FactionSide, FactionTotals } from './factions';
 export type { SeasonLegend } from './legends';
 export type { RoamerTrail, TowerWeek } from './champion';
 export type { Ghost, GhostDeed, GhostFight } from './ghosts';
+export { NOBODY } from './moderation';
+export type { Report } from './moderation';
+export type { ReportContext } from '../schema/index';
 export type { Flower } from './traces';
 export type { CompanionFoe, CompanionGain, CompanionMemory, CompanionMemoryDetail } from './companions';
 export type { Egg, EggPlace, NewEgg } from './breeding';

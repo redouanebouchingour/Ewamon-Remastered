@@ -4,6 +4,7 @@
  */
 import type { ContentIndex } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
+import type { Mutes, RecentChat } from './chat/speech';
 import type { Env } from './env';
 import type { Logger } from './log';
 import type { Mailer } from './mail/mailer';
@@ -61,6 +62,9 @@ export interface Runtime {
   readonly bus: EventBus;
   readonly metrics: MetricsRegistry;
   readonly bans: BanCache;
+  /** who may not talk now, and what was said a moment ago (chat/speech.ts) */
+  readonly mutes: Mutes;
+  readonly recentChat: RecentChat;
   /** verifies an access JWT with the REST secret/iss/aud; throws on invalid/expired */
   verifyAccess(token: string): AccessClaims;
   /** server-only join-ticket secret carried in every seat reservation's options */

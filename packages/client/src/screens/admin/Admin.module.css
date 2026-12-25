@@ -220,3 +220,33 @@
   gap: var(--s-6);
   align-items: start;
 }
+
+/* reports: what the server saw when somebody was reported */
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.reportTexts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+}
+
+.reportText {
+  display: flex;
+  gap: var(--s-2);
+  overflow-wrap: anywhere;
+}
+
+.reportLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  max-block-size: 220px;
+  overflow: auto;
+  padding: var(--s-3);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  overflow-wrap: anywhere;
+}

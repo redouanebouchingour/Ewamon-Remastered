@@ -6,13 +6,15 @@
  * server-wide announcement and the audit log. Every write is one transaction with an `admin.*` audit row (actor = the
  * admin, subject = the player). They work on every server; the audit log is the record.
  */
+import { defaultCampName } from '@ewa/content';
 import { trainerLevelFor } from '@ewa/core';
-import { seedRepo } from '@ewa/persist';
+import { NOBODY, seedRepo } from '@ewa/persist';
 import type { PlayerRow, Tx } from '@ewa/persist';
 import {
   AdminAnnounceReq,
   AdminAuditQuery,
   AdminAuditRes,
+  AdminCleanReq,
   AdminGrantCreatureReq,
   AdminGrantCreatureRes,
   AdminGrantItemReq,
@@ -22,6 +24,9 @@ import {
   AdminPlayerParams,
   AdminPlayersQuery,
   AdminPlayersRes,
+  AdminMuteReq,
+  AdminReportCloseReq,
+  AdminReportsRes,
   AdminStatsRes,
   AdminStoryReq,
   AdminStoryRes,
@@ -29,8 +34,10 @@ import {
   HealthRes,
   UnbanReq,
 } from '@ewa/protocol';
+import type { ReportKind } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { GrantRefusal, checkCreatureGrant, grantCreature, grantItem, itemName } from '../../game/adminGrants';
+import { CAMP_TOPIC } from '../../game/camps';
 import { loadStoryFixture, storySummary } from '../../game/storyJump';
 import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../adminTopics';
 import type { AdminAnnouncePush, AdminGrantPush } from '../adminTopics';
@@ -60,17 +67,25 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
   app.post('/admin/ban', admin, async (req, reply) => {
     const body = BanReq.parse(req.body);
     const now = new Date(clock());
+    const freed: string[] = [];
     const targetId = await repos.db.transaction(async (tx) => {
       const target = await repos.players.byUsername(tx, body.username.toLowerCase());
       if (target === null) throw new HttpError(404, 'NotFound');
       if (target.isAdmin) throw new HttpError(409, 'adminNotBannable');
       await repos.players.ban(tx, target.id, body.reason, now);
       await repos.auth.revokeAll(tx, target.id, now);
+      // what stood in the world under their name: the camp is free again, the guild goes on under somebody else, and
+      // where the name was written down stands "a trainer"
+      const camp = await repos.camps.abandon(tx, target.id);
+      if (camp !== null) freed.push(camp.zoneId);
+      await repos.moderation.leaveGuildFor(tx, target.id);
+      await repos.moderation.writeName(tx, target.id, NOBODY);
       await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.ban', subject: target.id, detail: { reason: body.reason } }, now);
       return target.id;
     });
     deps.bans.add(targetId);
     publishKick(targetId);
+    for (const zoneId of freed) deps.bus.publish(CAMP_TOPIC, { zoneId });
     return reply.status(204).send();
   });
 
@@ -81,6 +96,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
       const target = await repos.players.byUsername(tx, body.username.toLowerCase());
       if (target === null) throw new HttpError(404, 'NotFound');
       await repos.players.unban(tx, target.id);
+      await repos.moderation.writeName(tx, target.id, target.username);
       await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.unban', subject: target.id, detail: {} }, now);
       return target.id;
     });
@@ -248,6 +264,68 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
       await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.story', subject: p.id, detail: { leg: body.leg } }, now);
     });
     return out(deps, AdminStoryRes, storySummary(fx));
+  });
+
+  // ---- reports and silence -------------------------------------------------------------------------------------
+
+  /** The open reports (at most 100), the player most people pointed at first. */
+  app.get('/admin/reports', admin, async () => {
+    const rows = await repos.db.transaction((tx) => repos.moderation.open(tx));
+    return out(deps, AdminReportsRes, {
+      reports: rows.map((r) => {
+        const until = deps.mutes.mutedUntil(r.targetId);
+        return { id: r.id, reporter: r.reporter, target: r.target, kind: r.kind as ReportKind, note: r.note, at: iso(r.at), others: r.others, mutedUntil: until === null ? null : iso(new Date(until)), context: r.context };
+      }),
+    });
+  });
+
+  app.post('/admin/reports/close', admin, async (req, reply) => {
+    const body = AdminReportCloseReq.parse(req.body);
+    const now = new Date(clock());
+    await repos.db.transaction(async (tx) => {
+      const n = await repos.moderation.close(tx, body.id, req.user.sub, body.all, now);
+      if (n === 0) throw new HttpError(404, 'NotFound');
+      await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.report.close', subject: String(body.id), detail: { closed: n } }, now);
+    });
+    return reply.status(204).send();
+  });
+
+  /** No chat, no messages, no guild message for a while (0 minutes: they may speak again). They hear it the next time they try. */
+  app.post('/admin/mute', admin, async (req, reply) => {
+    const body = AdminMuteReq.parse(req.body);
+    const now = new Date(clock());
+    const until = body.minutes === 0 ? null : new Date(now.getTime() + body.minutes * 60_000);
+    const id = await repos.db.transaction(async (tx) => {
+      const p = await target(deps, tx, body.username);
+      if (p.isAdmin && p.id !== req.user.sub) throw new HttpError(409, 'adminNotKickable');
+      await repos.moderation.mute(tx, p.id, until, body.reason, req.user.sub, now);
+      await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.mute', subject: p.id, detail: { minutes: body.minutes, reason: body.reason } }, now);
+      return p.id;
+    });
+    deps.mutes.set(id, until === null ? null : until.getTime());
+    return reply.status(204).send();
+  });
+
+  /** Takes a player's own words down: motto, nicknames, camp name, the message of the guild they lead. */
+  app.post('/admin/clean', admin, async (req, reply) => {
+    const body = AdminCleanReq.parse(req.body);
+    const now = new Date(clock());
+    const r = await repos.db.transaction(async (tx) => {
+      const p = await target(deps, tx, body.username);
+      await repos.players.lock(tx, p.id);
+      if (body.what.includes('nicknames') && deps.presenceStore.battleOf(p.id) !== null) throw new HttpError(409, 'inBattle');
+      if (body.what.includes('motto')) await repos.players.setIdentity(tx, p.id, { motto: '' });
+      if (body.what.includes('nicknames')) await repos.moderation.clearNicknames(tx, p.id);
+      const camp = body.what.includes('camp') ? await repos.camps.byOwner(tx, p.id) : null;
+      if (camp !== null) await repos.camps.edit(tx, p.id, { name: defaultCampName(p.username) }, now);
+      const guild = body.what.includes('guildMessage') ? await repos.social.guildOf(tx, p.id) : null;
+      if (guild !== null && guild.leaderId === p.id) await repos.social.setMotd(tx, guild.id, p.id, '');
+      await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.clean', subject: p.id, detail: { what: body.what } }, now);
+      return { id: p.id, zoneId: camp?.zoneId ?? null };
+    });
+    deps.bus.publish('ewa:profile', { playerId: r.id });
+    if (r.zoneId !== null) deps.bus.publish(CAMP_TOPIC, { zoneId: r.zoneId });
+    return reply.status(204).send();
   });
 
   /** Drops the player from every room now (close code `kicked`, after a toast). No ban: they can rejoin. */

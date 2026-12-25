@@ -496,6 +496,19 @@ export const adminAction = runner({
     await apiFetch('adminKick', { body: { username: str(p['username']).trim().toLowerCase(), ...(reason.length > 0 ? { reason } : {}) } });
     toast('success', `Kicked ${str(p['username'])}.`);
   },
+  async mute(p) {
+    const minutes = num(p['minutes']);
+    await apiFetch('adminMute', { body: { username: str(p['username']).trim().toLowerCase(), minutes } });
+    toast('success', minutes === 0 ? `${str(p['username'])} may talk again.` : `Muted ${str(p['username'])}.`);
+  },
+  async clean(p) {
+    await apiFetch('adminClean', { body: { username: str(p['username']).trim().toLowerCase(), what: ['motto', 'nicknames', 'camp', 'guildMessage'] } });
+    toast('success', `The texts of ${str(p['username'])} are gone.`);
+  },
+  async closeReport(p) {
+    await apiFetch('adminReportClose', { body: { id: num(p['id']), all: p['all'] === true } });
+    toast('success', 'Report closed.');
+  },
   async announce(p) {
     await apiFetch('adminAnnounce', { body: { text: str(p['text']).trim() } });
     toast('success', 'Announcement sent to every zone.');

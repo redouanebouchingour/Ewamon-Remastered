@@ -30,6 +30,7 @@ export const LIMITS = {
   message: { max: 20, windowMs: 60_000 }, // DMs per player
   friendReq: { max: 20, windowMs: 3_600_000 },
   block: { max: 100, windowMs: 3_600_000 }, // POST /social/block: whoever needs it often needs it most
+  report: { max: 10, windowMs: 3_600_000 }, // POST /social/report per player
   guildOp: { max: 10, windowMs: 60_000 },
   restRead: { max: 240, windowMs: 60_000 }, // every GET, per player
   restWrite: { max: 60, windowMs: 60_000 }, // every other POST, per player

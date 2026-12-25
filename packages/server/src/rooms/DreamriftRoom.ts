@@ -56,6 +56,7 @@ import {
 } from '../game/dreamrift';
 import type { DreamFloorGround, DreamTestOptions } from '../game/dreamrift';
 import { censor, sanitizeChat } from '../chat/filter';
+import { muteText } from '../chat/speech';
 import { BLOCKS_TOPIC } from '../rest/blocksTopic';
 import type { BlocksPush } from '../rest/blocksTopic';
 import { arenaTopic } from './arenaQueue';
@@ -734,6 +735,9 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     if (ps === undefined) return;
     const clean = sanitizeChat(m.text);
     if (clean === null) return;
+    const muted = this.deps.mutes.mutedUntil(ps.id);
+    if (muted !== null) return this.sendMsg(client, { type: 'toast', level: 'warn', text: muteText(muted, this.now()) });
+    this.deps.recentChat.said(ps.id, clean);
     const msg: ServerMessage = { type: 'chat', id: ps.id, name: ps.name, text: censor(clean) };
     for (const mem of this.run.crew) if (!this.blockedBetween(ps.id, mem.playerId)) this.sendTo(mem.playerId, msg);
   }

@@ -38,3 +38,4 @@ export * from './guildWork';
 export * from './rings';
 export * from './nightLines';
 export * from './champion';
+export * from './moderation';

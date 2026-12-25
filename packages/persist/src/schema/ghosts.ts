@@ -56,7 +56,7 @@ export const fireGuests = pgTable(
     name: varchar('name', { length: 20 }).notNull(),
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.ownerId, t.visitorId] })],
+  (t) => [primaryKey({ columns: [t.ownerId, t.visitorId] }), index('fire_guests_visitor_idx').on(t.visitorId)],
 );
 
 /** A flower where a challenge run lost a creature for good (migration 0035); the species and the level, never a nickname. */

@@ -43,6 +43,7 @@ import { BattleSummary, CLIENT_MESSAGES, ORB_ARC, catchSequenceMs, NPC_TRAINER_P
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, RestRefusal, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
+import { muteText } from '../chat/speech';
 import { LOG_EVERY_MS, createRoomMetrics, recordPatch, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
 import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../rest/rateLimit';
@@ -1821,6 +1822,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps === undefined) return;
     const clean = sanitizeChat(m.text);
     if (clean === null) return;
+    const muted = this.deps.mutes.mutedUntil(ps.id);
+    if (muted !== null) return this.sendMsg(client, { type: 'toast', level: 'warn', text: muteText(muted, this.now()) });
+    this.deps.recentChat.said(ps.id, clean);
     const msg: ServerMessage = { type: 'chat', id: ps.id, name: ps.name, text: censor(clean) };
     for (const viewerId of this.aoi.viewersAt(ps.x, ps.z)) if (!this.blockedBetween(ps.id, viewerId)) this.sendTo(viewerId, msg);
   }

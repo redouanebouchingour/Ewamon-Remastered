@@ -1,8 +1,9 @@
 /**
  * `/admin` (SPEC §20.9.12). Not a /play child: no canvas; admins work from a plain page. Stats cards (total, banned,
- * online, rooms, heap) over three tabs (`?tab=`):
+ * online, rooms, heap) over four tabs (`?tab=`):
  * - Players: the search Table (`?q=&page=`); a row opens the inspector (`?player=<id>`) with the player's save and
  *   the actions on them (give a creature or items, story jump, kick, ban / unban).
+ * - Reports: who was reported, with what was said; mute, remove their texts, ban, close.
  * - Audit log: `audit_log` newest first, filtered by action and player.
  * - Live ops: a server-wide announcement and the open rooms.
  * Every save-changing action asks first and is written to the audit log. 403 / non-admin: redirect('/play') in the
@@ -27,11 +28,13 @@ import { relativeTime, useIntent } from './shared';
 import { AuditTab } from './admin/AuditTab';
 import { LiveOpsTab } from './admin/LiveOpsTab';
 import { PlayerInspector } from './admin/PlayerInspector';
+import { ReportsTab } from './admin/ReportsTab';
 
 type PlayerRow = { readonly username: string; readonly email: string; readonly isAdmin: boolean; readonly bannedAt: string | null; readonly banReason: string | null; readonly lastSeenAt: string; readonly id: string };
 
 const TABS: readonly { readonly key: AdminTab; readonly label: string }[] = [
   { key: 'players', label: 'Players' },
+  { key: 'reports', label: 'Reports' },
   { key: 'audit', label: 'Audit log' },
   { key: 'live', label: 'Live ops' },
 ];
@@ -46,7 +49,7 @@ function Stat({ label, value, tone }: { readonly label: string; readonly value: 
 }
 
 export function AdminScreen() {
-  const { tab, q, stats, players, metrics, playerId, player, audit, log } = useLoaderData<typeof adminLoader>();
+  const { tab, q, stats, players, metrics, playerId, player, audit, log, reports } = useLoaderData<typeof adminLoader>();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
   const fetcher = useIntent('/admin');
@@ -107,6 +110,7 @@ export function AdminScreen() {
 
         <Tabs<AdminTab> label="Admin sections" tabs={TABS} value={tab} onChange={(k) => setParams(k === 'players' ? {} : { tab: k })} />
 
+        {tab === 'reports' && <ReportsTab reports={reports} fetcher={fetcher} onBan={(username) => setTarget({ username, ban: true })} />}
         {tab === 'audit' && <AuditTab log={log} filters={audit} />}
         {tab === 'live' && <LiveOpsTab metrics={metrics} fetcher={fetcher} />}
         {tab === 'players' && (

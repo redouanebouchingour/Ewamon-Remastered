@@ -61,6 +61,16 @@ function respond(url: string, init?: RequestInit): Response {
   if (path === '/admin/stats') return json({ total: 2, banned: 0, online: 1, admins: 1 });
   if (path === '/admin/players') return json({ rows: [ROW], total: 1 });
   if (path === `/admin/players/${TARGET}`) return json(detail(online));
+  if (path === '/admin/reports') {
+    return json({
+      reports: [
+        {
+          id: 3, reporter: 'brock', target: 'misty', kind: 'chat', note: 'she shouts at people', at: '2026-12-19T09:00:00.000Z', others: 2, mutedUntil: null,
+          context: { motto: 'tide first', guild: null, camp: null, nicknames: ['Drip'], zoneId: 'mirevale', chat: [{ at: 1, text: 'go away all of you' }], dms: [{ at: 2, mine: true, text: 'please stop' }] },
+        },
+      ],
+    });
+  }
   if (path === '/admin/audit') {
     return json({ rows: [{ id: 7, at: '2026-12-19T09:00:00.000Z', action: 'admin.grantItem', actorId: '11111111-1111-4111-8111-111111111111', actorName: 'boss', subject: TARGET, subjectName: 'misty', detail: { itemId: 'potion' } }], next: null });
   }
@@ -134,6 +144,16 @@ describe('admin page', () => {
     dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/is online\. Kick them first/)).toBeTruthy();
     expect((within(dialog).getByRole('button', { name: 'Replace progression' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('the reports tab shows what was said, and what can be done about it', async () => {
+    mount('/admin?tab=reports');
+    const tab = await screen.findByTestId('admin-reports', {}, { timeout: 10_000 });
+    for (const text of ['go away all of you', 'please stop', 'tide first', 'Drip', '2 reports', 'Mirevale']) expect(within(tab).getByText(text, { exact: false })).toBeTruthy();
+    fireEvent.click(within(tab).getByRole('button', { name: 'Mute 1 day' }));
+    await waitFor(() => expect(posts).toEqual([{ path: '/admin/mute', body: { username: 'misty', minutes: 1_440 } }]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close all' }));
+    await waitFor(() => expect(posts.at(-1)).toEqual({ path: '/admin/reports/close', body: { id: 3, all: true } }));
   });
 
   it('the audit tab lists rows; Live ops asks before it announces', async () => {

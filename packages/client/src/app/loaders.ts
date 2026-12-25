@@ -356,7 +356,7 @@ export async function playerLoader({ request, params }: LoaderFunctionArgs) {
 
 // ---- /admin -------------------------------------------------------------------------------------------------
 
-export const ADMIN_TABS = ['players', 'audit', 'live'] as const;
+export const ADMIN_TABS = ['players', 'reports', 'audit', 'live'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** A player id the inspector cannot find (a stale link): the page shows the list without it. */
@@ -366,7 +366,7 @@ function notFoundAsNull(e: unknown): null {
 }
 
 /**
- * Not a /play child: no canvas. Non-admins (and a 403) go back to /play. `?tab=players|audit|live`; the players tab
+ * Not a /play child: no canvas. Non-admins (and a 403) go back to /play. `?tab=players|reports|audit|live`; the players tab
  * takes `?q=&page=` and `?player=<id>` (the inspector), the audit tab `?action=&who=&before=`.
  */
 export async function adminLoader({ request }: LoaderFunctionArgs) {
@@ -389,14 +389,15 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
     ...(audit.before !== null ? { before: audit.before } : {}),
   };
   try {
-    const [stats, players, metrics, player, log] = await Promise.all([
+    const [stats, players, metrics, player, log, reports] = await Promise.all([
       loadOptional(request, 'adminStats'),
       tab === 'players' ? loadOptional(request, 'adminPlayers', { query: { q, page } }) : Promise.resolve({ available: false as const }),
       loadOptional(request, 'adminMetrics'),
       tab === 'players' && playerId !== null ? loadOptional(request, 'adminPlayer', { params: { id: playerId } }).catch(notFoundAsNull) : Promise.resolve(null),
       tab === 'audit' ? loadOptional(request, 'adminAudit', { query: auditQuery }) : Promise.resolve({ available: false as const }),
+      tab === 'reports' ? loadOptional(request, 'adminReports') : Promise.resolve({ available: false as const }),
     ]);
-    return { tab, q, page, stats, players, metrics, playerId, player, audit, log };
+    return { tab, q, page, stats, players, metrics, playerId, player, audit, log, reports };
   } catch (e) {
     if (e instanceof ApiFailure && e.error.status === 403) throw redirect('/play');
     throw e;

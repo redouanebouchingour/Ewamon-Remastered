@@ -623,6 +623,11 @@ export const BlockViewSchema = z.object({ id: Uuid, username: Username, blockedA
 export type BlockView = z.infer<typeof BlockViewSchema>;
 export const BlockListRes = z.object({ blocked: z.array(BlockViewSchema) });
 export const SendMessageReq = z.object({ text: z.string().min(1).max(300) });
+/** `POST /social/report`: what it is about. The server adds what it saw (names, texts, the last lines) by itself. */
+export const REPORT_KINDS = ['chat', 'messages', 'name', 'cheating', 'other'] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+export const REPORT_NOTE_MAX = 200;
+export const ReportReq = z.object({ username: Username, kind: z.enum(REPORT_KINDS), note: z.string().max(REPORT_NOTE_MAX).optional() });
 
 // ---- guilds -------------------------------------------------------------------------------------------------------------
 
@@ -1566,6 +1571,37 @@ export const ShopRes = z.object({
 
 // ---- admin / health -----------------------------------------------------------------------------------------------------
 
+/** The open reports, the player most people pointed at first; `context`: what the server saw when the report came in. */
+export const AdminReportSchema = z.object({
+  id: z.number().int(),
+  reporter: z.string(),
+  target: z.string(),
+  kind: z.enum(REPORT_KINDS),
+  note: z.string(),
+  at: IsoDate,
+  /** open reports on this player */
+  others: z.number().int().min(1),
+  mutedUntil: IsoDate.nullable(),
+  context: z.object({
+    motto: z.string(),
+    guild: z.object({ name: z.string(), tag: z.string(), motd: z.string() }).nullable(),
+    camp: z.string().nullable(),
+    nicknames: z.array(z.string()),
+    zoneId: z.string().nullable(),
+    chat: z.array(z.object({ at: z.number(), text: z.string() })),
+    dms: z.array(z.object({ at: z.number(), mine: z.boolean(), text: z.string() })),
+  }),
+});
+export type AdminReport = z.infer<typeof AdminReportSchema>;
+export const AdminReportsRes = z.object({ reports: z.array(AdminReportSchema) });
+/** `all`: with it, every open report on the same player. */
+export const AdminReportCloseReq = z.object({ id: z.number().int().min(1), all: z.boolean().default(false) });
+/** `minutes` 0: they may speak again. At most 30 days. */
+export const AdminMuteReq = z.object({ username: Username, minutes: z.number().int().min(0).max(43_200), reason: z.string().max(200).default('') });
+/** Texts of a player an admin takes down: they go back to empty (a camp to its first name). */
+export const CLEANABLE = ['motto', 'nicknames', 'camp', 'guildMessage'] as const;
+export const AdminCleanReq = z.object({ username: Username, what: z.array(z.enum(CLEANABLE)).min(1).max(CLEANABLE.length) });
+
 /** TODO(spec): `/admin/stats` has no listed body; these are the legacy counters carried over. */
 export const AdminStatsRes = z.looseObject({
   total: z.number().int().min(0),
@@ -1676,7 +1712,7 @@ export interface RouteDef {
   /** `null` = 204 No Content */
   readonly response: z.ZodType | null;
   /** 30-server-netcode.md §30.6.4 key, when the route has a dedicated limit (else restRead/restWrite). */
-  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
+  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'report' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
 }
 
 const route = <const R extends RouteDef>(r: R): R => r;
@@ -1759,6 +1795,7 @@ export const ROUTES = {
   socialRelation: route({ method: 'GET', path: '/social/relation/:username', auth: 'bearer', params: UsernameParams, response: RelationRes }),
   socialBlocks: route({ method: 'GET', path: '/social/blocks', auth: 'bearer', response: BlockListRes }),
   socialBlock: route({ method: 'POST', path: '/social/block', auth: 'bearer', request: UsernameReq, response: BlockListRes, limit: 'block' }),
+  socialReport: route({ method: 'POST', path: '/social/report', auth: 'bearer', request: ReportReq, response: null, limit: 'report' }),
   socialUnblock: route({ method: 'POST', path: '/social/unblock', auth: 'bearer', request: UsernameReq, response: BlockListRes }),
   guilds: route({ method: 'GET', path: '/guilds', auth: 'bearer', query: GuildsQuery, response: GuildListRes }),
   guildMine: route({ method: 'GET', path: '/guilds/mine', auth: 'bearer', response: MyGuildRes }),
@@ -1868,6 +1905,10 @@ export const ROUTES = {
   adminGrantCreature: route({ method: 'POST', path: '/admin/grant/creature', auth: 'admin', request: AdminGrantCreatureReq, response: AdminGrantCreatureRes }),
   adminGrantItem: route({ method: 'POST', path: '/admin/grant/item', auth: 'admin', request: AdminGrantItemReq, response: AdminGrantItemRes }),
   adminStory: route({ method: 'POST', path: '/admin/story', auth: 'admin', request: AdminStoryReq, response: AdminStoryRes }),
+  adminReports: route({ method: 'GET', path: '/admin/reports', auth: 'admin', response: AdminReportsRes }),
+  adminReportClose: route({ method: 'POST', path: '/admin/reports/close', auth: 'admin', request: AdminReportCloseReq, response: null }),
+  adminMute: route({ method: 'POST', path: '/admin/mute', auth: 'admin', request: AdminMuteReq, response: null }),
+  adminClean: route({ method: 'POST', path: '/admin/clean', auth: 'admin', request: AdminCleanReq, response: null }),
   adminKick: route({ method: 'POST', path: '/admin/kick', auth: 'admin', request: AdminKickReq, response: null }),
   adminAnnounce: route({ method: 'POST', path: '/admin/announce', auth: 'admin', request: AdminAnnounceReq, response: null }),
   adminAudit: route({ method: 'GET', path: '/admin/audit', auth: 'admin', query: AdminAuditQuery, response: AdminAuditRes }),

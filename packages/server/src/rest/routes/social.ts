@@ -28,6 +28,8 @@ import {
   MessagesRes,
   MyGuildRes,
   RelationRes,
+  REPORT_NOTE_MAX,
+  ReportReq,
   SendMessageReq,
   SocialPrefsSchema,
   UsernameParams,
@@ -88,7 +90,7 @@ function usernameBody(req: FastifyRequest): string {
 export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, clock } = deps;
   const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
-  const limited = (key: 'friendReq' | 'message' | 'guildOp' | 'block') => ({ onRequest: requireAuth(deps), preHandler: rateLimit(deps, key) });
+  const limited = (key: 'friendReq' | 'message' | 'guildOp' | 'block' | 'report') => ({ onRequest: requireAuth(deps), preHandler: rateLimit(deps, key) });
 
   /** An existing, unbanned player other than me (404 otherwise — a banned player is indistinguishable from none). */
   async function target(tx: Tx, username: string, me: string): Promise<PlayerRow> {
@@ -96,6 +98,11 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     if (row === null || row.bannedAt !== null) throw new HttpError(404, 'NotFound');
     if (row.id === me) throw new HttpError(409, 'self');
     return row;
+  }
+
+  function refuseMuted(id: string): void {
+    const until = deps.mutes.mutedUntil(id);
+    if (until !== null) throw new HttpError(403, 'muted', { until: iso(new Date(until)) });
   }
 
   async function friendCount(tx: Tx, id: string): Promise<number> {
@@ -225,6 +232,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     const text = sanitizeChat(body.text, DM_MAX);
     if (text === null) throw new HttpError(400, 'invalidPayload');
     if (containsBlocked(text)) throw new HttpError(400, 'blockedWord');
+    refuseMuted(me);
     const now = new Date(clock());
     const { msg, toId } = await repos.db.transaction(async (tx) => {
       const other = await target(tx, username, me);
@@ -301,6 +309,46 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     });
     deps.bus.publish(BLOCKS_TOPIC, { blockerId: me, blockedId: otherId, on: true } satisfies BlocksPush);
     return out(deps, BlockListRes, await blockList(me));
+  });
+
+  /**
+   * Points an admin at a player. What the server knows goes with it: their name's neighbours (motto, guild, camp,
+   * nicknames), where they are, their last lines in the world and the last messages between the two. The reported player
+   * hears nothing of it. Reporting the same player again renews the open report.
+   */
+  app.post('/social/report', limited('report'), async (req, reply) => {
+    const raw = (req.body ?? {}) as { username?: unknown };
+    const body = ReportReq.parse({ ...raw, username: typeof raw.username === 'string' ? raw.username.toLowerCase() : raw.username });
+    const me = req.user.sub;
+    const now = new Date(clock());
+    await repos.db.transaction(async (tx) => {
+      const other = await target(tx, body.username, me);
+      const guild = await repos.social.guildOf(tx, other.id);
+      const camp = await repos.camps.byOwner(tx, other.id);
+      const party = await repos.creatures.party(tx, other.id);
+      const dms = (await repos.social.thread(tx, me, other.id, null, 20)).reverse();
+      await repos.moderation.report(
+        tx,
+        {
+          reporterId: me,
+          targetId: other.id,
+          kind: body.kind,
+          note: sanitizeChat(body.note ?? '', REPORT_NOTE_MAX) ?? '',
+          context: {
+            motto: other.motto,
+            guild: guild === null ? null : { name: guild.name, tag: guild.tag, motd: guild.motd },
+            camp: camp?.name ?? null,
+            nicknames: party.flatMap((c) => (c.nickname === null ? [] : [c.nickname])),
+            zoneId: (await deps.presenceMirror.lookup(other.id))?.zoneId ?? null,
+            chat: deps.recentChat.of(other.id).map((l) => ({ at: l.at, text: l.text })),
+            dms: dms.map((m) => ({ at: m.sentAt.getTime(), mine: m.fromId === me, text: m.text })),
+          },
+        },
+        now,
+      );
+      await repos.audit.write(tx, { actorId: me, action: 'social.report', subject: other.id, detail: { kind: body.kind } }, now);
+    });
+    return reply.status(204).send();
   });
 
   app.post('/social/unblock', bearer, async (req) => {
@@ -467,6 +515,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     // the length is checked by the schema, so null here means nothing was left to show
     const motd = sanitizeChat(GuildMotdReq.parse(req.body).motd, GUILD_MOTD_MAX) ?? '';
     if (containsBlocked(motd)) throw new HttpError(400, 'blockedWord');
+    refuseMuted(req.user.sub);
     const me = req.user.sub;
     const { view, tell } = await repos.db.transaction(async (tx) => {
       const before = await repos.social.guildById(tx, id);

@@ -107,6 +107,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   AlreadyFriends: 'You are already friends.',
   // talking to other players
   dmsClosed: 'This trainer is not taking messages from you.',
+  muted: 'An admin has muted you for a while.',
   waitForAnswer: 'Wait until they write back before you send more.',
   requestRefused: 'This trainer is not taking friend requests from you.',
   friendLimit: 'A friend list is full.',
