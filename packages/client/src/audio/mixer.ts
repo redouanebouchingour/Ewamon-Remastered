@@ -79,9 +79,10 @@ export const MIXER = {
   air: { fromM: 11, octaveM: 15, topHz: 18000, floorHz: 1800 },
   /**
    * The ears: on the line from the lens to the trainer, `pull` of the way to the lens and at most `maxM` from the trainer, so a step at
-   * the trainer's feet is near whether the lens is 6 m or 34 m away, and left and right stay the picture's. `battleM`: the same from a ring's middle.
+   * the trainer's feet is near whether the lens is 6 m or 34 m away, and left and right stay the picture's. `battleM`: the same from a ring's middle, near
+   * enough that a blow weighs the same on either side of it.
    */
-  ears: { pull: 0.6, maxM: 3.2, battleM: 5 },
+  ears: { pull: 0.6, maxM: 3.2, battleM: 2.6 },
   uiSfxDb: { hover: 0, click: -14, error: -10, toast: -12 },
   /** the surroundings (`Ambience`: the bed and its layers) at the Surroundings slider's full; the files are at -16 (beds) and -20 LUFS (layers) */
   world: dbToGain(-9),

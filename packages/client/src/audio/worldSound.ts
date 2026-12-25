@@ -60,13 +60,16 @@ const RAYS_PER_TICK = 4;
 const RUNS = 4.4;
 
 /** The share of a blow's HP to what it weighs in the ear: 0..1 → a push of the level and a drop of the pitch. */
-const HIT = { quietDb: -10, spanDb: 10, bodyDb: -17, bodySpanDb: 16, pitch: 0.14 } as const;
+const HIT = { quietDb: -12, spanDb: 13, bodyDb: -17, bodySpanDb: 16, pitch: 0.14 } as const;
 /** Everything else of a battle: the ears stand nearer to the ring than the lens they used to sit in. */
 const RING_DB = -4;
 /** The boom of `hall_turn` is 1.4 s into it; the hall turns 1.25 s after the camera leaves (`BOSS_TURN.hallMs`). */
 const HALL_TURN_RATE = 1.12;
 /** How loud each of a creature's moods is against its call as `cries.ts` levels it (dB). */
 const MOOD_DB: Readonly<Record<CryMood, number>> = { call: -4, glad: -8, hurt: -5, faint: -3, alarm: -4, small: -12 };
+
+/** What the place says goes with the Surroundings slider; its bus is this much softer than the effects' (dB). */
+const PLACE = { bus: 'world', gainDb: 20 * Math.log10(MIXER.sfx / MIXER.world) } as const;
 
 interface Fire { readonly x: number; readonly z: number; readonly k: number }
 
@@ -289,7 +292,7 @@ export class WorldSound {
       this.frogIn -= dt;
       if (this.frogIn <= 0) {
         this.frogIn = this.rnd() < 0.6 ? 0.35 + this.rnd() * 0.5 : this.between([4, 13]);
-        this.audio.play('frog', { x: s.water.x + (this.rnd() - 0.5) * 6, y: s.water.y, z: s.water.z + (this.rnd() - 0.5) * 6 }, { rate: 0.9 + this.rnd() * 0.25, gainDb: -3 * this.rnd(), priority: 0, group: 'life', key: `frog${Math.floor(this.rnd() * 3)}` });
+        this.audio.play('frog', { x: s.water.x + (this.rnd() - 0.5) * 6, y: s.water.y, z: s.water.z + (this.rnd() - 0.5) * 6 }, { bus: PLACE.bus, rate: 0.9 + this.rnd() * 0.25, gainDb: PLACE.gainDb - 3 * this.rnd(), priority: 0, group: 'life', key: `frog${Math.floor(this.rnd() * 3)}` });
       }
     }
     this.thunder(f);
@@ -328,7 +331,7 @@ export class WorldSound {
   private call(c: Caller, f: HereFrame): void {
     const a = this.rnd() * Math.PI * 2; const r = this.between(c.far);
     const x = f.x + Math.cos(a) * r; const z = f.z + Math.sin(a) * r;
-    this.audio.play(c.id, { x, y: this.d.height(x, z) + this.between(c.up), z }, { rate: this.between(c.rate), clip: Math.floor(this.rnd() * c.clips), gainDb: c.gainDb - 4 * this.rnd(), priority: 0, group: 'life' });
+    this.audio.play(c.id, { x, y: this.d.height(x, z) + this.between(c.up), z }, { bus: PLACE.bus, rate: this.between(c.rate), clip: Math.floor(this.rnd() * c.clips), gainDb: PLACE.gainDb + c.gainDb - 4 * this.rnd(), priority: 0, group: 'life' });
   }
 
   private thunder(f: HereFrame): void {
@@ -342,7 +345,7 @@ export class WorldSound {
     const near = this.spot.biome === 'storm' && this.spot.weather === 'rain' ? this.rnd() : this.rnd() * 0.45;
     const a = this.rnd() * Math.PI * 2;
     this.audio.play('thunder', { x: f.x + Math.cos(a) * 20, y: f.y + 14, z: f.z + Math.sin(a) * 20 }, {
-      rate: 0.72 + 0.2 * near, gainDb: -4 + 7 * near, lowpassHz: this.spot.indoor ? 220 : 260 + 2600 * near * near, attackS: near > 0.7 ? 0 : 0.25, priority: 1, group: 'life',
+      bus: PLACE.bus, rate: 0.72 + 0.2 * near, gainDb: PLACE.gainDb - 4 + 7 * near, lowpassHz: this.spot.indoor ? 220 : 260 + 2600 * near * near, attackS: near > 0.7 ? 0 : 0.25, priority: 1, group: 'life',
     });
   }
 
@@ -354,7 +357,7 @@ export class WorldSound {
     if (was < 0 || h === was || (h !== 8 && h !== 12 && h !== 18) || this.zone?.kind !== 'town' || this.zone.id === 'skyrend' || this.spot.battle) return;
     const d = Math.max(16, Math.hypot(f.x, f.z));
     const a = Math.atan2(-f.z, -f.x);
-    this.audio.play('bell_toll', { x: f.x + Math.cos(a) * d, y: f.y + 12, z: f.z + Math.sin(a) * d }, { rate: this.spot.harvested ? 0.7 : 0.84, gainDb: -3, lowpassHz: this.spot.harvested ? 700 : 2600, priority: 1, group: 'life' });
+    this.audio.play('bell_toll', { x: f.x + Math.cos(a) * d, y: f.y + 12, z: f.z + Math.sin(a) * d }, { bus: PLACE.bus, rate: this.spot.harvested ? 0.7 : 0.84, gainDb: PLACE.gainDb - 3, lowpassHz: this.spot.harvested ? 700 : 2600, priority: 1, group: 'life' });
   }
 
   // ---- who walks ----
@@ -447,7 +450,7 @@ export class WorldSound {
       case 'warn': this.creature(speciesId, 'alarm', at, { priority: 1 }); return;
       case 'wings': this.audio.play(m > 1.4 ? 'wing_flap' : 'wings_burst', at, m > 1.4 ? { ...o, rate: Math.max(0.7, rate) } : o); return;
       case 'run': this.audio.play('herd_run', at, o); return;
-      case 'stir': this.audio.play('herd_stir', at, { ...o, priority: 0, gainDb: -3 }); return;
+      case 'stir': this.audio.play(this.rnd() < 0.3 ? 'chew' : 'herd_stir', at, { ...o, priority: 0, gainDb: -3 }); return;
       case 'splash': this.audio.play(m > 1.2 ? 'splash' : 'step_water', at, o); return;
       case 'pounce': this.audio.play('grass_rustle', at, { ...o, gainDb: 3 }); this.creature(speciesId, 'hurt', at, { priority: 1, gainDb: -2 }); return;
       case 'rustle': this.audio.play('grass_rustle', at, o); return;

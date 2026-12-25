@@ -1573,7 +1573,7 @@
           "urlFallback": "/audio/sfx/impact_bug_2.m4a?v=dd7c2d11"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 0,
       "maxConcurrent": 3
     },
     "impact_cosmic": {
@@ -1594,7 +1594,7 @@
           "urlFallback": "/audio/sfx/impact_cosmic_2.m4a?v=6650f6c2"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -4,
       "maxConcurrent": 3
     },
     "impact_dark": {
@@ -1615,7 +1615,7 @@
           "urlFallback": "/audio/sfx/impact_dark_2.m4a?v=fd5414d0"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 0,
       "maxConcurrent": 3
     },
     "impact_dragon": {
@@ -1636,7 +1636,7 @@
           "urlFallback": "/audio/sfx/impact_dragon_2.m4a?v=ff6f581f"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -2,
       "maxConcurrent": 3
     },
     "impact_electric": {
@@ -1657,7 +1657,7 @@
           "urlFallback": "/audio/sfx/impact_electric_2.m4a?v=09d72e81"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -6,
       "maxConcurrent": 3
     },
     "impact_fairy": {
@@ -1678,7 +1678,7 @@
           "urlFallback": "/audio/sfx/impact_fairy_2.m4a?v=df7d271c"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 1,
       "maxConcurrent": 3
     },
     "impact_fighting": {
@@ -1699,7 +1699,7 @@
           "urlFallback": "/audio/sfx/impact_fighting_2.m4a?v=0e2458f9"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -4,
       "maxConcurrent": 3
     },
     "impact_fire": {
@@ -1720,7 +1720,7 @@
           "urlFallback": "/audio/sfx/impact_fire_2.m4a?v=ed3154d5"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -2,
       "maxConcurrent": 3
     },
     "impact_flying": {
@@ -1741,7 +1741,7 @@
           "urlFallback": "/audio/sfx/impact_flying_2.m4a?v=3104c26b"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -2,
       "maxConcurrent": 3
     },
     "impact_ghost": {
@@ -1762,7 +1762,7 @@
           "urlFallback": "/audio/sfx/impact_ghost_2.m4a?v=a3693c05"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 1,
       "maxConcurrent": 3
     },
     "impact_grass": {
@@ -1783,7 +1783,7 @@
           "urlFallback": "/audio/sfx/impact_grass_2.m4a?v=4ba6c8a6"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -2,
       "maxConcurrent": 3
     },
     "impact_ground": {
@@ -1804,7 +1804,7 @@
           "urlFallback": "/audio/sfx/impact_ground_2.m4a?v=32f0cd8e"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -1,
       "maxConcurrent": 3
     },
     "impact_ice": {
@@ -1825,7 +1825,7 @@
           "urlFallback": "/audio/sfx/impact_ice_2.m4a?v=cc88862c"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 3,
       "maxConcurrent": 3
     },
     "impact_normal": {
@@ -1846,7 +1846,7 @@
           "urlFallback": "/audio/sfx/impact_normal_2.m4a?v=55609d7a"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -4,
       "maxConcurrent": 3
     },
     "impact_poison": {
@@ -1867,7 +1867,7 @@
           "urlFallback": "/audio/sfx/impact_poison_2.m4a?v=e3574d12"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 3,
       "maxConcurrent": 3
     },
     "impact_psychic": {
@@ -1888,7 +1888,7 @@
           "urlFallback": "/audio/sfx/impact_psychic_2.m4a?v=414232d1"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -4,
       "maxConcurrent": 3
     },
     "impact_rock": {
@@ -1909,7 +1909,7 @@
           "urlFallback": "/audio/sfx/impact_rock_2.m4a?v=9a4233ec"
         }
       ],
-      "gainDb": -3,
+      "gainDb": -1,
       "maxConcurrent": 3
     },
     "impact_steel": {
@@ -1930,7 +1930,7 @@
           "urlFallback": "/audio/sfx/impact_steel_2.m4a?v=9487b2b3"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 1,
       "maxConcurrent": 3
     },
     "impact_water": {
@@ -1951,7 +1951,7 @@
           "urlFallback": "/audio/sfx/impact_water_2.m4a?v=ee5a9824"
         }
       ],
-      "gainDb": -3,
+      "gainDb": 3,
       "maxConcurrent": 3
     },
     "lens_hum": {
@@ -2165,7 +2165,7 @@
           "urlFallback": "/audio/sfx/move_bug_2.m4a?v=7bee9550"
         }
       ],
-      "gainDb": -4,
+      "gainDb": 0,
       "maxConcurrent": 2
     },
     "move_cosmic": {
@@ -2207,7 +2207,7 @@
           "urlFallback": "/audio/sfx/move_dark_2.m4a?v=ef617bd1"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_dragon": {
@@ -2228,7 +2228,7 @@
           "urlFallback": "/audio/sfx/move_dragon_2.m4a?v=0aeaba0f"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_electric": {
@@ -2249,7 +2249,7 @@
           "urlFallback": "/audio/sfx/move_electric_2.m4a?v=588a8e5b"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -6,
       "maxConcurrent": 2
     },
     "move_fairy": {
@@ -2270,7 +2270,7 @@
           "urlFallback": "/audio/sfx/move_fairy_2.m4a?v=56ee2faf"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_fighting": {
@@ -2291,7 +2291,7 @@
           "urlFallback": "/audio/sfx/move_fighting_2.m4a?v=c5220355"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -1,
       "maxConcurrent": 2
     },
     "move_fire": {
@@ -2354,7 +2354,7 @@
           "urlFallback": "/audio/sfx/move_ghost_2.m4a?v=18b678c5"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_grass": {
@@ -2375,7 +2375,7 @@
           "urlFallback": "/audio/sfx/move_grass_2.m4a?v=4a4b0543"
         }
       ],
-      "gainDb": -4,
+      "gainDb": 2,
       "maxConcurrent": 2
     },
     "move_ground": {
@@ -2396,7 +2396,7 @@
           "urlFallback": "/audio/sfx/move_ground_2.m4a?v=2eac4a69"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_ice": {
@@ -2438,7 +2438,7 @@
           "urlFallback": "/audio/sfx/move_normal_2.m4a?v=1c7c14e5"
         }
       ],
-      "gainDb": -4,
+      "gainDb": 0,
       "maxConcurrent": 2
     },
     "move_poison": {
@@ -2459,7 +2459,7 @@
           "urlFallback": "/audio/sfx/move_poison_2.m4a?v=8d0c0cf3"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -1,
       "maxConcurrent": 2
     },
     "move_psychic": {
@@ -2501,7 +2501,7 @@
           "urlFallback": "/audio/sfx/move_rock_2.m4a?v=8e2ba47a"
         }
       ],
-      "gainDb": -4,
+      "gainDb": 1,
       "maxConcurrent": 2
     },
     "move_steel": {
@@ -2522,7 +2522,7 @@
           "urlFallback": "/audio/sfx/move_steel_2.m4a?v=b7c44bc6"
         }
       ],
-      "gainDb": -4,
+      "gainDb": -5,
       "maxConcurrent": 2
     },
     "move_water": {

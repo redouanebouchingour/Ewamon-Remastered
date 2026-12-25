@@ -1228,7 +1228,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 0,
       "id": "impact_bug",
       "maxConcurrent": 3,
       "prompt": {
@@ -1242,7 +1242,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -4,
       "id": "impact_cosmic",
       "maxConcurrent": 3,
       "prompt": {
@@ -1256,7 +1256,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 0,
       "id": "impact_dark",
       "maxConcurrent": 3,
       "prompt": {
@@ -1270,7 +1270,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -2,
       "id": "impact_dragon",
       "maxConcurrent": 3,
       "prompt": {
@@ -1284,7 +1284,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -6,
       "id": "impact_electric",
       "maxConcurrent": 3,
       "prompt": {
@@ -1298,7 +1298,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 1,
       "id": "impact_fairy",
       "maxConcurrent": 3,
       "prompt": {
@@ -1312,7 +1312,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -4,
       "id": "impact_fighting",
       "maxConcurrent": 3,
       "prompt": {
@@ -1326,7 +1326,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -2,
       "id": "impact_fire",
       "maxConcurrent": 3,
       "prompt": {
@@ -1340,7 +1340,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -2,
       "id": "impact_flying",
       "maxConcurrent": 3,
       "prompt": {
@@ -1354,7 +1354,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 1,
       "id": "impact_ghost",
       "maxConcurrent": 3,
       "prompt": {
@@ -1368,7 +1368,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -2,
       "id": "impact_grass",
       "maxConcurrent": 3,
       "prompt": {
@@ -1382,7 +1382,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -1,
       "id": "impact_ground",
       "maxConcurrent": 3,
       "prompt": {
@@ -1396,7 +1396,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 3,
       "id": "impact_ice",
       "maxConcurrent": 3,
       "prompt": {
@@ -1410,7 +1410,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -4,
       "id": "impact_normal",
       "maxConcurrent": 3,
       "prompt": {
@@ -1424,7 +1424,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 3,
       "id": "impact_poison",
       "maxConcurrent": 3,
       "prompt": {
@@ -1438,7 +1438,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -4,
       "id": "impact_psychic",
       "maxConcurrent": 3,
       "prompt": {
@@ -1452,7 +1452,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": -1,
       "id": "impact_rock",
       "maxConcurrent": 3,
       "prompt": {
@@ -1466,7 +1466,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 1,
       "id": "impact_steel",
       "maxConcurrent": 3,
       "prompt": {
@@ -1480,7 +1480,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -3,
+      "gainDb": 3,
       "id": "impact_water",
       "maxConcurrent": 3,
       "prompt": {
@@ -1687,7 +1687,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": 0,
       "id": "move_bug",
       "maxConcurrent": 2,
       "prompt": {
@@ -1715,7 +1715,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_dark",
       "maxConcurrent": 2,
       "prompt": {
@@ -1729,7 +1729,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_dragon",
       "maxConcurrent": 2,
       "prompt": {
@@ -1743,7 +1743,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -6,
       "id": "move_electric",
       "maxConcurrent": 2,
       "prompt": {
@@ -1757,7 +1757,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_fairy",
       "maxConcurrent": 2,
       "prompt": {
@@ -1771,7 +1771,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -1,
       "id": "move_fighting",
       "maxConcurrent": 2,
       "prompt": {
@@ -1813,7 +1813,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_ghost",
       "maxConcurrent": 2,
       "prompt": {
@@ -1827,7 +1827,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": 2,
       "id": "move_grass",
       "maxConcurrent": 2,
       "prompt": {
@@ -1841,7 +1841,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_ground",
       "maxConcurrent": 2,
       "prompt": {
@@ -1869,7 +1869,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": 0,
       "id": "move_normal",
       "maxConcurrent": 2,
       "prompt": {
@@ -1883,7 +1883,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -1,
       "id": "move_poison",
       "maxConcurrent": 2,
       "prompt": {
@@ -1911,7 +1911,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": 1,
       "id": "move_rock",
       "maxConcurrent": 2,
       "prompt": {
@@ -1925,7 +1925,7 @@
     },
     {
       "bus": "sfx",
-      "gainDb": -4,
+      "gainDb": -5,
       "id": "move_steel",
       "maxConcurrent": 2,
       "prompt": {

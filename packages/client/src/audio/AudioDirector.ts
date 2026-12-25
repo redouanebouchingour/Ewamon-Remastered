@@ -587,7 +587,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       return;
     }
     if (o.clip === undefined) roundRobin.set(sfxId, rr + 1);
-    let out: AudioNode = stinger ? stingerBus! : ui ? uiBus! : sceneNodes!.worldSfx;
+    const ofPlace = o.bus === 'world';
+    let out: AudioNode = stinger ? stingerBus! : ui ? uiBus! : ofPlace ? ambienceIn! : sceneNodes!.worldSfx;
     if (placed) {
       const p = ctx.createPanner();
       p.panningModel = MIXER.panner.panningModel;
@@ -599,7 +600,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       p.positionY.value = at.y;
       p.positionZ.value = at.z;
       p.connect(out);
-      p.connect(reverbSend!);
+      if (!ofPlace) p.connect(reverbSend!); // the room answers on the effects' slider
       slot.panner = p;
       out = p;
       const hz = airLowpassHz(dist);

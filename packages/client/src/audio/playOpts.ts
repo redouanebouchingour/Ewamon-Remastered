@@ -30,6 +30,8 @@ export interface PlayOpts {
    * world, 2 a creature or a move, 3 what the player waits for (a hit, the orb). Default 1.
    */
   readonly priority?: 0 | 1 | 2 | 3;
+  /** `world`: it belongs to the place (a bird, thunder) and goes with the Surroundings slider, not with the effects */
+  readonly bus?: 'world';
   /** sounds of a group share a number of voices (`MIXER.groups`) */
   readonly group?: SoundGroup;
   /** sounds of the same key count as one sound for the cooldown and the count (default: id and rate) */

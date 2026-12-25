@@ -223,11 +223,13 @@ describe('WorldSound', () => {
     const birds = heard.filter((h) => h.id === 'bird_call');
     expect(birds.length).toBeGreaterThan(3);
     expect(birds.length).toBeLessThan(25);
-    for (const b of birds) { expect(b.opts.priority).toBe(0); expect(Math.hypot(b.at!.x, b.at!.z)).toBeGreaterThan(8); }
+    for (const b of birds) { expect(b.opts).toMatchObject({ priority: 0, bus: 'world' }); expect(Math.hypot(b.at!.x, b.at!.z)).toBeGreaterThan(8); }
     heard = [];
     run(240, here({ weather: 'rain' }));
     expect(new Set(ids())).toEqual(new Set(['thunder']));
     expect(heard.length).toBeLessThan(8);
+    // who turns the surroundings off turns these off too
+    expect(heard.every((h) => h.opts.bus === 'world')).toBe(true);
     heard = [];
     run(60, here({ still: true }));
     expect(heard).toEqual([]);
