@@ -206,7 +206,7 @@ export class WildLifeViews {
     if (m.pose !== null) { if (on && !still) bb.setPose(m.pose, m.poseMs); m.pose = null; }
     if (!on) return;
     const d = Math.hypot(m.x - ex, m.z - ez);
-    bb.setRigRate(d < V.rateM[0] || m.size > 2 ? 1 : d < V.rateM[1] ? 2 : d < V.rateM[2] ? 3 : 4);
+    bb.setRigRate(d < V.rateM[0] || h > 2.6 ? 1 : d < V.rateM[1] ? 2 : d < V.rateM[2] ? 3 : 4);
     bb.setCasts(d < V.shadowM);
     bb.setSizeMul(Math.max(0.02, m.size * b.grow));
     bb.setPosition(m.x, y + m.lift, m.z); bb.setAloft(m.lift); bb.setHeading(m.yaw); bb.setRest(m.nod, m.crouch); bb.setFlying(m.flying);
