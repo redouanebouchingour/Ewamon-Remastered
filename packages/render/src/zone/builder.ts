@@ -497,6 +497,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     placeProp(geo, x, base, z, 0, 1, castHousing);
     // fire over the coals (worldfx/braziers.ts)
     if (gen === 'brazier') ((root.userData['ewaFires'] ??= []) as [number, number, number][]).push([x, y, z]);
+    // fire over the coals (worldfx/braziers.ts)
+    if (gen === 'brazier') ((root.userData['ewaFires'] ??= []) as [number, number, number][]).push([x, y, z]);
     const glow = emissivePartBounds(geo);
     if (glow) housingTags.push({ id: `${l.id}:housing`, min: [glow[0] + x, glow[1] + base, glow[2] + z], max: [glow[3] + x, glow[4] + base, glow[5] + z] });
     disposeProp(geo);
