@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.5.14 · Who the lookout whistles for
+Why: a client hears of another trainer only when they are near, so the whistle on the Ascent means that somebody comes up behind you. The text said it was for everybody who enters the zone.
+Evidence: the real client with a second trainer: silent for one 135 m away, a whistle for one 31 m away. The herd, the crossing, both in a battle and the kitchen were looked at in the same runs.
+Affects: words only; the board of mugs in Skyrend moved out from behind the table (`packages/content/src/data/{mugs,ambientCreatures}.ts`).
+
 ## 2026-12-25 · `30-server-netcode.md` §30.4.4 `league` · A studied Karn keeps his two of stone
 Why: nearly everybody beats him with one Water creature, and studying took away the one it hits hardest: 95 to 72 fights won in a hundred. The limit is 15 for each of the twelve.
 Evidence: server `rematch.test` for Karn and the three widest; all twelve in `scripts/rematch-sim.ts` with 300 seeds, numbers in server `IMPLEMENTATION-NOTES.md`.

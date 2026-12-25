@@ -6319,7 +6319,7 @@ leaves nothing behind: the next login opens it again.
   longer than 62 and 84 ms. A body out of the picture is hidden and steps no clips; a far one steps them every second to fourth frame.
 - **The lookout on the Ascent** <!-- added 2026-12-25: the lookout -->: the `lead` of the Marmug herd is a Marmettle, and it whistles when somebody starts the climb (its
   clip `idle_whistle`, its own voice, heard to 72 m), and the young drop into their mugs. For the player once a visit, when they come within 14 to
-  30 m; for another trainer who comes into the zone (`WildLifeViews.arrived`), the same one at most once in ten minutes, and never twice within
+  30 m; for another trainer who comes up near them (`WildLifeViews.arrived`: a client only hears of trainers in its own and the eight cells of 32 m around it, spine §4.2), the same one at most once in ten minutes, and never twice within
   75 s, however many come.
 - Never shown in a battle, a hall, a scene or the arena; photo mode holds them still. No prompt, no collision; they step aside.
 

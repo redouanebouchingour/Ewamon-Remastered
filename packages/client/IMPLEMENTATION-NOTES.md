@@ -3828,7 +3828,7 @@ groups live along each route, and once in a while something happens that nobody 
   species' own cry, at most once in nine seconds.
 - **The lookout** (2026-12-25). A herd with a `lead` in content has one grown one that never hands the watch over: the Marmettle on the Ascent. `Herd.hail` is the whistle, five seconds
   of its own clip with the sound at half way, and `WildLifeViews.arrived` is who it is for. Without the two brakes (`WILD_VIEW.hail`) an evening with thirty trainers would be a football
-  match. Whoever stood in the zone when the player came in does not count (`World3D.attachRoom`, four seconds).
+  match. Whoever stood in the zone when the player came in does not count (`World3D.attachRoom`, four seconds). Another trainer exists for a client only within its nine cells of 32 m, so the whistle says that somebody comes up near you, not that somebody is on the mountain.
 - **A place to happen.** A sight is drawn from its odds every 5 s and then waits until there is a good place 34 to 58 m ahead; it plays once
   somebody is there to see it. Placing it nearer made it appear out of nothing.
 - **Cutting it for a slow machine:** `cap`. It reacts to the time between frames, not to the preset alone, and gives up whole groups, the farthest first.
