@@ -4,7 +4,7 @@
  * the tower's week and the trainer's own trail; nothing here is new, it only says where things stand.
  */
 import { POSTGAME_FLAG, QUESTS, ROAMER_TRAIL, TOWER, TOWER_REWARDS, towerKeeper, towerRule, towerRuleText, zone as zoneDef } from '@ewa/content';
-import type { BadgeId, ZoneId } from '@ewa/content';
+import type { BadgeId, QuestDef, ZoneId } from '@ewa/content';
 import type { TowerWeekView } from '@ewa/protocol';
 import { CHALLENGES, championProgress, nextChallenge } from '../guide/champion';
 import { jumpTo, openTo } from '../guide/zones';
@@ -54,6 +54,16 @@ export function weekLeft(endsAt: number, now: number): string {
   return d < 1 ? 'The week ends today' : `${d} ${d === 1 ? 'day' : 'days'} left`;
 }
 
+/** Who asked for something and is still waiting, and which stories were begun and not heard out. */
+function halfDone(quests: readonly QuestDef[]): string {
+  const some = (names: readonly string[], most: number): string => listed(names.length > most + 1 ? [...names.slice(0, most), `${names.length - most} more`] : names);
+  const who = [...new Set(quests.flatMap((q) => (q.giver === null ? [] : [zoneDef(q.zoneId).npcs.find((n) => n.id === q.giver)?.name.split(',')[0] ?? q.title])))];
+  const told = quests.filter((q) => q.giver === null).map((q) => q.title);
+  const waits = who.length === 0 ? '' : `${some(who, 2)} ${who.length === 1 ? 'has' : 'have'} not forgotten what they asked you.`;
+  const open = told.length === 0 ? '' : `You never heard the end of ${some(told, 2)}.`;
+  return [waits, open].filter((x) => x !== '').join(' ');
+}
+
 export const isChampion = (p: Pick<Progression, 'flags'> | null): boolean => p?.flags.includes(POSTGAME_FLAG) === true;
 
 export function whatsLeft(g: LeftInput): Left {
@@ -71,7 +81,7 @@ export function whatsLeft(g: LeftInput): Left {
   const next = nextChallenge(zoneId, flags, visited);
   const road = championProgress(flags);
   if (next === null) done.push(`all ${CHALLENGES.length} names on the road`);
-  else open.push({ id: 'road', title: "The Champion's road", line: `${next.title}. Lv ${next.level}${next.title.includes(zoneName(next.zoneId)) ? '' : `, ${zoneName(next.zoneId)}`}.`, count: road, way: go(next.zoneId) });
+  else open.push({ id: 'road', title: "The Champion's road", line: `${next.title}. ${next.note === undefined ? '' : `${next.note} `}Lv ${next.level}${next.title.includes(zoneName(next.zoneId)) ? '' : `, ${zoneName(next.zoneId)}`}.`, count: road, way: go(next.zoneId) });
 
   if (g.trail?.caught === true) done.push(`${speciesName(g.trail.species)}, this season's roamer`);
   else if (g.trail !== null && g.trail.zoneId !== null) {
@@ -101,7 +111,7 @@ export function whatsLeft(g: LeftInput): Left {
 
   const people = storyQuests().filter((q) => !OWN_ROW.has(q.id) && questOffered(q, p) && ['active', 'ready'].includes(questStatus(q, p)));
   if (people.length === 0) done.push('every favour anybody asked');
-  else open.push({ id: 'people', title: people.length === 1 ? 'Somebody still waits' : `${people.length} people still wait`, line: `${listed(people.length > 4 ? [...people.slice(0, 3).map((q) => q.title), `${people.length - 3} more`] : people.map((q) => q.title))}.`, count: null, way: { kind: 'open', to: '/play/quests', label: 'Open the quests' } });
+  else open.push({ id: 'people', title: 'Things you left half done', line: halfDone(people), count: null, way: { kind: 'open', to: '/play/quests', label: 'Open the quests' } });
 
   // one a day, not a list: somebody in the grass this trainer has never met
   const seen = new Set([...p.dexSeen, ...p.dexCaught]);

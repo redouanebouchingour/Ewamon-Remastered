@@ -301,6 +301,17 @@ function stepObjective(step: string, from: ZoneId | null, flags: ReadonlySet<str
   }
 }
 
+/** What to expect of a leader besides their type (Sylvane has the wind, `skyWord`). */
+const GYM_WORD: Readonly<Record<string, string>> = {
+  verdant_gym: 'She measures everything. That will include you.',
+  blaze_gym: 'Whoever beats him gets soup.',
+  tidal_gym: 'Bring a towel.',
+  volt_gym: 'Keep your hands off the railing.',
+  stone_gym: 'She will not be the one who moves first.',
+  phantom_gym: 'She will ask you to sit down first. Do.',
+  iron_gym: 'He is proud of his door. Say something about the door.',
+};
+
 /** The next gym, and a word on whether the team is ready for it. */
 /** What Sylvane judges: the wind of his hall blows over the town too, and there is a bird to feel it on (.design/skyrend.md). */
 function skyWord(flags: ReadonlySet<string>): string {
@@ -323,7 +334,7 @@ function gymObjective(p: Progression, team: Team, from: ZoneId | null, flags: Re
   return {
     id: `gym:${l.id}`,
     title: `Challenge ${l.name}`,
-    why: advice !== null && advice.wild !== null ? `${kind}, and none of yours has an answer. ${advice.wild}` : `${kind}. ${l.id === 'draco_gym' ? skyWord(flags) : `Win and you hold badge ${n} of 8.`}`,
+    why: advice !== null && advice.wild !== null ? `${kind}, and none of yours has an answer. ${advice.wild}` : `${kind}. ${l.id === 'draco_gym' ? skyWord(flags) : `${GYM_WORD[l.id]!} Badge ${n} of 8.`}`,
     place: leaguePlace(l, from, flags),
     count: null,
   };

@@ -50,7 +50,7 @@ describe('the next gym', () => {
     const fit = zia([mon('glimfin', 25)]);
     expect(fit).toMatchObject({ id: 'gym:volt_gym', place: { zoneId: 'stormrook' } });
     expect(fit.why).toMatch(/strongest Lv 25, and none of yours has an answer\. A wild /);
-    expect(zia([mon('mudbub', 25, ['Mud Shot'])]).why).toContain('Win and you hold badge 4 of 8.');
+    expect(zia([mon('mudbub', 25, ['Mud Shot'])]).why).toContain('Keep your hands off the railing. Badge 4 of 8.');
   });
 
   it('speaks of the hall only where the type does something to it', () => {

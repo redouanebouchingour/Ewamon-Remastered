@@ -20,11 +20,29 @@ export interface Challenge {
   readonly flag: string;
   readonly title: string;
   readonly line: string;
+  /** a leader: what they have been up to since */
+  readonly note?: string;
   /** a leader's fight in a few words, before a word about the team */
   readonly short?: string;
   /** the league trainer, the guardian's trainer id, or the species */
   readonly who: string;
 }
+
+/** What a beaten leader has been up to since: the guide's word before a rematch, one for each, so that no two halls sound alike. */
+const SINCE: Readonly<Record<string, string>> = {
+  verdant_gym: 'She has written down how you beat her, and she has questions.',
+  blaze_gym: 'He has kept the coals in, and a cup for you.',
+  tidal_gym: 'He says it was the tide. He would like to be sure.',
+  volt_gym: 'She has run your last fight again, eighty-four times.',
+  stone_gym: 'She has put the wall back up, one course higher.',
+  phantom_gym: 'Your chair is free. Nobody else is allowed to sit in it.',
+  iron_gym: 'He has oiled the door, and he wants you to hear how quiet it is.',
+  draco_gym: 'He has judged you once. He would like to look again.',
+  veil: 'She has your last win on file, and a pen ready.',
+  aurelia: 'She has counted, and she is one short.',
+  kirei: 'She has compared the two of you, and found something.',
+  zeon: 'He held that room for nineteen years, and he would like it back.',
+};
 
 const row = (id: string): LeagueTrainer => LEAGUE.find((l) => l.id === id)!;
 
@@ -39,7 +57,8 @@ export const CHALLENGES: readonly Challenge[] = [
     return {
       id: `leader:${l.id}`, kind: 'leader', zoneId: l.zoneId, level: Math.max(...r.team.map((m) => m.level)), flag: leagueRematchFlag(l.id), who: l.id,
       title: `${l.name} wants a rematch`,
-      line: `${l.type} type, six of them. ${l.stage === 'champion' ? 'He held that room for nineteen years, and he would like it back.' : 'They have trained since you left.'}`,
+      line: `${l.type} type, six of them. ${SINCE[l.id]!}`,
+      note: SINCE[l.id]!,
       short: `${l.type} type, six up to Lv ${Math.max(...r.team.map((m) => m.level))}`,
     };
   }),
