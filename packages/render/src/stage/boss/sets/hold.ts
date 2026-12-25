@@ -47,6 +47,7 @@ export const hold: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'hold', root, light,
+    reset() { lights.value = 0; lean.value = 0; bell.value = 0; dome.visible = false; t = 9; who = 0; motes = 0; },
     sync() { /* nothing to keep: the bell is a moment */ },
     beat(b: HallBeat) {
       if (b.cue === 'open') { lights.value = 0; host.cheer(0.4); }

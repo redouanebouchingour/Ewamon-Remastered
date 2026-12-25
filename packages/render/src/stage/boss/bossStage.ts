@@ -10,10 +10,11 @@
 import { Group, Vector3 } from 'three/webgpu';
 import type { Object3D, UniformNode } from 'three/webgpu';
 import type { MaterialLibrary } from '../../materials/library.js';
+import type { SurfaceId } from '../../materials/surfaces.js';
 import { swapShapeCache } from '../../zone/geo.js';
 import type { SequenceVfxRecipe, VfxSystem } from '../vfx.js';
 import { BossShots, BOSS_SHOTS, type BossShot, type BossShotDeps } from './bossShots.js';
-import { ease, type HallBeat, type HallBody, type HallHost, type HallKind, type HallLight, type HallNow, type HallSet } from './hallSet.js';
+import { ease, surfacesOf, type HallBeat, type HallBody, type HallHost, type HallKind, type HallLight, type HallNow, type HallSet } from './hallSet.js';
 import { HALL_SETS } from './sets/index.js';
 
 export interface BossStageDeps extends BossShotDeps {
@@ -39,6 +40,8 @@ interface Live { readonly set: HallSet; up: number; to: number; t: number }
 export class BossStage {
   readonly root = new Group();
   private readonly sets = new Map<HallKind, HallSet>();
+  /** what each set wears of the library: a zone that is left takes its surfaces along, the set stays */
+  private readonly wears = new Map<HallKind, readonly SurfaceId[]>();
   private readonly building = new Map<HallKind, Promise<void>>();
   private readonly live: Live[] = [];
   private cur: Live | null = null;
@@ -76,7 +79,7 @@ export class BossStage {
 
   /** Builds and compiles the sets of these rules, one after the other, and lets go of the others. */
   async prepare(kinds: readonly HallKind[]): Promise<void> {
-    for (const [k, s] of this.sets) if (!kinds.includes(k) && this.cur?.set !== s && !this.live.some((l) => l.set === s)) { this.sets.delete(k); s.dispose(); }
+    for (const [k, s] of this.sets) if (!kinds.includes(k) && this.cur?.set !== s && !this.live.some((l) => l.set === s)) { this.sets.delete(k); this.wears.delete(k); s.dispose(); }
     for (const k of kinds) await this.build(k);
   }
 
@@ -85,20 +88,26 @@ export class BossStage {
     if (make === undefined || this.disposed) return Promise.resolve();
     let p = this.building.get(kind);
     if (p !== undefined) return p;
-    if (this.sets.has(kind)) return Promise.resolve();
+    if (this.sets.has(kind)) { this.wear(kind); return Promise.resolve(); }
     // boxes of its own: what is in the shared cache decides a zone build's exact vertices
     const boxes = swapShapeCache(new Map());
     let set: HallSet;
     try { set = make({ materials: this.d.materials, host: this.host }); } finally { for (const g of swapShapeCache(boxes).values()) g.dispose(); }
     set.root.visible = false;
     this.root.add(set.root);
-    this.sets.set(kind, set);
+    this.sets.set(kind, set); this.wears.set(kind, surfacesOf(set.root, this.d.materials));
     p = (this.d.compile?.(set.root) ?? Promise.resolve()).catch(() => undefined).then(() => {
       this.building.delete(kind);
       if (this.wants === kind) this.rise(kind);
     });
     this.building.set(kind, p);
     return p;
+  }
+
+  /** Asks for the textures of a set's surfaces again (nothing to do while they are there); until they come it stands in flat colour. */
+  private wear(kind: HallKind): void {
+    const ids = this.wears.get(kind);
+    if (ids !== undefined && ids.length > 0) void this.d.materials.preload(ids).catch(() => undefined);
   }
 
   /** The hall takes on `kind`'s rule: its set rises (as soon as it is compiled), the one before it sinks. */
@@ -114,6 +123,7 @@ export class BossStage {
   private rise(kind: HallKind): void {
     const set = this.sets.get(kind); this.wants = null;
     if (set === undefined) return;
+    this.wear(kind); set.reset();
     let l = this.live.find((x) => x.set === set);
     if (l === undefined) { l = { set, up: 0, to: 1, t: 0 }; this.live.push(l); }
     l.to = 1; this.cur = l;
@@ -199,7 +209,7 @@ export class BossStage {
     this.close();
     this.disposed = true;
     for (const s of this.sets.values()) s.dispose();
-    this.sets.clear(); this.live.length = 0;
+    this.sets.clear(); this.wears.clear(); this.live.length = 0;
     this.root.removeFromParent();
   }
 }

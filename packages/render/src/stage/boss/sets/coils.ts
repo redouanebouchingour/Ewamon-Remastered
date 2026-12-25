@@ -9,7 +9,7 @@ import { float, sin, uniform, vec4 } from 'three/tsl';
 import { Parts, box, lathe, trs } from '../../../zone/geo.js';
 import { PH, recipe } from '../../signatureKit.js';
 import { Arcs, RimLight } from '../hallKit.js';
-import { ease, freeSet, lit, ownProgram, solidOf, type HallBeat, type HallFactory, type HallNow } from '../hallSet.js';
+import { ease, freeSet, lit, ownProgram, solidOf, uf, type HallBeat, type HallFactory, type HallNow } from '../hallSet.js';
 
 /** Where they stand: [angle from straight behind the foe toward the lens' far left (deg), distance, size]. */
 const AT = [[6, 6.1, 0.7], [41, 6.35, 0.8], [76, 6.0, 0.7]] as const;
@@ -27,7 +27,7 @@ export const coils: HallFactory = ({ materials, host }) => {
   const solid = new Parts();
   const tops: Vector3[] = []; const feet: Vector3[] = []; const curb: Vector3[] = [];
   // the light in the windings: one material, one level per coil
-  const levels = [uniform(0), uniform(0), uniform(0)] as const; const now = uniform(0);
+  const levels = [uf('ewaCoil0'), uf('ewaCoil1'), uf('ewaCoil2')] as const; const now = uniform(0);
   const winding = new Group();
   const glowOf = (i: 0 | 1 | 2): MeshStandardNodeMaterial => {
     const m = new MeshStandardNodeMaterial(); const l = N(levels[i]);
@@ -75,6 +75,7 @@ export const coils: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'coils', root, light,
+    reset() { show(1, false); strike = 0; spark = 1.2; for (const l of levels) l.value = 0; rim.level.value = 0; },
     sync(s: HallNow) { show(s.hot ? 3 : Math.min(3, s.clock + 1), s.hot); },
     beat(b: HallBeat) {
       if (b.cue === 'open') show(1, false);

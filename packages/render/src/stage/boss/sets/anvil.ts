@@ -73,6 +73,7 @@ export const anvil: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'anvil', root, light,
+    reset() { rank[0] = 0; rank[1] = 0; hitSide = null; y = UP_Y; v = 0; drop = false; wait = 0; due = 0; hot.value = 0; for (const s of sides) for (const u of [...s.set, ...s.heat]) u.value = 0; },
     sync() { /* the plate a creature wears is its own Defense: the beats bring it, a change of creature takes it (below) */ },
     beat(b: HallBeat) {
       if (b.cue === 'open') { rank[0] = 0; rank[1] = 0; strike(); }

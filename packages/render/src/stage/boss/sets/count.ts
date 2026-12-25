@@ -64,6 +64,7 @@ export const count: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'count', root, light,
+    reset() { lost[0] = 0; lost[1] = 0; of[0] = PER; of[1] = PER; mending = 0; side = 0; rain = 0; flow.value = 0; halo.value = 0; (live.array as number[]).fill(1); on.fill(0); },
     sync(n: HallNow) { if (n.lost !== undefined) { lost[0] = n.lost[0]; lost[1] = n.lost[1]; } if (n.of !== undefined) { of[0] = Math.min(PER, n.of[0]); of[1] = Math.min(PER, n.of[1]); } },
     beat(b: HallBeat) {
       if (b.cue !== 'hit' || b.side === null) return;

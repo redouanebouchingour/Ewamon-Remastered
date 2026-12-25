@@ -120,6 +120,7 @@ export const forge: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'forge', root, light,
+    reset() { level = 0; burning = false; ember = 0; drip = 0; for (const u of [heat, flare, mouth, pour, wet]) u.value = 0; ladle.rotation.z = 0; },
     sync(n: HallNow) { burning = n.hot; level = n.hot ? HEAT : n.clock; },
     beat(b: HallBeat) {
       if (b.cue === 'open') { level = 0; burning = false; }

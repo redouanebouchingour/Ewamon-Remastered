@@ -40,7 +40,7 @@ function slabs(seed: number): { mesh: Mesh; broke: { value: Vector4 }; up: { val
   }
 
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('cen', new BufferAttribute(new Float32Array(cen), 3)); g.setAttribute('slab', new BufferAttribute(new Float32Array(meta), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3)); g.setIndex(idx); g.boundingSphere = new Sphere(new Vector3(0, 0.5, 0), 6);
-  const broke = uniform(new Vector4(-1, -1, -1, -1)); const up = uniform(new Vector4(0, 0, 0, 0)); const time = uf(`ewaWallTime${seed}`);
+  const broke = uniform(new Vector4(-1, -1, -1, -1)).setName(`ewaWallBroke${seed}`); const up = uniform(new Vector4(0, 0, 0, 0)).setName(`ewaWallUp${seed}`); const time = uf(`ewaWallTime${seed}`);
   const m = new MeshStandardNodeMaterial(); const p = N3(positionGeometry); const c = N3(attribute('cen', 'vec3')); const k = N3(attribute('slab', 'vec3'));
   const pick = (u: Node<'vec4'>): F => N(mix(mix(u.x, u.y, step(0.5, k.x)), mix(u.z, u.w, step(2.5, k.x)), step(1.5, k.x)));
   const t = max(pick(broke as unknown as Node<'vec4'>), 0); const rise = pick(up as unknown as Node<'vec4'>);
@@ -98,6 +98,7 @@ export const wall: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'wall', root, light,
+    reset() { for (const s of [0, 1] as const) { left[s] = SLABS; sides[s].broke.value.setScalar(-1); sides[s].up.value.setScalar(0); } put.fill(0); shaken = false; },
     sync(n: HallNow) { for (const s of [0, 1] as const) if (n.marks[s] !== left[s]) breakTo(s, n.marks[s], true); },
     beat(b: HallBeat) {
       if (b.cue === 'open') { breakTo(0, SLABS, true); breakTo(1, SLABS, true); }

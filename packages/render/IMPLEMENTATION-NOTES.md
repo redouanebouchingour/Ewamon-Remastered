@@ -4064,6 +4064,9 @@ come apart course by course. Nothing about the rule has to be looked up while th
   `veil` / `ownProgram` give each its own key. Forget it and the second band of script writes what the first one does.
 - **Growing things** (`hallKit.ts` `Growth`): a vertex holds the point on the line, its way out from it and when it comes out; the vertex
   stage draws it. One uniform grows a tree, and there is no geometry to rebuild.
+- **A set is kept for the next try, what the last one left is not.** `HallSet.reset` puts it back to how it was built and `BossStage` calls it each time a
+  set rises: a new variable in a set belongs in its `reset` too (`boss.test.ts` plays every kind twice and compares). Leaving the zone evicts the
+  textures of a kept set, so it asks for them again when it is prepared and when it rises.
 - **The people round the ring go** while a hall is up. They stood exactly where the sets stand, and the benches are full anyway.
 - The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
   battle's: trainers stand off the axis and the first try had every leader in profile.

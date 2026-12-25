@@ -10,6 +10,8 @@ import { uniform } from 'three/tsl';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import type { EffectsFlags } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
+import type { MaterialsManifest } from '../src/materials/manifest.js';
+import { SURFACE_IDS } from '../src/materials/surfaces.js';
 import { DioramaRig } from '../src/camera/rig.js';
 import { trainerSlot } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
@@ -40,9 +42,15 @@ function desc(id: string, x: number): SpriteDescriptor {
   const f = (u: number) => ({ atlas: 'a-001', rect: [u, 0.5, u + 0.5, 1] as const, px: [u * 2048, 0, 1024, 1024] as const, footV: 0.08, aspect: 1 });
   return { id, front: f(x), back: f(0), heightM: 1.4, types: ['Psychic'], isAlpha: false };
 }
-async function hall(effects: EffectsFlags = ALL_EFFECTS) {
+/** A manifest that has every surface, for who asks whether the textures are there. */
+function manifest(): MaterialsManifest {
+  const field = (id: string) => ({ albedo: `${id}.a.ktx2`, orm: `${id}.o.ktx2`, normal: `${id}.n.ktx2`, size: 512 as const, bytes: 3000 });
+  const surfaces = Object.fromEntries(SURFACE_IDS.map((id) => [id, { field: field(id), hero: null, metres: 2, wrap: 'repeat' as const, hash: id, albedoClampedPct: 0 }]));
+  return { version: 2, surfaces, byBiome: {}, placeholder: field('placeholder'), fieldBytes: 0, heroBytes: 0, totalBytes: 0 };
+}
+async function hall(effects: EffectsFlags = ALL_EFFECTS, textures: MaterialsManifest | null = null) {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { throw new Error('none'); } });
+  const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { if (textures === null) throw new Error('none'); return textures; } });
   await lib.ready;
   const scene = new Scene(); const cam = new PerspectiveCamera(28, 16 / 9, 0.5, 220);
   const sprites = new BillboardPool({ decoder: fakeDecoder(), camera: cam }); await sprites.bindAtlas(fakeSet('a-001'));
@@ -54,7 +62,7 @@ async function hall(effects: EffectsFlags = ALL_EFFECTS) {
   stage.setBattler({ side: 0, slot: 0 }, desc('toxshade', 0.5)); stage.setBattler({ side: 1, slot: 0 }, desc('snapling', 0));
   const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) { stage.update(16, 16); rig.update(16); } };
   run(600);
-  return { stage, scene, rig, post, run, boss: stage.boss };
+  return { stage, scene, rig, post, run, lib, boss: stage.boss };
 }
 const beat = (cue: HallCueKind, n = 1, side: 0 | 1 | null = 0): HallBeat => ({ cue, n, side, slot: 0, touched: side, ms: 500, color: '#ee6f4a' });
 function census(root: Object3D): { lights: number; materials: Set<Material>; draws: number; tris: number } {
@@ -63,6 +71,28 @@ function census(root: Object3D): { lights: number; materials: Set<Material>; dra
   return { lights, materials, draws, tris };
 }
 const setOf = (scene: Scene, k: HallKind): Object3D => scene.getObjectByName(`ewa:hall:${k}`)!;
+
+/** Everything of a set that moves: its uniforms by mesh and name (clocks apart), where what is shown stands, what is shown, what has grown. */
+function stateOf(set: Object3D): Map<string, number> {
+  const out = new Map<string, number>(); const put = (k: string, v: number): void => { out.set(k, v); };
+  let i = 0;
+  set.traverse((o) => {
+    const at = `${i++}:${o.name}`;
+    if (o.visible) [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].forEach((v, n) => put(`${at} place ${n}`, v)); put(`${at} shown`, o.visible ? 1 : 0);
+    if (!(o instanceof Mesh)) return;
+    const grown = (o as { grow?: Record<string, number> }).grow; if (grown !== undefined) for (const [k, v] of Object.entries(grown)) put(`${at} ${k}`, v);
+    const seen = new Set<unknown>();
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as unknown as Record<string, { isNode?: boolean; traverse?(f: (n: unknown) => void): void } | null>[]) {
+      for (const slot of ['colorNode', 'emissiveNode', 'positionNode', 'normalNode', 'opacityNode', 'roughnessNode']) m[slot]?.traverse?.((x) => {
+        const n = x as { isUniformNode?: boolean; name?: string; value?: unknown; array?: unknown }; if (seen.has(x)) return; seen.add(x);
+        const name = n.name ?? ''; if (!/^ewa/.test(name) && !Array.isArray(n.array)) return; if (/Time/.test(name)) return;
+        const v = Array.isArray(n.array) ? n.array : n.value; const list = typeof v === 'number' ? [v] : Array.isArray(v) ? v : (v as { toArray?(): number[] } | null)?.toArray?.() ?? [];
+        list.forEach((q: unknown, k: number) => { if (typeof q === 'number') put(`${at} ${name} ${k}`, q); });
+      });
+    }
+  });
+  return out;
+}
 
 describe('leaders\' halls', () => {
   it.each(KINDS)('%s: rises, plays its beats, and gives the hall back', async (k) => {
@@ -89,6 +119,25 @@ describe('leaders\' halls', () => {
     stage.undress(300); run(2000);
     expect(post.exposure.value).toBe(e0); expect(post.vignette.value).toBe(v0);
     expect(setOf(scene, k).visible).toBe(false);
+    stage.dispose();
+  });
+
+  it.each(KINDS)('%s: a second fight opens on the set as it was built, whatever the first one left on it', async (k) => {
+    const { stage, scene, run, boss } = await hall();
+    await boss.prepare([k]);
+    const now = { clock: 0, marks: k === 'wall' ? [4, 4] : [0, 0], hot: false, lost: [0, 0], of: [6, 6], color: null } as const;
+    const open = (): Map<string, number>[] => { stage.setHall(k, now); run(16); const a = stateOf(setOf(scene, k)); run(400); boss.beat(k, beat('open', 0, null)); run(32); const b = stateOf(setOf(scene, k)); run(2400); return [a, b, stateOf(setOf(scene, k))]; };
+    const fresh = open();
+    // the whole of a fight, every cue on either side, and lost at its worst moment
+    for (const cue of ['step', 'on', 'hit', 'off', 'step', 'on', 'hit'] as const) for (const side of [0, 1] as const) { boss.beat(k, beat(cue, 1, side)); run(300); }
+    stage.setHall(k, { clock: 2, marks: [1, 1], hot: true, lost: [5, 3], of: [6, 6], color: '#ee6f4a' });
+    boss.half(); boss.turn(false, null); run(4000);
+    for (const side of [0, 1] as const) { boss.beat(k, beat('hit', 2, side)); run(200); }
+    expect([...stateOf(setOf(scene, k))].some(([n, v]) => Math.abs(v - (fresh[2]!.get(n) ?? 0)) > 0.05), 'the fight left its mark').toBe(true);
+    boss.close(); run(1500);
+    const again = open();
+    const left = fresh.flatMap((f, i) => [...f].filter(([n, v]) => Math.abs(v - (again[i]!.get(n) ?? NaN)) > 0.02 || !again[i]!.has(n)).map(([n, v]) => `${['rising', 'opened', 'standing'][i]} ${n}: ${v.toFixed(2)} was ${again[i]!.get(n)?.toFixed(2)}`));
+    expect(left).toEqual([]);
     stage.dispose();
   });
 
@@ -175,6 +224,21 @@ describe('leaders\' halls', () => {
     expect(setOf(scene, a).visible && setOf(scene, b).visible).toBe(true);
     run(2000);
     expect(setOf(scene, a).visible).toBe(false); expect(boss.kind).toBe(b);
+    stage.dispose();
+  });
+
+  it('a set that was kept while its surfaces went with the zone has them back when it is asked for, and when it rises', async () => {
+    const { stage, scene, run, boss, lib } = await hall(ALL_EFFECTS, manifest());
+    const settled = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+    const flat = (k: HallKind): string[] => { const out: string[] = []; setOf(scene, k).traverse((o) => { if (o instanceof Mesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as Material[]) if (lib.describe(m)?.bound === 'placeholder') out.push(lib.describe(m)!.surface); }); return out; };
+    for (const k of ['forge', 'tide', 'wind'] as const) {
+      await boss.prepare([k]); await settled(); expect(flat(k)).toEqual([]);
+      stage.setHall(k); run(1800); boss.close(); run(1500);
+      lib.evictExcept([]); expect(flat(k).length).toBeGreaterThan(0);
+      stage.setHall(k); await settled(); expect(flat(k), `${k} rises again`).toEqual([]);
+      boss.close(); run(1500); lib.evictExcept([]);
+      await boss.prepare([k]); await settled(); expect(flat(k), `${k} asked for again`).toEqual([]);
+    }
     stage.dispose();
   });
 

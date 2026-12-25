@@ -116,6 +116,7 @@ export const tide: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'tide', root, light,
+    reset() { high = false; at0 = LOW; level.value = LOW; front.value = -12; churn.value = 0; wall.value = 0; sprayIn = 0; mistIn = 0; },
     sync(n: HallNow) { if (n.hot !== high) { if (n.hot) { high = true; front.value = 9; at0 = HIGH; level.value = HIGH; } else high = false; } },
     beat(b: HallBeat) {
       if (b.cue === 'open') { high = false; }

@@ -70,6 +70,7 @@ export const wind: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'wind', root, light,
+    reset() { to = 1; motes = 0; blow.value = 1; force.value = 1; cloud.value = 0; },
     // marks[0]: the side it stands behind. Behind the player it blows toward the leader
     sync(n: HallNow) { to = n.marks[0] === 0 ? 1 : -1; },
     beat(b: HallBeat) {

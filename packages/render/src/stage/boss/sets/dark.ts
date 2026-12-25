@@ -106,6 +106,7 @@ export const dark: HallFactory = ({ materials, host }) => {
 
   return {
     kind: 'dark', root, light,
+    reset() { origin.value.set(0, 0, 0); wave.value = 99; lights.value = 1; gloom.value = 0; shroud.value = 0; isDark = false; night = 0; },
     sync(n: HallNow) { if (n.hot !== isDark) { go(!n.hot, 0, 0); wave.value = 99; } },
     beat(b: HallBeat) {
       if (b.cue === 'open') { go(true, -3, -6); }

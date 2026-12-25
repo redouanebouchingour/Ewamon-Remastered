@@ -77,11 +77,14 @@ export const ledger: HallFactory = ({ materials, host }) => {
   root.add(body, pages, band[0]!, band[1]!, brush, sheets);
   const light = lit({ exposure: 0.74, day: 0.6, vignette: 0.36, r: 1, g: 0.84, b: 0.62 }); const writing = [0, 0]; let n = 0;
   const write = (side: 0 | 1): void => { writing[side] = 1; wrote[side].value = 0; struck[side].value = 0; seeds[side].value = ++n; };
+  const blank = (): void => { for (const k of [0, 1] as const) { writing[k] = 0; wrote[k].value = 0; struck[k].value = 0; } };
 
   return {
     kind: 'ledger', root, light,
+    reset() { blank(); n = 0; seeds[0].value = 1; seeds[1].value = 5; slash.value = 9; brush.visible = false; out.value = 0; },
     sync(s) { /* a line already written stands (a battle rejoined) */ for (const k of [0, 1] as const) if (s.marks[k] > 0 && writing[k] === 0) write(k); },
     beat(b: HallBeat) {
+      if (b.cue === 'open') blank();
       if (b.cue === 'step' && b.side !== null) write(b.side);
       if (b.cue === 'hit' && b.side !== null) { wrote[b.side].value = 1; struck[b.side].value = 0.001; writing[b.side] = 2; const w = host.body(b.side, b.slot); slash.value = 0; brush.visible = true; const k = Math.max(1.6, w.radius * 2.9); brush.position.set(w.at.x + 0.67 * (w.radius + 0.35), w.at.y + w.height * 0.55, w.at.z + 0.74 * (w.radius + 0.35)); brush.rotation.set(0, 0.735, -0.32); brush.scale.set(k, k * 0.2, 1); host.burst(leaves, w.at.x, w.at.y, w.at.z, 500); host.shake(0.1, 220); }
     },

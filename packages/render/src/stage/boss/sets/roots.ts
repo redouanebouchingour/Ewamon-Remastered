@@ -89,6 +89,7 @@ export const roots: HallFactory = ({ host }) => {
 
   return {
     kind: 'roots', root, light,
+    reset() { for (const c of coils) { c.to = 0; c.burning = false; c.m.visible = false; const g = c.m.grow; g.grow = 0; g.char = 0; g.glow = 0; } rain = 0; full = false; },
     sync(now: HallNow) { for (const s of [0, 1] as const) hold(s, now.marks[s]); },
     beat(b: HallBeat) {
       if (b.side === null) return;

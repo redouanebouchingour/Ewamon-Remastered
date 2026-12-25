@@ -16,6 +16,9 @@ type V3 = Node<'vec3'>; type F = Node<'float'>;
 const N3 = (x: unknown): V3 => x as V3; const N = (x: unknown): F => x as F;
 const COUNT = 12; const _c = new Color();
 
+/** The glasses' colour while no type has rung. */
+const NONE = [0.5, 0.45, 0.8] as const;
+
 export const echo: HallFactory = ({ materials, host }) => {
   const root = new Group(); root.name = 'ewa:hall:echo'; const p = new Parts(); const spots: { x: number; z: number; a: number; h: number }[] = [];
   for (let i = 0; i < COUNT; i++) {
@@ -25,7 +28,7 @@ export const echo: HallFactory = ({ materials, host }) => {
   }
   const body = solidOf(p, 'echo:attestors', materials);
 
-  const time = uf('ewaEchoTime'); const color = uv3('ewaEchoCol', 0.5, 0.45, 0.8); const before = uv3('ewaEchoWas', 0.5, 0.45, 0.8); const at = uv3('ewaEchoAt'); const wave = uf('ewaEchoWave', 99); const loud = uf('ewaEchoLoud'); const open = uf('ewaEchoOpen');
+  const time = uf('ewaEchoTime'); const color = uv3('ewaEchoCol', ...NONE); const before = uv3('ewaEchoWas', ...NONE); const at = uv3('ewaEchoAt'); const wave = uf('ewaEchoWave', 99); const loud = uf('ewaEchoLoud'); const open = uf('ewaEchoOpen');
   // the voice in each glass: a trace that runs up and down it, flat when it is quiet
   const vp: number[] = []; const vc: number[] = []; const vi: number[] = [];
   spots.forEach((s, i) => { const o = vp.length / 3; const n = new Vector3(Math.sin(s.a), 0, Math.cos(s.a)); const t = new Vector3(n.z, 0, -n.x); for (const [x, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]] as const) { vp.push(s.x + t.x * x * 0.33 + n.x * 0.1, 0.27 + y * (s.h - 0.14), s.z + t.z * x * 0.33 + n.z * 0.1); vc.push(x, y, i); } vi.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); });
@@ -53,12 +56,15 @@ export const echo: HallFactory = ({ materials, host }) => {
   root.add(body, voices, ripple, eye);
   const light = lit({ exposure: 0.7, day: 0.5, vignette: 0.38, r: 0.8, g: 0.74, b: 1 });
   const paint = (hex: string | null | undefined): void => { if (hex == null) return; hexToLinearInto(hex, _c); const l = Math.max(_c.r, _c.g, _c.b, 0.05); before.value.copy(color.value); color.value.set(_c.r, _c.g, _c.b).multiplyScalar(1.15 / l); };
+  const quiet = (): void => { color.value.set(...NONE); before.value.set(...NONE); wave.value = 99; back.value = 99; };
   const go = (b: HallBeat): void => { if (b.touched !== null) { const w = host.body(b.touched === 0 ? 1 : 0, b.slot); at.value.copy(w.at); } wave.value = 0; };
 
   return {
     kind: 'echo', root, light,
+    reset() { quiet(); at.value.set(0, 0, 0); loud.value = 0; open.value = 0; },
     sync(n: HallNow) { if (n.color != null && wave.value > 20) { paint(n.color); before.value.copy(color.value); } },
     beat(b: HallBeat) {
+      if (b.cue === 'open') quiet();
       if (b.cue === 'step') { paint(b.color); go(b); }
       if (b.cue === 'hit') { paint(b.color); go(b); loud.value = 1; back.value = 8.6; host.shake(0.12, 300); host.cheer(0.5); }
     },

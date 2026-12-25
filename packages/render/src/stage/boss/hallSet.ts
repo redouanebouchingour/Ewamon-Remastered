@@ -71,6 +71,8 @@ export interface HallSet {
   readonly kind: HallKind;
   readonly root: Group;
   readonly light: HallLight;
+  /** back to how it was built: a set is kept for the next fight, and nothing of the last one may stand on it (called as it rises, before `sync`) */
+  reset(): void;
   /** the rule as it stands, without a beat (a battle rejoined, the end of a turn) */
   sync(now: HallNow): void;
   beat(b: HallBeat): void;
@@ -130,6 +132,16 @@ export function veilMesh(name: string, geo: BufferGeometry, mat: Material, order
   m.layers.set(LAYERS.fx);
   m.renderOrder = order;
   return m;
+}
+
+/** The library surfaces a set wears. */
+export function surfacesOf(root: Group, lib: MaterialLibrary): readonly SurfaceId[] {
+  const out = new Set<SurfaceId>();
+  root.traverse((o) => {
+    const m = (o as Mesh).material as Material | Material[] | undefined;
+    for (const x of m === undefined ? [] : Array.isArray(m) ? m : [m]) { const d = lib.describe(x); if (d !== null) out.add(d.surface); }
+  });
+  return [...out];
 }
 
 /** Frees what a set built: its geometries, and its materials but for the library's. */
