@@ -23,6 +23,9 @@ export type Tiers = readonly [Parts, Parts, Parts];
 /** The lowest anything on a line hangs over the ground (m): over a trainer on a mount. */
 export const CLEAR_M = 2.7;
 
+/** The camera behind a trainer looks from up to about 4.2 m: a lantern half a metre wide hangs higher than that, or it fills the picture. */
+const LENS_M = 5.1;
+
 /** What hangs on a town's lines. */
 export type LineKind = 'pennants' | 'flags' | 'cables' | 'ropeway' | 'pipes' | 'names' | 'standards' | 'garland';
 
@@ -58,7 +61,7 @@ const FLAGS = ['#3565a8', '#ece4d2', '#b0362f', '#4d8a55', '#dfae3e'] as const;
 /** An ore ropeway ends on a trestle this far over the eaves (m): its tubs hang lower than flags do. */
 const ROPEWAY_UP = 1.25;
 
-export interface TownLine { readonly a: V3; readonly b: V3; readonly sag: number; readonly seed: number; readonly to: 'house' | 'lamp'; /** Up to this share of its length something a metre long may hang from it. */ readonly free: number }
+export interface TownLine { readonly a: V3; readonly b: V3; readonly sag: number; readonly seed: number; readonly to: 'house' | 'lamp'; /** Up to this share of its length something a metre long may hang from it. */ readonly free: number; /** ... and a lantern hangs over the lens of whoever stands under it. */ readonly high: number }
 
 /** Where a town's lines run: from its landmark at (cx, cz) to the front of every house near the square, and to its lamps. */
 export function townLines(
@@ -82,9 +85,9 @@ export function townLines(
       const free = A[1] + (y - A[1]) * t - drop - heightAt(px, pz) - CLEAR_M;
       if (t < 0.92) sag = Math.min(sag, Math.max(0.05, free / (4 * t * (1 - t))));
     }
-    let open = 1;
-    for (let k = 0; k <= 24 && open === 1; k++) { const t = k / 24; if (A[1] + (y - A[1]) * t - 4 * sag * t * (1 - t) - 1.2 - CLEAR_M < heightAt(A[0] + (x - A[0]) * t, A[2] + (z - A[2]) * t)) open = Math.max(0, (k - 1) / 24); }
-    out.push({ a: A, b: [x, y, z], sag, seed, to, free: open });
+    // the share of the line, from the landmark on, that hangs `m` metres over the ground at least
+    const over = (m: number): number => { for (let k = 0; k <= 24; k++) { const t = k / 24; if (A[1] + (y - A[1]) * t - 4 * sag * t * (1 - t) - m < heightAt(A[0] + (x - A[0]) * t, A[2] + (z - A[2]) * t)) return Math.max(0, (k - 1) / 24); } return 1; };
+    out.push({ a: A, b: [x, y, z], sag, seed, to, free: over(1.2 + CLEAR_M), high: over(LENS_M) });
   };
   for (const [i, b] of buildings.entries()) {
     if (b.kind === 'crypt' || Math.hypot(b.x - cx, b.z - cz) > 40) continue;
@@ -202,7 +205,7 @@ export function buildTownLine(line: TownLine, kind: LineKind, set: BiomeSet, at:
     const pitch = 1.15; const m = Math.floor((len - 2) / pitch); const every = 5;
     for (let k = 0; k < m; k++) {
       const f = (1 + (k + 0.5) * pitch) / len; const c = p(f); const tp = at(c[0], c[2]);
-      if (k % every === 2) { if (f < line.free) hangingLantern([tp[0], tp[1]], set, c[0], c[1] - 0.7, c[2], c[1]); continue; }
+      if (k % every === 2) { if (f < line.high) hangingLantern([tp[0], tp[1]], set, c[0], c[1] - 0.7, c[2], c[1]); continue; }
       const [cloth, mark] = COMPANIES[(k + line.seed + 700) % COMPANIES.length]!;
       const long = Math.min(1.25, Math.max(0, line.free - f) * len * 0.25 + 0.55);
       for (const parts of [tp[0], tp[1]]) standard(parts, 'banner_cloth', cloth, mark, [c[0], c[1] - 0.05, c[2]], dir, side, 0.56, long);
@@ -214,9 +217,9 @@ export function buildTownLine(line: TownLine, kind: LineKind, set: BiomeSet, at:
     wire(0, 0, 0.035);
     const pitch = 0.36; const m = Math.floor((len - 1.4) / pitch); const every = 7;
     for (let k = 0; k < m; k++) {
-      const c = p((0.7 + (k + 0.5) * pitch) / len); const tp = at(c[0], c[2]);
+      const f = (0.7 + (k + 0.5) * pitch) / len; const c = p(f); const tp = at(c[0], c[2]);
       const r = hash2(k, line.seed, 61);
-      if (k % every === 3) { for (const [i, parts] of [tp[0], tp[1]].entries()) paperLantern(parts, trs(c[0], c[1] - 0.42, c[2], r * 3), 0.9 + r * 0.25, GHOST_PAPER[Math.floor(r * 23) % GHOST_PAPER.length]!, i === 0 ? 8 : 6); continue; }
+      if (k % every === 3 && f < line.high) { for (const [i, parts] of [tp[0], tp[1]].entries()) paperLantern(parts, trs(c[0], c[1] - 0.42, c[2], r * 3), 0.9 + r * 0.25, GHOST_PAPER[Math.floor(r * 23) % GHOST_PAPER.length]!, i === 0 ? 8 : 6); continue; }
       if (r < 0.3) continue;
       for (const parts of [tp[0], tp[1]]) hang(parts, r > 0.94 ? '#7d5fae' : r > 0.88 ? '#b8463c' : '#d9d3c4', c, dir, side, (r - 0.6) * 0.7, 0.062, 0.36 + r * 0.16);
     }
@@ -301,7 +304,7 @@ function pipe(line: TownLine, set: BiomeSet, p: (t: number) => V3, len: number, 
       // the rods it hangs from: up from the joint, tight over the span
       if (k > 0) beam(parts, metal, over(u, 0.2), over(u, 0.62), 0.05, 0.05, 0.01);
     }
-    if (k % 2 === 1 && (k + 1) / n < line.free) hangingLantern([tp[0], tp[1]], set, v[0], v[1] - 0.72, v[2], v[1] - 0.18);
+    if (k % 2 === 1 && (k + 1) / n < line.high) hangingLantern([tp[0], tp[1]], set, v[0], v[1] - 0.72, v[2], v[1] - 0.18);
   }
   const [a, b] = [p(0), p(1)];
   const tp = at((a[0] + b[0]) / 2, (a[2] + b[2]) / 2);
@@ -529,7 +532,7 @@ function peak(tiers: readonly Parts[], q: Extract<HorizonPiece, { kind: 'peak' }
         // two gullies run red from the crater's lip, broken where the crust has closed over them; the rest is old lava
         const run = (i === FIRE_GULLY[0] || i === FIRE_GULLY[1]) && j >= 4 && hash2(i, j, seed + 3) < 0.35 + j * 0.08;
         const grey = 0.75 + 0.5 * hash2(i * 2, j * 3, seed + 17) + 0.35 * (j / rows);
-        for (const t of tiers) t.paint(run ? '#8a2408' : shade('#3f322e', grey)).tri(run ? 'lava_glow' : 'plaster', [...p0, ...p1, ...p2], nm, uv).paint(null);
+        for (const t of tiers) t.paint(run ? '#a03c02' : shade('#3f322e', grey)).tri(run ? 'lava_glow' : 'plaster', [...p0, ...p1, ...p2], nm, uv).paint(null);
         continue;
       }
       if (q.look !== undefined) {
