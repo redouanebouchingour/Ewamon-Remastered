@@ -136,6 +136,28 @@ describe('a line of evolutions', () => {
   });
 });
 
+describe('the lighthouse snails', () => {
+  // on their own rows, so this holds whether or not the line is in SPECIES yet
+  const snail = (id: string, heightM: number, evolvesFrom: string | null): SpeciesDef => byId.get(id) ?? stranger({ id, heightM, evolvesFrom, types: ['Water', 'Fire'] });
+
+  it('sing the same two notes up: a pip that bubbles, and at last a horn in the fog', () => {
+    const pip = cryOf(snail('periwick', 0.4, null));
+    const horn = cryOf(snail('beaconch', 3.2, 'glowhelk'));
+    for (const cry of [pip, horn]) {
+      const [low, high] = cry.layers.filter((l) => l.opts.formant !== undefined);
+      expect(high!.opts.rate!).toBeGreaterThan(low!.opts.rate! * 1.2);
+    }
+    expect(pip.layers.map((l) => l.id)).toContain('cry_water');
+    expect(pip.lengthS).toBeLessThan(0.5);
+    // nothing beside the horn to roughen it, and it takes its time
+    expect(new Set(horn.layers.map((l) => l.id)).size).toBe(1);
+    expect(horn.layers.every((l) => l.opts.attackS! > 0.1)).toBe(true);
+    expect(horn.lengthS).toBeGreaterThan(1.25);
+    expect(horn.lengthS).toBeLessThan(1.55);
+    expect(horn.layers[0]!.opts.rate!).toBeLessThan(pip.layers[0]!.opts.rate! / 2);
+  });
+});
+
 describe('a mood', () => {
   it('is said with the creature\'s own recording and mouth', () => {
     for (const sp of SPECIES) {

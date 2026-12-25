@@ -11,7 +11,7 @@ import { creaturePersona, hushVoices } from '../voice/bindVoices';
 import { createSpeaker } from '../voice/speaker';
 import type { Speaker } from '../voice/speaker';
 import { browserSpeech } from '../voice/speech';
-import { cryOf as recipeOf } from './cries';
+import { cryOf } from './cries';
 import { playLayers } from './layers';
 import type { LayerSource, PlayedLayer } from './layers';
 import { loadAudioManifest } from './manifest';
@@ -30,11 +30,6 @@ let reading: ReturnType<typeof setTimeout> | undefined;
 let asked = 0;
 
 const settings = () => useSettingsStore.getState().audio;
-
-/** The type's cry, as the world played it before every species had its own. Use `cryOf` of cries.ts. */
-export function cryOf(sp: Pick<SpeciesDef, 'types' | 'dexNumber'>): { readonly id: string; readonly clip: 0 | 1 } {
-  return { id: `cry_${sp.types[0].toLowerCase()}`, clip: (sp.dexNumber % 2) as 0 | 1 };
-}
 
 function context(): AudioContext | null {
   const shared = unlockedAudioContext();
@@ -80,7 +75,7 @@ export async function playCry(sp: SpeciesDef): Promise<boolean> {
     manifest = null; // the next press tries again
     return false;
   }
-  const { layers } = recipeOf(sp);
+  const { layers } = cryOf(sp);
   const found = new Map<string, NonNullable<ReturnType<LayerSource>>>();
   await Promise.all(layers.map(async ({ id, opts }) => {
     const entry = m.sfx[id];

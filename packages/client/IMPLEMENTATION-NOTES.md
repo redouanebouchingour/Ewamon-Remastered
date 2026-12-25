@@ -2896,9 +2896,10 @@ the second isolated client (the component over the landing page: the foe and own
   look is a per-device choice in localStorage (`state/dexPrefs.ts`). Research data is optional: without `research`
   from GET /dex a recorded entry shows everything but the gold frame, and the Research tab, research sort / filter and
   the Rewards view hide.
-- Listen (`audio/dexVoice.ts`) plays the first type's cry through a plain audio element (the AudioDirector is private
-  to World3D) and reads the entry with its own speaker; it ignores the NPC-voices toggle (a press is the player asking)
-  but not master / voices at 0.
+- Listen (`audio/dexVoice.ts`) plays the species' own cry (`audio/cries.ts`, 2026-12-25: a recipe out of the shipped
+  recordings, one voice per species, six moods) on the context the first gesture opened (the AudioDirector is private to
+  World3D) and reads the entry with its own speaker when the cry is over; it ignores the NPC-voices toggle (a press is
+  the player asking) but not master / voices at 0.
 - Reveal moments read `entries[id].viewedAt` against `seenAt` / `caughtAt` (`screens/dex/reveal.ts`) and post
   `/dex/viewed` once per opening.
 - jsdom: a test that navigates with `setSearchParams` needs the `Request` patch the other router tests use (jsdom's

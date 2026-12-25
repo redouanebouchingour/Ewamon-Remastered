@@ -118,6 +118,7 @@ export const MOTIFS = {
   // two
   rise: [[0, 0.8, 0, 1.5], [0.15, 1.3, 4, 2]],
   fall: [[0, 0.9, 3, -1], [0.15, 1.6, -1, -3]],
+  beacon: [[0, 0.8, 0, -3.5], [0.15, 1.3, 5, -3.5]],
   bark: [[0, 0.9, 0, -2], [0.6, 1, 1, -3]],
   howl: [[0, 1, -4, 4], [0, 2.8, 2, -3]],
   hoot: [[0, 1, 0, -1], [0.7, 1.8, 0, -2]],
@@ -159,11 +160,13 @@ export interface Throat {
   readonly formant: readonly [hz: number, q: number, db: number];
   /** added to how fierce its numbers make it (-1..1) */
   readonly fierce: number;
-  /** what lies under a giant of this kind */
-  readonly under: ClipName;
+  /** what lies under a giant of this kind; null for one that is low and clean enough by itself */
+  readonly under: ClipName | null;
+  /** every note swells instead of starting on its peak (a horn, not a bark) */
+  readonly swells?: boolean;
 }
 
-const t = (voices: readonly ClipName[], motifs: readonly MotifName[], pitch: number, length: number, formant: readonly [number, number, number], fierce: number, under: ClipName): Throat => ({ voices, motifs, pitch, length, formant, fierce, under });
+const t = (voices: readonly ClipName[], motifs: readonly MotifName[], pitch: number, length: number, formant: readonly [number, number, number], fierce: number, under: ClipName | null): Throat => ({ voices, motifs, pitch, length, formant, fierce, under });
 
 export const THROATS = {
   cute: t(['mew', 'aw', 'peep', 'chime'], ['rise', 'chirp', 'bounce', 'fall'], 1.12, 1, [1300, 2, 5], -0.25, 'moan'),
@@ -202,6 +205,8 @@ export const THROATS = {
   mystic: t(['whoop', 'ooh', 'yawn', 'dizzy'], ['query', 'swell', 'kneel', 'sigh'], 1.05, 1.15, [1000, 4, 6], -0.05, 'pulse'),
   cosmic: t(['sparkle', 'yawn', 'whoop', 'chime'], ['kneel', 'query', 'sigh'], 1.15, 1.2, [1400, 4, 5], -0.08, 'deep'),
   fairy: t(['chime', 'sparkle', 'twinkle', 'aw'], ['chirp', 'bounce', 'trill'], 1.3, 0.95, [2200, 2, 5], -0.25, 'pulse'),
+  // the lighthouse snails: a round pip that grows into a horn in the fog
+  foghorn: { ...t(['hum', 'ooh'], ['beacon'], 0.4, 1.15, [420, 1.5, 7], -0.45, null), swells: true },
   fighter: t(['hup', 'oof', 'hum', 'yap'], ['bark', 'grunt', 'drum', 'gallop'], 0.9, 0.95, [750, 2, 7], 0.12, 'boulder'),
 } as const satisfies Readonly<Record<string, Throat>>;
 export type ThroatName = keyof typeof THROATS;
@@ -235,10 +240,14 @@ export interface CryOverride {
   readonly throat?: ThroatName;
   readonly voice?: ClipName;
   readonly motif?: MotifName;
-  /** the second voice instead of the type's own */
+  /** the second voice before the types' own */
   readonly colour?: ClipName;
+  /** exactly these second voices and nothing of the types; an empty list for a voice with nothing behind it */
+  readonly only?: readonly ClipName[];
   /** added to how fierce it is */
   readonly fierce?: number;
+  /** its own notes are this many times as long as its size asks (not passed on to later stages) */
+  readonly length?: number;
 }
 const o = (throat: ThroatName, voice?: ClipName, motif?: MotifName, more: CryOverride = {}): CryOverride => ({ throat, ...(voice === undefined ? {} : { voice }), ...(motif === undefined ? {} : { motif }), ...more });
 
@@ -339,8 +348,12 @@ export const CRY_OVERRIDES: Readonly<Record<string, CryOverride>> = {
   burrowyrm: o('dragon', 'croak', 'drum'),
   dondon: o('fighter', 'hup', 'drum', { colour: 'zap' }),
   blotkit: o('weasel', 'aw', 'fall'),
-  // the lighthouse snails: a horn in the fog
-  periwick: o('turtle', 'ooh', 'horn'),
+  // a bat that is an umbrella
+  gampire: o('imp', 'gasp', 'trill', { colour: 'feathers' }),
+  // two notes up, all three: a bubbling pip, the same one rounder, and at last a horn far out in the fog
+  periwick: o('foghorn', 'hum', 'beacon', { only: ['bubbles'] }),
+  glowhelk: { length: 1.15 },
+  beaconch: { only: [], fierce: -0.3, length: 1.9 },
   // legends
   titanox: o('beast', 'raid', 'snap', { fierce: 0.2 }),
   vespera: o('cosmic', 'dizzy', 'swell'),

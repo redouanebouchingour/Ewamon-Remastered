@@ -144,9 +144,10 @@ interface Voice {
   readonly formant: { readonly hz: number; readonly q: number; readonly db: number };
   /** second voices, the first type's first */
   readonly colours: readonly CryClip[];
-  readonly under: CryClip;
+  readonly under: CryClip | null;
   readonly lineHz: number;
   readonly longest: number;
+  readonly swells: boolean;
   readonly trimDb: number;
 }
 
@@ -183,17 +184,19 @@ function voiceOf(sp: SpeciesDef): Voice {
   const [hz, q, db] = throat.formant;
   const wanted = CRY_OVERRIDES[sp.id]?.colour ?? line.colour;
   const byType = sp.types.map((t) => (fierce >= 0.45 ? TYPE_COLOUR[t].grit : TYPE_COLOUR[t].tint));
-  const colours = [...new Set([...(wanted === undefined ? [] : [wanted]), ...byType])].filter((n) => n !== nature.voice).map((n): CryClip => CLIPS[n]);
+  const only = CRY_OVERRIDES[sp.id]?.only ?? line.only;
+  const colours = [...new Set(only ?? [...(wanted === undefined ? [] : [wanted]), ...byType])].filter((n) => n !== nature.voice).map((n): CryClip => CLIPS[n]);
   return {
     sp, clip, rate, lineHz, fierce, colours,
     motif: MOTIFS[nature.motif],
-    beat: 0.25 * h ** 0.34 * lineThroat.length * spread(first, 'beat', 0.92, 1.1) * spread(sp.id, 'beat', 0.96, 1.04),
+    beat: 0.25 * h ** 0.34 * lineThroat.length * (CRY_OVERRIDES[sp.id]?.length ?? 1) * spread(first, 'beat', 0.92, 1.1) * spread(sp.id, 'beat', 0.96, 1.04),
     pause: spread(first, 'pause', 0.8, 1.3) * spread(sp.id, 'pause', 0.93, 1.08),
     interval: spread(first, 'interval', 0.8, 1.2) * spread(sp.id, 'interval', 0.94, 1.06),
     size: size01(h),
     formant: { hz: clamp(hz * h ** -0.3 * semis(spread(sp.id, 'mouth', -4.5, 4.5)), 180, 7000), q: q * spread(sp.id, 'q', 0.85, 1.25), db: db + spread(sp.id, 'db', -1.5, 1.5) },
-    under: CLIPS[sp.types.some((x) => x === 'Cosmic') ? 'deep' : throat.under],
+    under: throat.under === null ? null : CLIPS[sp.types.some((x) => x === 'Cosmic') ? 'deep' : throat.under],
     longest: sp.legendary ? CRY_LIMITS.legendLengthS : CRY_LIMITS.lengthS,
+    swells: throat.swells === true,
     trimDb: CRY_TRIM_DB[sp.id] ?? VOICE_TRIM_DB[nature.voice] ?? 0,
   };
 }
@@ -251,7 +254,10 @@ function cut(k: CryClip, rate: number, bend: number, sharp: number, wantS: numbe
   const r = clamp(rate, room, hi - 0.05);
   const bendTo = clamp(r * semis(bend), lo + 0.005, hi - 0.005) / r;
   // straight to the peak, but never past two fifths of the voice: some of these rise to their end
-  const fromS = k.on + clamp(k.peak - 0.03 - k.on, 0, 0.4 * (k.off - k.on)) * sharp;
+  const straight = k.on + clamp(k.peak - 0.03 - k.on, 0, 0.4 * (k.off - k.on)) * sharp;
+  // and a short note of a recording that swells slowly starts late enough to get to its loudest moment at all
+  const inTime = Math.min(k.peak - 0.5 * wantS * r, k.on + 0.6 * (k.off - k.on));
+  const fromS = Math.max(straight, inTime);
   const lengthS = Math.min(wantS, (k.off - fromS) / (r * (1 + bendTo) / 2));
   return { rate: r, bendTo, fromS, lengthS, lufs: k.lufs + Math.min(0, 6 * Math.log10(Math.max(0.07, lengthS) / 0.2)) };
 }
@@ -276,13 +282,13 @@ function lay(v: Voice, s: Saying, beat: number): { layers: SoundLayer[]; end: nu
   const lowpassHz = s.lowpassHz < 19000 ? Math.round(s.lowpassHz) : undefined;
   // nothing under a tiny voice but handling noise
   const highpassHz = sp.heightM < 0.7 ? Math.round(clamp(140 / sp.heightM, 150, 600)) : undefined;
-  const attack = 0.003 + (1 - fierce) ** 2 * (0.03 + 0.07 * size) + 0.025 * size;
+  const attack = 0.003 + (1 - fierce) ** 2 * (0.05 + 0.08 * size) + 0.025 * size;
 
   // the melody
   const notes = s.notes.map(([pause, length, height, bend], i) => {
     // steady notes stay steady (a horn, a machine); the others fall with temper and rise without it
     const slide = bend === 0 ? 0 : bend + 1.2 - 3.2 * fierce;
-    const k = cut(v.clip, v.rate * semis(s.up + height * v.interval), slide, i === 0 ? s.sharp : Math.max(s.sharp, 0.7), length * beat);
+    const k = cut(v.clip, v.rate * semis(s.up + height * v.interval), slide, i === 0 || v.swells ? s.sharp : Math.max(s.sharp, 0.7), length * beat);
     return { k, pause: pause * beat * v.pause };
   });
   const accent = notes.reduce((best, n, i) => (n.k.lengthS > notes[best]!.k.lengthS + 0.005 ? i : best), 0);
@@ -298,14 +304,17 @@ function lay(v: Voice, s: Saying, beat: number): { layers: SoundLayer[]; end: nu
   interface Extra { readonly clip: CryClip; readonly k: Cut; readonly at: number; readonly db: number; readonly attack: number; readonly fade: number }
   const extras: Extra[] = [];
   const rough = clamp((fierce - 0.4) / 0.5, 0, 1);
-  const colourDb = (fierce >= 0.45 ? mix(-9, -4, rough) : -11) + s.colourDb;
+  const colourDb = (fierce >= 0.45 ? mix(-9, -4, rough) : v.swells ? -7 : -11) + s.colourDb;
   const colour = (clip: CryClip, note: number, db: number): void => {
     const start = starts[note]!;
     const room = notes[note]!.k.lengthS;
-    const rate = clamp(Math.sqrt(v.lineHz * sizeHz(sp.heightM)) / clip.pitch, 0.55, 1.9) * semis(spread(sp.id, `colour${note}`, -2.5, 2.5) + s.up);
+    // between the voice and the body; a horn is far below its body, and what bubbles behind it is the body
+    const hz = v.swells ? sizeHz(sp.heightM) : Math.sqrt(v.lineHz * sizeHz(sp.heightM));
+    const rate = clamp(hz / clip.pitch, 0.55, 1.9) * semis(spread(sp.id, `colour${note}`, -2.5, 2.5) + s.up);
     extras.push({ clip, k: cut(clip, rate, fierce >= 0.45 ? -3 : -1, 0.8, room), at: start, db, attack: 0.006, fade: 0.5 });
   };
-  const giant = s.under && (sp.heightM >= 1.5 || sp.legendary);
+  const under = s.under && (sp.heightM >= 1.5 || sp.legendary) ? v.under : null;
+  const giant = under !== null;
   if (s.colours !== null && s.colours.length > 0) {
     const [first, second] = s.colours;
     if (rough > 0.3 && !s.steady) {
@@ -321,11 +330,11 @@ function lay(v: Voice, s: Saying, beat: number): { layers: SoundLayer[]; end: nu
       if (second !== undefined && accent > 0 && notes.length + (giant ? 3 : 2) <= CRY_LIMITS.layers) colour(second, 0, colourDb - 1.5);
     }
   }
-  if (giant) {
-    const rate = clamp(sizeHz(sp.heightM) * 0.55 / v.under.pitch, 0.5, 1.2);
-    const k = cut(v.under, rate, -2, 0, end);
+  if (under !== null) {
+    const rate = clamp(sizeHz(sp.heightM) * 0.55 / under.pitch, 0.5, 1.2);
+    const k = cut(under, rate, -2, 0, end);
     const start = k.lengthS > 0.7 * end ? 0 : Math.min(starts[accent]!, end - k.lengthS);
-    extras.push({ clip: v.under, k, at: start, db: mix(-14, -5, (sp.heightM - 1.5) / 2.2), attack: 0.03 + 0.1 * size, fade: 0.5 });
+    extras.push({ clip: under, k, at: start, db: mix(-14, -5, (sp.heightM - 1.5) / 2.2), attack: 0.03 + 0.1 * size, fade: 0.5 });
   }
   const together = 10 * Math.log10(1 + extras.reduce((sum, e) => sum + 10 ** (e.db / 10), 0));
 
@@ -349,7 +358,7 @@ function lay(v: Voice, s: Saying, beat: number): { layers: SoundLayer[]; end: nu
       },
     });
   };
-  notes.forEach(({ k }, i) => put(v.clip, k, i === accent ? 0 : -1.5, starts[i]!, i === 0 ? attack : Math.min(attack, 0.02), clamp(k.lengthS * s.fade, 0.012, 0.9), true));
+  notes.forEach(({ k }, i) => put(v.clip, k, i === accent ? 0 : -1.5, starts[i]!, i === 0 || v.swells ? attack : Math.min(attack, 0.02), clamp(k.lengthS * s.fade, 0.012, 0.9), true));
   for (const e of extras) put(e.clip, e.k, e.db, e.at, e.attack, e.k.lengthS * e.fade, false);
   return { layers, end };
 }
