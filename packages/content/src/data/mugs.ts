@@ -18,6 +18,6 @@ const LINES: readonly string[] = [
 export function withMugs(def: InteriorDef): InteriorDef {
   const who = def.npcs[0];
   if (def.id !== MUG_HOUSE || who === undefined) return def;
-  // a cook has pots where another house has books
-  return { ...def, label: 'the kitchen', npcs: [{ ...who, name: 'Bette, the cook', lines: LINES }], props: def.props.map((p) => (p.kind === 'bookshelf' ? { ...p, kind: 'shelf' } : p)) };
+  // a cook has pots where another house has books, and stands by them: from the door one looks past her at the board
+  return { ...def, label: 'the kitchen', npcs: [{ ...who, name: 'Bette, the cook', lines: LINES, lx: -2.9, lz: -2.2 }], props: def.props.map((p) => (p.kind === 'bookshelf' ? { ...p, kind: 'shelf' } : p)) };
 }

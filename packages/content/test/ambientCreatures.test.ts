@@ -59,6 +59,21 @@ describe('ambient creatures', () => {
     }
   });
 
+  it('the twelve mugs can be counted from the door: no table, no wall and no cook stands before them', () => {
+    const c = AMBIENT_CREATURES.find((q) => q.among === 'mugs')!; const hall = interiorsFor('skyrend').find((p) => p.def.id === MUG_HOUSE)!; const { def, at } = hall;
+    expect([at.yaw, c.facing]).toEqual([0, 0]); const ox = c.x - at.x; const oz = c.z - at.z;
+    // the lens hangs some 7.5 m behind whoever has just come in
+    const ex = def.entry.lx; const ez = def.entry.lz + 7.5;
+    for (let i = 0; i < 12; i++) {
+      const mx = ox + ((i % 6) - 2) * 0.29; const mz = oz + (Math.floor(i / 6) - 1) * 0.3;
+      for (let k = 0; k <= 0.97; k += 0.005) {
+        const x = ex + (mx - ex) * k; const z = ez + (mz - ez) * k;
+        for (const w of def.walls) expect(Math.abs(x - w.lx) < w.hw && Math.abs(z - w.lz) < w.hd, `mug ${i} behind the ${w.style} at ${w.lx},${w.lz}`).toBe(false);
+        for (const n of def.npcs) expect(Math.hypot(x - n.lx, z - n.lz), `mug ${i} behind ${n.name}`).toBeGreaterThan(0.35);
+      }
+    }
+  });
+
   it('is a layer beside ZoneDef: no zone carries it', () => {
     for (const z of ZONES) expect(Object.keys(z)).not.toContain('ambient');
   });

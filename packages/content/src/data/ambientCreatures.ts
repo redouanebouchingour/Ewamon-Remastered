@@ -125,8 +125,8 @@ export const AMBIENT_CREATURES: readonly AmbientCreature[] = [
   a('skyrend', 'lumistar', -11.4, -29.8, { near: 'skyrend.astronomer' }),
   a('skyrend', 'scalewisp', -8, 46),
   a('skyrend', 'bloomdrake', 0, 32),
-  // the kitchen (data/mugs.ts): the twelfth mug
-  a('skyrend', 'marmug', -48.95, -12.44, { interior: 'skyrend.house1', facing: 0, asleep: true, among: 'mugs' }),
+  // the kitchen (data/mugs.ts): the twelfth mug, on the open wall between the shelf and the table (behind the table nobody saw it)
+  a('skyrend', 'marmug', -50.15, -12.44, { interior: 'skyrend.house1', facing: 0, asleep: true, among: 'mugs' }),
   // Ascent Route
   a('ascent_route', 'blizzhowl', -60.1, 11.4, { near: 'ascent_route.guide' }),
   a('ascent_route', 'veilpup', 29.0, -51.0, { near: 'ascent_route.hermit' }),
