@@ -126,15 +126,15 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
     if (ctx !== null) p.setTargetAtTime(v, ctx.currentTime, tau);
   };
 
-  function ref(key: string): { readonly url: string; readonly gain: number } | null {
+  function ref(key: string): { readonly url: string; readonly gain: number; readonly lengthS: number } | null {
     const m = d.manifest();
     if (m === null) return null;
     if (key.startsWith('bed:')) {
       const r = m.ambience[key.slice(4)];
-      return r === undefined ? null : { url: d.urlOf(r), gain: 1 };
+      return r === undefined ? null : { url: d.urlOf(r), gain: 1, lengthS: r.loopEndSec };
     }
     const s = m.sfx[key];
-    return s === undefined || s.clips.length === 0 ? null : { url: d.urlOf(s.clips[0]!), gain: dbToGain(s.gainDb) };
+    return s === undefined || s.clips.length === 0 ? null : { url: d.urlOf(s.clips[0]!), gain: dbToGain(s.gainDb), lengthS: s.clips[0]!.durationSec };
   }
 
   function wake(l: Loop): void {
@@ -155,6 +155,8 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
+      // the AAC fallback decodes with a few milliseconds of nothing behind the loop
+      if (r.lengthS > 0 && r.lengthS < buf.duration - 0.002) src.loopEnd = r.lengthS;
       src.playbackRate.value = l.rate;
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';

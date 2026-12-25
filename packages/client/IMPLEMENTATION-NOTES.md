@@ -3794,3 +3794,28 @@ Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts
 - `scene/wildSpot.ts` moves the pair at most 3 m from where the server says the battle is, and turns the diorama if another heading sees them better. Only the picture
   moves: the server's place, the trainer's place after the battle and what other players see are as they were (each client lays out the battles it watches for itself).
 - `SpectatorViews` passes `format === 'wild'` on: no ring round somebody else's wild battle. The Watch prompt over the two is what says that there is something to see.
+
+## The world is heard (2026-12-25, SPEC §20.7.1 to §20.7.4; design `.design/audio-bible.md` §13)
+
+Until this day the world was silent but for music at a tenth: the beds were never played, nobody asked for a step, rain fell without a sound.
+
+- **Who does what.** `audio/worldSound.ts` is the only thing World3D talks to (`this.sound`): `frame(here)` once per rendered frame, `step` from render's
+  footsteps (`worldFx.steps.onStep`, also where nothing is thrown up), `wild`, `pet`, `creature`, `battle`, `orb`, `evolution`, `battleStart` / `battleEnd`,
+  `item`. It measures and decides; `soundscape.ts` (the mix of a spot), `steps.ts` and `cries.ts` are pure; `ambience.ts` plays loops; the director plays the rest.
+- **A new sound** goes through `WorldSound`, with a priority and a group. Ask first whether a sound that is there, at another pitch, length and colour (`PlayOpts`), will do.
+  The director drops nothing silently any more: `audio.state` has `voices`, `peak`, `played`, `dropped`.
+- **The ears** stand 3.2 m from the trainer toward the lens (5 m in a ring). They used to sit in the lens, 9.5 m away in the adventure view and 26 m in the one from above,
+  where the panner had taken 11 to 20 dB off everything.
+- **The first time.** `play` used to drop a sound whose file was not there yet, so the first of every kind was silent. It is now asked for ahead (`preload`: a country's
+  steps with its zone, a battle's sounds as it opens, a battler's voices as it is set), and one that lands within a quarter of a second still plays.
+- **The panner is a plain one.** `HRTF` took 5 dB off a sound before you between 2 and 5 kHz and 8 to 12 above that (Chrome, measured with the same cry at the centre and
+  placed), cost a convolution per voice, and an offline render once stood still for nine seconds while Chrome worked it out.
+- **Water** is found by sixteen rays, four each eighth of a second, on the collider the player walks on; `kindOf` tells a river from a lake by how long its body is for its
+  size. A deck is walkable water: `step` says planks where render says shallows.
+- **Timeline** (`battle/timeline.ts`): `voice:<mood>` is the battler's own cry, a hit carries `force` and `type`. No picture frame moved; a cry that would come after the end
+  comes with it.
+- **Memory.** A bed is 23 MB decoded, a theme up to 60: `keepIdle` and `keepThemes` let the ones left behind go.
+- **Hearing without ears.** `node scripts/sound-render.mjs [scene]` plays `scripts/sound/scenes.ts` through this code into WAV files (a headless Chrome that draws nothing,
+  a second or two per scene), `python tools/audio-pipeline/cc0-tools/mixcheck.py <dir> --line` measures them. Two traps: a context that stands still decodes nothing
+  (another one does it), and a suspended step has to wait for the files it asked for.
+- **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.

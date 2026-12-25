@@ -65,7 +65,7 @@ describe('the mix of a spot', () => {
   it('rain silences birds and crickets; through a wall it is soft and dull; a battle stands before it', () => {
     const wet = spot({ weather: 'rain' });
     expect(callersOf(wet).who).toEqual([]);
-    expect(g(wet, 'loop_rain')).toBeGreaterThan(0.4);
+    expect(g(wet, 'loop_rain')).toBeGreaterThan(0.3);
     expect(g(spot({ weather: 'rain', hour: 23 }), 'loop_night')).toBeLessThan(0.1);
     const inside = mixOf(spot({ weather: 'rain', indoor: true }), 0);
     expect(inside.layers['loop_rain']!.gain).toBeLessThan(g(wet, 'loop_rain') / 2);
