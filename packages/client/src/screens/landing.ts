@@ -7,7 +7,7 @@
 import { publicDir } from '../data/publicUrl';
 
 /** Content's count (landing.test); written here, or the page would bring all of content along to say one number. */
-export const DEX_TOTAL = 190;
+export const DEX_TOTAL = 191;
 
 /** Put a film at one of these and the page shows it, under the hero; without a file there is no trailer on the page. */
 export const TRAILER = { src: '/landing/trailer.mp4', type: 'video/mp4' } as const;

@@ -333,6 +333,11 @@
       "bytes": 259520,
       "rig": true
     },
+    "gampire": {
+      "url": "gampire.rig.glb",
+      "bytes": 185628,
+      "rig": true
+    },
     "gemknight": {
       "url": "gemknight.rig.glb",
       "bytes": 213660,

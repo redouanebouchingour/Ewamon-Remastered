@@ -25,10 +25,10 @@ import {
 } from '../src/index';
 
 describe('counts', () => {
-  it('190 species with dense dex numbers', () => {
-    expect(SPECIES.length).toBe(190);
+  it('191 species with dense dex numbers', () => {
+    expect(SPECIES.length).toBe(191);
     const dex = SPECIES.map((s) => s.dexNumber).sort((a, b) => a - b);
-    expect(dex).toEqual(Array.from({ length: 190 }, (_, i) => i + 1));
+    expect(dex).toEqual(Array.from({ length: 191 }, (_, i) => i + 1));
     expect(SPECIES.filter((s) => s.legendary).length).toBe(16);
   });
   it('201 moves (193 legacy - Cosmic Pyre, Sparking Grace + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {

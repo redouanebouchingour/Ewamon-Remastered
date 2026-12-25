@@ -148,6 +148,7 @@ export const ENCOUNTER_TABLES: readonly EncounterTable[] = [
     s('wooltug', 4, 20, 20, 'any', 'rare'),
     s('darkone', 3, 17, 20, 'night', 'rare'),
     s('raidori', 2, 18, 20, 'night', 'rare'),
+    s('gampire', 3, 16, 20, 'any', 'rare'),
     s('ampmite', 1, 20, 20, 'any', 'alpha'),
   ]),
   // 6.5 deepcut_route — marrow, Rock, L20–25

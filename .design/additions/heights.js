@@ -92,6 +92,7 @@ const EWAMON_HEIGHTS = {
   dondon: 0.6, thundrum: 1.3, raikoni: 2.3,
   blotkit: 0.4, sumistoat: 1.0, calligrave: 2.0,
   periwick: 0.4, glowhelk: 1.4, beaconch: 3.2,
+  gampire: 1.1,
 
   // legendaries
   titanox: 3.4, vespera: 2.2, necrion: 3.0, voidraxis: 4.0, sunjaw: 2.6,

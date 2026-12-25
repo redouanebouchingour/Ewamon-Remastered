@@ -44,7 +44,7 @@ export const WILDLIFE: Readonly<Partial<Record<ZoneId, readonly WildlifeRow[]>>>
   mire_route: [herd('mufflo', 5, 6), flock('puffinch', 6, 7), herd('smellduck', 4, 5), pair('glimp'), shy('bramblecub'), curious('smellduck'), hunter('bramblecub', 'smellduck'), herd('dreambud', 4, 5)],
   ash_route: [herd('embrock', 4, 5), herd('tuskling', 4, 5), flock('flampling', 5, 7), pair('fennorange'), shy('coalette'), curious('fennorange'), hunter('pebfist', 'embrock'), flock('corvlet', 5, 6)],
   tide_route: [herd('shiveruff', 5, 6), herd('mudbub', 4, 6), herd('slushpup', 4, 5), pair('joeyjab'), shy('dondon'), curious('slushpup'), hunter('brookrawl', 'slushpup'), pair('mudbub'), curious('periwick')],
-  galvan_route: [herd('wooltug', 4, 5), flock('gustuff', 5, 6), herd('mufflo', 5, 6), pair('stormchick'), shy('shardling'), curious('mufflo'), hunter('darkone', 'mufflo')],
+  galvan_route: [herd('wooltug', 4, 5), flock('gustuff', 5, 6), herd('mufflo', 5, 6), pair('stormchick'), shy('shardling'), curious('mufflo'), hunter('darkone', 'mufflo'), curious('gampire')],
   deepcut_route: [herd('wooltug', 4, 5), herd('dustcub', 4, 5), herd('fennorange', 4, 5), pair('embrock'), shy('coalette'), curious('dustcub'), hunter('yahit', 'wooltug')],
   hollow_route: [herd('zaptus', 4, 6), herd('nettlewisp', 4, 6), herd('hexroach', 4, 5), herd('murkrat', 4, 5), pair('nebucloak'), shy('umbrit'), curious('zaptus'), herd('briarbear', 3, 3), hunter('darkone', 'murkrat')],
   siege_route: [herd('scraphog', 4, 5), flock('alloylark', 5, 6), herd('coldplate', 4, 5), pair('grubolt'), shy('shardling'), curious('scraphog'), hunter('yaschamp', 'scraphog')],
@@ -122,7 +122,7 @@ export const SIGHTS: readonly SightDef[] = [
     note: 'Everything else had gone under the trees. These went round and round in it, for no reason at all.',
     hint: 'Most run for cover when it rains. Some do the opposite.',
     cast: {
-      mire_route: { species: 'mossling' }, tide_route: { species: 'mudbub' }, galvan_route: { species: 'ampmite' }, hollow_route: { species: 'zaptus' },
+      mire_route: { species: 'mossling' }, tide_route: { species: 'mudbub' }, galvan_route: { species: 'gampire' }, hollow_route: { species: 'zaptus' },
     },
   },
   {

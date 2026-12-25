@@ -1301,6 +1301,26 @@ const EWAMON_SPECIES_ADDITIONS = {
     backSprite: "beaconch(back).png",
     habitat: [], evolvesInto: null, evolvesAt: null, evolvesFrom: "glowhelk",
   },
+
+  // An umbrella that is a bat (2026-12-25): the wings are the canopy, the tail is the handle it stands on; the first Water/Flying
+  // species, a single stage. A courteous one, in a dress shirt. Drawn in code like the lighthouse line.
+  gampire: {
+    id: "gampire", name: "Gampire",
+    flavor: "An umbrella that is a bat. It keeps strangers dry.",
+    type: ["Water", "Flying"],
+    baseHp: 86, baseAtk: 84, baseDef: 86, baseSpd: 116,
+    rarity: "rare", catchRate: 20,
+    sizeScale: 0.9,
+    expYield: 180,
+    moves: ["Wing Gust", "Water Pulse", "Bite", "Protect"],
+    // Acrobatics is what it does with the canopy; Roost is what it does afterwards, upside down
+    learnableMoves: ["Aerial Ace", "Bubble Beam", "Acrobatics", "Tidal Slash", "Roost", "Hydro Crush", "Sky Pierce"],
+    abilities: ["Water Absorb", "Swift Swim"],
+    role: "Speed",
+    frontSprite: "gampire(front).png",
+    backSprite: "gampire(back).png",
+    habitat: ["Galvan Route"], evolvesInto: null, evolvesAt: null,
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

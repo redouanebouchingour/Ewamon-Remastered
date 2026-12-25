@@ -1083,7 +1083,7 @@
       "id": "a-025",
       "species": [
         "darkone",
-        "murmink"
+        "gampire"
       ],
       "size": 2048,
       "slots": 4,
@@ -1096,7 +1096,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 212014
+        "bytes": 183214
       },
       "normal": {
         "url": "atlases/a-025.normal.webp",
@@ -1107,7 +1107,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 92496
+        "bytes": 69590
       },
       "emissive": {
         "url": "atlases/a-025.emissive.webp",
@@ -1118,7 +1118,7 @@
         ],
         "codec": "webp-lossless",
         "quality": null,
-        "bytes": 4258
+        "bytes": 7446
       },
       "normalScale": 0.5
     },
@@ -4855,6 +4855,48 @@
         "bytes": 7178
       },
       "normalScale": 0.5
+    },
+    {
+      "id": "a-113",
+      "species": [
+        "murmink"
+      ],
+      "size": 2048,
+      "slots": 2,
+      "albedo": {
+        "url": "atlases/a-113.albedo.webp",
+        "mips": [
+          "atlases/a-113.albedo.m1.webp",
+          "atlases/a-113.albedo.m2.webp",
+          "atlases/a-113.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 123644
+      },
+      "normal": {
+        "url": "atlases/a-113.normal.webp",
+        "mips": [
+          "atlases/a-113.normal.m1.webp",
+          "atlases/a-113.normal.m2.webp",
+          "atlases/a-113.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 57882
+      },
+      "emissive": {
+        "url": "atlases/a-113.emissive.webp",
+        "mips": [
+          "atlases/a-113.emissive.m1.webp",
+          "atlases/a-113.emissive.m2.webp",
+          "atlases/a-113.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 1104
+      },
+      "normalScale": 0.5
     }
   ],
   "zones": {
@@ -4931,7 +4973,8 @@
       "a-035",
       "a-036",
       "a-037",
-      "a-038"
+      "a-038",
+      "a-113"
     ],
     "marrowdig": [
       "a-030",
@@ -5015,7 +5058,8 @@
       "a-036",
       "a-038",
       "a-055",
-      "a-063"
+      "a-063",
+      "a-113"
     ],
     "vesperveil": [
       "a-001",
@@ -7995,6 +8039,51 @@
       "home": "a-056",
       "thumb": "thumbs/galeforth_front.webp"
     },
+    "gampire": {
+      "front": {
+        "atlas": "a-025",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 8.311321,
+        "source": "front/gampire(front).png"
+      },
+      "back": {
+        "atlas": "a-025",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 8.553398,
+        "source": "back/gampire(back).png"
+      },
+      "sizeScale": 0.9,
+      "home": "a-025",
+      "thumb": "thumbs/gampire_front.webp"
+    },
     "gemknight": {
       "front": {
         "atlas": "a-056",
@@ -10562,18 +10651,18 @@
     },
     "murmink": {
       "front": {
-        "atlas": "a-025",
+        "atlas": "a-113",
         "px": [
           1024,
-          1024,
+          0,
           1024,
           1024
         ],
         "uv": [
           0.5,
-          0,
+          0.5,
           1,
-          0.5
+          1
         ],
         "footV": 0.1182,
         "aspect": 1,
@@ -10582,18 +10671,18 @@
         "source": "front/murmink(front).png"
       },
       "back": {
-        "atlas": "a-025",
+        "atlas": "a-113",
         "px": [
           0,
-          1024,
+          0,
           1024,
           1024
         ],
         "uv": [
           0,
-          0,
           0.5,
-          0.5
+          0.5,
+          1
         ],
         "footV": 0.08,
         "aspect": 1,
@@ -10602,7 +10691,7 @@
         "source": "back/murmink(back).png"
       },
       "sizeScale": 0.78,
-      "home": "a-025",
+      "home": "a-113",
       "thumb": "thumbs/murmink_front.webp"
     },
     "nebucloak": {
@@ -14881,5 +14970,5 @@
       "thumb": "thumbs/zenryu_majin_front.webp"
     }
   },
-  "totalBytes": 58025347
+  "totalBytes": 58166529
 }

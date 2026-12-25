@@ -1,5 +1,5 @@
 {
-  "total": 438,
+  "total": 440,
   "actionable": 0,
   "informational": 204,
   "excluded": [
@@ -1961,7 +1961,7 @@
       "unbound": []
     },
     "hollow_route": {
-      "atlases": 7,
+      "atlases": 8,
       "duplicated": [],
       "unbound": []
     },
@@ -2032,7 +2032,7 @@
       "unbound": []
     },
     "umbral_observatory": {
-      "atlases": 7,
+      "atlases": 8,
       "duplicated": [],
       "unbound": []
     },
@@ -2049,12 +2049,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 58025347
+        "totalBytes": 58166529
       }
     ],
     "thumbs": {
-      "count": 219,
-      "bytes": 1186254,
+      "count": 220,
+      "bytes": 1191388,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
@@ -2064,9 +2064,9 @@
         "q72/aq100/a8": 25,
         "q80/aq100/a16": 113,
         "q80/aq100/a8": 11,
-        "q80/aq90": 53
+        "q80/aq90": 54
       }
     }
   },
-  "totalBytes": 58025347
+  "totalBytes": 58166529
 }

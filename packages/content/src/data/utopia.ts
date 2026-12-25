@@ -107,6 +107,7 @@ const ROWS: Readonly<Record<string, readonly Row[]>> = {
     { s: 'thundrum', w: 'r' }, { s: 'raikoni', w: 'f', weather: 'rain' }, { s: 'raidori', w: 'f' }, { s: 'puffinch', w: 'c', t: 'day' }, { s: 'gustling', w: 'u', t: 'day' },
     { s: 'galeforth', w: 'r', t: 'day' }, { s: 'corvlet', w: 'u', t: 'night' }, { s: 'ravenmourne', w: 'f', t: 'night' }, { s: 'augurvane', w: 'f', t: 'day' },
     { s: 'scalewisp', w: 'u' }, { s: 'rexaloft', w: 'f' }, { s: 'shalewing', w: 'r' }, { s: 'petraptor', w: 'f' }, { s: 'glimfin', w: 'c', m: 'water' },
+    { s: 'gampire', w: 'r', weather: 'rain' },
   ],
   glacier: [
     { s: 'shiveruff', w: 'c' }, { s: 'blizzhowl', w: 'r' }, { s: 'auroracle', w: 'f', t: 'night' }, { s: 'slushpup', w: 'c' }, { s: 'frofloe', w: 'r' },
@@ -186,7 +187,7 @@ const TEMPERAMENT_HAND: Readonly<Record<string, Temperament>> = {
   kygra: 'territorial', kykaiser: 'territorial', glowtent: 'docile', mossling: 'shy', twinklit: 'curious', lumistar: 'curious',
   gustuff: 'curious', cirrileap: 'curious', snowlet: 'shy', tuskling: 'docile', shagtusk: 'docile', rimetusk: 'territorial',
   blotkit: 'curious', sumistoat: 'curious', calligrave: 'territorial', dondon: 'curious', thundrum: 'aggressive', raikoni: 'aggressive',
-  periwick: 'curious', glowhelk: 'curious', beaconch: 'docile',
+  periwick: 'curious', glowhelk: 'curious', beaconch: 'docile', gampire: 'curious',
 };
 
 /**

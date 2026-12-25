@@ -29,6 +29,7 @@ export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>> = {
   fibrostis: { hue: 72, saturation: 1.6, lightness: 0.85 }, // jade from 80°, chroma 0.05, value 0.52
   flampling: { hue: -78, saturation: 1.05, lightness: 1 }, // magenta from 20°, chroma 0.53, value 0.67
   flowbot: { hue: 150, saturation: 1.05, lightness: 1 }, // azure from 62°, chroma 0.27, value 0.59
+  gampire: { hue: 53, saturation: 1.05, lightness: 1 }, // lime from 35°, chroma 0.28, value 0.56
   glacifang: { hue: -115, saturation: 1.05, lightness: 1 }, // lime from 203°, chroma 0.23, value 0.60
   glimfin: { hue: 148, saturation: 1.05, lightness: 1 }, // rose from 187°, chroma 0.40, value 0.56
   glimp: { hue: -62, saturation: 1.05, lightness: 1 }, // jade from 214°, chroma 0.10, value 0.91

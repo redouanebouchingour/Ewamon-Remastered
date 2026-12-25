@@ -184,6 +184,7 @@ const EWAMON_FLAVOR = {
   periwick: "Every evening it climbs the harbour wall at Saltmourn to warn the ships, with a light the size of a match. It gets to the top at about sunrise. Then it blows the light out, very pleased, and starts down.",
   glowhelk: "Follow its lantern over the marsh on Tide Route and you will get home. Not tonight. People take a blanket and a sandwich. In all these years it has not lost anybody.",
   beaconch: "Two lights stand on the coast at Saltmourn, and only one is on the chart. When a ship is late, the other one sets out to meet it, a hand's width at a time, and half the harbour walks along.",
+  gampire: "It hangs itself among the repairs at the umbrella-mender's in Stormrook and waits to be collected. Whoever takes it gets home dry. It comes in, looks round, says nothing about the wallpaper, and is back on the rack by morning.",
 
   // ─── the singular memories, in the Wardens' hand ───
   titanox: "The Held remembers that there were hands before there were words for what they did. Cosmic, because it is the memory that there was a body at all; Fighting, because the body insisted. Its shackles broke at the Spire.",
