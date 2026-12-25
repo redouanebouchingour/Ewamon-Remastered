@@ -46,8 +46,7 @@
  */
 import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
 import type { Action, BandKind, BattleEvent, BattleOutcome, BattleState, ContentIndex, CreatureInstance, HallCue, HallRuleKind, HallState, Ref, StatusId, TypeName } from '@ewa/core';
-import { rematchStudied } from '@ewa/content';
-import type { ClientMessageType, ClientPayload, RematchMark, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
+import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
 import { OPEN_MENU, evolutionPutOff, useUiStore } from '../state/ui';
 import { primaryType } from '../data/content';
 import { useSessionStore } from '../state/session';
@@ -534,8 +533,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   let foe: FoeIdentity | null = null;
   let midHalfDone = false;
   let midLastDone = false;
-  /** a rematch: the slots of theirs that are new since last time; emptied once they have said so */
-  let studied: readonly number[] = [];
   /** a leader's fight: its turning point has been staged */
   let turnedDone = false;
   let bannerId = 0;
@@ -597,15 +594,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     // no shot of it (reduced effects): the hall still turns
     view?.bossBeat?.('turn', null);
     updateMood();
-  };
-
-  /** A trainer who has studied the last fight says so as the first one they put in for it enters. */
-  const checkStudied = (st: BattleState, slot: number): void => {
-    if (foe?.league == null || !studied.includes(slot)) return;
-    studied = [];
-    const sp = st.sides[seat === 0 ? 1 : 0].party[slot]?.creature.speciesId;
-    const line = sp === undefined ? null : rematchStudied(foe.league.id, deps.content.species(sp).name);
-    if (line !== null) pushBanner(line);
   };
 
   const creatureAt = (st: BattleState, side: 0 | 1, slot: number): CreatureInstance | null => st.sides[side]?.party[slot]?.creature ?? null;
@@ -812,10 +800,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       if (p < 0) return;
       const pos = p as 0 | 1;
       if (displayed[who.side][pos] !== who.slot) showBattler(st, who.side, who.slot, pos);
-      if (who.side !== seat && foe !== null) {
-        checkStudied(st, who.slot);
-        checkLastStand(st, who.slot);
-      }
+      if (who.side !== seat && foe !== null) checkLastStand(st, who.slot);
       if (who.side === seat) updateMood();
       const b = st.sides[who.side]!.party[who.slot];
       if (b !== undefined) {
@@ -1085,7 +1070,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     /** battleStart: the createBattle events about to play (a form they change shows plain until its frame) */
     events?: readonly BattleEvent[] | undefined;
     x?: number | undefined; z?: number | undefined; yaw?: number | null | undefined;
-    rematch?: RematchMark | undefined;
   }): void {
     battleId = m.battleId;
     sigUsed.clear();
@@ -1114,8 +1098,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     midHalfDone = false;
     midLastDone = false;
     turnedDone = false;
-    // a reload in the middle: it was said, or it is late for it
-    studied = m.events === undefined ? [] : (m.rematch?.studied ?? []);
     deps.commentary?.begin({
       battleId: m.battleId, seat: m.seat, format: m.format, state: m.state, foe, replay: isReplayBattle(m.battleId), spectator: spectatorNames(m.battleId) !== null,
       fresh: m.events !== undefined,
@@ -1168,7 +1150,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       ui().setBattle({
         battleId: m.battleId, format: m.format, seat: m.seat, authoritative: m.state, phase: 'playing', menu: OPEN_MENU,
         turnLabel: TURN(m.state.turn + 1), log: [], desyncs: 0, result: null, expectedMs: 0, deadlineAt: deadlineFrom(m.deadlineMs),
-        ...(m.rematch === undefined ? {} : { rematch: m.rematch }),
       });
       if (ui().battleIntro !== null) ui().setBattleIntro(null);
       // a fresh battle between two trainers opens with their face-off (the `faceoff` frame shows its names); every other
@@ -1303,7 +1284,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         ui().setBattle({
           battleId: m.battleId, format: s.format, seat: mySeat, authoritative: s, phase: phaseAfter(s), menu: OPEN_MENU,
           turnLabel: labelFor(s), log: [], desyncs: 0, result: null, expectedMs: 0, deadlineAt: deadlineFrom(m.deadlineMs),
-          ...(r === undefined ? {} : { raid: r }), ...(m.rematch === undefined ? {} : { rematch: m.rematch }), ...pickFor(s),
+          ...(r === undefined ? {} : { raid: r }), ...pickFor(s),
         });
         return;
       }
