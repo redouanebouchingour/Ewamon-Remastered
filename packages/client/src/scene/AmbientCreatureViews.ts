@@ -9,9 +9,13 @@
  * load, on every flag refresh and on unload, beside the legendary statics.
  *
  * They live a little (2026-12-24, `creatureLife.ts`): `frame` lets those near the player amble, graze, sleep, look up and run off.
+ * One that is `asleep` does none of that: it sleeps (its rig's `sleep`) where it lies, among what it lies among, and looks out for a moment when
+ * somebody runs up to it.
  */
 import { ambientFor, interiorAt } from '@ewa/content';
 import type { AmbientCreature, ZoneId } from '@ewa/content';
+import { TaleThing } from '@ewa/render';
+import type { Material } from 'three/webgpu';
 import { species } from '../data/content';
 import { CreatureLife } from './creatureLife';
 import type { LifeEnv } from './creatureLife';
@@ -22,7 +26,14 @@ interface AmbientView {
   readonly def: AmbientCreature;
   readonly c: StandingCreature;
   readonly life: CreatureLife;
+  /** what it lies among */
+  readonly thing: TaleThing | null;
+  /** seconds until a sleeper can be woken again */
+  rest: number;
 }
+
+/** A sleeper wakes for somebody this near (m) at this pace (m/s), looks (its `idle_peek`), and is not woken again for a while (s). */
+export const NAP = Object.freeze({ nearM: 2.6, mps: 3.2, restS: 14 });
 
 /** Those who are up at night. */
 const NIGHT_TYPES: ReadonlySet<string> = new Set(['Ghost', 'Dark']);
@@ -49,7 +60,8 @@ export class AmbientCreatureViews {
   /** the hall the player stands in (null = outdoors), re-read on every viewer move */
   private hall: string | null = null;
 
-  constructor(private readonly d: StandingDeps) {}
+  /** `material`: what the people wear, for the small things a creature lies among (none without it) */
+  constructor(private readonly d: StandingDeps, private readonly material: Material | null = null) {}
 
   /** Spawns the zone's creatures these flags show and despawns the rest (null zone = clear). */
   sync(zoneId: ZoneId | null, flags: ReadonlySet<string>): void {
@@ -60,7 +72,7 @@ export class AmbientCreatureViews {
     for (const c of ambientFor(zoneId)) if (c.when === undefined || flags.has(c.when)) want.set(keyOf(c), c);
     for (const [k, v] of [...this.views]) {
       if (want.has(k)) continue;
-      v.c.dispose();
+      v.c.dispose(); v.thing?.dispose();
       this.views.delete(k);
     }
     for (const [k, def] of want) {
@@ -70,7 +82,7 @@ export class AmbientCreatureViews {
       const life = new CreatureLife(def.x, def.z, def.facing ?? null, {
         heightM: sp?.heightM ?? 1, pet: def.near !== undefined, indoors: def.interior !== undefined, sleeps: sp === undefined || !sp.types.some((t) => NIGHT_TYPES.has(t)), seed: seedOf(k),
       });
-      const v = { def, c, life };
+      const v: AmbientView = { def, c, life, thing: this.put(def), rest: 0 };
       this.views.set(k, v);
       this.apply(v);
       c.setViewer(this.viewerX, this.viewerZ);
@@ -95,12 +107,31 @@ export class AmbientCreatureViews {
     if (this.hidden) return;
     for (const v of this.views.values()) {
       if (!v.c.isNear || !v.c.isShown || v.c.bb === null) continue;
+      if (v.def.asleep === true) { this.nap(v, dtS, e); continue; }
       const l = v.life;
       const x = l.x; const z = l.z; const yaw = l.yaw;
       if (l.step(dtS, e)) onFright(l.x, l.z);
       if (l.x !== x || l.z !== z || l.yaw !== yaw) v.c.moveTo(l.x, l.z, l.yaw);
       v.c.bb.setRest(l.nod, l.crouch);
     }
+  }
+
+  private put(def: AmbientCreature): TaleThing | null {
+    if (def.among === undefined || this.material === null) return null;
+    const t = new TaleThing(def.among, this.material);
+    t.object.position.set(def.x, this.d.height(def.x, def.z), def.z);
+    t.object.rotation.y = def.facing ?? 0;
+    this.d.parent.add(t.object);
+    return t;
+  }
+
+  private nap(v: AmbientView, dtS: number, e: LifeEnv): void {
+    const rig = v.c.bb!.rigPlayer;
+    v.rest = Math.max(0, v.rest - dtS);
+    if (rig === null || e.still) return;
+    rig.setAsleep(true);
+    if (v.rest > 0 || e.pace < NAP.mps || Math.hypot(e.px - v.def.x, e.pz - v.def.z) > NAP.nearM) return;
+    if (rig.play('idle_peek')) v.rest = NAP.restS;
   }
 
   /** `species` is out (null: back in its place). */
@@ -134,12 +165,14 @@ export class AmbientCreatureViews {
   }
 
   clear(): void {
-    for (const v of this.views.values()) v.c.dispose();
+    for (const v of this.views.values()) { v.c.dispose(); v.thing?.dispose(); }
     this.views.clear();
   }
 
   private apply(v: AmbientView): void {
     const inHall = v.def.interior === undefined || v.def.interior === this.hall;
-    v.c.setShown(!this.hidden && inHall && v.def.species !== this.gone);
+    const on = !this.hidden && inHall && v.def.species !== this.gone;
+    v.c.setShown(on);
+    if (v.thing !== null) v.thing.object.visible = on;
   }
 }

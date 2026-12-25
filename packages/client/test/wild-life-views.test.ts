@@ -59,9 +59,24 @@ describe('the wild ones drawn', () => {
     w.f.shown = true; w.frame(); w.views.onZone(zoneDef('mirevale')); expect(w.live()).toHaveLength(0); const before = w.heights(); for (let i = 0; i < 20; i++) w.frame(); expect(w.heights()).toBe(before); expect(w.views.list()).toEqual([]);
   });
 
+  it('the lookout on the Ascent whistles once for the player and once for each who comes, and is no concert', () => {
+    const w = world('ascent_route', 'high'); const whistles: string[] = []; (w.deps as { sound: WildLifeDeps['sound'] }).sound = (what, sp) => { if (what === 'whistle') whistles.push(sp); };
+    w.views.onZone(zoneDef('ascent_route')); w.views.arrived('early', 0, 0); let n = 0; while (w.views.list().length === 0 && n < 200) { w.frame(); n++; }
+    const herd = (): { x: number; z: number } => w.views.list().find((g) => g.species === 'marmug' && g.kind === 'herd')!;
+    /** the trainer `d` metres from the herd, for `s` seconds */
+    const stand = (d: number, s: number): void => { for (let t = 0; t < s; t += 0.05) { const h = herd(); w.f.x = h.x - d; w.f.z = h.z; w.f.pace = 0; w.frame(50); } };
+    stand(50, 6); expect(whistles).toEqual([]);
+    stand(24, 6); expect(whistles).toEqual(['marmettle']); stand(24, 20); expect(whistles).toHaveLength(1);
+    // thirty at once: one whistle, and not so soon after the last
+    for (let i = 0; i < 30; i++) w.views.arrived(`t${i}`, 0, 0); stand(24, 6); expect(whistles).toHaveLength(1);
+    stand(24, 70); for (let i = 0; i < 30; i++) w.views.arrived(`t${i}`, 0, 0); stand(24, 6); expect(whistles).toHaveLength(2);
+    // the same one again is no news
+    stand(24, 80); w.views.arrived('t0', 0, 0); stand(24, 6); expect(whistles).toHaveLength(2); w.views.arrived('t9', 0, 0); stand(24, 6); expect(whistles).toHaveLength(3);
+  });
+
   it('every one of them has a 3D body', () => {
     const index = JSON.parse(readFileSync(new URL('../public/creature-models/index.json', import.meta.url), 'utf8')) as { models: Record<string, unknown> };
-    const ids = [...Object.values(WILDLIFE).flatMap((l) => l!.map((r) => r.species)), ...SIGHTS.flatMap((s) => Object.values(s.cast).flatMap((c) => [c!.species, ...(c!.lead === undefined ? [] : [c!.lead])]))];
+    const ids = [...Object.values(WILDLIFE).flatMap((l) => l!.flatMap((r) => [r.species, ...(r.lead === undefined ? [] : [r.lead])])), ...SIGHTS.flatMap((s) => Object.values(s.cast).flatMap((c) => [c!.species, ...(c!.lead === undefined ? [] : [c!.lead])]))];
     expect(ids.filter((id) => index.models[id] === undefined)).toEqual([]);
   });
 });

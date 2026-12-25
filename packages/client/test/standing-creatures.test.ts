@@ -11,7 +11,7 @@ import type { CreatureBillboard, Renderer, SpriteDescriptor, ZoneHandle, ZoneSpe
 import { createAudioDirector } from '../src/audio/AudioDirector';
 import { HudWriter } from '../src/scene/HudWriter';
 import { InteractionTargets } from '../src/scene/interaction';
-import { AmbientCreatureViews } from '../src/scene/AmbientCreatureViews';
+import { AmbientCreatureViews, NAP } from '../src/scene/AmbientCreatureViews';
 import { PARTNER_SIDE_M, PartnerViews, partnerSpecies, partnerSpot } from '../src/scene/PartnerViews';
 import type { PartnerOwner } from '../src/scene/PartnerViews';
 import { STANDING_FAR_M, STANDING_NEAR_M } from '../src/scene/standingCreature';
@@ -193,5 +193,33 @@ describe('ambient creatures (client)', () => {
     views.sync(null, new Set());
     expect(views.size).toBe(0);
     expect(petBb.disposed).toBe(true);
+  });
+
+  it('the twelfth mug sleeps, looks out for somebody who runs up to it, and is let be for a while', () => {
+    const { deps } = fakeDeps(true);
+    const mug = ambientFor('skyrend').find((c) => c.asleep === true)!;
+    const did: string[] = [];
+    const acquire = deps.acquire.bind(deps);
+    (deps as { acquire: StandingDeps['acquire'] }).acquire = (d) => {
+      const rig = (d as unknown as { speciesId: string }).speciesId !== mug.species ? null : { setAsleep: (on: boolean) => { if (did.at(-1) !== `asleep ${on}`) did.push(`asleep ${on}`); }, play: (n: string) => { did.push(n); return true; } };
+      return Object.assign(acquire(d), { rigPlayer: rig, setRest: () => undefined });
+    };
+    const views = new AmbientCreatureViews(deps);
+    views.sync('skyrend', new Set());
+    views.setViewer(mug.x, mug.z);
+    const e = { px: mug.x + 1.2, pz: mug.z, pace: 1, hour: 12, still: false, passable: () => true };
+    const live = (s: number): void => { for (let t = 0; t < s; t += 0.1) views.frame(0.1, e, () => undefined); };
+    // somebody who walks up is nobody's business
+    live(20);
+    expect(did).toEqual(['asleep true']);
+    e.pace = 5;
+    live(NAP.restS - 1);
+    expect(did.filter((x) => x === 'idle_peek')).toHaveLength(1);
+    live(3);
+    expect(did.filter((x) => x === 'idle_peek')).toHaveLength(2);
+    // from across the room it does not hear them
+    e.px = mug.x + NAP.nearM + 1;
+    live(30);
+    expect(did.filter((x) => x === 'idle_peek')).toHaveLength(2);
   });
 });

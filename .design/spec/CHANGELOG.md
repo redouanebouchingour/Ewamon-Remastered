@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.29; `20-client.md` §20.4.10, §20.5.14 · A lookout that whistles, and twelve mugs
+Why: the Dex says that Marmettle whistles when somebody starts the climb and that one of twelve mugs is asleep; now both can be met. The whistle also tells a trainer on the Ascent that another one has come.
+Evidence: content `wildlife.test`, `ambientCreatures.test`; client `wild-life.test`, `wild-life-views.test` (thirty arrivals, one whistle), `standing-creatures.test`. Not seen in a browser yet.
+Affects: `packages/content/src/{wildlifeCheck,ambientCheck,interiors}.ts`, `data/{wildlife,ambientCreatures,mugs}.ts`; `packages/client/src/scene/{World3D,AmbientCreatureViews}.ts`, `scene/wild/{group,herd,sim,WildLifeViews}.ts`; `packages/render/src/{sprites/creatureRig,stage/taleThings}.ts`; Marmug's rig (`sleep`).
+
 ## 2026-12-25 · `00-spine.md` §3.37, §4 (wire); `10-render.md` §10.7.17; `20-client.md` §20.4.20; `30-server-netcode.md` §30.3.17 · The walk home in Vesperveil
 Why: the town of the dark had nothing to do after dark. One thing per gym town, like the bells, the anvil and the night line: this one is walking slowly, listening and not looking round, by the rule of Nyx's hall (two of light, two of dark).
 Evidence: content `homeward.test`; server `homeward-room.test`; render `homeward.test`; client `homeward.test`. Not seen in a browser yet.

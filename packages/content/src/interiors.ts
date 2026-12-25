@@ -40,6 +40,7 @@ import { hideoutBounds, hideoutDoor, hideoutHall, hideoutsFor } from './data/hid
 import { withTownCrier } from './data/rumours';
 import { withDevTeam } from './data/devTeam';
 import { withSpinner } from './data/windRound';
+import { withMugs } from './data/mugs';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -141,7 +142,8 @@ export function interiorDefFor(
       // the relic shrines (postgame): one house in each elemental town (data/shrines.ts; the hall and footprint unchanged)
       // Team Ewamon HQ: Mirevale's house 5 is the original team's office (data/devTeam.ts; the hall and footprint unchanged)
       // the bells of Skyrend: house 2 is the wool-spinner's (data/windRound.ts; the hall and footprint unchanged)
-      return withSpinner(withDevTeam(withShrine(withTownCrier(withBountyBoard(withDaycare(houseHall(zone.id, b.id, 'the house', b.w * b.d < 50 ? 's' : 'm', townIndex)))))));
+      // twelve mugs: Skyrend's house 1 is a kitchen, and one of its mugs is asleep (data/mugs.ts; the hall and footprint unchanged)
+      return withMugs(withSpinner(withDevTeam(withShrine(withTownCrier(withBountyBoard(withDaycare(houseHall(zone.id, b.id, 'the house', b.w * b.d < 50 ? 's' : 'm', townIndex))))))));
     default:
       return null;
   }

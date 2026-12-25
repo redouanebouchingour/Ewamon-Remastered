@@ -9,8 +9,8 @@ import { BOND_K, waryM } from './wary';
 import type { Bond } from './wary';
 
 export type WildPose = 'lunge' | 'windup' | 'recoil' | 'celebrate';
-/** `run`: all of them off at once; `stir`: they shift a little */
-export type WildSound = 'warn' | 'rustle' | 'wings' | 'splash' | 'pounce' | 'run' | 'stir';
+/** `run`: all of them off at once; `stir`: they shift a little; `whistle`: the lookout has seen somebody start the climb */
+export type WildSound = 'warn' | 'rustle' | 'wings' | 'splash' | 'pounce' | 'run' | 'stir' | 'whistle';
 
 /** What a group knows of the world this frame: one object, written over. */
 export interface WildWorld {
@@ -41,6 +41,8 @@ export interface Member {
   wait: number;
   /** a pose to play once, taken by who draws it */
   pose: WildPose | null; poseMs: number;
+  /** a clip of its own rig to play once, taken by who draws it */
+  clip: string | null;
   /** its size next to its species (a young one) */
   size: number;
   /** seconds without getting nearer to its goal, and the nearest it has been (m) */
@@ -74,7 +76,7 @@ export abstract class WildGroup {
     this.cx = hx; this.cz = hz;
     for (let i = 0; i < count; i++) {
       const a = i * 2.4 + this.rnd(); const d = 0.4 + Math.sqrt(i) * this.gap;
-      this.m.push({ x: hx + Math.sin(a) * d, z: hz + Math.cos(a) * d, yaw: this.rnd() * Math.PI * 2, lift: 0, flying: false, nod: 0, crouch: 0, nodTo: 0, crouchTo: 0, tx: hx, tz: hz, mps: 0, later: 0, wait: this.rnd() * 4, pose: null, poseMs: 0, size: this.grown, stuck: 0, best: Infinity, hop: 0, species: null, lit: 0 });
+      this.m.push({ x: hx + Math.sin(a) * d, z: hz + Math.cos(a) * d, yaw: this.rnd() * Math.PI * 2, lift: 0, flying: false, nod: 0, crouch: 0, nodTo: 0, crouchTo: 0, tx: hx, tz: hz, mps: 0, later: 0, wait: this.rnd() * 4, pose: null, poseMs: 0, clip: null, size: this.grown, stuck: 0, best: Infinity, hop: 0, species: null, lit: 0 });
     }
   }
 

@@ -7,7 +7,7 @@
 import { SPECIES } from './data/species';
 import { ZONES } from './data/zones';
 import { LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS } from './data/statics';
-import { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_MIN_HEIGHT_M, AMBIENT_NEAR_M } from './data/ambientCreatures';
+import { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_MIN_HEIGHT_HALL_M, AMBIENT_MIN_HEIGHT_M, AMBIENT_NEAR_M } from './data/ambientCreatures';
 import type { AmbientCreature } from './data/ambientCreatures';
 import { getHeightfield, isWalkable, isWater, walkableComponent, zonePlan } from './heightfield';
 import { interiorAt, interiorItems, interiorNpcs, interiorTrainers, interiorWarps } from './interiorIndex';
@@ -40,7 +40,8 @@ export function ambientProblems(list: readonly AmbientCreature[] = AMBIENT_CREAT
     }
     const h0 = heightOf.get(c.species);
     if (!heightOf.has(c.species)) out.push(`${tag}: species unknown`);
-    else if (h0 === undefined || h0 < AMBIENT_MIN_HEIGHT_M) out.push(`${tag}: ${h0 ?? '?'} m tall, under ${AMBIENT_MIN_HEIGHT_M} m (a speck at true size)`);
+    const least = c.interior !== undefined ? AMBIENT_MIN_HEIGHT_HALL_M : AMBIENT_MIN_HEIGHT_M;
+    if (heightOf.has(c.species) && (h0 === undefined || h0 < least)) out.push(`${tag}: ${h0 ?? '?'} m tall, under ${least} m (a speck at true size)`);
     if (banned.has(c.species)) out.push(`${tag}: a legendary or mythical is never dressing`);
     if (c.facing !== undefined && !Number.isFinite(c.facing)) out.push(`${tag}: facing not finite`);
     const id = z.id as ZoneId;

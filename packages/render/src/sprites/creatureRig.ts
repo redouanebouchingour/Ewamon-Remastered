@@ -5,6 +5,7 @@
  * Clip names are the contract:
  * - `idle` and `walk` loop; the body walks while its feet move faster than `RIG.walkSpeed`. A flier in the air
  *   (`setFlying`, Ewa Utopia's free flight) loops `fly` instead (its wings beat; a rig without one keeps `walk`).
+ * - `sleep` loops instead of `idle` for one that is put to bed (`setAsleep`), without fidgets; a rig without one goes on idling.
  * - `idle_*` are fidgets: one plays now and then (`RIG.fidgetS`) while the body idles.
  * - one clip per battle pose (`windup`, `lunge`, `hurt`, `recoil`, `faint`, `celebrate`, `enter`, `exit`), stretched to
  *   the pose's ms; `faint` holds its last frame, `setFaint(p)` scrubs it.
@@ -150,8 +151,9 @@ export class CreatureRigPlayer {
   private readonly actions = new Map<string, AnimationAction>();
   private readonly fidgets: string[] = [];
   private readonly seed: number;
-  private loopName: 'idle' | 'walk' | 'fly' = 'idle';
+  private loopName: 'idle' | 'walk' | 'fly' | 'sleep' = 'idle';
   private flying = false;
+  private asleep = false;
   /** The action at (or fading to) full weight. */
   private current: AnimationAction | null = null;
   /** The one-shot playing (a pose or a fidget), null while looping. */
@@ -261,6 +263,11 @@ export class CreatureRigPlayer {
     this.flying = on;
   }
 
+  /** Asleep: standing, the body loops `sleep` (a rig that has it); the next `update` switches. */
+  setAsleep(on: boolean): void {
+    this.asleep = on && this.actions.has('sleep');
+  }
+
   /** Whether it fidgets of its own accord while idling. A cutscene says no: a head turned away by chance spoils its close-up. */
   setRestless(on: boolean): void {
     if (on === this.restless) return;
@@ -284,7 +291,7 @@ export class CreatureRigPlayer {
     if (this.disposed || dtS <= 0) return;
     const inst = moved / dtS;
     this.speed += (inst - this.speed) * Math.min(1, dtS * RIG.speedRate);
-    const want = this.flying ? (this.actions.has('fly') ? 'fly' : this.actions.has('walk') ? 'walk' : 'idle') : this.speed > RIG.walkSpeed && this.actions.has('walk') ? 'walk' : 'idle';
+    const want = this.flying ? (this.actions.has('fly') ? 'fly' : this.actions.has('walk') ? 'walk' : 'idle') : this.speed > RIG.walkSpeed && this.actions.has('walk') ? 'walk' : this.asleep ? 'sleep' : 'idle';
     const walk = this.actions.get('walk');
     if (walk !== undefined) walk.timeScale = Math.min(RIG.walkRate[1], Math.max(RIG.walkRate[0], this.speed / RIG.walkRefSpeed));
     if (want !== this.loopName) {
@@ -335,7 +342,7 @@ export class CreatureRigPlayer {
     this.scrubbing = false;
   }
 
-  private toLoop(name: 'idle' | 'walk' | 'fly', fadeS: number): void {
+  private toLoop(name: 'idle' | 'walk' | 'fly' | 'sleep', fadeS: number): void {
     const a = this.actions.get(name) ?? this.actions.get('idle');
     this.shot = null;
     this.scrubbing = false;

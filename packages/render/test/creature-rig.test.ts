@@ -167,6 +167,20 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     p.dispose(); w.dispose();
   });
 
+  it('asleep it loops its sleep clip without a fidget, wakes for a clip it is asked for and sleeps on; a rig without one goes on idling', () => {
+    const p = player([...ALL, 'sleep']);
+    const seen = new Set<string>();
+    p.setAsleep(true); p.update(1 / 30, 0);
+    for (let t = 0; t < 30; t += 1 / 30) { p.update(1 / 30, 0); seen.add(p.playing!); }
+    expect([...seen]).toEqual(['sleep']);
+    expect(p.play('idle_wave')).toBe(true); p.update(1 / 30, 0); expect(p.playing).toBe('idle_wave');
+    for (let t = 0; t < 3; t += 1 / 30) p.update(1 / 30, 0);
+    expect(p.playing).toBe('sleep');
+    p.setAsleep(false); p.update(1 / 30, 0); expect(p.playing).toBe('idle');
+    const w = player(); w.setAsleep(true); w.update(1 / 30, 0); expect(w.playing).toBe('idle');
+    p.dispose(); w.dispose();
+  });
+
   it('keeps still in a cutscene, and still plays what the scene asks of it', () => {
     const p = player();
     p.setRestless(false);

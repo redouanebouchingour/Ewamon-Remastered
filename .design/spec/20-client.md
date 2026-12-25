@@ -769,7 +769,8 @@ Dressing creatures, never wild spawns: no interactable, no collision, nothing th
 - **Ambient creatures** (`scene/AmbientCreatureViews.ts`, content `ambientFor`, a layer beside `ZoneDef` so no layout
   moves): a pet beside a townsperson, one at the water's edge, one resting by the road, a helper beside each healer; 2 to
   8 per town and route, none in story zones. One in a hall shows only while the player stands in that hall; one with a
-  `when` flag only once it is held. Synced with the legendary statics (zone load, every flag refresh, unload).
+  `when` flag only once it is held. One that is `asleep` <!-- added 2026-12-25: twelve mugs --> sleeps where it lies (its rig's `sleep` clip) `among` a small thing put down with it, and
+  looks out for a moment when somebody runs up to it: the twelfth mug in a kitchen in Skyrend. Synced with the legendary statics (zone load, every flag refresh, unload).
 - A battle hides both (`enterBattle` / `exitBattle`), like the legendary statics and the HQ pets.
 
 ---
@@ -1014,6 +1015,10 @@ leaves nothing behind: the next login opens it again.
   the server once (`POST /sights/:id`) and stands in the Dex under Field notes; before that the page only says when to look.
 - **What it may cost.** Whole groups get bodies, the nearest first, at most 10 / 14 / 18 / 22 by preset, 70 % and 45 % of that while frames take
   longer than 62 and 84 ms. A body out of the picture is hidden and steps no clips; a far one steps them every second to fourth frame.
+- **The lookout on the Ascent** <!-- added 2026-12-25: the lookout -->: the `lead` of the Marmug herd is a Marmettle, and it whistles when somebody starts the climb (its
+  clip `idle_whistle`, its own voice, heard to 72 m), and the young drop into their mugs. For the player once a visit, when they come within 14 to
+  30 m; for another trainer who comes into the zone (`WildLifeViews.arrived`), the same one at most once in ten minutes, and never twice within
+  75 s, however many come.
 - Never shown in a battle, a hall, a scene or the arena; photo mode holds them still. No prompt, no collision; they step aside.
 
 ## §20.6 IN-WORLD HUD

@@ -310,6 +310,8 @@ fail under machine load and pass alone).
   52), existing moves only (Scald was "fresh from the kettle" already), no battle form. The new ability On the Boil: Fire moves do nothing
   to it and raise its Attack one stage. Marmug spawns on ascent_route (uncommon, any hour, L35 to 39), grazes there in a herd, and crosses
   the road at sunrise behind a Marmettle; both live in the Glacier of Ewa Utopia. Dex 176 and 177, so the legendaries start at 178.
+  The Marmettle among them whistles when somebody starts the climb (once a visit for the player, once for another trainer who arrives), and in a
+  kitchen in Skyrend (house 1) one of the twelve mugs on the board is a Marmug asleep.
   Marmug took the free cell beside shiveruff in `a-111`, Marmettle has the new `a-114`. 58.45 MB, 0.27 MB left under the ceiling.
 - **The legendary trio of Body, Mind and Soul** (2026-12-10, the user's art and call): Titanox (Fighting/Cosmic),
   Vespera (Psychic/Cosmic) and Necrion (Ghost/Cosmic) replace Galaxion, Voltaura and Glacinid completely. 580 base stat

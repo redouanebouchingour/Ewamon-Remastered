@@ -2036,6 +2036,7 @@ wild stood in the open. The client places and moves these (§20.5.14); the serve
 and cannot be caught.
 
 - **`WILDLIFE`**: rows per route, `kind` (`herd`, `flock`, `pair`, `shy`, `curious`, `hunter`), `species`, `size`, and a hunter's `prey`.
+  A herd may name a `lead` <!-- added 2026-12-25: the lookout -->, the grown one among them (their evolved form): it always keeps the watch.
 - **They tell the truth about the grass** (`wildlifeProblems`, run by `validate`): every species is in the zone's own encounter table and is out
   only at its slot's hours (`wildlifeOut`); a hunter hunts what the food chain (`foodChain`) says; none is legendary or mythical.
 - **`SIGHTS`**: five small scenes nobody is told about: a parent taking its young over the road at dawn, two that fight it out in the last

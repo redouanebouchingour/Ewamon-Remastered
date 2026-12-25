@@ -1388,6 +1388,9 @@ The first build in a fresh process, before the engine has compiled the code, tak
   marmug (uncommon) and marmettle (rare).
 - `data/wildlife.ts`: a herd of Marmugs grazes on the Ascent, and the road crossing at sunrise there is a Marmettle with its young (it was bloomdrake, which still fights
   the duel).
+- The herd's `lead` is a Marmettle: it always keeps the watch, and the client lets it whistle when somebody starts the climb.
+- `data/mugs.ts`: Skyrend's house 1 is a kitchen (a redress: no pocket moves), and one of the twelve mugs on the board is a Marmug asleep (`ambientCreatures.ts`, `asleep`, `among`). In a hall
+  a standing creature may be 0.4 m tall, the lens is close by.
 - 193 species, 95 families, 105 directly placed, 81 of the families complete by level; 34 abilities, 201 moves as before. The "all species" achievement target is 193.
 - Shiny: `SHINY_TUNING` marmug (hue 168, saturation 1.15, lightness 1.05), a copper kettle round a blue marmot.
 

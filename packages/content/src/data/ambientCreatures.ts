@@ -29,6 +29,10 @@ export interface AmbientCreature {
   readonly near?: string;
   /** shown only once the player holds this flag; absent = always */
   readonly when?: string;
+  /** it sleeps, day and night; somebody who runs up to it wakes it for a moment */
+  readonly asleep?: true;
+  /** what it lies among: a small thing the client puts down with it, turned by `facing` (render `TaleThing`) */
+  readonly among?: 'mugs';
 }
 
 /** A pet stands this close to the NPC it belongs to, at most (m). */
@@ -37,6 +41,8 @@ export const AMBIENT_NEAR_M = 2.5;
 export const AMBIENT_CLEAR_M = 2;
 /** No ambient species is shorter than this (species `heightM`, m): smaller ones read as specks at true size. */
 export const AMBIENT_MIN_HEIGHT_M = 0.5;
+/** In a hall the lens is close by: there one may be this small (m). */
+export const AMBIENT_MIN_HEIGHT_HALL_M = 0.4;
 
 const a = (zoneId: string, species: string, x: number, z: number, extra: Partial<AmbientCreature> = {}): AmbientCreature => ({ zoneId, species, x, z, ...extra });
 
@@ -119,6 +125,8 @@ export const AMBIENT_CREATURES: readonly AmbientCreature[] = [
   a('skyrend', 'lumistar', -11.4, -29.8, { near: 'skyrend.astronomer' }),
   a('skyrend', 'scalewisp', -8, 46),
   a('skyrend', 'bloomdrake', 0, 32),
+  // the kitchen (data/mugs.ts): the twelfth mug
+  a('skyrend', 'marmug', -48.95, -12.44, { interior: 'skyrend.house1', facing: 0, asleep: true, among: 'mugs' }),
   // Ascent Route
   a('ascent_route', 'blizzhowl', -60.1, 11.4, { near: 'ascent_route.guide' }),
   a('ascent_route', 'veilpup', 29.0, -51.0, { near: 'ascent_route.hermit' }),

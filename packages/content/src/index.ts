@@ -388,6 +388,9 @@ export { SIGHTS, SIGHT_IDS, WILDLIFE, WILDLIFE_MIN_HEIGHT_M, sightPossible, wild
 export type { SightDef, SightId, WildlifeKind, WildlifeRow } from './data/wildlife';
 export { SIGHT_SEEN_FLAGS, SIGHT_SEEN_PREFIX, sightSeenFlag } from './sights';
 export { wildlifeProblems } from './wildlifeCheck';
+// ─── The kitchen with twelve mugs (Skyrend house 1 redressed) ─────────────────────────────
+export { MUG_HOUSE } from './data/mugs';
+
 // ─── Team Ewamon HQ (Mirevale house 5 redressed: the original team at their desk) ─────────
 export { DEV_TEAM, DEV_TEAM_DESK_ID, DEV_TEAM_FRONT, DEV_TEAM_HOUSE, DEV_TEAM_NPC_IDS, OG_2022_SPECIES, devTeamAwayRoll, devTeamBanter, devTeamFrontIn, devTeamIn, devTeamMember, devTeamModels, devTeamPets, isOg2022 } from './data/devTeam';
 export type { DevTeam, DevTeamBanterLine, DevTeamFront, DevTeamMember, DevTeamModel } from './data/devTeam';

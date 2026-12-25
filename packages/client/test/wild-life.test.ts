@@ -137,6 +137,18 @@ describe('a herd', () => {
     let drank = 0; for (let s = 1; s < 8; s++) { const sim = new WildSim('tide_route', land('tide_route'), s); const w = world('tide_route', { hour: 7 }); for (const p of sim.places) if (p.group instanceof Herd) { near(w, p.group, 32); for (let t = 0; t < 120; t += DT) { p.group.step(DT, w); if (p.group.act === 'drink' && p.group.m.every((m) => m.mps === 0 && m.later === 0)) { drank++; break; } } } }
     expect(drank).toBeGreaterThan(2);
   });
+  it('on the Ascent a grown one keeps the watch for good, whistles for whoever starts the climb, and the young duck', () => {
+    const sim = new WildSim('ascent_route', land('ascent_route'), 5); const h = sim.places.find((p) => p.row.lead === 'marmettle')!.group as Herd; const w = world('ascent_route'); near(w, h, 30);
+    const last = h.m.length - 1; const s = h.m[last]!; expect(s.species).toBe('marmettle'); expect(h.m.filter((m) => m.species !== null)).toHaveLength(1);
+    for (let t = 0; t < 70; t += DT) { h.step(DT, w); expect(h.watch).toBe(last); }
+    expect(h.hail(w.px, w.pz)).toBe(true); expect(h.hail(w.px, w.pz)).toBe(false); expect(s.clip).toBe('idle_whistle'); s.clip = null; w.heard.length = 0;
+    for (let t = 0; t < 2.4; t += DT) h.step(DT, w); expect(w.heard).not.toContain('whistle');
+    for (let t = 0; t < 0.3; t += DT) h.step(DT, w); expect(w.heard.filter((q) => q === 'whistle')).toHaveLength(1);
+    expect(h.m.slice(0, last).every((m) => m.pose === 'recoil')).toBe(true); expect(s.pose).toBeNull();
+    for (let t = 0; t < 3; t += DT) h.step(DT, w); expect(h.hailing).toBe(false); expect(h.hail(w.px, w.pz)).toBe(true);
+    // no other herd has one
+    expect(sim.places.filter((p) => p.group instanceof Herd && p.group.lead !== null)).toHaveLength(1);
+  });
   it('sends one over to its own kin', () => {
     const sim = new WildSim('galvan_route', land('galvan_route'), 3); sim.setLead('wooltug'); const h = sim.places.find((p) => p.row.species === 'mufflo' && p.row.kind === 'herd')!.group as Herd; const w = world('galvan_route'); near(w, h, 6.5); let nose = Infinity;
     for (let t = 0; t < 40; t += DT) { w.fx = w.px + 1; w.fz = w.pz; h.step(DT, w); if (h.guest >= 0) expect(Math.hypot(h.m[h.watch]!.x - w.px, h.m[h.watch]!.z - w.pz)).toBeLessThan(24); if (h.guest >= 0) nose = Math.min(nose, Math.hypot(h.m[h.guest]!.x - w.fx, h.m[h.guest]!.z - w.fz)); }

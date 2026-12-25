@@ -81,7 +81,7 @@ export class WildSim {
     const seed = Math.floor(this.rnd() * 4294967295); const hours = wildlifeHours(this.zoneId, row.species); const n = row.size[0] + Math.floor(this.rnd() * (row.size[1] - row.size[0] + 1)); const land = this.land;
     let group: WildGroup;
     switch (row.kind) {
-      case 'herd': group = new Herd(sp.id, sp, n, at.x, at.z, seed, land, hours); break;
+      case 'herd': group = new Herd(sp.id, sp, n, at.x, at.z, seed, land, hours, row.lead === undefined ? null : species(row.lead) ?? null); break;
       case 'flock': group = new Flock(sp.id, sp, n, at.x, at.z, seed, land, hours); break;
       case 'pair': group = new Pair(sp.id, sp, at.x, at.z, seed, land, hours); break;
       case 'shy': group = new Shy(sp.id, sp, at as Tree, seed, land, hours); break;
@@ -89,6 +89,12 @@ export class WildSim {
       case 'hunter': { const prey = (): Herd | Flock | null => { const p = this.places.find((q) => q.out && q.row.species === row.prey && (q.row.kind === 'herd' || q.row.kind === 'flock')); return p === undefined ? null : (p.group as Herd | Flock); }; group = new Hunter(sp.id, sp, at.x, at.z, seed, land, prey); break; }
     }
     this.places.push({ row, group, out: false });
+  }
+
+  /** Somebody starts the climb at (x, z): a lookout who is about whistles. False: nobody keeps one here, or nobody can now. */
+  hail(x: number, z: number, w: WildWorld): boolean {
+    for (const p of this.places) if (p.out && p.group instanceof Herd && p.group.near < WILD.liveM && Math.hypot(p.group.cx - w.px, p.group.cz - w.pz) < WILD.liveM && p.group.hail(x, z)) return true;
+    return false;
   }
 
   /** One frame. `inPicture`: whether the lens has a creature at (x, z) in it. */

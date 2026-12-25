@@ -30,9 +30,11 @@ export interface WildlifeRow {
   readonly size: readonly [number, number];
   /** hunter: the species it stalks (a herd of the same zone) */
   readonly prey?: string;
+  /** herd: the grown one among them (their evolved form), counted in `size`; it always keeps the watch */
+  readonly lead?: string;
 }
 
-const herd = (species: string, lo: number, hi: number): WildlifeRow => ({ kind: 'herd', species, size: [lo, hi] });
+const herd = (species: string, lo: number, hi: number, lead?: string): WildlifeRow => ({ kind: 'herd', species, size: [lo, hi], ...(lead !== undefined ? { lead } : {}) });
 const flock = (species: string, lo: number, hi: number): WildlifeRow => ({ kind: 'flock', species, size: [lo, hi] });
 const pair = (species: string): WildlifeRow => ({ kind: 'pair', species, size: [2, 2] });
 const shy = (species: string): WildlifeRow => ({ kind: 'shy', species, size: [1, 1] });
@@ -48,7 +50,7 @@ export const WILDLIFE: Readonly<Partial<Record<ZoneId, readonly WildlifeRow[]>>>
   deepcut_route: [herd('wooltug', 4, 5), herd('dustcub', 4, 5), herd('fennorange', 4, 5), pair('embrock'), shy('coalette'), curious('dustcub'), hunter('yahit', 'wooltug')],
   hollow_route: [herd('zaptus', 4, 6), herd('nettlewisp', 4, 6), herd('hexroach', 4, 5), herd('murkrat', 4, 5), pair('nebucloak'), shy('umbrit'), curious('zaptus'), herd('briarbear', 3, 3), hunter('darkone', 'murkrat')],
   siege_route: [herd('scraphog', 4, 5), flock('alloylark', 5, 6), herd('coldplate', 4, 5), pair('grubolt'), shy('shardling'), curious('scraphog'), hunter('yaschamp', 'scraphog')],
-  ascent_route: [herd('shiveruff', 5, 6), flock('scalewisp', 5, 6), herd('bloomdrake', 3, 4), pair('glacifang'), shy('serpyre'), curious('shiveruff'), hunter('blizzhowl', 'scalewisp'), herd('scalewisp', 4, 5), herd('marmug', 4, 5)],
+  ascent_route: [herd('shiveruff', 5, 6), flock('scalewisp', 5, 6), herd('bloomdrake', 3, 4), pair('glacifang'), shy('serpyre'), curious('shiveruff'), hunter('blizzhowl', 'scalewisp'), herd('scalewisp', 4, 5), herd('marmug', 5, 5, 'marmettle')],
 });
 
 /** The smallest wildlife (species `heightM`, m): a group of small ones reads from further than one alone. */

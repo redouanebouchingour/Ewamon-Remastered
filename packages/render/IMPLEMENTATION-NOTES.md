@@ -2872,7 +2872,8 @@ bound atlases ahead; the client calls it for the party as a zone loads and for b
   clips passes through. One track per moving channel instead of one per channel per clip took Flowbot's glTF JSON
   from 98 KB to 15 KB and the file from 293 to 142 KiB.
 - **Clip names are the contract** (`sprites/creatureRig.ts`): `idle` and `walk` loop (walk while the feet move faster
-  than `RIG.walkSpeed`, measured from `setPosition`, its rate following the speed); `idle_*` are fidgets, one every 6
+  than `RIG.walkSpeed`, measured from `setPosition`, its rate following the speed); `sleep` loops instead of `idle` for
+  one put to bed (`setAsleep`, 2026-12-25; so far only Marmug's rig has it), `idle_*` are fidgets, one every 6
   to 13 s while idling (deterministic per id); `windup`, `lunge`, `hurt`, `recoil`, `faint`, `celebrate`, `enter`,
   `exit` play once on `setPose`, stretched to the pose's ms. `faint` holds its last frame and `setFaint(p)` scrubs it;
   a `windup` with no follow-up holds 0.6 s. A pose without a clip keeps the loop. Every clip carries a track for every

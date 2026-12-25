@@ -899,7 +899,7 @@ class World implements World3D {
         models: () => useSettingsStore.getState().graphics.creaturesWorld === '3d',
       };
       this.partners = new PartnerViews(standing);
-      this.ambient = new AmbientCreatureViews(standing);
+      this.ambient = new AmbientCreatureViews(standing, p3.actors.material);
       this.bootCompanions(r, p3, group);
       this.wild = new WildLifeViews({
         standing, parent: group, decals: p3.sprites,
@@ -907,7 +907,8 @@ class World implements World3D {
         quality: () => r.quality ?? 'high',
         passable: (x, z) => this.dryGround(x, z),
         onWater: (x, z) => this.stepCollider?.onWater(x, z) ?? false,
-        sound: (what, species, x, y, z) => this.sound.wild(what, species, { x, y, z }),
+        // the whistle on the Ascent is the lookout's own voice, not an alarm
+        sound: (what, species, x, y, z) => { if (what === 'whistle') this.sound.creature(species, 'call', { x, y, z }, { priority: 1, gainDb: 8 }); else this.sound.wild(what, species, { x, y, z }); },
         onSight: (id) => { if (markSight(id)) this.audio.play('ui_witness', null); },
         onNoise: () => tellNoise(this.keyLabel('sneak')),
       });
@@ -1509,6 +1510,7 @@ class World implements World3D {
     const state = room.state as ZoneState;
     const self = (): string => this.ws.selfId;
     const d: (() => void)[] = [];
+    const since = performance.now();
     const onPlayer = (p: PlayerState, key: string): void => {
       // followers (SPEC §3.18): the lead walking behind every player in view (written by the server only on a change)
       this.followers?.setLead(key, p.lead, p.leadFlags);
@@ -1529,6 +1531,8 @@ class World implements World3D {
       }
       this.remotes.add(key, { name: p.name, look: lookOf(p.body), guildTag: p.guildTag, inBattle: p.inBattle, flair: p.flair });
       this.remotes.push(key, state.tick, p.x, p.z, p.angle, p.moving, p.running, p.seq);
+      // somebody starts the climb: the lookout on the Ascent whistles (whoever stood here when we came in does not count)
+      if (performance.now() - since > 4000) this.wild?.arrived(p.name, p.x, p.z);
       // talking to other players: walk up to them like to an NPC (E opens the player card)
       const target = makeInteractable(`${PLAYER_PREFIX}${key}`, 'player', p.x, p.z, 'Talk to', p.name, this.keyLabel('interact'));
       this.playerTargets.set(key, target);

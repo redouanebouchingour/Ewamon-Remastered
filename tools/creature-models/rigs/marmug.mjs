@@ -48,6 +48,8 @@ const clips = {
     const s = K(u, [[0.04, 0], [0.16, 0.45], [0.2, 0.3], [0.34, 1], [0.66, 1.06], [0.7, -0.35], [0.76, -0.2], [0.9, 0]]); const z = win(u, 0.34, 0.67, 0.04); const w = win(u, 0.69, 0.93, 0.025); const br = osc((u - 0.34) * 5.6, 0.42);
     return merge(mug({ side: 1.6 * Math.max(0, s), sq: -0.04 * w * (1 - w) }), pup({ down: 0.42 * s + 0.05 * br * z, nod: 9 * Math.max(0, s) - 5 * w, tilt: 10 * Math.max(0, s), look: 30 * K(u, [[0.71, 0], [0.76, 1], [0.8, 1], [0.86, -1], [0.92, 0]]) }), paws(0, 0.7 * w), ears(-0.45 * Math.max(0, s) + 0.7 * w), tail(u, { wave: 4, lift: 24 * w }), eyes(z > 0.5 ? 'shut' : 'open', Math.min(SHUT, 10 + 66 * Math.max(0, s)) - 22 * w, 1 + 0.08 * w), mouth(z * 0.34 * (0.5 + 0.5 * br)));
   } },
+  // asleep (render `setAsleep`): chin on the rim, a breath of four seconds, and once in it an ear that dreams
+  sleep: { seconds: 4, pose: (t, u) => { const b = osc(u, 1); return merge(mug({ side: 1.6 + 0.3 * b, sq: 0.008 * b }), pup({ down: 0.46 - 0.05 * b, nod: 10 + 1.2 * b, tilt: 11 }), paws(0, 0.12 * b), ears(-0.5 + 0.05 * b, 15 * win(u, 0.55, 0.65, 0.03) * osc(u, 15)), tail(u, { wave: 2.5, lift: -4 }), eyes('shut'), mouth(0.2 + 0.12 * b)); } },
   // only the eyes over the rim: left, right; all clear
   idle_peek: { seconds: 4, pose: (t, u) => {
     const d = K(u, [[0.04, 0], [0.16, 1.02], [0.7, 0.98], [0.78, -0.2], [0.86, 0.1], [0.96, 0]]); const a = K(u, [[0.2, 0], [0.28, 1], [0.42, 1], [0.52, -1], [0.66, -1], [0.72, 0]]); const k = Math.max(0, Math.min(1, d));

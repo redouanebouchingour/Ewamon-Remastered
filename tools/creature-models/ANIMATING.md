@@ -36,6 +36,7 @@ IMPLEMENTATION-NOTES "Rigged creatures").
 | `idle` | loop while standing (each creature starts at its own phase, so a crowd is not in step) |
 | `walk` | loop while the feet move faster than 0.35 m/s; its speed follows the walk speed |
 | `idle_*` | fidgets: one at random every 6 to 13 s while idling, never while walking |
+| `sleep` | optional: loops instead of `idle` while the game says it is asleep (`setAsleep`), without fidgets |
 | `windup` `lunge` `hurt` `recoil` `faint` `celebrate` `enter` `exit` | once, on the battle pose, stretched to its ms |
 | `fly` | loop while the creature carries a rider in the air (Ewa Utopia's free flight); `withFly()` in `rigs/lib/fly.mjs` writes it for any rig with `wingL` / `wingR` |
 

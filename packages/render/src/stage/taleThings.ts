@@ -8,17 +8,17 @@ import type { BufferGeometry, Material } from 'three/webgpu';
 import { LAYERS } from '../descriptors.js';
 import { personGeometry, stillSkeleton } from './broom.js';
 
-export const TALE_THINGS = ['clock', 'sign', 'tin', 'tea2', 'tea3', 'chair', 'tent', 'book'] as const;
+export const TALE_THINGS = ['clock', 'sign', 'tin', 'tea2', 'tea3', 'chair', 'tent', 'book', 'mugs'] as const;
 export type TaleThingKind = (typeof TALE_THINGS)[number];
 
 type V = readonly [number, number, number];
 /** Half the size of the box each kind fits in (m): the geometry is stored in −1 … 1. */
-const SIZE: Readonly<Record<TaleThingKind, number>> = { clock: 2, sign: 2, tin: 0.4, tea2: 1, tea3: 1, chair: 1.2, tent: 2.4, book: 1.2 };
+const SIZE: Readonly<Record<TaleThingKind, number>> = { clock: 2, sign: 2, tin: 0.4, tea2: 1, tea3: 1, chair: 1.2, tent: 2.4, book: 1.2, mugs: 1.2 };
 
 // linear colours
 const WOOD: V = [0.26, 0.14, 0.065]; const PALE: V = [0.47, 0.31, 0.16]; const DARK: V = [0.09, 0.05, 0.03]; const CHALK: V = [0.72, 0.68, 0.58];
 const CHINA: V = [0.66, 0.66, 0.62]; const TEA: V = [0.2, 0.075, 0.02]; const BLUE: V = [0.08, 0.16, 0.32]; const BRASS: V = [0.5, 0.3, 0.07];
-const TIN: V = [0.3, 0.33, 0.35]; const BREAD: V = [0.55, 0.36, 0.16]; const CANVAS: V = [0.42, 0.36, 0.25]; const INK: V = [0.025, 0.022, 0.03]; const RED: V = [0.34, 0.045, 0.035];
+const TIN: V = [0.3, 0.33, 0.35]; const BREAD: V = [0.55, 0.36, 0.16]; const CANVAS: V = [0.42, 0.36, 0.25]; const INK: V = [0.025, 0.022, 0.03]; const RED: V = [0.34, 0.045, 0.035]; const ENAMEL: V = [0.035, 0.12, 0.5];
 
 class Parts {
   readonly pos: number[] = []; readonly nrm: number[] = []; readonly col: number[] = []; readonly idx: number[] = [];
@@ -101,7 +101,25 @@ const BUILD: Readonly<Record<TaleThingKind, (p: Parts) => void>> = {
     for (let i = 0; i < 5; i++) { p.box([-0.125, 0.829, -0.09 + i * 0.05], [0.085, 0.002, 0.006], INK); p.box([0.125, 0.829, -0.09 + i * 0.05], [0.085, 0.002, 0.006], INK); }
     p.box([0.4, 0.768, 0.12], [0.028, 0.006, 0.02], BRASS); p.box([0.46, 0.768, 0.12], [0.028, 0.006, 0.02], BRASS);
   },
+  // a kitchen in Skyrend: a low board by the wall with twelve places and eleven mugs. The twelfth has ears (content `data/mugs.ts`)
+  mugs: (p) => {
+    const at = (i: number): readonly [number, number] => [((i % 6) - (MUGS.empty % 6)) * MUGS.x, (Math.floor(i / 6) - Math.floor(MUGS.empty / 6)) * MUGS.z];
+    const mx = (at(0)[0] + at(5)[0]) / 2; const mz = (at(0)[1] + at(6)[1]) / 2;
+    p.box([mx, 0.01, mz], [MUGS.x * 3, 0.01, MUGS.z * 1.02], PALE); p.box([mx, 0.045, mz - MUGS.z * 0.98], [MUGS.x * 3, 0.045, 0.012], WOOD);
+    for (let i = 0; i < 12; i++) if (i !== MUGS.empty) mug(p, at(i)[0], 0.02, at(i)[1], 0.6 + ((i * 37) % 11) * 0.12, i === 3 || i === 10);
+  },
 };
+
+/** The board of mugs: how far apart they stand (m) and which place is free, in the front row. The free place is the thing's origin: there the twelfth sleeps. */
+const MUGS = { x: 0.29, z: 0.3, empty: 8 } as const;
+/** Blue enamel with a white rim, as big as the one with ears; `chip`: somebody dropped it. */
+function mug(p: Parts, x: number, y: number, z: number, turn: number, chip: boolean): void {
+  p.tub([x, y + 0.079, z], 0.104, 0.115, 0.079, ENAMEL, INK); p.tub([x, y + 0.158, z], 0.121, 0.121, 0.008, CHALK); p.tub([x, y + 0.167, z], 0.1, 0.1, 0.001, INK);
+  const c = Math.sin(turn); const s = Math.cos(turn); const at = (r: number, h: number): V => [x + c * r, y + h, z + s * r];
+  p.box(at(0.165, 0.085), [0.012, 0.045, 0.014], ENAMEL, turn); p.box(at(0.137, 0.127), [0.012, 0.01, 0.036], ENAMEL, turn); p.box(at(0.137, 0.044), [0.012, 0.01, 0.036], ENAMEL, turn);
+  for (let i = 0; i < 5; i++) { const a = turn + 0.9 + i * 1.02; p.box([x + Math.sin(a) * 0.107, y + 0.04 + ((i * 53) % 9) * 0.01, z + Math.cos(a) * 0.107], [0.008, 0.008, 0.006], CHALK, a); }
+  if (chip) p.box([x + Math.sin(0.3) * 0.1, y + 0.02, z + Math.cos(0.3) * 0.1], [0.022, 0.016, 0.006], INK, 0.3);
+}
 
 function tea(p: Parts, three: boolean): void {
   table(p, 0.62, 0.42, 0.34, WOOD); p.box([0, 0.624, 0], [0.36, 0.004, 0.36], CHALK);

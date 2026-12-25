@@ -3,7 +3,7 @@
  * the checks catch a bad entry, and the layer is not part of ZoneDef (so it moves no layout).
  */
 import { describe, expect, it } from 'vitest';
-import { AMBIENT_CREATURES, ambientFor, ambientProblems, ZONES } from '@ewa/content';
+import { AMBIENT_CREATURES, ambientFor, ambientProblems, interiorsFor, MUG_HOUSE, ZONES } from '@ewa/content';
 import type { AmbientCreature } from '@ewa/content';
 
 describe('ambient creatures', () => {
@@ -42,6 +42,21 @@ describe('ambient creatures', () => {
     expect(problems[3]!.join()).toContain('says mirevale.shop');
     expect(problems[5]!.join()).toContain('mirevale.gardener');
     expect(problems[6]!.join()).toContain('under 0.5 m');
+  });
+
+  it('the twelfth mug: one Marmug asleep in the kitchen of Skyrend, its board of 1.74 by 0.61 m on free floor', () => {
+    const sleepers = AMBIENT_CREATURES.filter((c) => c.asleep === true);
+    expect(sleepers.map((c) => [c.species, c.interior, c.among])).toEqual([['marmug', MUG_HOUSE, 'mugs']]);
+    const c = sleepers[0]!; const hall = interiorsFor('skyrend').find((p) => p.def.id === MUG_HOUSE)!;
+    expect(hall.def.label).toBe('the kitchen'); expect(hall.def.npcs[0]!.id).toBe(`${MUG_HOUSE}.resident`);
+    // render `taleThings.ts` MUGS: six places by two, 0.29 and 0.30 m apart; the free one, the origin, is the third of the front row
+    for (const bx of [-0.73, 0.14, 1.01]) for (const bz of [-0.46, 0.15]) {
+      const yaw = c.facing ?? 0; const x = c.x + Math.cos(yaw) * bx + Math.sin(yaw) * bz; const z = c.z - Math.sin(yaw) * bx + Math.cos(yaw) * bz;
+      const cy = Math.cos(-hall.at.yaw); const sy = Math.sin(-hall.at.yaw); const lx = cy * (x - hall.at.x) + sy * (z - hall.at.z); const lz = -sy * (x - hall.at.x) + cy * (z - hall.at.z);
+      expect(Math.abs(lx), `corner ${bx},${bz}`).toBeLessThan(hall.def.w / 2); expect(Math.abs(lz)).toBeLessThan(hall.def.d / 2);
+      for (const w of hall.def.walls) expect(Math.abs(lx - w.lx) < w.hw && Math.abs(lz - w.lz) < w.hd, `corner ${bx},${bz} in ${w.style}`).toBe(false);
+      expect(Math.hypot(lx - hall.def.entry.lx, lz - hall.def.entry.lz)).toBeGreaterThan(1.2);
+    }
   });
 
   it('is a layer beside ZoneDef: no zone carries it', () => {

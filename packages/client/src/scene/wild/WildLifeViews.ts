@@ -18,6 +18,7 @@ import type { SpriteLease } from '../creatureTextures';
 import type { StandingDeps } from '../standingCreature';
 import type { Member, WildGroup, WildSound, WildWorld } from './group';
 import { HabitatScan } from './habitat';
+import { Herd } from './herd';
 import { Serpent } from './sights';
 import { WildSim } from './sim';
 
@@ -35,6 +36,11 @@ export const WILD_VIEW = Object.freeze({
   sortS: 0.4,
   /** the same kind of sound at most this often (s) */
   soundS: 0.7,
+  /**
+   * The lookout on the Ascent: it whistles for the player once a visit, when they come within `hailM` of it, and for another trainer who arrives,
+   * for the same one once in `againS`, and never twice within `restS`, however many come. It carries `whistleM`.
+   */
+  hail: { hailM: [14, 30] as const, againS: 600, restS: 75, whistleM: 72 },
 });
 
 export interface WildLifeDeps {
@@ -81,6 +87,8 @@ export class WildLifeViews {
   private shadow: SkyShadow | null = null;
   private sortIn = 0; private slow = 16; private t = 0; private lx = Number.NaN; private lz = 0;
   private readonly heard = new Map<string, number>();
+  /** the whistle: whether it has gone for the player this visit, when it last went, and who it has gone for when (s) */
+  private greeted = false; private hailedAt = -1e9; private readonly hailed = new Map<string, number>();
   private readonly inPicture = (x: number, z: number, lift: number): boolean => { _ball.center.set(x, this.d.standing.height(x, z) + lift + 0.5, z); _ball.radius = 0.6; return _f.intersectsSphere(_ball); };
   /** off: nobody is made and nothing is spent (the dev handle's before and after) */
   enabled = true;
@@ -120,6 +128,7 @@ export class WildLifeViews {
     const cam = this.d.camera(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const e = cam.matrixWorld.elements; const fl = Math.hypot(e[8]!, e[10]!); if (fl > 1e-3) { w.lookX = -e[8]! / fl; w.lookZ = -e[10]! / fl; }
     if (!s.still) sim.step(dt, w, s.flags, this.inPicture);
+    if (!this.greeted && !s.still) this.greet(sim, w);
     this.sortIn -= dt;
     if (this.sortIn <= 0) { this.sortIn = WILD_VIEW.sortS; this.share(sim, s); }
     const ex = cam.matrixWorld.elements[12]!; const ez = cam.matrixWorld.elements[14]!;
@@ -129,6 +138,22 @@ export class WildLifeViews {
       if (this.shadow === null) { this.shadow = new SkyShadow(this.d.decals); this.d.parent.add(this.shadow.object); }
       this.shadow.place(sight.shadow.x, sight.shadow.z, sight.shadow.yaw, sight.shadow.k, this.t, this.d.standing.height);
     } else if (this.shadow !== null) { this.shadow.dispose(); this.shadow = null; }
+  }
+
+  /** Another trainer has come into the zone, at (x, z): whoever keeps a lookout here hears of it (or is out of earshot, or has just whistled). */
+  arrived(id: string, x: number, z: number): void {
+    const H = WILD_VIEW.hail; const sim = this.sim;
+    if (sim === null || !this.enabled || this.t - this.hailedAt < H.restS || this.t - (this.hailed.get(id) ?? -1e9) < H.againS) return;
+    if (!sim.hail(x, z, this.world)) return;
+    this.hailedAt = this.t; this.hailed.set(id, this.t);
+  }
+  /** The player themselves, the first time they come near on this visit. */
+  private greet(sim: WildSim, w: WildWorld): void {
+    const H = WILD_VIEW.hail;
+    for (const p of sim.places) {
+      const g = p.group; if (!p.out || !(g instanceof Herd) || g.lead === null || g.near < H.hailM[0] || g.near > H.hailM[1]) continue;
+      if (g.hail(w.px, w.pz)) { this.greeted = true; this.hailedAt = this.t; }
+    }
   }
 
   /** How many bodies the machine gets now. */
@@ -150,7 +175,7 @@ export class WildLifeViews {
 
   clear(): void {
     for (const o of this.out) this.drop(o);
-    this.out.length = 0; this.shadow?.dispose(); this.shadow = null; this.sim = null; this.scan = null; this.zone = null; this.lx = Number.NaN;
+    this.out.length = 0; this.shadow?.dispose(); this.shadow = null; this.sim = null; this.scan = null; this.zone = null; this.lx = Number.NaN; this.greeted = false;
   }
 
   // ---- the map ----
@@ -204,6 +229,8 @@ export class WildLifeViews {
     const on = _f.intersectsSphere(_ball);
     if (on !== b.shown) { b.shown = on; bb.object.visible = on; bb.setRigAwake(on); }
     if (m.pose !== null) { if (on && !still) bb.setPose(m.pose, m.poseMs); m.pose = null; }
+    // a card has no clips of its own: it hops for it
+    if (m.clip !== null) { if (on && !still && bb.rigPlayer?.play(m.clip) !== true) bb.setPose('celebrate', 900); m.clip = null; }
     if (!on) return;
     const d = Math.hypot(m.x - ex, m.z - ez);
     bb.setRigRate(d < V.rateM[0] || h > 2.6 ? 1 : d < V.rateM[1] ? 2 : d < V.rateM[2] ? 3 : 4);
@@ -221,7 +248,7 @@ export class WildLifeViews {
   }
 
   private sound(s: WildSound, x: number, z: number, species: string): void {
-    if (Math.hypot(x - this.world.px, z - this.world.pz) > 34 && s !== 'wings') return;
+    if (Math.hypot(x - this.world.px, z - this.world.pz) > (s === 'whistle' ? WILD_VIEW.hail.whistleM : 34) && s !== 'wings') return;
     // a cry is rare: the same kind of creature calls now and then, not all day
     const key = `${s}:${species}`;
     if (this.t - (this.heard.get(key) ?? -99) < (s === 'warn' ? 9 : s === 'stir' ? 5 : WILD_VIEW.soundS)) return;

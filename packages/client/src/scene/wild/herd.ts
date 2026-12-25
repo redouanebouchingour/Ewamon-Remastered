@@ -20,6 +20,8 @@ export const HERD = Object.freeze({
   runM: [14, 19] as const,
   /** one comes to say hello to its own kind within this (m), once in this (s) */
   helloM: 9.5, helloS: 38,
+  /** the lookout's whistle (its clip `idle_whistle`): how long it takes, when it sounds and the young duck, for how long they do (s) */
+  hailS: 5, hailAt: 2.5, duckMs: 1700,
 });
 
 export class Herd extends WildGroup {
@@ -34,8 +36,11 @@ export class Herd extends WildGroup {
   private readonly shore: Shore | null; private readonly tree: Tree | null;
   private helloIn = 6; private helloT = 0;
   private aside = 0;
+  /** seconds into the whistle (−1: nobody whistles), and where whoever it is about is */
+  private hailT = -1; private hailX = 0; private hailZ = 0;
 
-  constructor(species: string, sp: SpeciesDef, count: number, hx: number, hz: number, seed: number, land: Habitat, private readonly hours: string | null) {
+  /** `lead`: the grown one among them. It is the last of the herd and keeps the watch for good. */
+  constructor(species: string, sp: SpeciesDef, count: number, hx: number, hz: number, seed: number, land: Habitat, private readonly hours: string | null, readonly lead: SpeciesDef | null = null) {
     super('herd', species, sp, count, hx, hz, seed, land);
     this.gx = hx; this.gz = hz;
     this.shore = nearest(land.shores, hx, hz, HERD.waterM);
@@ -43,8 +48,27 @@ export class Herd extends WildGroup {
     this.watch = count - 1;
     // no two alike: the one that goes first is the biggest, the next to last has some growing to do
     this.m.forEach((m, i) => { m.size = this.grown * (i === 0 ? 1.28 : i === count - 2 ? 0.86 : this.between(1, 1.2)); });
+    if (lead !== null) { const m = this.m[count - 1]!; m.species = lead.id; m.size = 1; }
     this.until = this.between(4, 14);
     this.watchFor = this.between(HERD.watchS[0], HERD.watchS[1]);
+  }
+
+  /** Somebody starts the climb at (x, z): the lookout boils, the lid rattles, it whistles, and the young are in their mugs. False: not now. */
+  hail(x: number, z: number): boolean {
+    if (this.lead === null || this.hailT >= 0 || this.mood === 'flee' || this.mood === 'back') return false;
+    this.hailT = 0; this.hailX = x; this.hailZ = z;
+    const s = this.m[this.watch]!; this.stop(s); s.clip = 'idle_whistle';
+    return true;
+  }
+  get hailing(): boolean { return this.hailT >= 0; }
+  private whistle(dt: number, w: WildWorld): void {
+    const was = this.hailT; this.hailT += dt; const s = this.m[this.watch]!;
+    s.nodTo = 0; s.crouchTo = 0; this.stop(s); this.face(s, this.hailX, this.hailZ, dt, 0.5);
+    if (was < HERD.hailAt && this.hailT >= HERD.hailAt) {
+      w.sound('whistle', s.x, s.z, s.species ?? this.species);
+      for (let i = 0; i < this.m.length; i++) { const m = this.m[i]!; if (i === this.watch || i === this.guest) continue; this.stop(m); this.play(m, 'recoil', HERD.duckMs + this.rnd() * 500); m.wait = HERD.duckMs / 1000 + this.rnd(); }
+    }
+    if (this.hailT >= HERD.hailS) this.hailT = -1;
   }
 
   /** A hunter rushes them from (x, z): everybody their own way. */
@@ -57,6 +81,7 @@ export class Herd extends WildGroup {
     const asleep = this.act === 'sleep' && this.mood === 'calm';
     const r = this.wary(w, asleep ? 0.75 : 1);
     if (this.mood !== 'flee' && this.near < r) { this.run(w.px, w.pz, 0.28, w); return; }
+    if (this.hailT >= 0) this.whistle(dt, w);
     switch (this.mood) {
       case 'flee': {
         let moving = false; for (let i = 0; i < this.m.length; i++) { const m = this.m[i]!; this.start(m, dt); if (m.mps > 0 || m.later > 0) moving = true; }
@@ -81,7 +106,7 @@ export class Herd extends WildGroup {
         return;
       default:
     }
-    if (!asleep && this.guest < 0 && this.aside <= 0 && this.near < r * WARY.noticeK && this.bond !== 'kin') { this.up(w); return; }
+    if (!asleep && this.guest < 0 && this.aside <= 0 && this.hailT < 0 && this.near < r * WARY.noticeK && this.bond !== 'kin') { this.up(w); return; }
     this.hello(dt, w, r);
     this.live(dt, w);
   }
@@ -92,7 +117,7 @@ export class Herd extends WildGroup {
     this.mood = 'alert'; this.moodT = 0;
     const s = this.m[this.watch]!;
     for (let i = 0; i < this.m.length; i++) { const m = this.m[i]!; this.stop(m); m.wait = i === this.watch ? 0 : 0.35 + this.rnd() * 0.75; }
-    w.sound('warn', s.x, s.z, this.species);
+    w.sound('warn', s.x, s.z, s.species ?? this.species);
   }
   private lookUp(dt: number, w: WildWorld): void {
     for (let i = 0; i < this.m.length; i++) { const m = this.m[i]!; m.wait -= dt; if (m.wait > 0) continue; m.nodTo = -0.05; m.crouchTo = 0; this.face(m, w.px, w.pz, dt, 1.6); }
@@ -100,7 +125,7 @@ export class Herd extends WildGroup {
   }
   private run(x: number, z: number, scatter: number, w: WildWorld): void {
     if (this.mood === 'flee' && this.moodT < 1.2) return;
-    this.mood = 'flee'; this.moodT = 0; this.trust = 0; this.guest = -1;
+    this.mood = 'flee'; this.moodT = 0; this.trust = 0; this.guest = -1; this.hailT = -1;
     const lean = this.between(-0.35, 0.35);
     // the last flight's goal is no reason to stand still: who is cornered presses itself to the ground
     for (let i = 0; i < this.m.length; i++) {
@@ -116,12 +141,12 @@ export class Herd extends WildGroup {
   private live(dt: number, w: WildWorld): void {
     this.until -= dt; this.watchFor -= dt;
     // nobody moves on without the one that is saying hello
-    if (this.guest >= 0) this.until = Math.max(this.until, 2.5);
-    if (this.watchFor <= 0) { this.watchFor = this.between(HERD.watchS[0], HERD.watchS[1]); const was = this.m[this.watch]!; this.watch = (this.watch + 1) % this.m.length; was.wait = 0; this.post(); }
+    if (this.guest >= 0 || this.hailT >= 0) this.until = Math.max(this.until, 2.5);
+    if (this.watchFor <= 0 && this.lead === null) { this.watchFor = this.between(HERD.watchS[0], HERD.watchS[1]); const was = this.m[this.watch]!; this.watch = (this.watch + 1) % this.m.length; was.wait = 0; this.post(); }
     const act = this.should(w);
     if (act !== this.act || this.until <= 0) this.next(act, w);
     for (let i = 0; i < this.m.length; i++) {
-      if (i === this.guest) continue;
+      if (i === this.guest || (i === this.watch && this.hailT >= 0)) continue;
       const m = this.m[i]!;
       this.start(m, dt);
       if (m.mps > 0 || m.later > 0) continue;

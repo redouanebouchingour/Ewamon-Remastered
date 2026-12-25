@@ -27,6 +27,7 @@ export function wildlifeProblems(): string[] {
       if (sp.heightM < WILDLIFE_MIN_HEIGHT_M[r.kind]) out.push(`${tag}: ${sp.heightM} m tall, under ${WILDLIFE_MIN_HEIGHT_M[r.kind]} m`);
       const [lo, hi] = r.size;
       if (lo > hi || hi > 7 || (r.kind === 'herd' && lo < 3) || (r.kind === 'flock' && lo < 4) || (r.kind === 'pair' && (lo !== 2 || hi !== 2)) || ((r.kind === 'shy' || r.kind === 'curious' || r.kind === 'hunter') && hi !== 1)) out.push(`${tag}: size ${lo} to ${hi}`);
+      if (r.lead !== undefined && (r.kind !== 'herd' || by.get(r.lead)?.evolvesFrom !== r.species)) out.push(`${tag}: ${r.lead} is not the grown one of this herd`);
       if ((r.kind === 'hunter') !== (r.prey !== undefined)) out.push(`${tag}: only a hunter has prey, and always`);
       if (r.prey === undefined) continue;
       if (!links.some((l) => l.predator === r.species && l.prey === r.prey)) out.push(`${tag}: does not hunt ${r.prey} (food chain)`);
