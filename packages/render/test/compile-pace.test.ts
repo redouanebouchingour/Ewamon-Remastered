@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, WGSLNodeBuilder, WebGPURenderer } from 'three/webgpu';
 import { positionWorld, sin, vec4 } from 'three/tsl';
-import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines, pacedBuildAsync } from '../src/compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines, installSharedPipelines, pacedBuildAsync } from '../src/compilePace.js';
 import { createCloudTexture, prepareClouds } from '../src/lighting/skyClouds.js';
 import { pullWanted, type CompileItem } from '../src/renderer.js';
 
@@ -96,5 +96,37 @@ describe('a pipeline nobody asked for', () => {
     expect(got).toEqual([null, [], null, null]);
     const mine: unknown[] = []; draw('bark', false, mine);
     expect(got[4]).toBe(mine);
+  });
+});
+
+describe('a pipeline two meshes share', () => {
+  /** three's `Pipelines` as far as this goes: one per look; the backend answers `compileAsync` with a promise and a frame at once */
+  const three = () => {
+    const cache = new Map<string, object>(); const finish: (() => void)[] = []; let asked = 0;
+    const backend = { createRenderPipeline: (_o: unknown, p: Promise<void>[] | null) => { asked++; if (p !== null) p.push(new Promise<void>((r) => { finish.push(r); })); } };
+    const _pipelines = {
+      getForRender(o: { look: string; pipeline?: object }, p: Promise<void>[] | null = null): object {
+        const have = cache.get(o.look); if (have !== undefined) return (o.pipeline = have);
+        const made = {}; cache.set(o.look, made); o.pipeline = made; backend.createRenderPipeline(o, p); return made;
+      },
+    };
+    installSharedPipelines({ backend, _pipelines } as unknown as WebGPURenderer);
+    return { get: (look: string, p: Promise<void>[] | null) => _pipelines.getForRender({ look }, p), finish, asked: () => asked };
+  };
+
+  it('whoever asks second waits for it too, and nobody once it is there', async () => {
+    const t = three(); const a: Promise<void>[] = []; const b: Promise<void>[] = []; const c: Promise<void>[] = [];
+    t.get('leaves', a); t.get('leaves', b);
+    expect(t.asked()).toBe(1); expect(a).toHaveLength(1); expect(b).toEqual(a);
+    let ready = false; void Promise.all(b).then(() => { ready = true; });
+    await Promise.resolve(); expect(ready).toBe(false);
+    t.finish[0]!(); await Promise.all(b); await Promise.resolve();
+    t.get('leaves', c); expect(c).toHaveLength(0);
+  });
+
+  it('a frame waits for nothing, and what it builds itself is there at once', () => {
+    const t = three(); const a: Promise<void>[] = [];
+    t.get('bark', null); t.get('bark', a);
+    expect(a).toHaveLength(0);
   });
 });

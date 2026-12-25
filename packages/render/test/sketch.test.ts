@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BufferAttribute, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import type { Material, Object3D } from 'three/webgpu';
+import { TERRAIN_EDGE_ATTRIBUTE } from '../src/materials/terrainEdge.js';
 import { Sketch, Unready } from '../src/sketch.js';
 
 const geo = (): PlaneGeometry => { const g = new PlaneGeometry(); g.setAttribute('color', new BufferAttribute(new Float32Array(12).fill(0.5), 3)); return g; };
@@ -29,6 +30,15 @@ describe('the world in flat colours', () => {
     const m = standIns(root)[0]!.material as unknown as Material[];
     expect(m.map((k) => k.visible)).toEqual([true, false]);
     expect(m[0]).toBe(s.standing);
+  });
+
+  it('a boulder in the ground\'s own surface steps aside for the lens, the ground does not', () => {
+    const scoria = mat('standard'); scoria.userData['ewaSurface'] = 'cinder_scoria';
+    const land = geo(); land.setAttribute(TERRAIN_EDGE_ATTRIBUTE, new BufferAttribute(new Float32Array(16), 4));
+    const root = new Group(); const ground = new Mesh(land, scoria); const boulder = new Mesh(geo(), scoria); root.add(ground, boulder);
+    const s = sketch(); expect(s.show(root, () => true)).toBe(2);
+    expect(standIns(ground)[0]!.material).toBe(s.material);
+    expect(standIns(boulder)[0]!.material).toBe(s.standing);
   });
 
   it('counts the vertex layouts; a unit that is ready loses its stand-ins, the end takes the rest', () => {

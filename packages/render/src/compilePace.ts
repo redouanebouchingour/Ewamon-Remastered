@@ -49,7 +49,38 @@ interface BackendLike {
   createNodeBuilder?(object: unknown, renderer: unknown): BuilderLike;
   createRenderPipeline?(object: DrawnLike, promises: Promise<void>[] | null): void;
 }
-interface DrawnLike { readonly object: { readonly isQuadMesh?: boolean }; readonly material: { readonly name: string } }
+interface DrawnLike { readonly object: { readonly isQuadMesh?: boolean }; readonly material: { readonly name: string }; readonly pipeline?: object }
+interface PipelinesLike { getForRender(o: unknown, promises?: Promise<void>[] | null): object }
+
+/**
+ * three keeps one pipeline for everything that draws alike. Whoever asks for one that somebody else asked for just before gets it at once, without a
+ * promise, though the driver is still busy with it: `compileAsync` said "done" for a tree whose leaves could not be drawn yet. Its flat stand-in
+ * went, its depth twin (a tiny program, ready long before) did draw, and where the leaves should be stood their shape in black. Now the second
+ * waits for the same promise as the first.
+ */
+export function installSharedPipelines(gpu: WebGPURenderer): void {
+  const backend = gpu.backend as unknown as BackendLike;
+  const pipelines = (gpu as unknown as { _pipelines?: PipelinesLike })._pipelines;
+  const own = backend.createRenderPipeline;
+  if (typeof own !== 'function' || typeof pipelines?.getForRender !== 'function') return;
+  const busy = new Map<object, Promise<void>>();
+  backend.createRenderPipeline = function createRenderPipeline(o, promises) {
+    const before = promises?.length ?? 0;
+    own.call(backend, o, promises);
+    const p = promises?.[before]; const key = o.pipeline;
+    if (p === undefined || key === undefined) return;
+    busy.set(key, p);
+    const done = (): void => { busy.delete(key); };
+    void p.then(done, done);
+  };
+  const get = pipelines.getForRender;
+  pipelines.getForRender = function getForRender(o, promises = null) {
+    const key = get.call(pipelines, o, promises);
+    const p = promises === null ? undefined : busy.get(key);
+    if (p !== undefined && !promises!.includes(p)) promises!.push(p);
+    return key;
+  };
+}
 
 /**
  * A frame that draws something whose pipeline nobody asked for builds it on the spot, and behind a driver that is busy with a whole zone that is

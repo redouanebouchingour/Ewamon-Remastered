@@ -56,7 +56,7 @@ describe('three internals ScatterMesh relies on', () => {
       `three is r${REVISION}; ScatterMesh and renderer.ts were checked against r${THREE_CHECKED}. Re-read before bumping THREE_CHECKED:`,
       '- RenderObject.getMaterialCacheKey: object.uuid only for isInstancedMesh || count > 1 (ScatterMesh shares builds)',
       '- NodeMaterial.setupVertex -> this.setupPosition(builder), builder.geometry (the scatter transform, instancing.ts)',
-      '- renderer.ts wraps NodeManager.getForRenderAsync / delete, Pipelines.delete, RenderContexts.get (H4, Handover II)',
+      '- renderer.ts wraps NodeManager.getForRenderAsync / delete, Pipelines.delete / getForRender, RenderContexts.get (H4, Handover II)',
       'then run the handover-hitch spec and the harness A/B shots.',
     ].join('\n')).toBe(THREE_CHECKED);
   });

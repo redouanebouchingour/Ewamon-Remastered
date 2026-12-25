@@ -11,7 +11,7 @@ import { Color, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import type { BufferGeometry, DirectionalLight, HemisphereLight, Material, Node, Object3D } from 'three/webgpu';
 import { float, mix, normalWorld, vec4, vertexColor } from 'three/tsl';
 import { occlusionKeep, type OcclusionUniforms } from './materials/occlusion.js';
-import { isSurfaceId, surfaceDef } from './materials/surfaces.js';
+import { TERRAIN_EDGE_ATTRIBUTE } from './materials/terrainEdge.js';
 import { passUniform } from './perPass.js';
 
 /** What the painted sky adds to the hemisphere light, per unit of `scene.environmentIntensity` (set against the finished picture). */
@@ -24,11 +24,8 @@ function solid(m: Material | undefined): boolean {
   return cls === 'standard' || cls === 'physical';
 }
 
-/** The ground: it never steps aside for the lens. */
-function isGround(m: Material): boolean {
-  const id = (m.userData as { ewaSurface?: string }).ewaSurface;
-  return id !== undefined && isSurfaceId(id) && surfaceDef(id).triplanar === true;
-}
+/** The ground: it never steps aside for the lens. A boulder may wear the ground's surface and does (`materials/terrainEdge.ts`), so the geometry says it. */
+const isGround = (g: BufferGeometry): boolean => g.getAttribute(TERRAIN_EDGE_ATTRIBUTE) !== undefined;
 
 /** Meshes with the same key are drawn by the same pipeline. */
 export function layoutKey(g: BufferGeometry): string {
@@ -113,8 +110,6 @@ export class Sketch {
     this.frame();
   }
 
-  private flat(m: Material): Material { return isGround(m) ? this.material : this.standing; }
-
   get size(): number { return this.of.size; }
 
   /** Stands in for every solid of `root` that `waits`; returns how many pipelines that is (a handful of small ones). */
@@ -128,7 +123,8 @@ export class Sketch {
     const layouts = new Set<string>();
     for (const x of found) {
       const m = x.material as Material | Material[];
-      const s = new Mesh<BufferGeometry, Material | Material[]>(x.geometry, Array.isArray(m) && !(m.every(solid) && m.every((k) => isGround(k) === isGround(m[0]!))) ? m.map((k) => (solid(k) ? this.flat(k) : this.none)) : this.flat([m].flat()[0]!));
+      const flat = isGround(x.geometry) ? this.material : this.standing;
+      const s = new Mesh<BufferGeometry, Material | Material[]>(x.geometry, Array.isArray(m) && !m.every(solid) ? m.map((k) => (solid(k) ? flat : this.none)) : flat);
       s.name = 'ewa:sketch';
       s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false;
       s.matrixWorld = x.matrixWorld;   // the same place, not a copy of it

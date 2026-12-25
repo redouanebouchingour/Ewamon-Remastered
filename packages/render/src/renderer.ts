@@ -63,7 +63,7 @@ import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMea
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
 import { GpuClock } from './gpuClock.js';
-import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines } from './compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, installLatePipelines, installSharedPipelines } from './compilePace.js';
 import { prepareClouds } from './lighting/skyClouds.js';
 import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
@@ -861,6 +861,7 @@ class RendererHost implements Renderer, HostContext {
     hideWaiting(this.scene);
     installLeanVelocity();
     installCompilePace(gpu, () => this.mayTakeTime(), this.pace);
+    if (backend === 'webgpu') installSharedPipelines(gpu);   // under the next one, which hands it its promises
     if (backend === 'webgpu') installLatePipelines(gpu, () => this.sketch !== null, (m) => m.startsWith('ewa:sketch'));
     this.lighting.sunShadow.setStill(() => (this.zone !== null && !isDisposedHandle(this.zone) ? this.zone.group : null));
     installDepthTwins(gpu, this.camera3, () => this.depthTwins);
