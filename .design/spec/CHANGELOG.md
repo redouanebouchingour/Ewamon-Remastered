@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.7.2 · The ears in a ring, and what goes with the Surroundings slider
+Why: with the ears 5 m out, your own side was 3.7 dB nearer than the foe's, which hid what a blow weighs; and birds, thunder and the town's bell stayed when the surroundings were turned off.
+Evidence: `scripts/sound-render.mjs battle` (from -27 LUFS for a scratch to -19 for the hit that fells, 100 ms); `soundscape.test`.
+Affects: `packages/client/src/audio/{mixer,worldSound,AudioDirector,playOpts}.ts`.
+
 ## 2026-12-25 · `00-spine.md` §3.27; `20-client.md` §20.9.2g · A picture to take home
 Why: what people post of a game is a picture of somebody they love in it. Photo mode knew one creature, cut a story out of a wide screen at 450 x 800, and forgot who was in it.
 Evidence: client `photo-mode.test`, `photo-host.test`, `photo-lineup.test`, `pictures.test`; render `photo.test`; server `companions.test` ("a picture kept is a line and no more"); looked at in the real client (`.design/companions.md` "The picture").
