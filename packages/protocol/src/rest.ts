@@ -1713,6 +1713,8 @@ export const ProcessMetricsSchema = z.looseObject({
   db: z.looseObject({ txPerSec: z.number(), txP99Ms: z.number(), poolInUse: z.number() }),
   presenceSize: z.number().int().min(0),
   heapMb: z.number(),
+  /** the door (server rooms/door.ts): places, who is in, who waits, and whether it lets nobody new in because the server is short of breath */
+  door: z.looseObject({ max: z.number(), inside: z.number(), waiting: z.number(), shut: z.boolean(), busy: z.number(), lateMs: z.number() }).optional(),
 });
 export const HealthRes = z.object({ status: z.literal('ok'), time: z.number().int().min(0) });
 

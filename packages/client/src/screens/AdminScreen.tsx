@@ -104,6 +104,12 @@ export function AdminScreen() {
             <>
               <Stat label="Rooms" value={metrics.data.rooms.length} />
               <Stat label="Heap" value={`${Math.round(metrics.data.heapMb)} MB`} />
+              {metrics.data.door !== undefined && metrics.data.door.max > 0 && (
+                <>
+                  <Stat label="In line" value={metrics.data.door.waiting} />
+                  <Stat label="Server busy" value={`${Math.round(metrics.data.door.busy * 100)} %`} {...(metrics.data.door.shut ? { tone: 'danger' as const } : {})} />
+                </>
+              )}
             </>
           )}
         </section>

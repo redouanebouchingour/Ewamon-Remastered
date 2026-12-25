@@ -57,7 +57,7 @@ function respond(url: string, init?: RequestInit): Response {
     return new Response(null, { status: 204 });
   }
   if (path === '/me') return json(meFixture({ isAdmin: true }));
-  if (path === '/admin/metrics') return json({ rooms: [{ roomId: 'r1', zoneId: 'mirevale', shard: 0, players: 1 }], rest: {}, db: { txPerSec: 0, txP99Ms: 0, poolInUse: 0 }, presenceSize: 1, heapMb: 80 });
+  if (path === '/admin/metrics') return json({ rooms: [{ roomId: 'r1', zoneId: 'mirevale', shard: 0, players: 1, tickMsP99: 61.4 }], door: { max: 150, inside: 148, waiting: 23, shut: true, busy: 0.88, lateMs: 40 }, rest: {}, db: { txPerSec: 0, txP99Ms: 0, poolInUse: 0 }, presenceSize: 1, heapMb: 80 });
   if (path === '/admin/stats') return json({ total: 2, banned: 0, online: 1, admins: 1 });
   if (path === '/admin/players') return json({ rows: [ROW], total: 1 });
   if (path === `/admin/players/${TARGET}`) return json(detail(online));
@@ -171,5 +171,16 @@ describe('admin page', () => {
     expect(posts).toHaveLength(0);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(posts).toEqual([{ path: '/admin/announce', body: { text: 'Restart at six' } }]));
+  });
+
+  it('a busy evening on one page: who waits, whether the server is out of breath, and which room is slow', async () => {
+    mount('/admin?tab=live');
+    const door = await screen.findByTestId('admin-door', {}, { timeout: 10_000 });
+    expect(door.textContent).toContain('148 of 150 are in the world. 23 wait in line.');
+    expect(door.textContent).toContain('out of breath');
+    expect(within(screen.getByTestId('admin-live')).getByText('61 ms')).toBeTruthy();
+    const stats = screen.getByRole('region', { name: 'Player stats' });
+    expect(stats.textContent).toContain('In line23');
+    expect(stats.textContent).toContain('Server busy88 %');
   });
 });

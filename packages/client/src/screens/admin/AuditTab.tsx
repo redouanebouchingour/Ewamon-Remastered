@@ -17,7 +17,7 @@ import s from './Admin.module.css';
 type AuditRow = RouteResponse<'adminAudit'>['rows'][number];
 
 /** The actions worth a filter; the field takes any other. */
-const ACTIONS = ['', 'admin.ban', 'admin.unban', 'admin.kick', 'admin.grantCreature', 'admin.grantItem', 'admin.story', 'admin.announce', 'dev.grantCreature', 'dev.grantItem'] as const;
+const ACTIONS = ['', 'admin.ban', 'admin.unban', 'admin.kick', 'admin.mute', 'admin.clean', 'admin.report.close', 'social.report', 'admin.grantCreature', 'admin.grantItem', 'admin.story', 'admin.announce', 'dev.grantCreature', 'dev.grantItem'] as const;
 
 function tone(action: string): 'danger' | 'warn' | 'info' | 'neutral' {
   if (action === 'admin.ban' || action === 'admin.story') return 'danger';
