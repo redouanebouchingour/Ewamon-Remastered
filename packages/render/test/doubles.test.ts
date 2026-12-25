@@ -9,7 +9,7 @@ import { Group, PerspectiveCamera, Texture, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig, headingYaw } from '../src/camera/rig.js';
-import { BATTLER_SEPARATION, GIANT_BOSS_ALONG_M, GIANT_GROW, GIANT_GROW_MS, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING, SLOT_SPACING, battlerSlot, forwardOfYaw, giantBossHeight } from '../src/camera/battle.js';
+import { BATTLER_SEPARATION, doublesSeparation, GIANT_BOSS_ALONG_M, GIANT_GROW, GIANT_GROW_MS, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING, SLOT_SPACING, battlerSlot, forwardOfYaw, giantBossHeight } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
@@ -131,7 +131,8 @@ describe('Phase D6: BattleStage with four battlers', () => {
     stage.setBattler({ side: 1, slot: 1 }, null);
     const lone = stage.battler({ side: 1, slot: 0 })!.feet(new Vector3());
     const near = stage.battler({ side: 0, slot: 0 })!.feet(new Vector3());
-    expect(Math.hypot(lone.x - c.x, lone.z - c.z)).toBeCloseTo(BATTLER_SEPARATION / 2, 6);
+    const e = stage.battler({ side: 1, slot: 0 })!.extent(new Vector3() as never) as unknown as { w: number; l: number };
+    expect(Math.hypot(lone.x - c.x, lone.z - c.z)).toBeCloseTo(doublesSeparation(Math.max(e.w, e.l)) / 2, 6);
     expect(near.distanceTo(feet[0]!)).toBeCloseTo(0, 6);     // the other side is untouched
     stage.undress(0);
     stage.dispose();

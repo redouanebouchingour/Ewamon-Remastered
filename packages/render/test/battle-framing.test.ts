@@ -13,6 +13,7 @@ import { BATTLE_SWEEP_AMP_DEG, BATTLE_SWEEP_CENTER_DEG, DioramaRig, headingYaw }
 import { CREATURE_MODEL } from '../src/sprites/creatureModels.js';
 import { BILLBOARD } from '../src/sprites/tables.js';
 import {
+  DOUBLES_DIAG_DEG, DOUBLES_MAX_LENGTH_M, DOUBLES_MAX_WIDTH_M, DOUBLES_PITCHES, doublesPlace, doublesSeparation, doublesSpacing, subjectSpan,
   ARENA_FOV_V, BATTLE_DISTANCE_MAX, BATTLE_DISTANCE_MIN, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
   GIANT_BOSS_ALONG_M, GIANT_BOSS_MAX_M, GIANT_BOSS_MIN_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING,
   CAMERA_WORK, CLOSE_CLEAR_M, CLOSE_FOV_MAX, CUE_KINDS, arenaPitch, battleHeight, battleSeparation, closeShot, forwardOfYaw, giantBossHeight, giantFraming, giantSlot, newFraming, sideShot, sidesGap, type ShotSubject,
@@ -396,6 +397,47 @@ describe('the over-the-shoulder battle: the foe is never hidden', () => {
         expect(rows.bandSlack(), why).toBeGreaterThan(-0.01);
       }
     }
+  });
+});
+
+describe('doubles: nobody stands behind their partner', () => {
+  /** Four of the catalogue as the stage places them, and for each the largest share of its box on screen that one nearer body covers. */
+  const covered = (four: readonly Body[], card: boolean): { most: number; fits: boolean } => {
+    const b = four.map((e) => { const l = card ? e.w * BILLBOARD.cardArtLength : e.l; const k = Math.min(1, DOUBLES_MAX_WIDTH_M / e.w, DOUBLES_MAX_LENGTH_M / l); return { h: e.h * k, w: e.w * k, l: l * k }; });
+    const mean = (i: number, f: (e: { w: number; l: number }) => number): number => (f(b[i]!) + f(b[i + 1]!)) / 2; const big = (e: { w: number; l: number }): number => Math.max(e.w, e.l);
+    const sep = doublesSeparation(Math.max(mean(0, big), mean(2, big)));
+    const s = b.map((e, i): ShotSubject => { const side = (i >> 1) as 0 | 1; const w = mean(side * 2, (x) => x.w); const [along, lateral] = doublesPlace(side, i & 1, sep, doublesSpacing(w, w), [0, 0]); return { side, along, lateral, ...e, card }; });
+    const f = sideShot(s, { fovDeg: BATTLE_FOV_V, aspect: 1.6, topFrac: 0.1, bottomFrac: PANEL_DEFAULT_FRACTION, pitches: DOUBLES_PITCHES, yawMin: DOUBLES_DIAG_DEG }, newFraming());
+    const r = f.distance * Math.cos(f.pitch); const y = -f.distance * Math.sin(f.pitch);
+    const q = s.map((e) => { const o = subjectSpan(e, r, f.yaw, [0, 0]); const z = r + e.along * Math.cos(f.yaw) - e.lateral * Math.sin(f.yaw); return { x0: Math.tan(o[0]), x1: Math.tan(o[1]), y0: -y / z, y1: (e.h - y) / z, z }; });
+    let most = 0;
+    for (const p of q) for (const c of q) {
+      if (c === p || c.z >= p.z) continue;
+      const over = Math.max(0, Math.min(p.x1, c.x1) - Math.max(p.x0, c.x0)) * Math.max(0, Math.min(p.y1, c.y1) - Math.max(p.y0, c.y0));
+      most = Math.max(most, over / ((p.x1 - p.x0) * (p.y1 - p.y0)));
+    }
+    return { most, fits: f.fits };
+  };
+
+  it('over the catalogue: a flat creature is never covered, a 3D body hardly ever, and all four are in the frame', () => {
+    const all = catalogue(); let seed = 7; const pick = (): Body => { seed = (seed * 16807) % 2147483647; return all[seed % all.length]!; };
+    for (const card of [true, false]) {
+      const list: number[] = []; let out = 0;
+      for (let i = 0; i < 500; i++) { const c = covered([pick(), pick(), pick(), pick()], card); list.push(c.most); if (!c.fits) out++; }
+      list.sort((a, b) => a - b);
+      expect(list[Math.floor(list.length * 0.9)]!, card ? 'cards' : 'bodies').toBeLessThan(card ? 0.02 : 0.2);
+      if (card) expect(list.at(-1)!).toBeLessThan(0.12);
+      expect(out, card ? 'cards' : 'bodies').toBeLessThanOrEqual(card ? 0 : 5);
+    }
+  });
+
+  it('a creature on higher ground is framed where it stands', () => {
+    const at = (y: number): ShotSubject[] => { const s = pairOf({ id: 'a', h: 0.8, w: 0.8, l: 0.4 }, { id: 'b', h: 0.8, w: 0.8, l: 0.4 }, true); return [s[0]!, { ...s[1]!, y }]; };
+    const lens = { fovDeg: BATTLE_FOV_V, aspect: 1.6, topFrac: 0.1, bottomFrac: PANEL_DEFAULT_FRACTION, pitches: BATTLE_PITCHES };
+    const flat = sideShot(at(0), lens, newFraming()); expect(sideShot(at(0.0), lens, newFraming())).toEqual(flat);
+    const up = sideShot(at(0.7), lens, newFraming());
+    expect(up.fits).toBe(true);
+    expect(up.distance + Math.abs(up.tilt - flat.tilt)).toBeGreaterThan(flat.distance);
   });
 });
 

@@ -128,14 +128,15 @@ export const BATTLE_FOV_V = 40;
 /** The orbit distance (m) the solver may use. */
 export const BATTLE_DISTANCE_MIN = 3;
 export const BATTLE_DISTANCE_MAX = 19;
-/** The yaw offsets (degrees) it may use: the smallest that puts the foe's whole box beside the near one's. */
+/** The yaw offsets (degrees) it may use: the smallest that puts the foe's whole box beside the near one's, so the two stand toward the middle. */
+export const BATTLE_YAW_MIN = 32;
 export const BATTLE_YAW_MAX = 72;
 export const BATTLE_YAW_STEP = 2;
 /** The pitches it may use: lower for a foe that towers over the shot, at this cost (m of distance per degree off the first). */
-export const BATTLE_PITCHES = [-13, -10, -7] as const;
+export const BATTLE_PITCHES = [-9, -7, -5] as const;
 export const BATTLE_PITCH_COST_M = 0.12;
 /** Clear air (degrees) between the two sides' boxes as the camera sees them. */
-export const BATTLE_GAP_DEG = 1.2;
+export const BATTLE_GAP_DEG = 2.4;
 /** A near battler fills at most this share of the frame's height (a big one a little more), and the pair this share of its width. */
 export const BATTLE_NEAR_SHARE = 0.45;
 export const BATTLE_NEAR_SHARE_BIG = 0.5;
@@ -143,20 +144,32 @@ export const BATTLE_BIG_M = 2.4;
 export const BATTLE_WIDTH_SHARE = 0.9;
 /** The aspect the solver assumes until the canvas reports its own. */
 export const NOMINAL_ASPECT = 16 / 10;
-/** How far apart a pair stands (m): room between the bodies plus half of each one's length, within the ring. */
-export const SEPARATION_ROOM_M = 2.6;
-export const SEPARATION_MIN = 3.2;
+/**
+ * How far apart a pair stands (m): room between the bodies (more for a longer one, up to so much) plus half of each one's length, within
+ * the ring. Two small ones stand close: with the room of the big ones they stood at the picture's two edges.
+ */
+export const SEPARATION_ROOM_M = [1.35, 2.6] as const;
+export const SEPARATION_ROOM_PER_M = 0.8;
+export const SEPARATION_MIN = 2;
 export const SEPARATION_MAX = 6.6;
 /** Creatures under this height (m) are drawn larger in a battle: h → SMALL · sqrt(h / SMALL), so 0.2 m stands 0.4 m. */
 export const BATTLE_SMALL_M = 0.8;
-/** Doubles: a body wider than this (m) stands smaller, and the two of a side this much apart. */
+/**
+ * Doubles (2026-12-25): the two of a side stand on a diagonal that lies across the picture, not across the battle's axis. Across the
+ * axis they stood one behind the other as the camera sees it, and the front one hid its partner. A body wider or longer than this (m)
+ * stands smaller; the spacing follows the widths, the sides' distance too.
+ */
+export const DOUBLES_DIAG_DEG = 50;
 export const DOUBLES_MAX_WIDTH_M = 2.1;
-export const DOUBLES_SPACING_MIN = 1.8;
-export const DOUBLES_SPACING_MAX = 2.4;
+export const DOUBLES_MAX_LENGTH_M = 2.9;
+export const DOUBLES_SPACING_MIN = 1.7;
+export const DOUBLES_SPACING_MAX = 2.3;
 export const DOUBLES_SPACING_GAP = 0.2;
-/** ... and with wide bodies the outer one of each side steps back from the fight, by what they are wider than this together, up to so far (m). */
-export const DOUBLES_STEP_FROM_M = 1.5;
-export const DOUBLES_STEP_MAX_M = 0.6;
+export const DOUBLES_SEPARATION = [4.2, 5.5] as const;
+export const DOUBLES_SEPARATION_BASE_M = 2.8;
+export const DOUBLES_SEPARATION_PER_M = 1.2;
+/** ... and the camera looks down on them a little more, so heads and plates stand at four heights. */
+export const DOUBLES_PITCHES = [-14, -11, -8] as const;
 /** A box's corners on the ground, and the least depth (m) an angle is taken at. */
 const CORNERS = 4;
 const DEPTH_MIN_M = 1e-3;
@@ -236,7 +249,7 @@ export function newFraming(): Framing { return { distance: BATTLE_DISTANCE, tilt
  * Someone the shot frames: feet at (`along`, `lateral`) from the arena centre (along = camera → scene on the battle axis,
  * lateral = to its right), its height, width (across the axis) and length (along it) in m; a `card` turns to the camera.
  */
-export interface ShotSubject { readonly side: 0 | 1; along: number; lateral: number; h: number; w: number; l: number; card: boolean }
+export interface ShotSubject { readonly side: 0 | 1; along: number; lateral: number; h: number; w: number; l: number; card: boolean; /** its feet above the ring's centre (m; the ground of a wild battle); 0 without one */ y?: number }
 
 /** A body's drawn height in a battle (m): the small ones a little larger, everyone else as they are. */
 export function battleHeight(heightM: number): number {
@@ -246,7 +259,8 @@ export function battleHeight(heightM: number): number {
 
 /** How far apart two battlers stand (m) for their lengths along the axis. */
 export function battleSeparation(nearL: number, farL: number): number {
-  return Math.min(SEPARATION_MAX, Math.max(SEPARATION_MIN, SEPARATION_ROOM_M + (nearL + farL) / 2));
+  const room = Math.min(SEPARATION_ROOM_M[1], SEPARATION_ROOM_M[0] + SEPARATION_ROOM_PER_M * Math.max(nearL, farL));
+  return Math.min(SEPARATION_MAX, Math.max(SEPARATION_MIN, room + (nearL + farL) / 2));
 }
 
 /** Doubles: the lateral spacing (m) of a side whose bodies are `w0` and `w1` wide. */
@@ -254,9 +268,16 @@ export function doublesSpacing(w0: number, w1: number): number {
   return Math.min(DOUBLES_SPACING_MAX, Math.max(DOUBLES_SPACING_MIN, (w0 + w1) / 2 + DOUBLES_SPACING_GAP));
 }
 
-/** Doubles: how far (m) the outer battler of a side (field position 0) stands behind the other, so neither hides the other. */
-export function doublesStep(w0: number, w1: number): number {
-  return Math.min(DOUBLES_STEP_MAX_M, Math.max(0, (w0 + w1) / 2 - DOUBLES_STEP_FROM_M));
+/** Doubles: how far apart (m) the two sides' middles stand, for the mean size (width, or length where that is more) of the bigger side. */
+export function doublesSeparation(w: number): number {
+  return Math.min(DOUBLES_SEPARATION[1], Math.max(DOUBLES_SEPARATION[0], DOUBLES_SEPARATION_BASE_M + DOUBLES_SEPARATION_PER_M * w));
+}
+
+/** Doubles: where field position `slot` of `side` stands, (along, lateral) from the ring's centre: point-symmetric, position 0 of the near side outermost left. */
+export function doublesPlace(side: 0 | 1, slot: number, separation: number, spacing: number, out: [number, number]): [number, number] {
+  const s = side === 0 ? 1 : -1; const o = ((slot === 0 ? -1 : 1) * spacing * s) / 2; const a = DOUBLES_DIAG_DEG * DEG;
+  out[0] = (-s * separation) / 2 + o * Math.sin(a); out[1] = o * Math.cos(a);
+  return out;
 }
 
 const _span: [number, number] = [0, 0];
@@ -302,6 +323,8 @@ export function arenaPitch(d: number, p: number): number {
 export interface SideShotLens {
   readonly fovDeg: number; readonly aspect: number; readonly topFrac: number; readonly bottomFrac: number; readonly pitches: readonly number[];
   readonly climb?: (d: number, p: number) => number;
+  /** The least yaw offset (degrees) it may use; `BATTLE_YAW_MIN` without one. */
+  readonly yawMin?: number;
 }
 
 /**
@@ -328,7 +351,7 @@ export function sideShot(subjects: readonly ShotSubject[], o: SideShotLens, out:
       const last = d + FRAMING_STEP_M > BATTLE_DISTANCE_MAX;
       const p = o.climb === undefined ? p0 : o.climb(d, p0);
       const r = d * Math.cos(p); const y = -d * Math.sin(p);
-      let th = BATTLE_YAW_OFFSET * DEG; let air = sidesGap(subjects, r, th); let thBest = th; let airBest = air;
+      let th = (o.yawMin ?? BATTLE_YAW_MIN) * DEG; let air = sidesGap(subjects, r, th); let thBest = th; let airBest = air;
       while (air < gap && th < BATTLE_YAW_MAX * DEG) {
         th += BATTLE_YAW_STEP * DEG;
         air = sidesGap(subjects, r, th);
@@ -346,7 +369,7 @@ export function sideShot(subjects: readonly ShotSubject[], o: SideShotLens, out:
       let low = Number.POSITIVE_INFINITY; let high = Number.NEGATIVE_INFINITY; let small = true;
       for (const s of subjects) {
         const z = Math.max(FRAMING_STEP_M, (s.along - camA) * c - (s.lateral - camB) * n);
-        low = Math.min(low, Math.atan2(-y, z)); high = Math.max(high, Math.atan2(s.h - y, z));
+        const g = s.y ?? 0; low = Math.min(low, Math.atan2(g - y, z)); high = Math.max(high, Math.atan2(g + s.h - y, z));
         if (s.side === 0 && s.h / z > (s.h > BATTLE_BIG_M ? BATTLE_NEAR_SHARE_BIG : BATTLE_NEAR_SHARE) * 2 * t) small = false;
       }
       const down = phiBot - low; const upTo = phiTop - high;       // the whole downward tilt: at least `down`, at most `upTo`

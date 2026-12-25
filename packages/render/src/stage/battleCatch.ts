@@ -2,8 +2,8 @@
  * The catch on the battle stage (render IMPLEMENTATION-NOTES "Battle catch"): the same orb and beats as Ewa Utopia's
  * catch you see (client `throwDirector`), played between a trainer and a battler. The trainer's orb flies an arc from
  * their hand, strikes in front of the creature, opens and pulls it in as light in the orb's colour, drops to the ring and
- * bounces; each shake wobbles it; then the star burst (the orb hops and fades, the creature stays inside) or the orb
- * bursts and the creature pops back out, big, and settles on its spot.
+ * bounces; each shake wobbles it; then the star burst (the orb clicks shut, and the creature steps out of it once more, yours, and is
+ * glad) or the orb bursts and the creature pops back out, big, and settles on its spot. `CatchFilm` films it.
  *
  * The client drives it phase by phase from the battle timeline (`throw`, `shake` × 0..3, `catch` / `break`); each phase
  * plays on its own clock over the ms it is given, so a skipped timeline that applies every phase at once still ends in
@@ -14,6 +14,8 @@ import type { Object3D } from 'three/webgpu';
 import type { VfxId } from '../contracts.js';
 import type { CreatureBillboard } from '../sprites/billboard.js';
 import { ORB_RADIUS_M, ThrownOrbs, orbGemColor } from '../worldfx/thrownOrb.js';
+import type { CatchFilm } from './catchFilm.js';
+import { easeOutBack } from './signatureKit.js';
 import type { OrbPose } from '../worldfx/thrownOrb.js';
 
 export type CatchPhase = 'throw' | 'shake' | 'catch' | 'break';
@@ -39,6 +41,10 @@ export const BATTLE_CATCH = Object.freeze({
   apexPerM: 0.12,
   /** the wobble's roll (rad) */
   rollRad: 0.5,
+  /** a catch: the orb hops and clicks for so long (ms, at most this share of the phase), the creature is out and grown this long after */
+  clickMs: 460, clickShare: 0.3, outMs: 520,
+  /** filmed, the orb on the ground faces this many degrees beside the lens */
+  faceDeg: 26,
 });
 
 /** What the stage lends a catch: the battler's card and how to give it back. */
@@ -55,6 +61,8 @@ export interface BattleCatchDeps {
   readonly parent: Object3D;
   /** a battle effect at a world point (the stage's VFX system; `pulse` brightens the beacons) */
   fx(id: VfxId, from: Vector3, to: Vector3, ms: number): void;
+  /** the camera's side of it (absent: nobody films) */
+  readonly film?: CatchFilm;
 }
 
 const smooth = (u: number): number => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
@@ -89,6 +97,11 @@ export class BattleCatch {
   private posed = false;
   /** the orb's size this catch (the battle camera stands close: a small creature gets a small orb) */
   private size = 1;
+  /** ms since the phase ran out (the breath between two shakes; the creature standing there, caught) */
+  private over = 0;
+  /** how far (rad) the orb turns to face the lens, and how much of that it has done */
+  private turn = 0; private turned = 0;
+  private readonly scene: { orb: Vector3; r: number; feet: Vector3; h: number; w: number } = { orb: new Vector3(), r: 0.2, feet: new Vector3(), h: 1, w: 1 };
   private readonly pose: OrbPose = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, spin: 0, open: 0, scale: 1 };
 
   constructor(private readonly d: BattleCatchDeps) {
@@ -101,6 +114,8 @@ export class BattleCatch {
   get active(): boolean { return this.phase !== 'idle'; }
   /** The card being caught (its poses wait), null when none. */
   get holding(): CreatureBillboard | null { return this.phase === 'idle' ? null : this.subject?.bb ?? null; }
+  /** It is inside the orb, or out of it and caught: no longer the foe on the ring. */
+  get inside(): boolean { return this.phase === 'shake' || this.phase === 'catch' || this.phase === 'held' || (this.phase === 'throw' && this.e >= this.flightMs); }
   get currentPhase(): CatchPhase | 'held' | 'idle' { return this.phase; }
 
   /**
@@ -132,6 +147,7 @@ export class BattleCatch {
     this.apex = BATTLE_CATCH.apexM + Math.hypot(this.strike.x - this.hand.x, this.strike.z - this.hand.z) * BATTLE_CATCH.apexPerM;
     this.flightMs = Math.max(1, flightMs);
     this.pullMs = Math.max(1, pullMs);
+    this.turned = 0;
     this.begin('throw', this.flightMs + this.pullMs);
     this.d.fx('orb_throw', this.toWorld(this.hand, _w1), this.toWorld(this.strike, _w2), this.flightMs);
   }
@@ -156,8 +172,9 @@ export class BattleCatch {
     const s = this.subject;
     this.subject = null;
     this.phase = 'idle';
-    if (s !== null && !s.bb.isDisposed) s.restore();
+    if (s !== null && !s.bb.isDisposed) { s.bb.setHeading(null); s.restore(); }
     if (this.posed) { this.orbs.clear(); this.posed = false; }
+    this.d.film?.goHome();
   }
 
   /** Whether `bb` is the card this catch holds. */
@@ -165,24 +182,29 @@ export class BattleCatch {
 
   /** Per frame (the battle's scaled clock). */
   update(dtMs: number): void {
+    const dt = Math.max(0, dtMs); const film = this.d.film;
+    film?.update(dt);
     if (this.phase === 'idle' || this.phase === 'held') {
       if (this.posed) { this.orbs.clear(); this.posed = false; }
+      if (this.phase === 'held') { this.over += dt; film?.show(this.scene, 1, this.over); }
       return;
     }
     const s = this.subject;
-    if (s === null || s.bb.isDisposed) { this.subject = null; this.phase = 'idle'; return; }
-    this.e = Math.min(this.ms, this.e + Math.max(0, dtMs));
+    if (s === null || s.bb.isDisposed) { this.subject = null; this.phase = 'idle'; film?.end(); return; }
+    this.e = Math.min(this.ms, this.e + dt);
     this.orbs.begin();
     const shown = this.step(s);
     this.pose.scale *= this.size;
     if (shown) this.orbs.pose(this.pose, this.orb);
     this.orbs.commit();
     this.posed = true;
+    if (film?.playing === true) this.shoot(film, dt);
     if (this.e >= this.ms) this.endPhase(s);
   }
 
   dispose(): void {
     this.release();
+    this.d.film?.end();
     this.orbs.dispose();
   }
 
@@ -193,20 +215,46 @@ export class BattleCatch {
     this.e = 0;
     this.ms = Math.max(1, ms);
     this.fired = 0;
+    this.over = 0;
   }
 
   private endPhase(s: CatchSubject): void {
     if (this.phase === 'catch') {
-      // the creature stays in the orb: hidden until the stage lets go of it
+      // caught: it stands there until the stage lets go of it
       this.phase = 'held';
-      s.bb.setShown(false);
+      this.over = 0;
     } else if (this.phase === 'break') {
       this.subject = null;
       this.phase = 'idle';
       s.restore();
+      this.d.film?.goHome();
     }
     // a throw or a shake rests where it ended, waiting for the next phase
   }
+
+  /** Hands the lens this frame's beat. */
+  private shoot(film: CatchFilm, dt: number): void {
+    const S = this.scene;
+    S.orb.set(this.pose.x, this.pose.y, this.pose.z); this.toWorld(S.orb, S.orb); this.toWorld(this.feet, S.feet);
+    S.r = ORB_RADIUS_M * this.size;
+    switch (this.phase) {
+      case 'throw': {
+        const pull = this.pullMs * BATTLE_CATCH.pullShare; const pe = this.e - this.flightMs;
+        film.pull(S, Math.min(1, pe / pull), Math.max(0, (pe - pull) / Math.max(1, this.pullMs - pull)));
+        break;
+      }
+      case 'shake': film.shake(S, this.shakeN, this.e / this.ms, dt); break;
+      case 'catch': {
+        const click = this.clickMs();
+        if (this.e < click) film.shake(S, 3, 1, dt); else film.show(S, (this.e - click) / Math.max(1, this.ms - click), 0);
+        break;
+      }
+      case 'break': film.burst(S, this.e, this.ms); break;
+      default: break;
+    }
+  }
+
+  private clickMs(): number { return Math.min(BATTLE_CATCH.clickMs, this.ms * BATTLE_CATCH.clickShare); }
 
   private toWorld(local: Vector3, out: Vector3): Vector3 {
     return this.d.parent.localToWorld(out.copy(local));
@@ -215,7 +263,7 @@ export class BattleCatch {
   /** Poses the orb and the creature for this frame; returns whether the orb shows. */
   private step(s: CatchSubject): boolean {
     const P = this.pose; const e = this.e; const bb = s.bb;
-    P.yaw = this.yaw; P.roll = 0; P.spin = 0; P.open = 0; P.scale = 1;
+    P.yaw = this.yaw + this.turn * this.turned; P.roll = 0; P.spin = 0; P.open = 0; P.scale = 1;
     switch (this.phase) {
       case 'throw': {
         if (e < this.flightMs) {
@@ -229,6 +277,11 @@ export class BattleCatch {
         if ((this.fired & 1) === 0) {
           this.fired |= 1;
           bb.setHurt(1);
+          this.scene.h = bb.heightM * s.size(); this.scene.w = bb.widthM * s.size();
+          this.d.film?.begin(this.scene.h);
+          // filmed, it turns its face to the lens as it falls (a little aside, so the ring keeps its depth)
+          this.turn = 0;
+          if (this.d.film?.playing === true) { this.d.film.view(BATTLE_CATCH.faceDeg, _w1); const by = Math.atan2(_w1.x, _w1.z) - this.yaw; this.turn = Math.atan2(Math.sin(by), Math.cos(by)); }
           this.d.fx('orb_shake', this.toWorld(this.strike, _w1), _w1, 300);
         }
         const pe = e - this.flightMs;
@@ -253,6 +306,7 @@ export class BattleCatch {
         bb.setShown(false);
         // drops to the ring and bounces once
         const u = (pe - pull) / Math.max(1, this.pullMs - pull);
+        this.turned = smooth(u); P.yaw = this.yaw + this.turn * this.turned;
         const top = this.strike.y; const g = this.rest.y;
         P.x = this.rest.x; P.z = this.rest.z;
         P.y = u < 0.55 ? top + (g - top) * (u / 0.55) * (u / 0.55) : g + Math.sin(((u - 0.55) / 0.45) * Math.PI) * 0.3 * this.size;
@@ -266,11 +320,29 @@ export class BattleCatch {
         return true;
       }
       case 'catch': {
-        bb.setShown(false);
-        const u = e / this.ms;
+        const click = this.clickMs();
         P.x = this.rest.x; P.z = this.rest.z;
-        P.y = this.rest.y + (u < 0.25 ? Math.sin((u / 0.25) * Math.PI) * 0.35 : 0);
-        P.scale = u > 0.7 ? 1 - smooth((u - 0.7) / 0.3) : 1;
+        if (e < click) {
+          bb.setShown(false);
+          P.y = this.rest.y + Math.sin(Math.min(1, e / (click * 0.8)) * Math.PI) * 0.22 * this.size;
+          return true;
+        }
+        // it steps out of the orb, on its own spot and toward the lens, and is glad
+        if ((this.fired & 1) === 0) {
+          this.fired |= 1;
+          bb.setHurt(0);
+          this.d.film?.view(8, _w1); bb.setHeading(this.d.film === undefined ? null : Math.atan2(_w1.x, _w1.z));
+          this.d.fx('switch_in', this.toWorld(this.feet, _w1), _w1, 600);
+          bb.setPose('idle', 0);
+        }
+        const u = Math.min(1, (e - click) / BATTLE_CATCH.outMs); const back = smooth(u);
+        P.y = this.rest.y; P.open = 1; P.scale = 1 - smooth(u / 0.4);
+        bb.setShown(true);
+        bb.setPosition(this.rest.x + (this.feet.x - this.rest.x) * back, this.feet.y, this.rest.z + (this.feet.z - this.rest.z) * back);
+        bb.setSizeMul(s.size() * Math.max(0.02, easeOutBack(u)));
+        bb.setGlow(1 - u);
+        bb.setRimColor(this.rim[0], this.rim[1], this.rim[2]);
+        if (u >= 1 && (this.fired & 2) === 0) { this.fired |= 2; bb.refreshTypeColor(); bb.setPose('celebrate', Math.max(600, this.ms - e)); }
         return P.scale > 0.01;
       }
       case 'break': {

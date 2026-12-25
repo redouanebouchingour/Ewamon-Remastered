@@ -22,7 +22,7 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import type { CameraRig } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import {
-  ARENA_FOV_V, BAND_REST, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAME_SHAKE_MARGIN, FRAMING_EASE_MS, RING_DIAMETER,
+  ARENA_FOV_V, BAND_REST, BATTLE_FOV_V, BATTLE_PITCHES, DOUBLES_DIAG_DEG, DOUBLES_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAME_SHAKE_MARGIN, FRAMING_EASE_MS, RING_DIAMETER,
   GIANT_BOSS_ALONG_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, NOMINAL_ASPECT, CLOSE_FLOOR_M, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION,
   arenaPitch, battlePose, closeShot, cueEnvelope, cueInMs, cueTotalMs, forwardOfYaw, giantFraming, inspectPose, newFraming, orbitPosition, sideShot,
   type CameraWork, type CloseSubject, type CueKind, type Framing, type OrbitPose, type ShotSubject,
@@ -973,10 +973,11 @@ export class DioramaRig implements CameraRig {
     for (let i = 0; i < this.subjects.length; i++) {
       const s = this.subjects[i]!;
       const x = c.x + _fwdBand.x * s.along - _fwdBand.z * s.lateral; const z = c.z + _fwdBand.z * s.along + _fwdBand.x * s.lateral;
-      _band.set(x, c.y, z).project(this.camera);
+      const y = c.y + (s.y ?? 0);
+      _band.set(x, y, z).project(this.camera);
       if (_band.y < _rows.feet) _rows.feet = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
-      _band.set(x, c.y + s.h, z).project(this.camera);
+      _band.set(x, y + s.h, z).project(this.camera);
       if (_band.y > _rows.top) _rows.top = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
     }
@@ -1096,7 +1097,7 @@ export class DioramaRig implements CameraRig {
       giantFraming(GIANT_FOV_V, this.insetTop, this.insetBottom, near, boss, this.framing);
       return;
     }
-    sideShot(this.subjects, { fovDeg: this.lens(), aspect: this.aspect, topFrac: this.insetTop, bottomFrac: this.insetBottom, pitches: BATTLE_PITCHES, ...(this.arena ? { climb: arenaPitch } : {}) }, this.framing);
+    sideShot(this.subjects, { fovDeg: this.lens(), aspect: this.aspect, topFrac: this.insetTop, bottomFrac: this.insetBottom, ...(this.subjects.length > 2 ? { pitches: DOUBLES_PITCHES, yawMin: DOUBLES_DIAG_DEG } : { pitches: BATTLE_PITCHES }), ...(this.arena ? { climb: arenaPitch } : {}) }, this.framing);
   }
 
   /**
@@ -1230,7 +1231,7 @@ function lerpFraming(a: Framing, b: Framing, k: number, out: Framing): Framing {
 const _framing: Framing = newFraming();
 
 function sameSubject(a: ShotSubject, b: ShotSubject): boolean {
-  return a.side === b.side && a.along === b.along && a.lateral === b.lateral && a.h === b.h && a.w === b.w && a.l === b.l && a.card === b.card;
+  return a.side === b.side && a.along === b.along && a.lateral === b.lateral && a.h === b.h && a.w === b.w && a.l === b.l && a.card === b.card && (a.y ?? 0) === (b.y ?? 0);
 }
 
 export type { CueKind };

@@ -11,7 +11,7 @@ import {
   BATTLE_DRAG_HOLD_MS, BATTLE_DRAG_MAX_DEG, BATTLE_SWEEP_AMP_DEG, BATTLE_SWEEP_CENTER_DEG, BATTLE_SWEEP_PERIOD_MS,
   DioramaRig, DISTANCE, HEADING_TURN_MS, PITCH, ZOOM_MS, headingYaw, springStep,
 } from '../src/camera/rig.js';
-import { BATTLE_YAW_OFFSET, BATTLER_SEPARATION, PILLAR7_RADIUS, battlerSlot, cueEnvelope } from '../src/camera/battle.js';
+import { BATTLE_YAW_MIN, BATTLER_SEPARATION, PILLAR7_RADIUS, battlerSlot, cueEnvelope } from '../src/camera/battle.js';
 
 const DEG = Math.PI / 180;
 const FRAME = 1000 / 60;
@@ -152,7 +152,7 @@ describe('pushIn / release (Pillar 7) and input lock', () => {
     expect(r.orbit.distance).toBeCloseTo(f.distance, 6);
     expect(r.orbit.pitch).toBeCloseTo(f.pitch, 6);
     expect(r.orbit.yaw).toBeCloseTo(dioYaw + f.yaw, 6);
-    expect(f.yaw).toBeGreaterThanOrEqual(BATTLE_YAW_OFFSET * DEG - 1e-9);
+    expect(f.yaw).toBeGreaterThanOrEqual(BATTLE_YAW_MIN * DEG - 1e-9);
     expect(cam.position.distanceTo(new Vector3(11, 0.4, -5))).toBeCloseTo(f.distance, 3);
     expect(cam.position.distanceTo(feet.get('me')!)).toBeLessThan(PILLAR7_RADIUS);
     expect(r.currentMode).toBe('battle');
@@ -198,7 +198,7 @@ describe('the battle camera sweep and drag (IMPLEMENTATION-NOTES "Battle camera 
     m.r.setShotInsets(0, 0);
     m.r.pushIn({ x: 0, z: 0 }, 600);
     run(m.r, 600 + FRAME);
-    return { ...m, base: m.r.dioramaYaw + BATTLE_YAW_OFFSET * DEG };
+    return { ...m, base: m.r.dioramaYaw + BATTLE_YAW_MIN * DEG };
   }
 
   it('is off by default: the battle pose holds its yaw', () => {
@@ -254,7 +254,7 @@ describe('the battle camera sweep and drag (IMPLEMENTATION-NOTES "Battle camera 
     r.pushIn({ x: 0, z: 0 }, 0);
     r.update(FRAME);
     expect(r.battleOrbitNow).toBe(0);
-    expect(r.orbit.yaw).toBeCloseTo(r.dioramaYaw + BATTLE_YAW_OFFSET * DEG, 6);
+    expect(r.orbit.yaw).toBeCloseTo(r.dioramaYaw + BATTLE_YAW_MIN * DEG, 6);
   });
 
   it('an inspector shot ignores the drag', () => {

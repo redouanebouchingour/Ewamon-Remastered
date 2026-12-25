@@ -14,8 +14,8 @@
  * Battlers are `CreatureBillboard`s from the shared `SpritePool`: side 0 (the player's) on the near half showing its
  * back sprite, side 1 on the far half showing its front, 5.5 m apart along the heading's view axis (§10.7.4
  * interpretation P5), all DOF-sharp. Phase D6 doubles: a side holding two battlers (render `BattlerRef.slot` = the field
- * position 0 / 1) spreads them `SLOT_SPACING` across the battle axis (`battlerSlot`), mirrored per side, every foot
- * disc (`STAGE.battlerFootR`) inside the ring top; `fitCentre` keeps those four discs on a hall floor too. VFX spawn between battler anchors; `impact_crit` flashes the target white;
+ * position 0 / 1) spreads them on the diagonal of the shot (`doublesPlace`), mirrored per side, every foot
+ * disc (`STAGE.battlerFootR`) on the ring; `fitCentre` keeps those four discs on a hall floor too. VFX spawn between battler anchors; `impact_crit` flashes the target white;
  * impacts pulse the beacons. `undress(ms)` sinks and hides the dressing and releases the battlers; it disposes
  * nothing shared (library materials, the sprite pool, the actor pool stay).
  */
@@ -30,13 +30,14 @@ import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js'
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import { paintSurfaceColor } from '../materials/library.js';
-import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, DOUBLES_MAX_WIDTH_M, GIANT_NEAR_MAX_M, GIANT_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battleHeight, battleSeparation, battlerSlot, doublesSpacing, doublesStep, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot, type ShotSubject } from '../camera/battle.js';
+import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, DOUBLES_MAX_WIDTH_M, GIANT_NEAR_MAX_M, GIANT_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battleHeight, battleSeparation, battlerSlot, doublesSpacing, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot, type ShotSubject, DOUBLES_MAX_LENGTH_M, doublesPlace, doublesSeparation } from '../camera/battle.js';
 import type { CueAim, DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { FAINT_THUD_T, LUNGE } from '../sprites/tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
 import { AuraSystem } from './aura.js';
 import { BattleCatch, type CatchPhase } from './battleCatch.js';
+import { CatchFilm } from './catchFilm.js';
 import { CROWD, crowdMood } from './crowd.js';
 import { HallCrowd } from './hallCrowd.js';
 import { BossStage } from './boss/bossStage.js';
@@ -474,6 +475,10 @@ export class Stage implements BattleStage {
     this.main = this.makeArena('ewa:arena-main');
     this.catcher = new BattleCatch({
       parent: this.main.root,
+      film: new CatchFilm({
+        rig: d.rig, post: d.post ?? null, calm: () => !d.effects().shake,
+        alone: (on) => { const held = this.catcher.holding; for (const b of this.battlerList) if (b.bb !== held) b.bb.setShown(!on); },
+      }),
       fx: (id, from, to, ms) => {
         if (this.disposed) return;
         this.anchorFeetA.copy(from); this.anchorA.height = 0;
@@ -1216,6 +1221,7 @@ export class Stage implements BattleStage {
   projectBattler(ref: BattlerRef, out: Float32Array, offset = 0): boolean {
     const b = this.battlers.get(refKey(ref));
     if (b === undefined || b.bb.dissolve >= 1) return false;
+    if (this.catcher.holding === b.bb && this.catcher.inside) return false;   // it is in the orb: no plate over the empty floor
     b.bb.topWorld(_v).project(this.d.camera);
     if (_v.z < -1 || _v.z > 1) return false;
     const vp = this.d.viewport();
@@ -1276,25 +1282,26 @@ export class Stage implements BattleStage {
     const giant = this.giantLayout;
     const count: [number, number] = [0, 0];
     for (const b of this.battlerList) count[b.ref.side] = Math.max(count[b.ref.side], b.ref.slot + 1);
-    const long: [number, number] = [0, 0]; const wide: [number, number] = [0, 0];
+    const long: [number, number] = [0, 0]; const wide: [number, number] = [0, 0]; const size: [number, number] = [0, 0];
     for (const b of this.battlerList) {
       const e = b.bb.extent(_ext); const side = b.ref.side;
       const boss = giant && side === 1;
       b.base = (boss ? giantBossHeight(e.h) : battleHeight(e.h)) / Math.max(1e-3, e.h);
       if (giant && !boss) b.base = Math.min(b.base, GIANT_NEAR_MAX_M / Math.max(1e-3, e.h));
-      if (!giant && count[side] > 1) b.base = Math.min(b.base, DOUBLES_MAX_WIDTH_M / Math.max(1e-3, e.w));
+      if (!giant && count[side] > 1) b.base = Math.min(b.base, DOUBLES_MAX_WIDTH_M / Math.max(1e-3, e.w), DOUBLES_MAX_LENGTH_M / Math.max(1e-3, e.l));
       b.h = e.h * b.base; b.w = e.w * b.base; b.l = e.l * b.base; b.card = e.card; b.body = b.bb.hasBody;
-      long[side] = Math.max(long[side], b.l); wide[side] += b.w;
+      long[side] = Math.max(long[side], b.l); wide[side] += b.w; size[side] += Math.max(b.w, b.l);
     }
     const double = count[0] > 1 || count[1] > 1;
-    const sep = double ? BATTLER_SEPARATION : battleSeparation(long[0], long[1]);
+    const mean = (side: 0 | 1): number => wide[side] / Math.max(1, count[side]);
+    const sep = double ? doublesSeparation(Math.max(size[0] / Math.max(1, count[0]), size[1] / Math.max(1, count[1]))) : battleSeparation(long[0], long[1]);
     const c = this.main.center;
     const subjects: ShotSubject[] = [];
     for (const b of this.battlerList) {
       const side = b.ref.side; const n = count[side];
       if (giant) giantSlot(c, yaw, side, b.ref.slot, n, _v);
-      else battlerSlot(c, yaw, side, b.ref.slot, n, _v, sep, doublesSpacing(wide[side] / 2, wide[side] / 2));
-      if (!giant && n > 1 && b.ref.slot === 0) { const back = doublesStep(wide[side] / 2, wide[side] / 2) * (side === 0 ? -1 : 1); _v.x += fx * back; _v.z += fz * back; }
+      else if (n > 1) { const [al, la] = doublesPlace(side, b.ref.slot, sep, doublesSpacing(mean(side), mean(side)), _slotOut); _v.set(c.x + fx * al - fz * la, c.y, c.z + fz * al + fx * la); }
+      else battlerSlot(c, yaw, side, b.ref.slot, n, _v, sep);
       // relative to the arena root (the ring centre): the feet stand on the flat ring top and rise with the arena; a
       // giant raid's row and its giant stand off the ring, on the ground itself
       b.y = giant ? this.groundAt(_v.x, _v.z) - c.y : STAGE.ringTop;

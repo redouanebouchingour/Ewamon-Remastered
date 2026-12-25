@@ -4140,3 +4140,10 @@ a gallery on three sides under a vault that is open over the ring (the leaders' 
   the ground whenever the view turned past 12 degrees. Behind it, it drops to the kerb like every wall. Ordinary walls go by the yaw as before.
 - **The benches are seats for `HallCrowd`** (`ewaStands`, eight stands, up to 160 people): empty while you walk in, full while the Champion fights.
 - `sunCrest` is the sun of Ewa in gilt bronze: on the banners, the throne and over it.
+
+### The catch, the small pair and doubles on camera (2026-12-25)
+
+- **The catch is filmed** (`stage/catchFilm.ts`, driven by `BattleCatch`): from the strike the lens has the orb, goes down to the ground with it (the orb turns its face to it), comes closer and darker with every shake and through the breath after the last one. Caught, the orb clicks and the creature steps out of it once more, on its own spot, facing the lens, and stands there until the stage lets go; broken free, the lens is home before the phase ends. It borrows `rig.cine` (which hides the plates), exposure and vignette; the other creatures are hidden while it is close. `effects.shake` off, or a creature over `CATCH_FILM.maxH` (a raid's giant): the same beats in the battle pose. A creature in the orb has no plate (`projectBattler`).
+- **Small pairs stand in the middle:** the solver starts at `BATTLE_YAW_MIN` (32°, was 42°), the room between two bodies follows their length (`SEPARATION_ROOM_M`, least 2 m, was 3.2 m), and the lens is lower (`BATTLE_PITCHES` from -9°). `BATTLE_YAW_OFFSET` stays the bearing the ring's open side is laid out for, and the pose before the first solve.
+- **Doubles** stand on a diagonal across the picture (`doublesPlace`, `DOUBLES_DIAG_DEG`), not across the battle's axis, where the front one hid its partner. Measured over 500 random fours of the catalogue (`battle-framing.test.ts`): a flat creature is covered for at most 12 % of its box, 90 % of the 3D ones for less than 20 %. `battlerSlot` keeps the old places for the rings of other players' battles.
+- `ShotSubject.y`: feet above the ring's centre, for a wild battle on a slope.

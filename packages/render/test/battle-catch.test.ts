@@ -1,7 +1,8 @@
 /**
  * The catch on the battle stage (stage/battleCatch.ts, IMPLEMENTATION-NOTES "Battle catch"): the orb flies from the
- * trainer, pulls the creature in (it shrinks, glows and hides), wobbles; a catch keeps it hidden, a break-out gives it
- * back on its own spot at its own size; poses wait while it is held; a resync or a new battler lets go.
+ * trainer, pulls the creature in (it shrinks, glows and hides), wobbles; caught, it steps out of the orb once more; a break-out gives
+ * it back on its own spot at its own size; poses wait while it is held; a resync or a new battler lets go. The camera's side
+ * (stage/catchFilm.ts): low by the orb, closer each shake, and everything it borrows given back.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera, Scene, Texture, Vector3 } from 'three/webgpu';
@@ -27,7 +28,7 @@ function desc(id: string): SpriteDescriptor {
   return { id, front: f(0.5), back: f(0), heightM: 1.376, types: ['Ghost'], isAlpha: false };
 }
 
-async function makeStage() {
+async function makeStage(effects = ALL_EFFECTS) {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { throw new Error('none'); } });
   await lib.ready;
@@ -40,15 +41,16 @@ async function makeStage() {
   const actors = new CharacterPool({ harvestLevel: lib.uniforms.harvestLevel, camera: cam, viewport: () => ({ w: 1280, h: 720 }) });
   scene.add(actors.root);
   const rig = new DioramaRig(cam, { effects: () => ALL_EFFECTS, feet: (id, out) => actors.feetOf(id, out) });
+  const post = { exposure: { value: 1 }, vignette: { value: 0.1 } };
   const stage = new Stage({
-    parent: scene, sprites, vfx, rig, actors, materials: lib, effects: () => ALL_EFFECTS, harvestLevel: () => 0, camera: cam,
+    parent: scene, sprites, vfx, rig, actors, materials: lib, post: post as never, effects: () => effects, harvestLevel: () => 0, camera: cam,
     viewport: () => ({ w: 1280, h: 720 }),
   });
   stage.dress({ x: 4, z: -3 }, 'grove', []);
   for (let i = 0; i < 80; i++) stage.update(16, 16);
   stage.setBattler(OWN, desc('lead'));
   stage.setBattler(FOE, desc('wild'));
-  return { scene, stage, vfx };
+  return { scene, stage, vfx, rig, post };
 }
 
 const FOE = { side: 1 as const, slot: 0 };
@@ -63,7 +65,7 @@ const orbCount = (scene: Scene): number => {
 const feetOf = (stage: Stage): Vector3 => stage.battler(FOE)!.feet(new Vector3());
 
 describe('battle catch', () => {
-  it('throws from the trainer, pulls the creature in, wobbles and keeps it on a catch', async () => {
+  it('throws from the trainer, pulls the creature in, wobbles, and a caught one steps out of the orb again', async () => {
     const { scene, stage } = await makeStage();
     const bb = stage.battler(FOE)!;
     const home = feetOf(stage);
@@ -87,11 +89,17 @@ describe('battle catch', () => {
     stage.catchOrb('shake', FOE, { ms: 700, n: 1 });
     run(stage, 700);
     expect(orbCount(scene)).toBe(1);
-    stage.catchOrb('catch', FOE, { ms: 900 });
-    run(stage, 1000);
-    // the orb gone, the creature still inside
-    expect(orbCount(scene)).toBe(0);
+    // no plate over the floor where it stood
+    expect(stage.projectBattler(FOE, new Float32Array(2))).toBe(false);
+    stage.catchOrb('catch', FOE, { ms: 2600 });
+    run(stage, 300);
     expect(bb.object.visible).toBe(false);
+    run(stage, 2500);
+    // the orb gone, the creature on its own spot at its own size, glad, and still no plate: it is nobody's foe
+    expect(orbCount(scene)).toBe(0);
+    expect(bb.object.visible).toBe(true);
+    expect(feetOf(stage).distanceTo(home)).toBeLessThan(1e-6);
+    expect(stage.projectBattler(FOE, new Float32Array(2))).toBe(false);
     // a resync gives it back
     stage.syncFrom([{ ref: FOE, hpFrac: 0.5 }]);
     expect(bb.object.visible).toBe(true);
@@ -137,5 +145,47 @@ describe('battle catch', () => {
     // a shake with no throw does nothing
     stage.catchOrb('shake', FOE, { ms: 700, n: 1 });
     expect(stage.catcher.active).toBe(false);
+  });
+
+  it('is filmed: down by the orb, closer and darker each shake, then the creature; everything is given back', async () => {
+    const { stage, rig, post } = await makeStage();
+    const own = stage.battler(OWN)!; const c = rig.cine;
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'spark_orb' });
+    run(stage, 560);
+    expect(c.k).toBe(0);                                         // the throw plays in the battle pose
+    run(stage, 1100);
+    expect(c.k).toBe(1);
+    expect(own.object.visible).toBe(false);                      // nobody stands between the lens and the orb
+    const orbAt = (): Vector3 => c.look.clone();
+    const seen: { d: number; e: number }[] = [];
+    for (const n of [1, 2, 3]) { stage.catchOrb('shake', FOE, { ms: 700, n }); run(stage, 700); seen.push({ d: c.pos.distanceTo(orbAt()), e: post.exposure.value }); }
+    for (let i = 1; i < 3; i++) { expect(seen[i]!.d).toBeLessThan(seen[i - 1]!.d); expect(seen[i]!.e).toBeLessThan(seen[i - 1]!.e); }
+    expect(c.pos.y - feetOf(stage).y).toBeLessThan(0.7);         // from the ground, not from above
+    const held = c.pos.distanceTo(orbAt()); run(stage, 800);
+    expect(c.pos.distanceTo(orbAt())).toBeLessThan(held);        // the held breath still closes in
+    stage.catchOrb('catch', FOE, { ms: 2600 });
+    run(stage, 2700);
+    expect(c.pos.distanceTo(feetOf(stage))).toBeGreaterThan(held);
+    expect(post.exposure.value).toBeCloseTo(1, 3);
+    stage.syncFrom([{ ref: FOE, hpFrac: 1 }]);
+    run(stage, 600);
+    expect(c.k).toBe(0);
+    expect(own.object.visible).toBe(true);
+    expect(post).toEqual({ exposure: { value: 1 }, vignette: { value: 0.1 } });
+  });
+
+  it('a break-out has the lens home before the phase is over; reduced effects never move it', async () => {
+    const { stage, rig, post } = await makeStage();
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'spark_orb' }); run(stage, 1700);
+    stage.catchOrb('break', FOE, { ms: 900 }); run(stage, 1100);
+    expect(rig.cine.k).toBe(0);
+    expect(stage.battler(OWN)!.object.visible).toBe(true);
+    expect(post.exposure.value).toBe(1);
+    const calm = await makeStage({ ...ALL_EFFECTS, shake: false });
+    calm.stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'spark_orb' });
+    for (let i = 0; i < 40; i++) { run(calm.stage, 64); expect(calm.rig.cine.k).toBe(0); }
+    calm.stage.catchOrb('catch', FOE, { ms: 2600 }); run(calm.stage, 2700);
+    expect(calm.rig.cine.k).toBe(0);
+    expect(calm.stage.battler(FOE)!.object.visible).toBe(true);
   });
 });
