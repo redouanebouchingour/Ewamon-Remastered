@@ -3772,3 +3772,9 @@ Weak: they do not see each other's kinds (a hunter hunts its own herd only), nob
 Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts`; server `scenes.test.ts`, `wild-director.test.ts`.
 
 - While a turning point or the finish plays (`BattleUi.beat`, from the timeline's `boss` and `bossOver`), the deck and `HallGauge` step aside; after a finish (`'won'`) the gauge stays away.
+
+### The catch and the doubles turn on the timeline (2026-12-25)
+
+- The catch is one staged moment (`catchBeat`, `BattleUi.beat` 'catch'): from the strike on the deck steps aside, and a key or a click passes over the rest, like a leader's turning point. The breath before the result is the same for a third shake that holds and one that does not, so it gives nothing away; a miss says how near it was by the shakes it held. Under reduced effects there is no staged moment, the beats are the same.
+- `catchWord` puts the odds in one word; the chance is core's `battleCatchOdds`, the `a` the roll is made against.
+- Doubles: `DOUBLES_PACE` shortens what stands between the blows (a line's dwell, the way back, status and stat beats), and a hit's "super effective" is written down without a wait, since the callout says it. Median turn over random teams 6.4 s before, 4.7 s now; the blows keep their length. `doubles-tempo.test.ts` holds a doubles turn to less time per move than a singles one.

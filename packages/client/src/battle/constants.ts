@@ -63,12 +63,25 @@ export const STAGE_MS = 400;
 /** Every `log` frame keeps its line visible ≥ 600 ms before the next log frame. */
 export const LOG_DWELL_MIN = 600;
 
+/**
+ * Doubles: up to four moves a turn, so what stands between them is shorter (shares of the singles' own): a line's dwell (the last three
+ * stay on the ticker anyway), the way back after a hit, and what a status or a stat change takes. The blows themselves keep their length.
+ */
+export const DOUBLES_PACE = { dwell: 0.5, recover: 0.45, status: 0.6, stage: 0.6 } as const;
+
 export const ORB_THROW = 600;
 /** After the orb strikes: it pulls the creature in as light, drops to the ring and bounces (render "Battle catch"). */
 export const ORB_PULL = 1000;
 export const ORB_SHAKE = 700;
-export const ORB_GAP = 400;
-export const ORB_RESULT = 900;
+/** Between two shakes: longer each time. */
+export const ORB_GAP = [300, 480] as const;
+/** After the last one the player hears about: a breath held, the same whether the orb holds or not (it must not give it away). */
+export const ORB_BREATH = [350, 450, 550, 950] as const;
+/** It breaks free. */
+export const ORB_BREAK = 900;
+/** It holds: the orb clicks (render `BATTLE_CATCH.clickMs`), then the creature steps out of it and has the picture (render `CatchFilm`). */
+export const ORB_CLICK = 460;
+export const ORB_CAUGHT = 2600;
 
 export const WEATHER_MS = 700;
 

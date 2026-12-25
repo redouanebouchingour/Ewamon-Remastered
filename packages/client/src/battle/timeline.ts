@@ -23,7 +23,7 @@
  */
 import type { BandKind, BattleEvent, ContentIndex, HallCue, HallRuleKind, HonorReason, MoveDef, Ref, StatKey, StatusId, TypeName, WeatherKind } from '@ewa/core';
 import {
-  CHROMA_SUPER, CLOSE_UP, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_OF, HIT_FORCE, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, LUNGE_BACK_MS, ORB_GAP, ORB_PULL, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
+  CHROMA_SUPER, CLOSE_UP, COMPRESS_FLOOR, CRIT_SLOWMO, DOUBLES_PACE, FORM_MS, HITSTOP_OF, HIT_FORCE, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, LUNGE_BACK_MS, ORB_BREAK, ORB_BREATH, ORB_CAUGHT, ORB_CLICK, ORB_GAP, ORB_PULL, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
   SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SUPER_HOLD, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
 } from './constants';
 import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
@@ -38,6 +38,9 @@ export type KeyPose = 'idle' | 'windup' | 'lunge' | 'recoil' | 'hurt' | 'faint' 
 export type CameraShot = 'wide' | 'attacker' | 'defender' | 'impact' | 'ko' | 'throw' | 'close' | 'target';
 export type LogTone = 'neutral' | 'good' | 'bad';
 /** §20.5.8 the hit callout: what made a hit land the way it did (a crit, the type matchup). */
+/** A failed throw says how close it was: by the shakes the orb held (the third passed means only the last one failed). */
+const BROKE_FREE: readonly string[] = ['It broke straight out!', 'It broke free!', 'It broke free! That was close.', 'It broke free at the very last moment!'];
+
 export type CalloutKind = 'crit' | 'super' | 'resist' | 'immune';
 
 /** The callout kinds of a move hit (empty: a plain hit, no callout). Pure. */
@@ -89,6 +92,8 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'hall'; readonly rule: HallRuleKind; readonly cue: HallCue; readonly n: number; readonly side: 0 | 1 | null; readonly who: Ref | null; readonly ms: number; readonly type: TypeName | null }
   // a staged moment of a leader's fight (boss.ts): skippable for its `ms`
   | { readonly at: number; readonly k: 'boss'; readonly beat: BossBeat; readonly ms: number }
+  // the catch as one staged moment, from the strike to the end of it: the deck steps aside, and a key passes over it
+  | { readonly at: number; readonly k: 'catchBeat'; readonly ms: number }
   | { readonly at: number; readonly k: 'end' };
 
 export type KeyframeKind = Keyframe['k'];
@@ -323,6 +328,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   let lastLog = Number.NEGATIVE_INFINITY;
   let pending: Pending | null = null;
   let catchTarget: Ref | null = null;
+  let struckAt = 0;
   let shakesSeen = 0;
   /** `side:slot:move` of the signature moves already used in these events (a second use plays short) */
   const sigSeen = new Set<string>();
@@ -332,7 +338,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   const standsOn = (r: Ref): boolean => (field === null ? active[r.side] === r.slot : field[r.side].includes(r.slot));
   let benchLearned = false;
   let benchGrew = false;
-  const scaleOf = (c: Cat): number => (c === 'fixed' ? 1 : c === 'other' ? fOther : fSpec);
+  /** a beat's share of its own length: the turn budget's compression, and in doubles the shorter gaps (never both below the floor) */
+  const scaleOf = (c: Cat): number => (c === 'fixed' ? 1 : c === 'other' ? fOther : field === null ? fSpec : Math.max(Math.min(DOUBLES_PACE[c], COMPRESS_FLOOR), fSpec * DOUBLES_PACE[c]));
   const advance = (ms: number, c: Cat): void => {
     t += ms * scaleOf(c);
   };
@@ -628,7 +635,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
             if (e.crit) parts.push('A critical hit!');
             if (e.effectiveness >= 2) parts.push('It’s super effective!');
             else if (e.effectiveness > 0 && e.effectiveness < 1) parts.push('It’s not very effective…');
-            if (parts.length > 0) log(parts.join(' '), tone(e.target, false));
+            // in doubles it is written down as it lands: the callout over the arena says it, nobody waits for the line
+            if (parts.length > 0 && field !== null) push({ at: t, k: 'log', text: parts.join(' '), tone: tone(e.target, false) });
+            else if (parts.length > 0) log(parts.join(' '), tone(e.target, false));
           } else {
             push({ at: t, k: 'callout', who: e.target, kinds: ['immune'], type: moveDef(e.move)?.type ?? typeOf(e.source) });
             hpFrame(e.target, e.hpAfter, e.maxHp, 0);
@@ -830,25 +839,28 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         push({ at: t, k: 'camera', shot: 'throw', ms: ORB_THROW + ORB_PULL + ORB_SHAKE });
         push({ at: t, k: 'sfx', id: 'orb_throw', at3d: e.target });
         advance(ORB_THROW, 'fixed');
+        struckAt = t;
         push({ at: t, k: 'pose', who: e.target, pose: 'exit' });
         advance(ORB_PULL, 'fixed');
         break;
       }
       case 'catchShake':
-        if (shakesSeen > 0) advance(ORB_GAP, 'fixed');
+        if (shakesSeen > 0) advance(ORB_GAP[Math.min(shakesSeen, ORB_GAP.length) - 1]!, 'fixed');
         shakesSeen += 1;
         push({ at: t, k: 'orb', phase: 'shake', n: e.n, who: catchTarget, orb: '', ms: ORB_SHAKE, pullMs: 0 });
         push({ at: t, k: 'sfx', id: 'orb_shake', at3d: catchTarget });
         advance(ORB_SHAKE, 'fixed');
         break;
       case 'catchResult':
-        advance(ORB_GAP, 'fixed');
-        push({ at: t, k: 'orb', phase: e.caught ? 'catch' : 'break', n: e.shakes, who: e.target, orb: '', ms: ORB_RESULT, pullMs: 0 });
+        advance(ORB_BREATH[Math.min(shakesSeen, ORB_BREATH.length - 1)]!, 'fixed');
+        if (!reduced) push({ at: struckAt, k: 'catchBeat', ms: t - struckAt + (e.caught ? ORB_CAUGHT : ORB_BREAK) });
+        push({ at: t, k: 'orb', phase: e.caught ? 'catch' : 'break', n: e.shakes, who: e.target, orb: '', ms: e.caught ? ORB_CAUGHT : ORB_BREAK, pullMs: 0 });
         push({ at: t, k: 'sfx', id: e.caught ? 'orb_catch' : 'orb_break', at3d: e.target });
         if (!e.caught) push({ at: t, k: 'pose', who: e.target, pose: 'enter' });
-        push({ at: t, k: 'log', text: e.caught ? `Gotcha! ${cap(name(e.target))} was caught!` : 'Oh no! It broke free!', tone: e.caught ? 'good' : 'bad' });
+        if (e.caught) advance(ORB_CLICK, 'fixed');
+        push({ at: t, k: 'log', text: e.caught ? `Gotcha! ${cap(name(e.target))} was caught!` : BROKE_FREE[shakesSeen] ?? BROKE_FREE[0]!, tone: e.caught ? 'good' : 'bad' });
         lastLog = t;
-        advance(ORB_RESULT, 'fixed');
+        advance(e.caught ? ORB_CAUGHT - ORB_CLICK : ORB_BREAK, 'fixed');
         break;
       case 'fled': {
         flush();

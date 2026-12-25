@@ -18,7 +18,7 @@ export function HallGauge() {
   const intro = useUiStore((st) => st.battleIntro !== null);
   const [open, setOpen] = useState(false);
   const held = useRef<{ readonly id: string; readonly view: HallGaugeView } | null>(null);
-  useBeatKeys(battle?.authoritative.hall !== undefined, () => battleActions()?.skipBeat?.() ?? false);
+  useBeatKeys(battle !== null, () => battleActions()?.skipBeat?.() ?? false);
   const id = battle?.battleId ?? null;
   useEffect(() => setOpen(false), [id]);
   if (battle === null || battle.authoritative.hall === undefined || battle.result !== null) return null;

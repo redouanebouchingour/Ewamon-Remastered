@@ -1,5 +1,5 @@
 /**
- * A key or a click passes over a staged moment of a leader's fight (boss.ts). `skip` says whether one was playing; only then is the
+ * A key or a click passes over a staged moment of a battle (boss.ts, a catch). `skip` says whether one was playing; only then is the
  * press used up, so a key that finds none does what it always does.
  */
 import { useEffect, useRef } from 'react';

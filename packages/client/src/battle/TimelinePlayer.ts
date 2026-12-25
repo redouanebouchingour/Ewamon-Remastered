@@ -66,6 +66,8 @@ export interface TimelineTargets {
   hall?(rule: HallRuleKind, cue: HallCue, n: number, side: 0 | 1 | null, at: BattlerRef | null, ms: number, type: string | null): void;
   /** A staged moment of a leader's fight (boss.ts) starts, or ends early. Optional: recorders skip it. */
   boss?(beat: BossBeat | 'clear', ms: number): void;
+  /** The orb has struck: the catch is a staged moment too, until `bossOver`. Optional: recorders skip it. */
+  catchBeat?(): void;
   /** That moment is over: played to its end, passed over or torn down. */
   bossOver?(): void;
   /** Whether the battler at `ref` can be drawn (its sprite or body is loaded and compiled). Optional: recorders are always ready. */
@@ -418,6 +420,11 @@ export class TimelinePlayer {
       }
       case 'hall':
         t.hall?.(f.rule, f.cue, f.n, f.side === null ? null : ((f.side ^ this.seat) as 0 | 1), this.refOrNull(f.who), f.ms, f.type);
+        return;
+      case 'catchBeat':
+        this.cinematicUp = true;
+        this.beatEnd = f.at + f.ms;
+        t.catchBeat?.();
         return;
       case 'boss':
         this.cinematicUp = true;
