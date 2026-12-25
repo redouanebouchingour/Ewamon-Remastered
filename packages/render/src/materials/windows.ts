@@ -3,8 +3,9 @@
  * shared `timeOfDay` uniform turns it on at dusk and off when its people go to bed. No light, no material, no draw and no
  * program of its own: every library surface has the same few vertex-stage operations, and only glass has a glow to show.
  *
- * The code: a coded pane's u lies in [64·c, 64·(c+1)) with c = 1..256 (sixteen houses' habits × sixteen panes'); whole tiles
- * of offset, so the pane's own texture does not move. Nothing else in a zone maps glass that far out.
+ * The code: a coded pane's u lies in [64·(16+c), 64·(17+c)) with c = 1..256 (sixteen houses' habits × sixteen panes'); whole tiles
+ * of offset, so the pane's own texture does not move. The ground is mapped in world metres, up to 500 from the middle: the code begins past a
+ * thousand. (It began at 64 until 2026-12-25, and at night the ground east of x = 64 shone amber like a sill, in every zone.)
  */
 import type { Node, UniformNode } from 'three/webgpu';
 import { float, floor, fract, length, max, mix, smoothstep, step, varying, vec2, vec3 } from 'three/tsl';
@@ -13,6 +14,8 @@ import { displayToScene } from '../lighting/skyPaint.js';
 import type { SurfaceId } from './surfaces.js';
 
 export const WINDOW_CELL = 64;
+/** The first cells belong to whatever is mapped in world metres. */
+export const WINDOW_FROM = 16;
 
 /** What shines behind each glass: the colour you see at the middle of the pane (sRGB on the screen, as the sky's keys). Surfaces not named here never answer the code. */
 export const WINDOW_GLOW: Readonly<Partial<Record<SurfaceId, string>>> = Object.freeze({
@@ -43,7 +46,7 @@ export function windowCode(houseSeed: number, pane: number): number {
   let h = Math.imul(houseSeed ^ 0x5bd1e995, 0x27d4eb2d); h ^= h >>> 15;
   let p = Math.imul((houseSeed + 0x9e37) ^ Math.imul(pane + 1, 0x165667b1), 0x85ebca77); p ^= p >>> 13;
   const c = 1 + ((h >>> 3) & 15) * 16 + ((p >>> 5) & 15);
-  return WINDOW_CELL * (c + 0.5);   // the middle of the cell: a pane's own u runs both ways from 0
+  return WINDOW_CELL * (WINDOW_FROM + c + 0.5);   // the middle of the cell: a pane's own u runs both ways from 0
 }
 
 /** Lamps are coded in a cell of their own, past every house's: they burn from dusk to dawn, all of them. */
@@ -80,7 +83,7 @@ export function lampLevel(t: number): number {
 
 /** CPU mirror: how bright the pane with uv offset `u` is at time of day `t` (0..1). */
 export function windowLevel(u: number, t: number): number {
-  const c = Math.floor(u / WINDOW_CELL);
+  const c = Math.floor(u / WINDOW_CELL) - WINDOW_FROM;
   if (c < 1) return 0;
   if (c >= LAMP_CELL) return lampLevel(t);
   const H = WINDOW_HOURS;
@@ -99,7 +102,7 @@ export function windowLevel(u: number, t: number): number {
 /** (coded 0/1, level 0..1) of this vertex's pane, as a varying: every vertex of a pane agrees, so the fragment reads a constant. */
 export function windowNode(uvx: Node<'float'>, timeOfDay: UniformNode<'float', number>): Node<'vec2'> {
   const H = WINDOW_HOURS;
-  const c = floor(uvx.div(WINDOW_CELL));
+  const c = floor(uvx.div(WINDOW_CELL)).sub(WINDOW_FROM);
   const house = floor(c.sub(1).div(16)).add(1);
   const n = fract(timeOfDay.add(0.5));
   const hh = (k: number): Node<'float'> => fract(house.mul(k)) as Node<'float'>;

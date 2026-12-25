@@ -106,7 +106,10 @@ describe('windows at night (materials/windows.ts)', () => {
     expect(share(5.6)).toBeGreaterThan(0.05);
   });
 
-  it('a uv that is no pane is never lit', () => { for (const u of [-300, 0, 12, 63.9]) expect(windowLevel(u, 21 / 24)).toBe(0); });
+  it('a uv that is no pane is never lit: nor is the ground, mapped in metres to the far edge of Ewa Utopia', () => {
+    for (let u = -700; u <= 1000; u += 3.7) for (const h of [19, 21, 23, 4.6]) expect(windowLevel(u, h / 24)).toBe(0);
+    expect(Math.min(...Array.from({ length: 300 }, (_, k) => windowCode(k * 7919, k % 9)))).toBeGreaterThan(1000);
+  });
 });
 
 describe('street lamps (materials/windows.ts)', () => {
