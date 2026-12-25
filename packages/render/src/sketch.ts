@@ -35,6 +35,60 @@ export function layoutKey(g: BufferGeometry): string {
   return `${Object.keys(g.attributes).sort().join()}|${g.index === null ? '' : g.index.array.BYTES_PER_ELEMENT}`;
 }
 
+/**
+ * What the boot left out of the first picture, and the live objects that wait for each: drawn before their program exists they would build it
+ * inside a frame, so they stand on the gate layer. Nobody else takes them off it, so whoever stops half way must `release`: a player who walked
+ * through a gate too soon had no rain, dust or battle effects for the rest of the session.
+ */
+export class Unready<T extends { readonly object: Object3D }> {
+  private readonly items: T[] = [];
+  private readonly hidden = new Map<Object3D, Object3D[]>();
+
+  constructor(private readonly gate: (o: Object3D) => void, private readonly ungate: (o: Object3D) => void) {}
+
+  get waiting(): readonly T[] { return this.items; }
+
+  /** `itself`: it is a live object, not only a warm one that shares a material with some. */
+  add(item: T, itself = false): void {
+    this.items.push(item);
+    if (itself) this.hide(item.object, item.object);
+  }
+
+  /** Hides every drawable under `roots` that wears the material of something still waiting. */
+  hideLive(roots: readonly Object3D[]): void {
+    const by = new Map<unknown, Object3D>();
+    for (const it of this.items) for (const m of [(it.object as Mesh).material].flat()) if (m !== undefined) by.set(m, it.object);
+    for (const c of roots) c.traverse((o) => {
+      const warm = by.get([(o as Mesh).material].flat()[0]);
+      if (warm !== undefined && o !== warm) this.hide(warm, o);
+    });
+  }
+
+  /** Its programs exist. */
+  done(item: T): void {
+    const i = this.items.indexOf(item);
+    if (i >= 0) this.items.splice(i, 1);
+    this.show(item.object);
+  }
+
+  /** Nobody goes on with this: all of it is shown, and what was not compiled yet is the caller's. */
+  release(): T[] {
+    for (const warm of [...this.hidden.keys()]) this.show(warm);
+    return this.items.splice(0);
+  }
+
+  private hide(warm: Object3D, o: Object3D): void {
+    this.gate(o);
+    const l = this.hidden.get(warm);
+    if (l === undefined) this.hidden.set(warm, [o]); else l.push(o);
+  }
+
+  private show(warm: Object3D): void {
+    for (const o of this.hidden.get(warm) ?? []) this.ungate(o);
+    this.hidden.delete(warm);
+  }
+}
+
 export class Sketch {
   readonly material = new MeshBasicNodeMaterial();
   /** the same for what stands on the ground: between the lens and the trainer it steps aside, as the finished thing does */

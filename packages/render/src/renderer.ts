@@ -56,7 +56,7 @@ import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
-import { Sketch } from './sketch.js';
+import { Sketch, Unready } from './sketch.js';
 import { profileOf, recommendedQuality, type GraphicsQuality, type QualityProfile } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { installDepthTwins } from './materials/depthTwin.js';
@@ -919,11 +919,11 @@ class RendererHost implements Renderer, HostContext {
       const sub = later.filter((o) => this.warmSubsystem.has(o));
       const quads = later.filter((o) => !this.warmSubsystem.has(o));
       const soon = this.sketchBoot ? sub.filter((o) => !isCompileDeferred(o)) : [];
-      this.sketchLater.push(...soon.map((object) => ({ object, owned: false })));
-      if (this.sketchBoot) { this.gate(this.precipitation.object); this.sketchLater.unshift({ object: this.precipitation.object, owned: false }); this.sketchHides.set(this.precipitation.object, [this.precipitation.object]); }
+      if (this.sketchBoot) this.unready.add({ object: this.precipitation.object, owned: false }, true);
+      for (const object of soon) this.unready.add({ object, owned: false });
       this.warmPending = [...sub.filter((o) => !soon.includes(o)), ...this.persistent, ...quads].map((object) => ({ object, owned: false }));
       // no zone on its way (an arena boot): compile them now, in the background
-      setTimeout(() => { if (!this.loading && this.prepared === null && this.zone === null) this.runWarmPending(); }, 0);
+      setTimeout(() => { if (!this.loading && this.prepared === null && this.zone === null) { this.freeUnready(); this.runWarmPending(); } }, 0);
     }
     // The warm meshes are kept (never `dispose`d): their render objects keep the compiled programs alive.
     this.warmObjects.push(...group.children);
@@ -1719,6 +1719,7 @@ class RendererHost implements Renderer, HostContext {
     if (p === null) return;
     this.prepared = null;
     p.run.cancelled = true;
+    if (p.sketch) this.freeUnready();
     void p.ready.then((z) => {
       if (z === null) return;
       const mine: Object3D[] = [];
@@ -1737,7 +1738,7 @@ class RendererHost implements Renderer, HostContext {
     this.loading = true;
     if (this.rekeyRun !== null) { this.rekeyRun.cancelled = true; this.rekeyRun = null; }   // E3: the new zone re-keys them
     // first frame: a post-boot run of the deferred warm objects yields to the zone's phase 1 (the zone takes them back)
-    if (this.warmRun !== null) { this.warmRun.run.cancelled = true; this.warmPending ??= this.warmRun.items; this.warmRun = null; }
+    if (this.warmRun !== null) { this.warmRun.run.cancelled = true; this.warmPending = [...this.warmRun.items, ...(this.warmPending ?? [])]; this.warmRun = null; }
     try {
       // handover (b): adopt the zone prepared off-scene for this spec (any other prepared zone is dropped)
       const prepared = this.prepared !== null && sameZone(this.prepared.spec, spec) ? this.prepared : null;
@@ -1759,6 +1760,9 @@ class RendererHost implements Renderer, HostContext {
         if (this.precompileEnabled) {
           this.warmPending = null;   // planZone's background list holds the warm objects step 8 left out
           const plan = this.planZone(handle, opts.focus ?? null);
+          // a boot in flat colours whose zone did not come: what it left out belongs to this first view (the rain is in no other list)
+          const planned = new Set([...plan.near, ...plan.far].map((it) => it.object));
+          plan.near.push(...this.unready.release().filter((it) => !planned.has(it.object)));
           await this.compileQueue('zone', spec.id, plan.near, COMPILE_CONCURRENCY, run, false);
           if (plan.far.length > 0) {
             this.background = this.compileQueue('background', spec.id, plan.far, BACKGROUND_CONCURRENCY, run, true).catch((e: unknown) => {
@@ -1786,6 +1790,7 @@ class RendererHost implements Renderer, HostContext {
    * without background slots, units it already compiled are skipped), then `loadZone` resolves as usual.
    */
   private async adoptPrepared(spec: ZoneSpec, prepared: PreparedRecord, pz: PreparedZone, opts: LoadZoneOptions): Promise<ZoneHandle> {
+    this.freeUnready();
     await pz.textures;   // the prepare built and compiled while its field textures loaded; the first frame shows them
     await this.materials.preload(firstSurfaces(spec, opts.focus ?? null));   // ... from another side than it was prepared for
     const handle = pz.adopt();
@@ -1824,6 +1829,7 @@ class RendererHost implements Renderer, HostContext {
     await Promise.race([this.shown, new Promise((r) => setTimeout(r, SKETCH_PATIENCE_MS))]);
     this.pacedRuns.add(run);
     this.beginCompileHold();
+    let all = false;
     try {
       const pull = (items: readonly CompileItem[], job: (it: CompileItem) => Promise<void>): Promise<unknown> => {
         let next = 0;
@@ -1833,10 +1839,12 @@ class RendererHost implements Renderer, HostContext {
       const paint = async (it: CompileItem): Promise<void> => { await this.compileUnit(it, run); await textures; if (!run.cancelled) this.ungate(it.object); };
       await pull(near, paint);
       if (!run.cancelled) bootMark('ewa:remembered-near');
-      await pull(this.sketchLater.splice(0), async (it) => { await this.compileUnit(it, run); for (const o of this.sketchHides.get(it.object) ?? []) this.ungate(o); });
+      await pull([...this.unready.waiting], async (it) => { await this.compileUnit(it, run); if (!run.cancelled) this.unready.done(it); });
       await pull(far, paint);
       await pull([...near, ...far], async (it) => { await this.compileShadowUnit(it, run, this.standInOwner(it, run)); });
+      all = !run.cancelled;
     } finally {
+      if (!all && !this.disposed) this.freeUnready();   // left through a gate meanwhile, or it broke
       this.endCompileHold();
       this.pacedRuns.delete(run);
       this.lighting.sunShadow.hold(false);
@@ -1856,27 +1864,18 @@ class RendererHost implements Renderer, HostContext {
     sketch.show(handle.group, (o) => this.gated.has(o));   // its few small programs are built by the first frame itself
     for (const h of this.hooks) h.onZone?.(handle);
     this.setHarvestLevel(spec.harvestLevel);
-    this.hideUnready();
+    this.unready.hideLive(this.scene.children.filter((c) => c !== handle.group));
     const drawn = prepared.done.then(() => { sketch.dispose(); if (this.sketch === sketch) this.sketch = null; if (!run.cancelled) this.runWarmPending(); });
     this.background = Promise.all([this.background, drawn]).then(() => this.warmJob);
     this.refreshSceneCounts();
     return handle;
   }
 
-  /** What the boot left out of the first picture (`FIRST_PICTURE`), and the live objects that wait for each: they would compile inside a frame. */
-  private readonly sketchLater: CompileItem[] = [];
-  private readonly sketchHides = new Map<Object3D, Object3D[]>();
-  private hideUnready(): void {
-    const by = new Map<unknown, Object3D>();
-    for (const it of this.sketchLater) for (const m of [(it.object as Mesh).material].flat()) by.set(m, it.object);
-    const zone = this.zone!.group;
-    for (const c of this.scene.children) if (c !== zone) c.traverse((o) => {
-      const m = isDrawable(o) ? [(o as Mesh).material].flat()[0] : undefined;
-      const warm = by.get(m);
-      if (warm === undefined || o === warm) return;
-      this.gate(o);
-      const l = this.sketchHides.get(warm); if (l === undefined) this.sketchHides.set(warm, [o]); else l.push(o);
-    });
+  /** What the boot left out of the first picture (`FIRST_PICTURE`): `remember` compiles it, or `freeUnready` shows it all. */
+  private readonly unready = new Unready<CompileItem>((o) => this.gate(o), (o) => this.ungate(o));
+  private freeUnready(): void {
+    const rest = this.unready.release();
+    if (rest.length > 0) this.warmPending = [...rest, ...(this.warmPending ?? [])];
   }
 
   streamTextures(): void { (this.zones as ZoneLoader & { openStream?(): void }).openStream?.(); }
