@@ -4,6 +4,7 @@
  * scripts/validate-cli.ts prints and exits non-zero. Nothing here touches disk.
  */
 import { ROUND_FLAG_IDS } from './data/windRound';
+import { ringProblems } from './ringForge';
 import { roundProblems } from './windRound';
 import { TALE_FLAG_IDS } from './data/tales';
 import { taleProblems } from './tales';
@@ -253,6 +254,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   // the side stories: the room writes each step
   for (const f of TALE_FLAG_IDS) setFlags.add(f);
   for (const p of taleProblems()) err(`side stories: ${p}`);
+  for (const p of ringProblems()) err(`cinderhold rings: ${p}`);
   {
     // every landmark and star stone stands on reachable ground in the playable field
     const uh = getZoneSurface('ewa_utopia').heightfield;

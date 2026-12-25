@@ -36,6 +36,8 @@ import { AimReticle } from '../world/AimReticle';
 import { CatchCard } from '../world/CatchCard';
 import { useWindRoundStore } from '../state/windRound';
 import { WindRoundHud } from '../world/WindRoundHud';
+import { RingForgeHud } from '../world/RingForgeHud';
+import { useRingForgeStore } from '../state/ringForge';
 import { TaleNotice } from '../world/TaleNotice';
 import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
@@ -329,6 +331,7 @@ export function PlayShell() {
   const bar = useQuietHud((st) => st.bar);
   const strip = useQuietHud((st) => st.party);
   const onRound = useWindRoundStore((st) => st.phase !== null || st.result !== null);
+  const atAnvil = useRingForgeStore((st) => st.view !== null);
   const opening = useSessionStore(needsOpening);
   useWorldConnection(zoneId as ZoneId, opening);
   useShellHotkeys();
@@ -367,13 +370,14 @@ export function PlayShell() {
       {!hasPanel && !inBattle && !inArena && worldCapability() && <StrikePops />}
       {/* the bells of Skyrend: the flight's clock and rose, the times */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <WindRoundHud />}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <RingForgeHud />}
       {/* the emote wheel (G / the Emotes button), over the live world, a battle too (not the arena) */}
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}
       {worldCapability() && !inArena && !inDream && <TutorialCard />}
       {/* a system that opened, a first, the First Day done: one at a time */}
       {/* (after the flight round the bells: its own card is up) */}
-      {worldCapability() && !inArena && !inDream && !onRound && <MomentCard />}
+      {worldCapability() && !inArena && !inDream && !onRound && !atAnvil && <MomentCard />}
       {worldCapability() && !inArena && !inDream && <ReturnCard />}
       {/* Majin / Tenjin: the band cards (once a band is in the inventory), state apart from the opening tutorial */}
       {worldCapability() && !inArena && !inDream && <BandTutorialCard />}

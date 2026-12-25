@@ -12,6 +12,7 @@ import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, TALES, lampGuests, roundNext, taleP
 import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
+import { RING_FLAGS, RING_FORGE } from '@ewa/content';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
 import { displayName, itemInfo, maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
@@ -242,6 +243,9 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       if (league !== undefined) return leaguePlace(league, from, flags);
       // the bells of Skyrend: somebody to talk to, or the perch
       const step = ROUND_FLAG_IDS.includes(o.flag) ? roundNext(new Set(ROUND_FLAG_IDS.slice(0, ROUND_FLAG_IDS.indexOf(o.flag)))) : null;
+      // the ring anvil: the smith, Brann Sorrel, and twice the anvil itself
+      if (o.flag === RING_FLAGS.heard || o.flag === RING_FLAGS.tongs) return npcPlace(o.flag === RING_FLAGS.heard ? 'cinderhold.smith' : 'cinderhold.yardmaster', from);
+      if (o.flag === RING_FLAGS.old || o.flag === RING_FLAGS.own) return from === RING_FORGE.zoneId ? spot(RING_FORGE.zoneId, RING_FORGE.stand.x, RING_FORGE.stand.z, 'The anvil on the jetty') : wholeZone(RING_FORGE.zoneId);
       if (step !== null) return step.npc !== null ? npcPlace(step.npc, from) : from === ROUND.zoneId ? spot(ROUND.zoneId, ROUND.perch.x, ROUND.perch.z, 'The perch') : wholeZone(ROUND.zoneId);
       const told = TALES.flatMap((t) => t.steps).find((s) => s.flag === o.flag);
       if (told !== undefined) { const at = talePlace(told); return from === told.zoneId ? spot(told.zoneId, at.x, at.z, told.guide[0]) : wholeZone(told.zoneId); }

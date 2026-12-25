@@ -104,6 +104,23 @@ export const WindRoundMsg = z.object({ action: z.enum(['start', 'board']) });
 export const ROUND_REFUSALS = ['noRound', 'roundFar', 'roundBusy', 'roundNotYet'] as const;
 export type RoundRefusal = (typeof ROUND_REFUSALS)[number];
 
+/**
+ * The ring anvil of Cinderhold (SPEC §3.31): iron on the anvil for an `order` (null = a ring of one's own, in `metal`), a breath of the bellows, a blow on one of
+ * the five places, water, or enough of it; the `rail` where the rings hang, and which of one's own to `wear` (null = the shop's). What came of an act is the
+ * server's to say. Refusals: a toast and `error { code: 'notAllowed', detail: RingRefusal }`.
+ */
+export const RingForgeMsg = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('start'), order: z.string().min(1).max(16).nullable(), metal: z.enum(['c', 'i', 's', 'b']) }),
+  z.object({ action: z.literal('breathe') }),
+  z.object({ action: z.literal('water') }),
+  z.object({ action: z.literal('strike'), place: z.number().int().min(0).max(4) }),
+  z.object({ action: z.literal('leave') }),
+  z.object({ action: z.literal('rail') }),
+  z.object({ action: z.literal('wear'), id: z.uuid().nullable() }),
+]);
+export const RING_REFUSALS = ['noAnvil', 'ringFar', 'ringBusy', 'ringNotYet', 'ringNoLead', 'ringNone', 'ringCannot'] as const;
+export type RingRefusal = (typeof RING_REFUSALS)[number];
+
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
 export const BattleActionSchema = z.discriminatedUnion('kind', [
@@ -260,6 +277,7 @@ export const CLIENT_MESSAGES = {
   leadStrike: LeadStrikeMsg,
   updraft: UpdraftMsg,
   windRound: WindRoundMsg,
+  ringForge: RingForgeMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -295,7 +313,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 34;
+export const CLIENT_MESSAGE_COUNT = 35;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -313,6 +331,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   /** Ewa Utopia: one updraft a second (a flight holds the trainer far longer) */
   updraft: { max: 1, windowMs: 1_000 },
   windRound: { max: 2, windowMs: 1_000 },
+  ringForge: { max: 10, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

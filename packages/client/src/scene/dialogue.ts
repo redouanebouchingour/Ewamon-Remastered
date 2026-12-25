@@ -7,7 +7,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
-import { ROUND, roundTalk, taleTalk } from '@ewa/content';
+import { ROUND, ringTalk, roundTalk, taleTalk } from '@ewa/content';
 import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
@@ -65,6 +65,9 @@ export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<stri
   // the bells of Skyrend: a step of their story goes before a quest that has been open for days
   const bells = zoneId === ROUND.zoneId ? roundTalk(npc.id, flags) : null;
   if (bells !== null) return { speaker: npc.name, lines: bells.lines, beatId: null };
+  // the ring anvil of Cinderhold: the same, and each of its rows is said once
+  const ring = ringTalk(npc.id, flags);
+  if (ring !== null) return { speaker: npc.name, lines: ring.lines, beatId: null };
   // and so does a step of a side story (content data/tales.ts)
   const tale = taleTalk(npc.id, flags);
   if (tale !== null) return { speaker: npc.name, lines: tale.lines, beatId: null };

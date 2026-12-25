@@ -12,6 +12,7 @@ import { SHRINES, shrineGuardianId } from './shrines';
 import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
+import { RING_FLAGS } from './ringForge';
 import { ROUND, ROUND_FLAGS } from './windRound';
 import { TALE_QUESTS } from './tales';
 import { LEAGUE, POSTGAME_FLAG, leagueRematchFlag } from './league';
@@ -352,6 +353,27 @@ export const QUESTS: readonly QuestDef[] = [
     talk: {
       open: 'Eight bells, eight socks.',
       done: "Eight lamps over Skyrend, and they stay lit. Rowan Vane has filled in the line under Wynn's.",
+    },
+  },
+  // The ring anvil of Cinderhold (.design/cinderhold.md): the same way, the steps are the room's flags and nothing waits for it.
+  {
+    id: 'q19_own_ring',
+    title: 'A Ring of Your Own',
+    summary: 'The ring round an orb is Cinderhold work, and every one of them is the same. There is an anvil at the end of the lava jetty where people used to make their own.',
+    giver: null,
+    zoneId: 'cinderhold',
+    act: 1,
+    requires: [],
+    objectives: [
+      { id: 'heard', label: 'Ask the smith about the rings', objective: { kind: 'flag', flag: RING_FLAGS.heard } },
+      { id: 'tongs', label: 'Get the tongs from Brann Sorrel', objective: { kind: 'flag', flag: RING_FLAGS.tongs } },
+      { id: 'old', label: 'Finish the ring on the anvil', objective: { kind: 'flag', flag: RING_FLAGS.old } },
+      { id: 'own', label: 'Make a ring of your own', objective: { kind: 'flag', flag: RING_FLAGS.own } },
+    ],
+    rewards: { money: 800, items: { ember_orb: 5 }, creature: null, flag: null },
+    talk: {
+      open: 'One anvil, one half ring.',
+      done: 'Your ring is on every orb you throw. Somebody at the bakery asked who made it, and was told.',
     },
   },
   // The side stories (data/tales.ts, SPEC §3.35): a row each, its steps the room's flags

@@ -28,6 +28,7 @@ import type { SharedUniforms } from '../materials/harvest.js';
 import { Braziers } from './braziers.js';
 import { Tracks } from './tracks.js';
 import { WindBells } from './windBells.js';
+import { RingForgeFx } from './ringForge.js';
 import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
 import { stepFrost } from '../materials/weatherSurface.js';
@@ -120,6 +121,8 @@ export class WorldFx {
   readonly orbs: ThrownOrbs;
   /** the bells of Skyrend (set by the client; nothing in any other zone) */
   readonly bells: WindBells;
+  /** the ring anvil of Cinderhold (likewise) */
+  readonly ringForge: RingForgeFx;
   /** the tracks of a roaming legendary (set by the client for its own player) */
   readonly tracks: Tracks;
   /** the flames over the bowls near the focus */
@@ -146,10 +149,11 @@ export class WorldFx {
     this.life = new LifeFx(this.particles.light, d.camera, d.shared?.windDir ?? null);
     this.orbs = new ThrownOrbs();
     this.bells = new WindBells(this.orbs.material);
+    this.ringForge = new RingForgeFx(this.orbs.material);
     this.tracks = new Tracks(this.orbs.material);
     this.braziers = new Braziers(this.particles);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.tracks.root);
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.ringForge.root, this.tracks.root);
     this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
@@ -172,6 +176,7 @@ export class WorldFx {
     this.grass.clear();
     this.orbs.clear();
     this.bells.set([], null);
+    this.ringForge.set(null);
     this.tracks.clear();
     this.braziers.onZone(h?.group ?? null);
     this.meadow?.onZone(h);
@@ -191,6 +196,7 @@ export class WorldFx {
     this.ambient.update(dtScaledMs, focus, daylight, this.d.camera);
     this.fish.update(dtScaledMs / 1000, focus, daylight);
     this.bells.update(dtScaledMs / 1000, this.d.camera, daylight);
+    this.ringForge.update(dtScaledMs / 1000);
     this.braziers.update(dtScaledMs, focus, !this.d.effects().shake);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
@@ -346,7 +352,7 @@ export class WorldFx {
     motes.count = 1;
     const shafts = new Mesh(this.shafts.mesh.geometry, this.shafts.material);
     const fish = new InstancedMesh(this.fish.mesh.geometry, this.fish.material, 1);
-    return [fx, print, motes, shafts, fish, ...this.life.warmupObjects(), ...this.orbs.warmupObjects(), ...this.bells.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
+    return [fx, print, motes, shafts, fish, ...this.life.warmupObjects(), ...this.orbs.warmupObjects(), ...this.bells.warmupObjects(), ...this.ringForge.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
   }
 
   dispose(): void {
@@ -359,6 +365,7 @@ export class WorldFx {
     this.fish.dispose();
     this.life.dispose();
     this.bells.dispose();
+    this.ringForge.dispose();
     this.tracks.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();

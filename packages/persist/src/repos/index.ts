@@ -25,6 +25,8 @@ import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
 import type { CompanionRepo } from './companions';
+import { ringRepo } from './rings';
+import type { RingRepo } from './rings';
 import { roundRepo } from './rounds';
 import type { RoundRepo } from './rounds';
 import { championRepo } from './champion';
@@ -101,6 +103,8 @@ export interface Repos {
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
   readonly companions: CompanionRepo;
+  /** rings made at the anvil of Cinderhold, and the one a trainer wears (migration 0040) */
+  readonly rings: RingRepo;
   /** flying rounds against the clock: the best time per player and round (migration 0037) */
   readonly rounds: RoundRepo;
   /** after the title: the tower by the week, a trainer's own trail of the roamer, the Daycare's stays (migration 0038) */
@@ -160,6 +164,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     ghosts: ghostRepo,
     traces: traceRepo,
     companions: companionRepo,
+    rings: ringRepo,
     rounds: roundRepo,
     champion: championRepo,
     breeding: breedingRepo,

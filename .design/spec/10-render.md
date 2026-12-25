@@ -1324,6 +1324,12 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/windBells.ts` (`WorldFx.bells`), empty in every zone until the client calls `set(spots, perch)`; `onZone` clears it. Poles, perch and board are one mesh; each bell, sock and lamp is a mesh on a swinging group; the eight streamers are one mesh written per frame. All of it wears the thrown orbs' material (vertex colour, `ewaGlow`), so the only new program is the air's: streaks round a flier, the ring of moving air round a bell to be rung, a soft card on a lit lamp (one draw, normal blending, overlay MRT). No light of the budget is used. `state(id, 'sock' | 'bell' | 'lamp')`, `ring`, `wind(-1 | 1)`, `targets`, `fly`.
 
+### 10.7.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`worldfx/ringForge.ts` (`WorldFx.ringForge`), set by the client in Cinderhold and hidden everywhere else: a basalt floor on piles in the lava, a hearth with a hood that shows from the square, bellows, the anvil (black down the left half, the heel's corner gone), a bucket, a slate, and the rail with the rings. The solid parts wear the thrown orbs' material and are one draw; coals and iron share one more material, dark to white by `userData.heat`. No light of its own. `iron` lays a ring on the anvil, `turnTo` rolls the place that is struck under the hammer (the middle three twice, left and right), `blow`, `breathe`, `hammer` in the hand, `rail`.
+
+`worldfx/orbRing.ts` draws a ring from its code: the metal's torus and a mark on each place, told apart by outline first (horns stand off the rim, wraps thicken it, studs dot it, notches bite into it) and by the temper's colour second. `ThrownOrbs.pose(p, orb, ring)` puts the gem of `orb` in that ring; a code that is no ring draws the shop's. At most `RING_KINDS` 12 are kept, the ones nobody throws make room. `ThrownOrbs.rings` holds the two sides' rings of a battle: the catch and the send-outs read it.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)

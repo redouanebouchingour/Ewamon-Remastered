@@ -498,6 +498,10 @@ once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` te
 
 A flier is not handed over at a zone's edge, not challenged, meets nothing, and walks no egg. The borrowed bird is written as `PlayerState.lead` for as long as the flight lasts. The end of a round writes the best and the flags in the room's own transactions, then sends `windRound { done }` with the board.
 
+### 30.3.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`rooms/ringForge.ts` (no Colyseus; the room hands in who, where and how to send) keeps one piece of iron per trainer, only in Cinderhold's room and only in memory. `ringForge { start }` within `useM` 3.5 m of the stand, by a trainer who is free, whose flags allow the job and whose team has somebody on its feet; every act after that within `leaveM` 5 m. Refusals: `notAllowed` with `noAnvil`, `ringFar`, `ringBusy`, `ringNotYet`, `ringNoLead` (each with a toast), `ringNone`, `ringCannot`. The iron goes when its trainer walks off, is drawn into something else or does nothing for 5 minutes (`end`). The last blow on a ring of one's own writes it (`orb_rings`, under the player's row lock) before `made` goes out. The others near get `seen`. 10 messages a second, a row of its own in `LIMITS`: a lost blow would be a lie about the iron.
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

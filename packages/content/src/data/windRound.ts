@@ -7,6 +7,7 @@
  */
 import { TOWER_TITLES } from './tower';
 import type { EncounterSlot, InteriorDef } from '../types';
+import { RING_TITLES } from './ringForge';
 
 /** One bell: where its pole stands and how high over the ground it hangs. */
 export interface RoundBell {
@@ -172,4 +173,5 @@ export const FLAG_TITLES: readonly { readonly title: string; readonly flag: stri
   ...TOWER_TITLES,
   { title: 'Bellringer', flag: F.lamps },
   { title: 'Downwind', flag: F.downwind },
+  ...RING_TITLES,
 ]);

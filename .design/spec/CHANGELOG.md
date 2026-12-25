@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.4, §3.31, §4.3, §4.4; `10-render.md` §10.7.14; `20-client.md` §20.4.18; `30-server-netcode.md` §30.3.14 · The ring anvil of Cinderhold
+Why: Cinderhold had one talk, two tablets and a hall; both targets of its quest live on the next route. Now a trainer makes the ring round their own orbs there, with their Ewamon at the bellows, by the rule Karn's hall will use on them.
+Evidence: content `ringForge.test.ts`; server `ring-forge-room.test.ts`; render `orb-ring.test.ts`; client `ring-forge.test.tsx`; played in the real client (`.design/cinderhold.md`).
+Affects: `.design/cinderhold.md`; content `data/{ringForge,quests,townsfolk,windRound}.ts`, `ringForge.ts`, `scenes/cinderhold.ts`, `sceneIds.ts`, `flags.ts`; persist migration 0040 and `repos/rings.ts`; protocol `PlayerState.ring`, `ringForge`; server `rooms/ringForge.ts`; render `worldfx/{orbParts,orbRing,ringForge,thrownOrb}.ts`, `stage/{sendOut,battleCatch,followers}.ts`; client `scene/RingForgeViews.ts`, `world/{RingForgeHud,RingIcon}.tsx`.
+
 ## 2026-12-25 · `20-client.md` §20.7.2 · The ears in a ring, and what goes with the Surroundings slider
 Why: with the ears 5 m out, your own side was 3.7 dB nearer than the foe's, which hid what a blow weighs; and birds, thunder and the town's bell stayed when the surroundings were turned off.
 Evidence: `scripts/sound-render.mjs battle` (from -27 LUFS for a scratch to -19 for the hit that fells, 100 ms); `soundscape.test`.

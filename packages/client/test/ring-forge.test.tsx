@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+/** The ring anvil, the client side (SPEC §3.31): the two readings of a ring agree, the hammer keeps up with the server, and the screen offers what the server will take. */
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RING_FLAGS, RING_FORGE, RING_METALS, RING_TEMPERS, newRing, ringCode, ringLook, ringStep, zone } from '@ewa/content';
+import type { RingAct, RingWork } from '@ewa/content';
+import type { RingForgeEvent } from '@ewa/protocol';
+import { RING_METAL, readRingCode } from '@ewa/render';
+import { ANVIL_ID, RingForgeViews } from '../src/scene/RingForgeViews';
+import type { RingForgeDeps } from '../src/scene/RingForgeViews';
+import { InteractionTargets } from '../src/scene/interaction';
+import { NO_RING, setRingForgeActions, useRingForgeStore } from '../src/state/ringForge';
+import { RingForgeHud, breathsLine, ironWord } from '../src/world/RingForgeHud';
+
+describe('a ring as a word', () => {
+  it('means the same to content and to the renderer', () => {
+    for (const m of RING_METALS) expect(RING_METAL[m.code]).toBeDefined();
+    for (const t of RING_TEMPERS) { const c = ringCode({ metal: 'b', marks: [3, 2, 1, 0, 3] }, t); expect(readRingCode(c)).toEqual(ringLook(c)); expect(ringLook(c)!.temper).toBe(t); }
+    for (const bad of ['', 'c33333', 'c33333j', 'c333334z', 'q333331']) { expect(ringLook(bad)).toBeNull(); expect(readRingCode(bad)).toBeNull(); }
+  });
+});
+
+function world(flags: readonly string[]) {
+  const sent: unknown[] = []; const swings: number[] = []; const irons: unknown[] = []; const lens: number[] = []; const lead = vi.fn(); const firstRing = vi.fn();
+  const v = { x: 0, y: 0, z: 0 };
+  const fx = { set: vi.fn(), fire: vi.fn(), iron: (l: unknown, h?: number) => { irons.push(l === null ? null : [(l as RingWork).marks.join(','), h]); }, turnTo: vi.fn(), blow: vi.fn(), breathe: vi.fn(), rail: vi.fn(), hammer: vi.fn(), ironAt: () => v, coalsAt: () => v };
+  const feet = { x: 3, z: 48.4 };
+  const d = {
+    targets: new InteractionTargets(), interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, field: vi.fn(), spark: vi.fn(), sound: vi.fn(),
+    swing: (t: number) => { swings.push(t); }, wrist: () => true, steer: (_x: number, z: number) => { feet.z += z * 0.2; }, feet: () => feet, lead, leadReach: () => 0.4, leadBreath: vi.fn(),
+    lens: (k: number) => { lens.push(k); }, still: () => false, worn: () => '', toast: vi.fn(), firstRing,
+  } as unknown as RingForgeDeps;
+  const views = new RingForgeViews(d, () => 'Fire');
+  views.onZone(zone('cinderhold')); views.sync(new Set(flags));
+  let now = 0; const run = (ms: number): void => { for (let t = 0; t < ms; t += 25) { now += 25; views.frame(now, 25); } };
+  // the server: the same rules, answering at once
+  let w: RingWork | null = null;
+  const say = (act: 'start' | RingAct['act'], place: number | null): void => views.onMessage({ type: 'ringForge', event: 'work', act, place, species: 'coalette', ...w!, marks: [...w!.marks] } as RingForgeEvent);
+  const serve = (order: string | null): void => { w = newRing(order, 'c'); say('start', null); };
+  const doIt = (a: RingAct): void => { w = ringStep(w!, a)!; say(a.act, a.act === 'strike' ? a.place : null); };
+  return { views, sent, swings, irons, fx, lead, firstRing, lens, run, serve, doIt };
+}
+
+describe('the work', () => {
+  afterEach(() => { setRingForgeActions(null); useRingForgeStore.setState(NO_RING, true); });
+
+  it('starts on the ring that lies there, with the lead behind the bellows, and lets go of everything at the end', () => {
+    const t = world([RING_FLAGS.tongs]);
+    t.views.activate({ id: ANVIL_ID } as never);
+    expect(t.sent).toContainEqual({ action: 'start', order: 'old', metal: 'i' });
+    expect(t.lead).toHaveBeenLastCalledWith(expect.objectContaining({ y: expect.any(Number) }));
+    expect(t.views.walking).toBe(true);
+    t.run(1700);
+    expect(t.views.walking).toBe(false);
+    expect(t.views.facing).toBe(RING_FORGE.stand.angle);
+    useRingForgeStore.getState();
+    t.views.onMessage({ type: 'ringForge', event: 'end', why: 'left' });
+    expect(t.lead).toHaveBeenLastCalledWith(null);
+    expect(t.views.open).toBe(false);
+    t.run(1000);
+    expect(t.lens.at(-1)).toBe(0);
+  });
+
+  it('shows every blow the server took, in order, however fast they came: two taps in the middle, one at the crown', () => {
+    const t = world([RING_FLAGS.tongs, RING_FLAGS.old]);
+    t.views.activate({ id: ANVIL_ID } as never); t.run(1700);
+    t.serve(null);
+    for (const a of [{ act: 'breathe' }, { act: 'breathe' }, { act: 'breathe' }, { act: 'strike', place: 0 }, { act: 'strike', place: 1 }, { act: 'water' }] as RingAct[]) t.doIt(a);
+    expect(useRingForgeStore.getState().work).toMatchObject({ heat: 0, flare: 0 });
+    t.run(9000);
+    expect(t.fx.breathe).toHaveBeenCalledTimes(3);
+    expect(t.fx.blow).toHaveBeenCalledTimes(3);
+    expect(t.irons.at(-1)).toEqual(['3,3,,,', 0]);
+  });
+
+  it('waits with "done" until the last blow has landed, and with Karn until the player steps back', () => {
+    const t = world([RING_FLAGS.tongs, RING_FLAGS.old]);
+    t.views.activate({ id: ANVIL_ID } as never); t.run(1700);
+    t.serve(null); for (const place of [0, 1, 2, 3, 4]) t.doIt({ act: 'strike', place });
+    t.views.onMessage({ type: 'ringForge', event: 'made', order: null, code: 'c000001', breaths: 0, par: null, first: true });
+    t.run(200); expect(useRingForgeStore.getState().view).toBe('work');
+    t.run(9000); expect(useRingForgeStore.getState().view).toBe('made');
+    expect(t.firstRing).not.toHaveBeenCalled();
+    t.views.onMessage({ type: 'ringForge', event: 'end', why: 'left' });
+    expect(t.firstRing).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the screen', () => {
+  const calls: unknown[][] = [];
+  beforeEach(() => {
+    calls.length = 0; const say = (n: string) => (...a: unknown[]) => { calls.push([n, ...a]); };
+    setRingForgeActions({ start: say('start'), breathe: say('breathe'), water: say('water'), strike: say('strike'), again: say('again'), wear: say('wear'), close: say('close') });
+  });
+  afterEach(() => { cleanup(); setRingForgeActions(null); useRingForgeStore.setState(NO_RING, true); });
+
+  it('says how hot the iron is, what a blow leaves, and only offers what can be done', () => {
+    render(<RingForgeHud />);
+    const old = newRing('old', 'i');
+    act(() => useRingForgeStore.setState({ view: 'work', work: old, species: 'coalette' }));
+    expect((screen.getByRole('button', { name: /water/i }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(window, { code: 'KeyE' }); fireEvent.keyDown(window, { code: 'Digit2' });
+    expect(calls).toEqual([['breathe'], ['strike', 1]]);
+    const hot = [1, 2, 3].reduce<RingWork>((w) => ringStep(w, { act: 'breathe' })!, old);
+    act(() => useRingForgeStore.setState({ work: hot }));
+    expect(screen.getByRole('status').textContent).toContain('White for 3 more blows');
+    expect((screen.getByRole('button', { name: /breath$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /hips/i }) as HTMLButtonElement).disabled).toBe(true);
+    const bad = ringStep(old, { act: 'strike', place: 0 })!;
+    act(() => useRingForgeStore.setState({ work: bad }));
+    expect(screen.getByRole('status').textContent).toContain('not what they asked for');
+    fireEvent.click(screen.getByRole('button', { name: 'Melt it down' }));
+    expect(calls.at(-1)).toEqual(['start', 'old', 'i']);
+  });
+
+  it('has the right word for a breath too many', () => {
+    expect(breathsLine(3, 3)).toContain('cannot be done in fewer');
+    expect(breathsLine(9, 5)).toContain('It can be done in 5');
+    expect(ironWord({ heat: 3, flare: 1 }).line).toContain('1 more blow,');
+    expect(ironWord({ heat: 2, flare: 0 })).toEqual({ word: 'Orange', line: 'A blow takes it down to red.' });
+  });
+});

@@ -83,7 +83,7 @@ export class SendOut {
         const P = this.pose;
         P.x = _p.x; P.y = _p.y; P.z = _p.z; P.yaw = Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z); P.spin = u * 15; P.scale = S.scale;
         P.open = Math.max(0, (u - 0.86) / 0.14);
-        this.d.orbs.pose(P, 'spark_orb');
+        this.d.orbs.pose(P, 'spark_orb', this.d.orbs.rings[f.side]);
       }
       if (f.t >= f.ms + S.followMs) f.live = false;
     }

@@ -195,7 +195,7 @@ export class BattleCatch {
     this.orbs.begin();
     const shown = this.step(s);
     this.pose.scale *= this.size;
-    if (shown) this.orbs.pose(this.pose, this.orb);
+    if (shown) this.orbs.pose(this.pose, this.orb, this.orbs.rings[0]);
     this.orbs.commit();
     this.posed = true;
     if (film?.playing === true) this.shoot(film, dt);

@@ -159,6 +159,9 @@ export type { BellLook, BellSpot, PerchSpot, WindBells } from './worldfx/windBel
 export type { TrackMark } from './worldfx/tracks.js';
 export { ORB_RADIUS_M, ORB_SLOTS, ARC_DOTS, ORB_KINDS, ORB_GEM_COLOR, orbGemColor } from './worldfx/thrownOrb.js';
 export type { OrbKind } from './worldfx/thrownOrb.js';
+export { RING_METAL, orbRingGeometry, readRingCode, ringPlaceAngles, temperHex } from './worldfx/orbRing.js';
+export type { OrbRingLook } from './worldfx/orbRing.js';
+export type { RingForgeSpot } from './worldfx/ringForge.js';
 export { BATTLE_CATCH, BattleCatch } from './stage/battleCatch.js';
 export type { CatchPhase, CatchSubject } from './stage/battleCatch.js';
 export type { OrbPose } from './worldfx/thrownOrb.js';

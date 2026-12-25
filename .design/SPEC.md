@@ -101,6 +101,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.28 The bells of Skyrend](#3.28-the-bells-of-skyrend)
     - [3.29 Wildlife and sights](#3.29-wildlife-and-sights)
     - [3.30 After a defeat](#3.30-after-a-defeat)
+    - [3.31 The ring anvil of Cinderhold](#3.31-the-ring-anvil-of-cinderhold)
     - [3.32 The roamer's trail](#3.32-the-roamers-trail)
     - [3.35 Side stories](#3.35-side-stories)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
@@ -181,6 +182,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.11 Cutscenes in the world](#10.7.11-cutscenes-in-the-world)
     - [10.7.12 Leaders' halls](#10.7.12-leaders-halls)
     - [10.7.13 The bells of Skyrend](#10.7.13-the-bells-of-skyrend)
+    - [10.7.14 The ring anvil](#10.7.14-the-ring-anvil)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -230,6 +232,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.15 The aimed throw and the catch you see (Ewa Utopia)](#20.4.15-the-aimed-throw-and-the-catch-you-see-ewa-utopia)
     - [20.4.16 Free flight (Ewa Utopia)](#20.4.16-free-flight-ewa-utopia)
     - [20.4.17 The bells of Skyrend](#20.4.17-the-bells-of-skyrend)
+    - [20.4.18 The ring anvil](#20.4.18-the-ring-anvil)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -289,6 +292,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather](#30.3.11-ewa-utopias-hunt-the-starlit-grove-and-the-region-weather)
     - [30.3.12 A player in a cutscene](#30.3.12-a-player-in-a-cutscene)
     - [30.3.13 A flight round the bells](#30.3.13-a-flight-round-the-bells)
+    - [30.3.14 The ring anvil](#30.3.14-the-ring-anvil)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -1726,7 +1730,7 @@ export interface QuestDef {
   readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null;
     readonly choice?: readonly { readonly species: string; readonly level: number }[] };   // the claim names one (`choice`) <!-- added 2026-12-24 -->
 }
-export const QUESTS: readonly QuestDef[];            // the 18 story quests and the 6 side stories (§3.35, `TALE_QUESTS`) <!-- amended 2026-12-25: side stories --> <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
+export const QUESTS: readonly QuestDef[];            // the 19 story quests (q19 `q19_own_ring`, §3.31 <!-- amended 2026-12-25: the ring anvil -->) and the 6 side stories (§3.35, `TALE_QUESTS`) <!-- amended 2026-12-25: side stories --> <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
 export const ACHIEVEMENTS: readonly QuestDef[];      // Phase D5: dex 10/30/60/90/191 <!-- amended 2026-12-25: gampire (#191) --> <!-- amended 2026-12-25: the lighthouse line (#188 to #190) --> <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) --> <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-24: cryptorb, ultraze, vysion (#139–141) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> (all species; id `ach_dex_130` kept), catches 1/10/50/200, alpha, shiny, wins 10/100/500, trainer 50, PvP 1/25, 8 badges, 12 league trainers, champion, 10 statics <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-26: astaroth (#180) -->, the three mythicals that answer the bands (`ach_mythic_bands`: the `mythical_morning`, `mythical_night`, `mythical_divided` flags) <!-- amended 2026-12-10: the mythic band forms -->, trades 1/10/50, raids 1/10/50, streaks 7/30/100
 export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements and the checklist
 export const FIRST_DAY: QuestDef;                    // the new trainer's checklist, last in QUESTS <!-- added 2026-12-24 -->
@@ -2471,6 +2475,17 @@ A trainer whose whole team is out is never left before a fight nobody can fight 
 - **Who may**: only a party in which nobody can fight, so it is neither a free potion nor a way to travel. Staying is always the other choice.
 - **On offer**: a trainer, a leader or a legendary in front of such a party offers this instead of the fight (§20.9.2).
 
+### 3.31 The ring anvil of Cinderhold <!-- added 2026-12-25: the ring anvil -->
+
+An orb is a gem in a ring, the rings are Cinderhold work, and whoever wants one of their own makes it on the old anvil at the end of the lava jetty (design `.design/cinderhold.md`; content `data/ringForge.ts`, rules `ringForge.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
+
+- **The iron** (`RingWork`): heat 0 to 3, a flare, five places (crown, shoulders, sides, hips, foot), breaths taken. `ringStep` is the one rule, used by the room and the client: a **breath** is a degree more, and the third flares, white for three blows; a **blow** on an open place leaves a mark by the heat (0 notches, 1 studs, 2 wraps, 3 horns) and takes a degree, or one of the flare's blows, after which the iron is cold; **water** takes a degree, or puts the flare out. It is Karn's hall rule (`forge`: heat 3, turns 3), and a content test holds the numbers together.
+- **Jobs** (`ringJobs`, `mayMake`): the old ring first (`OLD_RING`, two of its places done), then a ring of one's own in any of four metals, and with that the slate (`RING_ORDERS`, five marks each; Teo's once Sable's neighbour has asked). An order is done when all five marks are the wanted ones; a wrong blow ends it and it is laid on again. `ringPar` is the fewest breaths it can be done with.
+- **A ring as a word** (`ringCode`, `ringLook`): the metal's letter, five marks, the temper, one of `RING_TEMPERS` (the first type of whoever worked the bellows; that list only ever grows at its end). `s303031` is silver, horns on crown, sides and foot, Fire.
+- **Kept**: `orb_rings` (migration 0040, `RingRepo`: `add`, `wear`, `worn`, `mine`, `rail`): the last `RING_FORGE.keep` 8 of a trainer, one worn at most, the worn one never dropped. `PlayerState.ring` is the worn one, for everybody in the room: it is drawn round every orb they throw and round the orbs their team comes out of. It does nothing.
+- **The rail**: the latest ring of the last 7 other trainers, by name; nobody banned, nobody blocked either way.
+- **The story** (`RING_FLAGS`, all `ring:*`, written by the room): `heard` (the smith), `tongs` (Brann Sorrel), `old`, `own`, the slate's `cart`, `watch`, `bread`, `boots`, `teo`, and `slate` with the last of them. `RING_TALK` rows are each said once (each sets a flag), before any open quest of theirs. Quest `q19_own_ring` counts the first four and pays 800 and five Ember Orbs; titles Ringmaker and By Appointment.
+
 ### 3.32 The roamer's trail <!-- added 2026-12-25: a trail for everybody -->
 
 One roaming legendary per season (`roamerOf(season)`: raikitsune, sunjaw, hyoryu in turn, Lv `ROAMER_LEVEL` 50), and every trainer with `ROAMER_TRAIL.badges` 6 has a trail of
@@ -2689,7 +2704,8 @@ export const CLIENT_MESSAGES = {
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
   sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
   windRound: WindRoundMsg,     // 2026-12-24: { action: 'start' | 'board' }, 2 per second (§3.28)
-} as const;   // exactly 34 keys (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  ringForge: RingForgeMsg,     // 2026-12-25: { action: 'start', order, metal } | 'breathe' | 'water' | { action: 'strike', place } | 'leave' | 'rail' | { action: 'wear', id }, 10 per second (§3.31)
+} as const;   // exactly 35 keys (2026-12-25 ringForge) (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2753,6 +2769,7 @@ export type ServerMessage =
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   | { readonly type: 'petted'; readonly by: string; readonly creatureId: string; readonly speciesId: string; readonly stage: number }   // added 2026-12-25 (§3.27): a hand on one of theirs, to the trainers near
   | WindRoundEvent   // added 2026-12-24 (§3.28): { type: 'windRound', event: 'ready' | 'bell' | 'done' | 'end' | 'board', ... }; last in SERVER_MESSAGE_TYPES (41 variants)
+  | RingForgeEvent   // added 2026-12-25 (§3.31): { type: 'ringForge', event: 'work' | 'made' | 'end' | 'rail' | 'seen', ... }
   | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
   | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }   // added 2026-12-24 (§3.24): whole, on joining and on every change; fires { name, x, z, at, team (3 species), rested }, flowers { id, name, x, z, at, speciesId, level }
   | { readonly type: 'whileAway'; readonly lines: readonly string[] }   // added 2026-12-24: on coming back, what happened without the player (day's reward, raids their team stood in, guests at their fire, their ghost, their camp); in place of the toasts of before
@@ -4888,6 +4905,12 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/windBells.ts` (`WorldFx.bells`), empty in every zone until the client calls `set(spots, perch)`; `onZone` clears it. Poles, perch and board are one mesh; each bell, sock and lamp is a mesh on a swinging group; the eight streamers are one mesh written per frame. All of it wears the thrown orbs' material (vertex colour, `ewaGlow`), so the only new program is the air's: streaks round a flier, the ring of moving air round a bell to be rung, a soft card on a lit lamp (one draw, normal blending, overlay MRT). No light of the budget is used. `state(id, 'sock' | 'bell' | 'lamp')`, `ring`, `wind(-1 | 1)`, `targets`, `fly`.
 
+### 10.7.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`worldfx/ringForge.ts` (`WorldFx.ringForge`), set by the client in Cinderhold and hidden everywhere else: a basalt floor on piles in the lava, a hearth with a hood that shows from the square, bellows, the anvil (black down the left half, the heel's corner gone), a bucket, a slate, and the rail with the rings. The solid parts wear the thrown orbs' material and are one draw; coals and iron share one more material, dark to white by `userData.heat`. No light of its own. `iron` lays a ring on the anvil, `turnTo` rolls the place that is struck under the hammer (the middle three twice, left and right), `blow`, `breathe`, `hammer` in the hand, `rail`.
+
+`worldfx/orbRing.ts` draws a ring from its code: the metal's torus and a mark on each place, told apart by outline first (horns stand off the rim, wraps thicken it, studs dot it, notches bite into it) and by the temper's colour second. `ThrownOrbs.pose(p, orb, ring)` puts the gem of `orb` in that ring; a code that is no ring draws the shop's. At most `RING_KINDS` 12 are kept, the ones nobody throws make room. `ThrownOrbs.rings` holds the two sides' rings of a battle: the catch and the send-outs read it.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)
@@ -5906,6 +5929,12 @@ to climb down mid-air.
 `scene/WindRoundViews.ts` owns the flight (spine §3.28). `E` at the perch sends `windRound { start }`; on `ready` the trainer sits on the bird, held; at the end of the hold `LocalPlayerController.flight` gets the town's rules: the boost is the wind's (`withWind`, from the take-off on, by the wall clock, so a dropped frame shifts nothing), the bird climbs by itself for 1.1 s, goes over roofs instead of through them (protocol `stepFlightOver`, content `roundFloor`) and lands only where one can walk away. A correction in flight takes the height back too (`reconcile(…, alt)`). What rang, and the time, are what the server says. Each bell wears what the player's flags say: a sock, itself, a lamp; during a round against the clock, a lamp as soon as it rang. No prompt shows and no hall opens under a flier.
 
 `world/WindRoundHud.tsx`: the clock in tenths (rounded down), eight pips, "With the wind" in orange, and a rose that turns with the camera: the wind's arrow, a ring that runs out until it swings, the bells still to ring (a triangle for higher or lower). After the last bell the time, the best, the place and five names; ten at the perch's board. The first round against the clock is followed by the scene `skyrend_lamps`, once, after the landing. `AudioDirector.play(id, at, rate)`: a bell's note is its playing speed.
+
+### 20.4.18 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`scene/RingForgeViews.ts` owns the anvil (spine §3.31). `E` there walks the trainer the last steps, sends the lead behind the bellows (`FollowerPool.hold`, on a floor of its own), brings the lens in over the lava (`DioramaRig.cine`; not under reduced motion) and opens the jobs, or lays the old ring on when that is the only one. Every act goes to the room and is played when it answers; acts that come faster than the hammer queue up and are played faster. The world waits meanwhile (`worldBlocked`). Somebody else at the anvil shows as sparks and a fire (`seen`). The first ring of one's own plays the scene `cinderhold_ring` when the trainer steps back; it is in Memories, under "Along the way".
+
+`world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
 
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
@@ -7109,6 +7138,10 @@ once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` te
 `game/windRound.ts` (pure) judges a flight, `ZoneRoom` holds it (`ZoneUserData.round`). While one is on, `validateInput` takes `fly` in the town with three limits of its own: `flyCap`, `flyLimit` 74 m and `mayLand` (`reachFromSpawn`). `flightCap(f, dx, dz, now)` is the boost's speed (with the usual 15 %) for a step that goes with the server's wind, read a little wide (cosine 0.3) and up to `WIND_AHEAD_MS` 250 ms ahead, and for `WIND_GRACE_MS` 700 ms after the last accepted one that did; the cruising speed otherwise. An honest flier with 400 ms of lag is never refused; boosting against the wind costs more time than it wins (`wind-round.test`: over 42 routes, and on the fastest one). `flownStep` starts the clock and rings what the accepted segment passed.
 
 A flier is not handed over at a zone's edge, not challenged, meets nothing, and walks no egg. The borrowed bird is written as `PlayerState.lead` for as long as the flight lasts. The end of a round writes the best and the flags in the room's own transactions, then sends `windRound { done }` with the board.
+
+### 30.3.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`rooms/ringForge.ts` (no Colyseus; the room hands in who, where and how to send) keeps one piece of iron per trainer, only in Cinderhold's room and only in memory. `ringForge { start }` within `useM` 3.5 m of the stand, by a trainer who is free, whose flags allow the job and whose team has somebody on its feet; every act after that within `leaveM` 5 m. Refusals: `notAllowed` with `noAnvil`, `ringFar`, `ringBusy`, `ringNotYet`, `ringNoLead` (each with a toast), `ringNone`, `ringCannot`. The iron goes when its trainer walks off, is drawn into something else or does nothing for 5 minutes (`end`). The last blow on a ring of one's own writes it (`orb_rings`, under the player's row lock) before `made` goes out. The others near get `seen`. 10 messages a second, a row of its own in `LIMITS`: a lost blow would be a lie about the iron.
 
 ## §30.4 BATTLE SUB-STATE
 

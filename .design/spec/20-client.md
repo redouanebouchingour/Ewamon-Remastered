@@ -725,6 +725,12 @@ to climb down mid-air.
 
 `world/WindRoundHud.tsx`: the clock in tenths (rounded down), eight pips, "With the wind" in orange, and a rose that turns with the camera: the wind's arrow, a ring that runs out until it swings, the bells still to ring (a triangle for higher or lower). After the last bell the time, the best, the place and five names; ten at the perch's board. The first round against the clock is followed by the scene `skyrend_lamps`, once, after the landing. `AudioDirector.play(id, at, rate)`: a bell's note is its playing speed.
 
+### 20.4.18 The ring anvil <!-- added 2026-12-25: the ring anvil -->
+
+`scene/RingForgeViews.ts` owns the anvil (spine §3.31). `E` there walks the trainer the last steps, sends the lead behind the bellows (`FollowerPool.hold`, on a floor of its own), brings the lens in over the lava (`DioramaRig.cine`; not under reduced motion) and opens the jobs, or lays the old ring on when that is the only one. Every act goes to the room and is played when it answers; acts that come faster than the hammer queue up and are played faster. The world waits meanwhile (`worldBlocked`). Somebody else at the anvil shows as sparks and a fire (`seen`). The first ring of one's own plays the scene `cinderhold_ring` when the trainer steps back; it is in Memories, under "Along the way".
+
+`world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

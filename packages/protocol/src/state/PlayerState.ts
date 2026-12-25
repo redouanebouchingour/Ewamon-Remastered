@@ -45,6 +45,8 @@ export class PlayerState extends Schema {
   @type('boolean') inScene = false;
   /** Companions (SPEC §3.27): sitting at a fire with the team (`encodeCompany`), '' = not. Written when they sit down and when they leave. */
   @type('string') company = '';
+  /** The ring round their orbs (SPEC §3.31, content `ringCode`), '' = the shop's. Written on joining and when they make or change one. */
+  @type('string') ring = '';
 }
 
 /**

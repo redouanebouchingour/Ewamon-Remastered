@@ -174,6 +174,7 @@ import { FollowerViews } from './FollowerViews';
 import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { WindRoundViews } from './WindRoundViews';
+import { RingForgeViews } from './RingForgeViews';
 import { TaleViews } from './TaleViews';
 import type { TaleFrame } from './TaleViews';
 import { noNotice, noticed } from '../state/tales';
@@ -188,7 +189,7 @@ import { PhotoTeam } from './PhotoTeam';
 import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
-import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
+import { LAMPS_SCENE_ID, RING_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
@@ -478,6 +479,9 @@ class World implements World3D {
   private updrafts: UpdraftViews | null = null;
   /** the bells of Skyrend: the poles, the perch and the flight */
   private bells: WindRoundViews | null = null;
+  /** the ring anvil of Cinderhold */
+  private rings: RingForgeViews | null = null;
+  private ringWorn = '';
   private readonly bellPose = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 };
   /** Ewa Utopia: the aimed throw and every catch near the player (SPEC §30.3.10) */
   private throws: ThrowDirector | null = null;
@@ -1096,6 +1100,8 @@ class World implements World3D {
     this.updrafts = null;
     this.bells?.onZone(null);
     this.bells = null;
+    this.rings?.dispose();
+    this.rings = null;
     this.liftActor = null;
     this.input.glider = null;
     // the creature atlases lived on the dead sprite pool: the residency goes with it (the rebuild makes a new one and
@@ -1345,6 +1351,7 @@ class World implements World3D {
         () => {
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
           this.bells?.sync(this.flags());
+          this.rings?.sync(this.flags());
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },
@@ -1427,6 +1434,14 @@ class World implements World3D {
   /** `flags` and the quests whose reward was taken (`quest:<id>`): what the townsfolk speak of (content `Since`). */
   private sinceFlags(): ReadonlySet<string> {
     return new Set([...this.flags(), ...(useSessionStore.getState().progression?.questsClaimed ?? []).map((q) => `quest:${q}`)]);
+  }
+
+  private ringLens = false;
+  /** The ring round the player's orbs: what the last room that knows them said (an arena does not). */
+  private wornRing(): string {
+    const p = this.room?.state.players.get(this.ws.selfId);
+    if (p !== undefined && this.zone?.id === this.roomZone) this.ringWorn = p.ring;
+    return this.ringWorn;
   }
 
   private flags(): ReadonlySet<string> {
@@ -1982,6 +1997,7 @@ class World implements World3D {
     this.input.flyLimit = Math.max(0, half - FLIGHT.edgeM);
     if (this.input.flying) this.input.setFly(false);
     this.bells?.onZone(h === null ? null : z);
+    this.rings?.onZone(h === null ? null : z);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
@@ -2262,6 +2278,9 @@ class World implements World3D {
         return;
       case 'windRound':
         if (this.ready && this.zoneLoaded) this.bells?.onMessage(m, performance.now());
+        return;
+      case 'ringForge':
+        if (this.ready && this.zoneLoaded) this.rings?.onMessage(m);
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -2878,6 +2897,10 @@ class World implements World3D {
         // the bells of Skyrend: a flight, or the board (the server re-checks everything)
         this.bells?.activate(t);
         return;
+      case 'anvil':
+        // the ring anvil of Cinderhold: the work, or the rail with the rings (the server keeps the iron)
+        this.rings?.activate(t);
+        return;
       case 'updraft':
         // Ewa Utopia: ride the updraft (the server re-checks the range and that the trainer is free)
         this.updrafts?.activate(t);
@@ -3006,6 +3029,8 @@ class World implements World3D {
     if (this.updrafts?.flying === true) return true;
     // the bells of Skyrend: held on the perch
     if (this.bells?.holding === true) return true;
+    // the last steps to the anvil are taken for them
+    if (this.rings?.walking === true) return false;
     return this.worldBlocked();
   }
 
@@ -3014,7 +3039,7 @@ class World implements World3D {
     return (
       (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
       menuOpen() || cutsceneOpen() || (opts.photo !== false && photoOpen()) ||
-      this.fishing.active ||
+      this.fishing.active || this.rings?.open === true ||
       useBuddyTalkStore.getState().creatureId !== null
     );
   }
@@ -3215,6 +3240,7 @@ class World implements World3D {
     };
     return new ThrowDirector({
       orbs: () => p3.worldFx.orbs,
+      ring: (id) => (id === this.ws.selfId ? this.wornRing() : (this.room?.state.players.get(id)?.ring ?? '')),
       fx: (kind, x, y, z) => p3.worldFx.catchFx(kind, x, y, z),
       ground: (x, z) => this.stepCollider?.height(x, z) ?? this.director.handle?.collider.sample(x, z) ?? 0,
       player: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
@@ -3446,6 +3472,8 @@ class World implements World3D {
         void this.director.enterBattle(this.inArena ? { ...s, terrain: this.backdrop?.terrain ?? ARENA_FALLBACK.terrain } : s);
         // the staged sequences' trainers (the transformation, the face-off, the orbs they send creatures out with)
         p3?.stage.setTrainers(this.ws.selfId, this.foe.id);
+        // each side's orbs in the ring its trainer made
+        if (p3 !== null && p3 !== undefined) { const r = p3.stage.catcher.orbs.rings; r[0] = this.wornRing(); r[1] = s.foeId === null ? '' : (this.room?.state.players.get(s.foeId)?.ring ?? ''); }
         // giant raids: the giant beyond the ring, the four trainers' creatures before it, the other three from the seats
         r.stage.setGiantLayout?.(s.format === 'raid');
         if (s.format === 'raid') {
@@ -3755,7 +3783,7 @@ class World implements World3D {
       } else {
         // first person: the body under the camera faces where the player looks
         // Ewa Utopia: aiming an orb, the body faces the aim
-        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : (this.tales?.facing ?? this.ownEwamon?.facing ?? this.input.pose.angle);
+        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : (this.tales?.facing ?? this.rings?.facing ?? this.ownEwamon?.facing ?? this.input.pose.angle);
         this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking || this.input.riding);
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
@@ -3772,6 +3800,7 @@ class World implements World3D {
       // (free flight too: a boosted flier outruns the spring)
       if (flying || this.input.flying) this.renderer.camera.follow(selfId);
       this.bells?.frame(now);
+      this.rings?.frame(now, frameDt);
       if (this.bells?.holding === true) this.followerPool?.face(selfId, ROUND.perch.angle);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
@@ -4057,6 +4086,38 @@ class World implements World3D {
     });
     if (this.zone !== null && this.zoneLoaded) this.bells.onZone(this.zone);
     this.bells.sync(this.flags());
+    this.rings = new RingForgeViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      send: (m) => this.ws.send('ringForge', m),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      fx: () => (this.disposed ? null : p3.worldFx.ringForge),
+      field: (kind, x, y, z) => p3.worldFx.field(kind, x, y, z),
+      spark: (kind, x, y, z) => p3.worldFx.catchFx(kind, x, y, z),
+      sound: (id, at, rate) => this.audio.play(id, at, rate),
+      swing: (t) => p3.actors.setAct(this.ws.selfId, 'throw', t),
+      wrist: (out, along) => p3.actors.wristOf(this.ws.selfId, false, out, along),
+      steer: (dx, dz) => { this.input.override = dx === 0 && dz === 0 ? null : { ax: dx, az: dz, running: false }; },
+      feet: () => ({ x: this.input.pose.x, z: this.input.pose.z }),
+      lead: (at) => { if (this.ownEwamon !== null) this.ownEwamon.rest = at !== null; p3.followers.hold(this.ws.selfId, at); },
+      leadReach: () => Math.max(0.2, p3.followers.billboardOf(this.ws.selfId)?.frontM(1.2) ?? 0.4),
+      leadBreath: (species) => {
+        const bb = p3.followers.billboardOf(this.ws.selfId); const at = p3.followers.positionOf(this.ws.selfId, this.scratchV);
+        bb?.setPose('lunge', 620);
+        if (at !== null) this.sound.creature(species, 'call', { x: at.x, y: at.y, z: at.z }, { gainDb: -8 });
+      },
+      lens: (k, pos, look, fov) => {
+        const c = p3.rig.cine;
+        if (pos === null || look === null) { if (this.ringLens) { c.k = 0; c.free = false; this.ringLens = false; } return; }
+        this.ringLens = true; c.pos.copy(pos); c.look.copy(look); c.focus.copy(look); c.fov = fov; c.roll = 0; c.free = true; c.k = k;
+      },
+      still: () => getEffectiveSettings().reduced || this.fpOn,
+      worn: () => this.wornRing(),
+      toast: (text) => toast('info', text),
+      firstRing: () => void this.playFirst(RING_SCENE_ID, () => {}),
+    }, (species) => speciesDef(species)?.types[0] ?? 'Normal');
+    if (this.zone !== null && this.zoneLoaded) this.rings.onZone(this.zone);
+    this.rings.sync(this.flags());
     // a take-off: a gust off the edge
     this.input.onGlide = (g) => p3.worldFx.field('gust', g.x0, (this.stepCollider?.height(g.x0, g.z0) ?? 0) + 0.6, g.z0, g.dx, g.dz);
     // the room joined before the renderer (or the renderer was rebuilt): the leads already in view

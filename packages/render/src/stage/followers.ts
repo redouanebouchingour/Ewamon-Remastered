@@ -116,7 +116,7 @@ interface Entry {
   side: -1 | 0 | 1;
   gapK: number;
   /** companions: a place it was asked to, and the way it faces there; null = none */
-  held: { x: number; z: number; yaw: number } | null;
+  held: { x: number; z: number; yaw: number; y: number | null } | null;
   /** companions: where it appears next instead of behind its owner */
   from: { readonly x: number; readonly z: number; readonly yaw: number } | null;
 }
@@ -288,11 +288,11 @@ export class FollowerPool {
   setClear(f: ((x: number, z: number) => boolean) | null): void { this.clearAt = f; }
   private clearAt: ((x: number, z: number) => boolean) | null = null;
 
-  /** Companions: it walks to (x, z), faces `yaw` and stays; null = it follows again. Ignored while ridden or not placed. */
-  hold(owner: string, at: { readonly x: number; readonly z: number; readonly yaw: number } | null): void {
+  /** Companions: it walks to (x, z), faces `yaw` and stays; null = it follows again. Ignored while ridden or not placed. `y`: a floor there that is not the ground's. */
+  hold(owner: string, at: { readonly x: number; readonly z: number; readonly yaw: number; readonly y?: number } | null): void {
     const e = this.entries.get(owner);
     if (e === undefined || e.ridden) return;
-    e.held = at === null ? null : { x: at.x, z: at.z, yaw: at.yaw };
+    e.held = at === null ? null : { x: at.x, z: at.z, yaw: at.yaw, y: at.y ?? null };
     if (at === null) { e.count = 0; e.head = 0; e.stillS = 0; }
   }
 
@@ -542,7 +542,8 @@ export class FollowerPool {
     this.faceTo(e, d > 0.35 ? Math.atan2(dx, dz) : h.yaw, dt);
     e.speed = dt > 0 ? step / dt : 0;
     const g = this.owners.groundAt(e.pos.x, e.pos.z);
-    if (Number.isFinite(g)) e.pos.y = g;
+    if (h.y !== null) e.pos.y = Math.max(h.y, Number.isFinite(g) ? g : h.y);
+    else if (Number.isFinite(g)) e.pos.y = g;
     e.ownerLast.copy(owner); e.ownerSpeed = 0; e.stillS = 0; e.hop = 0; e.waitS = 0;
     this.normalAt(e);
     e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);

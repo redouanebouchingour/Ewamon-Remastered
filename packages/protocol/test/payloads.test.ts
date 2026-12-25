@@ -84,6 +84,10 @@ const CASES: Record<ClientMessageType, Case> = {
     valid: { action: 'start' },
     invalid: [{}, { action: 'finish' }, { action: 3 }],
   },
+  ringForge: {
+    valid: { action: 'strike', place: 4 },
+    invalid: [{}, { action: 'strike' }, { action: 'strike', place: 5 }, { action: 'strike', place: 1.5 }, { action: 'start', order: 'old' }, { action: 'start', order: null, metal: 'gold' }, { action: 'wear', id: 'mine' }, { action: 'made', code: 'c333331' }],
+  },
   battleAction: {
     valid: { battleId: U1, turn: 1, action: { kind: 'move', move: 'tackle' } },
     invalid: [
@@ -215,11 +219,11 @@ const CASES: Record<ClientMessageType, Case> = {
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 34 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(34);
-    expect(CLIENT_MESSAGE_COUNT).toBe(34);
+  it('has exactly 35 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(35);
+    expect(CLIENT_MESSAGE_COUNT).toBe(35);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
-      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft', 'windRound',
+      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft', 'windRound', 'ringForge',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',

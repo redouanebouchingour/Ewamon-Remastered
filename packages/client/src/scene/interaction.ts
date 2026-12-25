@@ -6,7 +6,7 @@
  */
 import type { HudPrompt } from './HudWriter';
 
-export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'fire' | 'flower' | 'campfire' | 'companion' | 'track';
+export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'anvil' | 'fire' | 'flower' | 'campfire' | 'companion' | 'track';
 
 /**
  * Client ranges stay inside the server's (3 m for npc / item / warp / switch, 4 m for a league trainer at its
@@ -40,6 +40,8 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   updraft: 2.6,
   // the bells of Skyrend: the perch (server ROUND.useM = 3.5)
   perch: 2.8,
+  // the ring anvil of Cinderhold, and the rail where the rings hang (server RING_FORGE.useM = 3.5)
+  anvil: 2.6,
   // traces of other trainers (content TRACE.reachM; the server allows a metre more)
   fire: 3,
   flower: 3,

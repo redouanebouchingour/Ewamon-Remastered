@@ -34,4 +34,5 @@ export * from './dreamrift';
 export * from './giantDen';
 export * from './companions';
 export * from './rounds';
+export * from './rings';
 export * from './champion';

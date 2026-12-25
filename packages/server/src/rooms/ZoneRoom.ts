@@ -122,7 +122,10 @@ import type { RoundFlight } from '../game/windRound';
 import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
-import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
+import { RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
+import { RingForge } from './ringForge';
+import type { Smith } from './ringForge';
+import type { RingRefusal, RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_TRAIL, ghostReport, seasonAt, shadowLevel } from '@ewa/content';
 import {
@@ -472,6 +475,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private road!: CompanionRoad;
   /** companions: who sits at which fire */
   private fireside!: Fireside;
+  /** the ring anvil of Cinderhold (null elsewhere) */
+  private ringForge: RingForge | null = null;
   /**
    * player uuid → its `ewa:dm:<id>` callback (§30.7.2: DMs pushed live while the player is in this room) and its
    * `ewa:arena:<id>` callback (arena PvP: queue status, friend invites — a ServerMessage forwarded as is)
@@ -617,6 +622,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       send: (playerId, msg) => this.sendTo(playerId, msg),
     });
     this.fireside = new Fireside({ repos: deps.repos, content: deps.content });
+    if (this.zone.id === RING_FORGE.zoneId) {
+      this.ringForge = new RingForge({
+        repos: deps.repos, content: deps.content, now: () => this.now(),
+        send: (id, m) => this.sendTo(id, m),
+        others: (id, m) => this.sendNear(RING_FORGE.stand.x, RING_FORGE.stand.z, m, id),
+        wear: (id, code) => { const p = this.state.players.get(id); if (p !== undefined) p.ring = code; },
+        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== null && c !== undefined) await this.roundFlag(c, steps); },
+      });
+    }
     this.road = new CompanionRoad({ repos: deps.repos, clock: deps.clock, log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }), zoneId: this.zone.id });
     this.tower = new TowerSessions({
       repos: deps.repos,
@@ -712,7 +726,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const guild = await deps.repos.social.guildOf(tx, playerId);
       const banner = await deps.repos.banners.get(tx, playerId);
       const wins = await deps.repos.history.winsUpTo(tx, playerId, GENTLE_WINS);
-      return { player, party, badges, flags, inventory, wins, guildTag: guild?.tag ?? null, flair: flairOf(banner) };
+      const ring = await deps.repos.rings.worn(tx, playerId);
+      return { player, party, badges, flags, inventory, wins, ring, guildTag: guild?.tag ?? null, flair: flairOf(banner) };
     });
     if (loaded.player === null) throw new ServerError(401, 'noPlayer');
     if (loaded.party.length === 0) throw new ServerError(409, 'noParty');
@@ -796,6 +811,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       ps.body = row.body;
       ps.guildTag = loaded.guildTag ?? '';
       ps.flair = loaded.flair;
+      ps.ring = loaded.ring;
       this.state.players.set(playerId, ps);
     } else {
       // A takeover is always a NEW client (a reload or a second tab; a Colyseus reconnection never reaches onJoin),
@@ -938,6 +954,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
     await this.road.drop(playerId);
     this.fireside.drop(playerId);
+    this.ringForge?.drop(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1518,6 +1535,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onUpdraft(client, data as ClientPayload<'updraft'>);
         case 'windRound':
           return this.onWindRound(client, data as ClientPayload<'windRound'>);
+        case 'ringForge':
+          return this.onRingForge(client, data as ClientPayload<'ringForge'>);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1845,6 +1864,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (r.touched.length > 0) this.sendMsg(client, progressionOnly({ questProgress: r.touched }));
         const step = this.zone.id === ROUND.zoneId ? (roundTalk(npcId, ud.flags)?.sets ?? null) : null;
         if (step !== null) await this.roundFlag(client, [step], step === ROUND_FLAGS.wool ? ROUND_SCARF : null);
+        const ringStep = ringTalk(npcId, ud.flags)?.sets ?? null;
+        if (ringStep !== null) await this.roundFlag(client, [ringStep]);
         const told = taleTalk(npcId, ud.flags)?.sets ?? null;
         if (told !== null) await this.roundFlag(client, [told]);
         for (const s of r.short) this.sendMsg(client, { type: 'toast', level: 'info', text: `Bring ${s.qty} × ${this.itemName(s.item)} to deliver.` });
@@ -3753,6 +3774,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     for (const c of this.challenges.sweep(now)) this.sendTo(c.fromId, { type: 'challengeResult', targetId: c.toId, result: 'expired' });
     // 9a. the bells of Skyrend: a round whose wicks have burnt down
     this.roundPass(now);
+    // 9a'. the ring anvil of Cinderhold: whoever walked off has no iron in the fire
+    this.ringForge?.tick(this.smith);
     // 9b. Phase D13: ranked matches waiting in this arena room
     if (this.rankedArena.size > 0) this.rankedPass(now);
     // 9c. trainer sight: a spotted player whose client never sent the trainer's interact fights anyway
@@ -4081,6 +4104,28 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.sendMsg(client, { type: 'toast', level: 'success', text: `Ottla gave you a ${this.itemName(gift)}. An Ewamon can hold it.` });
     }
     this.sendMsg(client, progressionOnly({ flags: r.fresh, ...(r.quest.length > 0 ? { questProgress: r.quest } : {}) }));
+  }
+
+  // ─── the ring anvil of Cinderhold (SPEC §3.31) ──────────────────────────────
+
+  private readonly smith = (playerId: string): Smith | null => {
+    const ps = this.state.players.get(playerId);
+    const ud = this.clientOf(playerId)?.userData;
+    if (ps === undefined || ud === undefined) return null;
+    const busy = ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.inScene(playerId) || this.raid?.isParticipant(playerId) === true;
+    return { id: playerId, x: ps.x, z: ps.z, busy, flags: ud.flags, lead: ud.lead?.speciesId ?? null };
+  };
+
+  private async onRingForge(client: ZoneClient, m: ClientPayload<'ringForge'>): Promise<void> {
+    const p = this.smith(client.userData!.playerId);
+    const why = this.ringForge === null || p === null ? 'noAnvil' : await this.ringForge.on(p, m);
+    if (why === null) return;
+    const text: Partial<Record<RingRefusal, string>> = {
+      noAnvil: 'The anvil is in Cinderhold.', ringFar: 'Step up to the anvil first.', ringBusy: 'Not right now. Finish what you are doing first.', ringNotYet: RING_NOT_YET,
+      ringNoLead: 'Somebody has to work the bellows, and your team is worn out. The healer is open.',
+    };
+    if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
+    this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });
   }
 
   /** Once a second is plenty: the wicks burn down, a borrowed bird is wanted home, a perch is not a bench. */
@@ -4417,10 +4462,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   }
 
   /** A message to every trainer within `NEAR_M` of (x, z) (an orb, a strike: what the people around should see). */
-  private sendNear(x: number, z: number, msg: ServerMessage): void {
+  private sendNear(x: number, z: number, msg: ServerMessage, but: string | null = null): void {
     for (const c of this.clients) {
       const ud = c.userData;
-      if (ud === undefined || ud.replaced) continue;
+      if (ud === undefined || ud.replaced || ud.playerId === but) continue;
       const p = this.state.players.get(ud.playerId);
       if (p === undefined || Math.hypot(p.x - x, p.z - z) > NEAR_M) continue;
       this.sendMsg(c, msg);

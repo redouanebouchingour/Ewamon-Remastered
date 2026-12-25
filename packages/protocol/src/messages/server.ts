@@ -342,6 +342,7 @@ export type ServerMessage =
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }
   // the bells of Skyrend (SPEC §3.28): a flight's course, as the server sees it
   | WindRoundEvent
+  | RingForgeEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
@@ -443,6 +444,7 @@ export const SERVER_MESSAGE_TYPES = [
   'leadStrike',
   'updraft',
   'windRound',
+  'ringForge',
   'petted',
 ] as const satisfies readonly ServerMessageType[];
 
@@ -781,6 +783,30 @@ export const WindRoundServerMsg = z.discriminatedUnion('event', [
 ]);
 export type WindRoundEvent = z.infer<typeof WindRoundServerMsg>;
 
+const HeatSchema = z.number().int().min(0).max(3);
+const RingCodeSchema = z.string().min(1).max(8);
+/**
+ * The ring anvil of Cinderhold (SPEC §3.31). `work`: how the iron stands after `act` (`marks` per place, null = not struck); `made`: the last blow (`code` content
+ * `ringCode`, `par` the fewest breaths for an order); `end`: the iron is off the anvil; `rail`: other trainers' latest rings and one's own; `seen`: what somebody else
+ * does there, for whoever stands near.
+ */
+export const RingForgeServerMsg = z.discriminatedUnion('event', [
+  z.object({
+    type: z.literal('ringForge'), event: z.literal('work'), act: z.enum(['start', 'breathe', 'water', 'strike']), place: z.number().int().min(0).max(4).nullable(),
+    order: z.string().max(16).nullable(), metal: z.string().length(1), heat: HeatSchema, flare: HeatSchema, marks: z.array(HeatSchema.nullable()).length(5),
+    breaths: z.number().int().min(0), species: z.string().min(1).max(40),
+  }),
+  z.object({ type: z.literal('ringForge'), event: z.literal('made'), order: z.string().max(16).nullable(), code: RingCodeSchema, breaths: z.number().int().min(0), par: z.number().int().min(0).nullable(), first: z.boolean() }),
+  z.object({ type: z.literal('ringForge'), event: z.literal('end'), why: z.enum(['left', 'time']) }),
+  z.object({
+    type: z.literal('ringForge'), event: z.literal('rail'),
+    rings: z.array(z.object({ name: z.string().max(32), code: RingCodeSchema, species: z.string().max(40), at: z.number().int() })).max(20),
+    mine: z.array(z.object({ id: z.string().max(64), code: RingCodeSchema, species: z.string().max(40), worn: z.boolean(), at: z.number().int() })).max(20),
+  }),
+  z.object({ type: z.literal('ringForge'), event: z.literal('seen'), by: z.string().min(1).max(64), act: z.enum(['start', 'breathe', 'water', 'strike']), heat: HeatSchema, flare: HeatSchema }),
+]);
+export type RingForgeEvent = z.infer<typeof RingForgeServerMsg>;
+
 const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
 /** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
 export const LeadStrikeOutMsg = z.object({
@@ -838,6 +864,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   LeadStrikeOutMsg,
   UpdraftFlightMsg,
   WindRoundServerMsg,
+  RingForgeServerMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -884,6 +911,7 @@ export const SERVER_MESSAGES = {
   leadStrike: LeadStrikeOutMsg,
   updraft: UpdraftFlightMsg,
   windRound: WindRoundServerMsg,
+  ringForge: RingForgeServerMsg,
   petted: PettedMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
