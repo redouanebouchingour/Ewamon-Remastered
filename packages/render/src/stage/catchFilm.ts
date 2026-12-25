@@ -16,7 +16,7 @@ export const CATCH_FILM = Object.freeze({
   /** the strike: the creature drawn into the orb */
   pull: Object.freeze({ fov: 40, share: 0.5, minM: 1.7, upM: 0.35, upH: 0.35 }),
   /** the orb on the ground: its distance in radii, how much of that the shakes close, how far the lens drifts round it (degrees) */
-  orb: Object.freeze({ fov: 30, radii: 7.4, minM: 0.95, close: 0.3, driftDeg: [16, -12] as const, upR: 1.5, minUpM: 0.2 }),
+  orb: Object.freeze({ fov: 30, radii: 11, minM: 1.4, close: 0.32, driftDeg: [16, -12] as const, upR: 1.5, minUpM: 0.2 }),
   /** the creature again: the share of the frame it fills and the drift */
   show: Object.freeze({ fov: 34, share: 0.5, minM: 1.5, maxM: 7.5, fromK: 1.28, driftDeg: [14, -6] as const, upM: 0.14, upH: 0.22 }),
   /** light: at the first shake and after the last one (x the zone's exposure; the vignette) */
