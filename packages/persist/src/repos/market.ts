@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, gte, ilike, lte, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { MARKET, MIN_BID_INCREMENT } from '../constants';
 import type { Tx } from '../db';
-import { fail } from '../errors';
+import { fail, isPersistError } from '../errors';
 import { bids, creatureInstances, listings } from '../schema/index';
 import type { ListingRow } from '../schema/index';
 import type { BidView, ListingView, MarketQuery } from '../types';
@@ -25,6 +25,8 @@ export interface ClosedListing {
   readonly isShiny: boolean;
   /** the sale price when sold */
   readonly price: number | null;
+  /** it could not be settled: taken down, the bid paid back, the creature left where it is */
+  readonly voided?: true;
 }
 
 export interface NewListing {
@@ -73,11 +75,25 @@ function assertOpen(l: ListingRow, now: Date): void {
 
 /** Returns the listed creature to the seller's box (used by cancel and no-bid expiry). */
 async function returnToSeller(tx: Tx, l: ListingRow): Promise<void> {
-  await creatureRepo.moveToSlot(tx, l.creatureId, 'box', 'nextBox');
+  const [c] = await tx.select({ ownerId: creatureInstances.ownerId }).from(creatureInstances).where(eq(creatureInstances.id, l.creatureId)).limit(1);
+  if (c?.ownerId !== l.sellerId) fail('NotOwner');
+  await creatureRepo.moveToSlot(tx, l.creatureId, 'box', 'nextBox', ['listing']);
+}
+
+/** A listing nobody can settle: the bid goes back, the listing is cancelled, the creature stays where it is. */
+async function voidListing(tx: Tx, l: ListingRow, why: string, now: Date): Promise<void> {
+  if (l.currentBidderId !== null && l.currentBid !== null) {
+    await playerRepo.lock(tx, l.currentBidderId);
+    await playerRepo.addMoney(tx, l.currentBidderId, l.currentBid);
+  }
+  await tx.update(listings).set({ status: 'cancelled', resolvedAt: now }).where(eq(listings.id, l.id));
+  await auditRepo.write(tx, { actorId: null, action: 'listing.void', subject: l.id, detail: { sellerId: l.sellerId, creatureId: l.creatureId, why, bidderId: l.currentBidderId, refund: l.currentBid } }, now);
 }
 
 /** Sells the listing's creature to `buyerId` for `price`: transfer + pay seller (price - fee). Money for the buyer is already escrowed/charged by the caller. */
 async function settleSale(tx: Tx, l: ListingRow, buyerId: string, price: number, now: Date): Promise<void> {
+  const [c] = await tx.select({ slotKind: creatureInstances.slotKind }).from(creatureInstances).where(eq(creatureInstances.id, l.creatureId)).limit(1);
+  if (c?.slotKind !== 'listing') fail('InvalidSlot', 'the creature is not where its listing left it');
   await creatureRepo.transferCreature(tx, l.creatureId, l.sellerId, buyerId, 'marketSale', now);
   await playerRepo.addMoney(tx, l.sellerId, price - marketFee(price));
   await tx
@@ -165,7 +181,7 @@ export const marketRepo = {
     if (c.ownerId !== l.sellerId) fail('NotOwner');
     if (c.locked) fail('Locked');
     if (c.slotKind !== 'party' && c.slotKind !== 'box') fail('InvalidSlot', `creature is ${c.slotKind}`);
-    await creatureRepo.moveToSlot(tx, l.creatureId, 'listing', 'nextBox'); // throws PartyMinimum when it would empty the party
+    await creatureRepo.moveToSlot(tx, l.creatureId, 'listing', 'nextBox', ['party', 'box']); // throws PartyMinimum when it would empty the party
     const [row] = await tx
       .insert(listings)
       .values({
@@ -248,7 +264,9 @@ export const marketRepo = {
   /**
    * Expiry job: FOR UPDATE SKIP LOCKED over active && expiresAt <= now. With a bid → sold (transfer,
    * pay seller minus fee; the winner's money was escrowed at bid time). Without → creature back to
-   * the seller's box, status expired. Returns how many listings were closed.
+   * the seller's box, status expired. Returns how many listings were closed. Each is settled in a savepoint of its
+   * own: one that cannot be (its creature is no longer where the listing left it) is cancelled with the bid paid back,
+   * and never holds up the others.
    */
   async closeExpired(tx: Tx, now: Date, limit: number): Promise<number> {
     return (await marketRepo.closeExpiredDetailed(tx, now, limit)).length;
@@ -264,18 +282,26 @@ export const marketRepo = {
       .orderBy(asc(listings.expiresAt), asc(listings.id))
       .limit(clampInt(limit, 1, 1000))
       .for('update', { skipLocked: true });
-    for (const l of due) {
+    const settle = async (tx: Tx, l: ListingRow): Promise<ClosedListing> => {
       const base = { id: l.id, sellerId: l.sellerId, creatureId: l.creatureId, speciesId: l.speciesId, isAlpha: l.isAlpha, isShiny: l.isShiny };
       if (l.currentBidderId !== null && l.currentBid !== null) {
         await playerRepo.lockMany(tx, [l.sellerId, l.currentBidderId]);
         await settleSale(tx, l, l.currentBidderId, l.currentBid, now);
-        out.push({ ...base, sold: true, buyerId: l.currentBidderId, price: l.currentBid });
-      } else {
-        await playerRepo.lock(tx, l.sellerId);
-        await returnToSeller(tx, l);
-        await tx.update(listings).set({ status: 'expired', resolvedAt: now }).where(eq(listings.id, l.id));
-        await auditRepo.write(tx, { actorId: null, action: 'listing.expired', subject: l.id, detail: { sellerId: l.sellerId } }, now);
-        out.push({ ...base, sold: false, buyerId: null, price: null });
+        return { ...base, sold: true, buyerId: l.currentBidderId, price: l.currentBid };
+      }
+      await playerRepo.lock(tx, l.sellerId);
+      await returnToSeller(tx, l);
+      await tx.update(listings).set({ status: 'expired', resolvedAt: now }).where(eq(listings.id, l.id));
+      await auditRepo.write(tx, { actorId: null, action: 'listing.expired', subject: l.id, detail: { sellerId: l.sellerId } }, now);
+      return { ...base, sold: false, buyerId: null, price: null };
+    };
+    for (const l of due) {
+      try {
+        out.push(await tx.transaction((sp) => settle(sp, l)));
+      } catch (e) {
+        if (!isPersistError(e)) throw e;
+        await voidListing(tx, l, e.code, now);
+        out.push({ id: l.id, sellerId: l.sellerId, creatureId: l.creatureId, speciesId: l.speciesId, isAlpha: l.isAlpha, isShiny: l.isShiny, sold: false, buyerId: null, price: null, voided: true });
       }
     }
     return out;

@@ -1,4 +1,6 @@
-import { and, asc, desc, eq, ilike, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, isNull, lt, or, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { GUILD_CREATE_COST, GUILD_MAX_MEMBERS } from '../constants';
 import type { Tx } from '../db';
 import { fail } from '../errors';
@@ -27,6 +29,11 @@ async function pairRow(tx: Tx, a: string, b: string, lock: boolean): Promise<Fri
     .limit(1);
   const [row] = lock ? await q.for('update') : await q;
   return row ?? null;
+}
+
+/** `other` is nobody `me` blocked. */
+function notBlocked(me: string, other: AnyPgColumn): SQL {
+  return sql`not exists (select 1 from ${playerBlocks} b where b.blocker_id = ${me} and b.blocked_id = ${other})`;
 }
 
 function guildView(g: GuildRow, memberCount: number): GuildView {
@@ -146,6 +153,22 @@ export const socialRepo = {
     return row!;
   },
 
+  /** Messages `fromId` wrote since `toId` last wrote back, counted up to `atMost`. */
+  async unanswered(tx: Tx, fromId: string, toId: string, atMost: number): Promise<number> {
+    const [back] = await tx
+      .select({ at: messages.sentAt })
+      .from(messages)
+      .where(and(eq(messages.fromId, toId), eq(messages.toId, fromId)))
+      .orderBy(desc(messages.sentAt))
+      .limit(1);
+    const rows = await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.fromId, fromId), eq(messages.toId, toId), back === undefined ? undefined : gt(messages.sentAt, back.at)))
+      .limit(atMost);
+    return rows.length;
+  },
+
   /** Newest first, optionally before a timestamp; limit clamped to 1..50. */
   async thread(tx: Tx, a: string, b: string, before: Date | null, limit: number): Promise<MessageView[]> {
     const pair = or(and(eq(messages.fromId, a), eq(messages.toId, b)), and(eq(messages.fromId, b), eq(messages.toId, a)));
@@ -171,7 +194,7 @@ export const socialRepo = {
     const rows = await tx
       .select({ fromId: messages.fromId, n: sql<number>`count(*)::int` })
       .from(messages)
-      .where(and(eq(messages.toId, playerId), isNull(messages.readAt)))
+      .where(and(eq(messages.toId, playerId), isNull(messages.readAt), notBlocked(playerId, messages.fromId)))
       .groupBy(messages.fromId);
     const out: Record<string, number> = {};
     for (const r of rows) out[r.fromId] = Number(r.n);
@@ -180,7 +203,8 @@ export const socialRepo = {
 
   /**
    * Talking to other players: the player's threads, newest first, one per other player (friends or not): the last
-   * message, whether the player sent it, and the unread count from them. At most `limit` (1..50).
+   * message, whether the player sent it, and the unread count from them. At most `limit` (1..50). Whoever the player
+   * blocked is not in it (the messages stay: they are back with the block's end, and a report can point at them).
    */
   async conversations(
     tx: Tx,
@@ -191,7 +215,7 @@ export const socialRepo = {
     const rows = await tx
       .select({ fromId: messages.fromId, toId: messages.toId, text: messages.text, sentAt: messages.sentAt })
       .from(messages)
-      .where(or(eq(messages.fromId, playerId), eq(messages.toId, playerId)))
+      .where(or(and(eq(messages.fromId, playerId), notBlocked(playerId, messages.toId)), and(eq(messages.toId, playerId), notBlocked(playerId, messages.fromId))))
       .orderBy(desc(messages.sentAt), desc(messages.id))
       .limit(CONVERSATION_SCAN);
     const last: { otherId: string; text: string; sentAt: Date; fromId: string }[] = [];

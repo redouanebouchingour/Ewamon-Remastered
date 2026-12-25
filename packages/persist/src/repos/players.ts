@@ -62,8 +62,12 @@ export const playerRepo = {
     const [row] = await tx
       .insert(players)
       .values({ username: p.username, usernameLower, email, passwordHash: p.passwordHash, createdAt: now, lastSeenAt: now })
+      .onConflictDoNothing()
       .returning({ id: players.id });
-    return { id: row!.id };
+    if (row !== undefined) return { id: row.id };
+    // somebody took it between the look and the write
+    const [taken] = await tx.select({ id: players.id }).from(players).where(eq(players.usernameLower, usernameLower)).limit(1);
+    return fail(taken !== undefined ? 'UsernameTaken' : 'EmailTaken');
   },
 
   async byId(tx: Tx, id: string): Promise<PlayerRow | null> {

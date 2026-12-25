@@ -61,6 +61,33 @@ export const inventoryRepo = {
     return row.qty;
   },
 
+  /**
+   * A reward: as many as the stack still holds (at most `INVENTORY_MAX_QTY`), the rest is left. It never throws for a
+   * full stack, so what a player already won, a login or somebody else's share does not fail over one item. A purchase
+   * uses `add`: nobody pays for what does not fit. Returns the new quantity.
+   */
+  async grant(tx: Tx, playerId: string, itemId: string, qty: number): Promise<number> {
+    if (!Number.isInteger(qty) || qty < 0) fail('InvalidArgument', 'a grant is a whole number, never below zero');
+    if (qty === 0) return inventoryRepo.qty(tx, playerId, itemId);
+    const n = Math.min(qty, INVENTORY_MAX_QTY);
+    const [row] = await tx
+      .insert(inventoryItems)
+      .values({ playerId, itemId, qty: n })
+      .onConflictDoUpdate({
+        target: [inventoryItems.playerId, inventoryItems.itemId],
+        set: { qty: sql`least(${inventoryItems.qty} + ${n}, ${INVENTORY_MAX_QTY})` },
+      })
+      .returning({ qty: inventoryItems.qty });
+    return row!.qty;
+  },
+
+  /** `grant` for several items. Returns the new quantities. */
+  async grantMany(tx: Tx, playerId: string, items: Readonly<Record<string, number>>): Promise<Record<string, number>> {
+    const out: Record<string, number> = {};
+    for (const itemId of Object.keys(items).sort()) out[itemId] = await inventoryRepo.grant(tx, playerId, itemId, items[itemId]!);
+    return out;
+  },
+
   /** Convenience: several grants/spends in one call; any failure throws and (inside a tx) rolls all back. */
   async addMany(tx: Tx, playerId: string, deltas: Readonly<Record<string, number>>): Promise<Record<string, number>> {
     const out: Record<string, number> = {};

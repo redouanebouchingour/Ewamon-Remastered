@@ -25,6 +25,7 @@ export async function runMarketExpiry(deps: MarketExpiryDeps, now: Date = new Da
     const closed = await repos.db.transaction(async (tx) => {
       const rows = await repos.market.closeExpiredDetailed(tx, now, batch);
       for (const r of rows) {
+        if (r.voided === true) deps.log.warn({ listingId: r.id, creatureId: r.creatureId }, 'a listing could not be settled: cancelled, its bid paid back');
         if (!r.sold || r.buyerId === null) continue;
         await repos.progress.markSeen(tx, r.buyerId, r.speciesId, now);
         await repos.progress.markCaught(tx, r.buyerId, r.speciesId, r.isAlpha, now, r.isShiny === true);

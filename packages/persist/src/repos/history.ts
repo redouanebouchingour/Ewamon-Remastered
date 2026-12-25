@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Tx } from '../db';
 import { fail } from '../errors';
 import { battleHistory, battleShares, creatureInstances, tradeHistory } from '../schema/index';
@@ -95,6 +95,16 @@ export const historyRepo = {
       .select({ id: battleHistory.id })
       .from(battleHistory)
       .where(and(eq(battleHistory.playerId, playerId), inArray(battleHistory.result, ['win', 'caught'])))
+      .limit(atMost);
+    return rows.length;
+  },
+
+  /** How often these two fought each other since `since` (the player's own rows), counted up to `atMost`. */
+  async foughtSince(tx: Tx, playerId: string, opponentId: string, since: Date, atMost: number): Promise<number> {
+    const rows = await tx
+      .select({ id: battleHistory.id })
+      .from(battleHistory)
+      .where(and(eq(battleHistory.playerId, playerId), gte(battleHistory.happenedAt, since), eq(battleHistory.opponent, opponentId)))
       .limit(atMost);
     return rows.length;
   },

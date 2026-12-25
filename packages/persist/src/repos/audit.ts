@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import type { Tx } from '../db';
 import { auditLog } from '../schema/index';
@@ -15,6 +15,15 @@ export interface AuditEntry {
 export const auditRepo = {
   async write(tx: Tx, e: AuditEntry, now: Date): Promise<void> {
     await tx.insert(auditLog).values({ actorId: e.actorId, action: e.action, subject: e.subject, detail: e.detail, at: now });
+  },
+
+  /** How often a player's own `action` was written since `since`, and what its `detail.<field>` numbers add up to. */
+  async tally(tx: Tx, actorId: string, action: string, since: Date, field = 'amount'): Promise<{ readonly n: number; readonly sum: number }> {
+    const [r] = await tx
+      .select({ n: sql<number>`count(*)::int`, sum: sql<number>`coalesce(sum((${auditLog.detail} ->> ${field}::text)::numeric), 0)::int` })
+      .from(auditLog)
+      .where(and(eq(auditLog.actorId, actorId), eq(auditLog.action, action), gte(auditLog.at, since)));
+    return { n: Number(r?.n ?? 0), sum: Number(r?.sum ?? 0) };
   },
 
   /**

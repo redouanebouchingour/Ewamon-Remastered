@@ -126,6 +126,24 @@ export const creatureRepo = {
     return rowToRecord(await lockRow(tx, id));
   },
 
+  /**
+   * The owner's creature, read to be written back: the owner's player row and then the creature row are locked first, so
+   * an edit always starts from what the edit before it left (a whole row is written, and a stale copy of it would bring
+   * back an item that is in the bag again). Null when it is not theirs. A creature on the market, at the Daycare or in
+   * a trade is not edited: InvalidSlot.
+   */
+  async lockOwned(tx: Tx, ownerId: string, id: string): Promise<CreatureRecord | null> {
+    await playerRepo.lock(tx, ownerId);
+    const [row] = await tx
+      .select()
+      .from(ci)
+      .where(and(eq(ci.id, id), eq(ci.ownerId, ownerId)))
+      .for('update');
+    if (!row) return null;
+    if (row.slotKind !== 'party' && row.slotKind !== 'box') fail('InvalidSlot', `creature is ${row.slotKind}`);
+    return rowToRecord(row);
+  },
+
   /** SELECT … FOR UPDATE on both owners' player rows (ascending uuid) and then the creature row. */
   async lockForTransfer(tx: Tx, id: string, fromOwner: string, toOwner: string): Promise<CreatureRecord> {
     await playerRepo.lockMany(tx, [fromOwner, toOwner]);
@@ -193,9 +211,13 @@ export const creatureRepo = {
     }
   },
 
-  /** Moves one creature to another slot of its owner; refuses to empty the party. */
-  async moveToSlot(tx: Tx, id: string, kind: SlotKind, index: number | 'nextBox'): Promise<void> {
+  /**
+   * Moves one creature to another slot of its owner; refuses to empty the party. `from`: where the caller saw it, asked
+   * again under the lock (it may have been listed or left at the Daycare since): InvalidSlot when it is elsewhere now.
+   */
+  async moveToSlot(tx: Tx, id: string, kind: SlotKind, index: number | 'nextBox', from?: readonly SlotKind[]): Promise<void> {
     const row = await lockOwnerThenRow(tx, id, null);
+    if (from !== undefined && !from.includes(row.slotKind)) fail('InvalidSlot', `creature is ${row.slotKind}`);
     if (row.slotKind === 'party' && kind !== 'party' && (await partyCount(tx, row.ownerId)) <= 1) fail('PartyMinimum');
     if (row.slotKind !== 'party' && kind === 'party' && (await partyCount(tx, row.ownerId)) >= PARTY_MAX) fail('PartyFull');
     const slotIndex = await resolveSlot(tx, row.ownerId, kind, index, id);
@@ -223,18 +245,19 @@ export const creatureRepo = {
   /**
    * Atomic ownership transfer. Locks via lockForTransfer, asserts current owner === fromOwner and
    * !locked, rewrites owner_id + slot to (box, nextBox) of toOwner, writes audit 'creature.transfer'.
+   * A sale is settled whatever its lock says (offering it was the consent; the buyer's money is in), and it arrives unlocked.
    * Throws NotOwner | Locked | PartyMinimum.
    */
   async transferCreature(tx: Tx, id: string, fromOwner: string, toOwner: string, reason: TransferReason, now: Date): Promise<void> {
     if (fromOwner === toOwner) fail('InvalidArgument', 'transfer to self');
     const c = await creatureRepo.lockForTransfer(tx, id, fromOwner, toOwner);
     if (c.ownerId !== fromOwner) fail('NotOwner');
-    if (c.locked) fail('Locked');
+    if (c.locked && reason !== 'marketSale') fail('Locked');
     if (c.slotKind === 'party' && (await partyCount(tx, fromOwner)) <= 1) fail('PartyMinimum');
     const slotIndex = await nextIndex(tx, toOwner, 'box');
     await tx
       .update(ci)
-      .set({ ownerId: toOwner, slotKind: 'box', slotIndex, version: sql`${ci.version} + 1` })
+      .set({ ownerId: toOwner, slotKind: 'box', slotIndex, locked: false, version: sql`${ci.version} + 1` })
       .where(eq(ci.id, id));
     await auditRepo.write(
       tx,

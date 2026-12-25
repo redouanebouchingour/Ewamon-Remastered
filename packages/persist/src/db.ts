@@ -36,12 +36,17 @@ export interface CreateDbOptions {
   url: string;
   /** node-postgres pool size. */
   poolMax?: number;
+  /** Hears of an idle connection that broke (it is replaced by itself). */
+  onIdleError?: (e: Error) => void;
   /** Runs after the pool has ended (scratch databases drop themselves here). */
   onClose?: () => Promise<void>;
 }
 
 export async function createDb(opts: CreateDbOptions): Promise<AnyDb> {
   const pool = new pg.Pool({ connectionString: opts.url, max: opts.poolMax ?? 10 });
+  // an idle connection the database dropped (a restart of it, a network blip): the pool opens a new one, and an error
+  // event nobody listens to would end the whole server
+  pool.on('error', (e) => opts.onIdleError?.(e));
   const db = drizzle({ client: pool, schema });
   let closed = false;
   return {
