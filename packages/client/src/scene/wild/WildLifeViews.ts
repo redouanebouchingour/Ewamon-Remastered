@@ -45,8 +45,8 @@ export interface WildLifeDeps {
   quality(): string;
   passable(x: number, z: number): boolean;
   onWater(x: number, z: number): boolean;
-  /** what one of them does that is heard, at (x, y, z) (audio/worldSound.ts gives it its sound) */
-  sound(what: WildSound, speciesId: string, x: number, y: number, z: number): void;
+  /** a sound id of the manifest at (x, y, z) */
+  sound(id: string, x: number, y: number, z: number): void;
   /** one of the sights was seen */
   onSight(id: SightId): void;
   /** a group ran from the player because they ran */
@@ -222,10 +222,11 @@ export class WildLifeViews {
 
   private sound(s: WildSound, x: number, z: number, species: string): void {
     if (Math.hypot(x - this.world.px, z - this.world.pz) > 34 && s !== 'wings') return;
+    const cry = speciesDef(species)?.types[0].toLowerCase() ?? 'normal';
+    const id = s === 'warn' ? `cry_${cry}` : s === 'wings' ? (species === 'hyoryu' ? 'wind_gust' : 'grass_rustle') : s === 'splash' ? 'step_water' : s === 'pounce' ? 'flee' : 'grass_rustle';
     // a cry is rare: the same kind of creature calls now and then, not all day
-    const key = `${s}:${species}`;
-    if (this.t - (this.heard.get(key) ?? -99) < (s === 'warn' ? 9 : s === 'stir' ? 5 : WILD_VIEW.soundS)) return;
-    this.heard.set(key, this.t);
-    this.d.sound(s, species, x, this.d.standing.height(x, z) + 0.4, z);
+    if (this.t - (this.heard.get(id) ?? -99) < (s === 'warn' ? 9 : WILD_VIEW.soundS)) return;
+    this.heard.set(id, this.t);
+    this.d.sound(id, x, this.d.standing.height(x, z) + 0.4, z);
   }
 }

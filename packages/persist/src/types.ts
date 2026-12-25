@@ -233,6 +233,8 @@ export interface BattleStartSnapshot {
   readonly teamExp?: { readonly bench: number; readonly catchUp: number; readonly catchUpMax: number };
   /** a leader's hall rule (createBattle `hall`); absent = none */
   readonly hall?: unknown;
+  /** a league rematch: how often the trainer had been beaten again before it, and the slots of their team that were new; not a createBattle input */
+  readonly rematch?: { readonly wins: number; readonly studied: readonly number[] };
 }
 
 /**

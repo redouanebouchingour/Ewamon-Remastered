@@ -24,7 +24,6 @@ import { useRealWeatherStore } from '../state/realWeather';
 import { noteResearch } from '../state/researchNews';
 import { applyInventoryDelta, applyProgressionDelta } from '../state/session';
 import { useUiStore } from '../state/ui';
-import { uiSound } from '../ui/sound';
 import type { WorldSession } from './WorldSession';
 
 /** refusals the server already explained with its own toast (e.g. a league gate: toast + error leagueLocked; Phase C3 fast travel) */
@@ -151,7 +150,6 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       if (m.phase === 'complete' || m.phase === 'cancelled') {
         tradeReceiptPending = m.phase === 'complete';
         useUiStore.getState().setTrade(null);
-        if (m.phase === 'complete') uiSound('ui_trade');
         toast(m.phase === 'complete' ? 'success' : 'info', m.phase === 'complete' ? 'Trade complete.' : 'Trade cancelled.');
       } else {
         useUiStore.getState().setTrade({ tradeId: m.tradeId, phase: m.phase, offers: m.offers, offerHash: m.offerHash });

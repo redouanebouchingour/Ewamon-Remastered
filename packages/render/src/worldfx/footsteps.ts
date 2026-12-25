@@ -58,9 +58,6 @@ export class Footsteps {
   private embers = false;
   private printsAt = 0;
 
-  /** a foot came down on `kind` (the client's sound): every foot, also where nothing is thrown up */
-  onStep: ((slot: number, kind: GroundKind, x: number, y: number, z: number, speed: number) => void) | null = null;
-
   constructor(private readonly particles: WorldParticles, private readonly prints: FootprintDecals) {}
 
   /** The loaded zone's ground (null = none); `embers`: cinder ground throws a spark now and then. */
@@ -131,7 +128,6 @@ export class Footsteps {
     const side = trail ? 0 : (this.left[slot] === 1 ? -1 : 1) * PRINTS.side;
     const x = feet.x + fz * side; const z = feet.z - fx * side;      // right hand = (fz, −fx)
     const kind = classify(g, x, z, this.wet);
-    if (!trail) this.onStep?.(slot, kind, x, feet.y, z, speed);
     if (kind === 'none' || (kind === 'stone' && !trail)) return;   // paving takes a step silently; only a bike raises its dust
     const s = burstScale(speed) * (trail ? 0.55 : 1);
     this.emit(kind, x, feet.y, z, -fx, -fz, s, trail);

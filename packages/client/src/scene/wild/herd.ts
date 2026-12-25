@@ -108,7 +108,7 @@ export class Herd extends WildGroup {
       if (!go) { this.stop(m); m.crouchTo = 0.24; m.wait = 0; continue; }
       this.hold(m, Math.min(0.5, Math.hypot(m.x - x, m.z - z) * 0.03) * this.rnd()); m.crouch = 0; m.nod = 0;
     }
-    w.sound('run', this.cx, this.cz, this.species);
+    w.sound('rustle', this.cx, this.cz, this.species);
   }
 
   // ---- a day ----
@@ -157,7 +157,6 @@ export class Herd extends WildGroup {
   }
 
   private next(act: HerdAct, w: WildWorld): void {
-    if (this.near < 22 && act !== 'sleep') w.sound('stir', this.cx, this.cz, this.species);
     if (act === 'shelter' || act === 'sleep') {
       this.until = 60;
       if (this.act === act) return;

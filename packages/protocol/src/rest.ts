@@ -19,7 +19,7 @@ import {
   Uuid,
 } from './messages/common';
 import { SceneIdSchema } from './messages/client';
-import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema } from './messages/server';
+import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema, RematchMarkSchema } from './messages/server';
 import { RivalRes, RivalWordsReq } from './rival';
 import { RumourParams, RumoursRes } from './rumours';
 import { CompanionStorySchema, CompanionsRes } from './companions';
@@ -747,6 +747,8 @@ export const ReplayStartSchema = z.object({
   teamExp: TeamExpSchema.optional(),
   /** a leader's hall rule (createBattle `hall`); absent = none */
   hall: z.object({ rule: HallRuleSchema, phases: HallPhasesSchema.optional() }).optional(),
+  /** a league rematch (messages/server.ts `RematchMark`): which slots were new, and how often before; absent = none */
+  rematch: RematchMarkSchema.optional(),
 });
 export const ReplayRes = z.object({
   token: ShareToken,

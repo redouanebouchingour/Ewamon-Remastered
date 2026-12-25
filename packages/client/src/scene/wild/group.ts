@@ -9,8 +9,7 @@ import { BOND_K, waryM } from './wary';
 import type { Bond } from './wary';
 
 export type WildPose = 'lunge' | 'windup' | 'recoil' | 'celebrate';
-/** `run`: all of them off at once; `stir`: they shift a little */
-export type WildSound = 'warn' | 'rustle' | 'wings' | 'splash' | 'pounce' | 'run' | 'stir';
+export type WildSound = 'warn' | 'rustle' | 'wings' | 'splash' | 'pounce';
 
 /** What a group knows of the world this frame: one object, written over. */
 export interface WildWorld {

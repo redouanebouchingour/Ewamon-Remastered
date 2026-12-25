@@ -41,9 +41,6 @@ import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEven
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of, zoneSurfaces } from '@ewa/render';
 import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, GraphicsQuality, Renderer, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
-import { WorldSound } from '../audio/worldSound';
-import type { HereFrame } from '../audio/worldSound';
-import { CATCH_BEATS } from '@ewa/protocol';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { loadAudioManifest, validateAudioManifest } from '../audio/manifest';
 import { setEvolutionPlayer } from '../app/evolution';
@@ -179,6 +176,7 @@ import { CompanyViews } from './CompanyViews';
 import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
+import { cryOf } from '../audio/dexVoice';
 import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
@@ -403,9 +401,6 @@ class World implements World3D {
   }
   /** the prediction collider of the loaded zone (gates are its removable blockers) */
   private stepCollider: StepCollider | null = null;
-  /** what of all this is heard (audio/worldSound.ts) */
-  private sound!: WorldSound;
-  private readonly here: HereFrame = { x: 0, y: 0, z: 0, speed: 0, gait: 'foot', sneaking: false, hour: 12, weather: 'none', indoor: false, battle: null, harvested: false, still: false, camX: 0, camY: 0, camZ: 0, fx: 0, fy: 0, fz: -1 };
   private devLeft = 0;
   private devOn = false;
   private frames = 0;
@@ -520,7 +515,6 @@ class World implements World3D {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
-    this.sound = new WorldSound(this.audio, { height: (x, z) => this.stepCollider?.height(x, z) ?? 0, onWater: (x, z) => this.stepCollider?.onWater(x, z) ?? false });
     // nobody left to send out: a trainer is somebody to talk to, not a fight
     this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p !== null && p.verb === 'Challenge' && restOffer() !== null ? { ...p, verb: 'Talk to' } : p));
     this.campViews = new CampViews({ targets: this.targets, interactKey: () => this.keyLabel('interact'), camps: () => (this.director as SceneDirector | undefined)?.handle?.camps ?? null });
@@ -850,7 +844,7 @@ class World implements World3D {
         quality: () => r.quality ?? 'high',
         passable: (x, z) => this.dryGround(x, z),
         onWater: (x, z) => this.stepCollider?.onWater(x, z) ?? false,
-        sound: (what, species, x, y, z) => this.sound.wild(what, species, { x, y, z }),
+        sound: (id, x, y, z) => this.audio.play(id, { x, y, z }),
         onSight: (id) => { if (markSight(id)) this.audio.play('ui_witness', null); },
         onNoise: () => tellNoise(this.keyLabel('sneak')),
       });
@@ -876,9 +870,7 @@ class World implements World3D {
         open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),
       });
       // small birds burst out of the grass before somebody who runs (render worldfx/flyers.ts)
-      p3.worldFx.life.flyers.onStartle = (x, y, z) => this.audio.play('wings_burst', { x, y, z }, { group: 'life' });
-      // every foot that lands, on the frame its dust goes up
-      p3.worldFx.steps.onStep = (slot, kind, x, y, z, speed) => this.sound.step(slot, kind, x, y, z, speed, ACTOR_POOL_SIZE);
+      p3.worldFx.life.flyers.onStartle = (x, y, z) => this.audio.play('grass_rustle', { x, y, z });
       // Phase C1: the boss in the alpha treatment (glow rim) marks the den
       this.raidDen = new RaidDen({
         parent: group,
@@ -908,7 +900,6 @@ class World implements World3D {
       // §20.5.6: every evolve path plays render's evolution sequence through this player (app/evolution.ts); rebuilt with
       // the renderer after a lost device (E6)
       const evoDirector = new EvolutionDirector({
-        phase: (ph, from, to) => this.sound.evolution(ph, from, to),
         stage: p3.stage,
         descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
         leaseSprites: (sp, side) => this.leaseSprites(sp, side),
@@ -1948,7 +1939,6 @@ class World implements World3D {
     this.stepCollider = h === null ? null : createStepCollider(h.collider);
     this.input.setCollider(this.stepCollider);
     this.zone = z;
-    this.sound.onZone(h === null ? null : z);
     // Phase D9: a cast never survives a zone change; the cast point is a dynamic target of the new zone
     this.fishing.cancel();
     this.fishSpot.enabled = false;
@@ -2136,7 +2126,6 @@ class World implements World3D {
   // ---- messages -----------------------------------------------------------------------------------------------
 
   private onMessage(m: ServerMessage): void {
-    if (m.type === 'inventoryDelta') this.sound.item();
     switch (m.type) {
       case 'battleStart':
         closePhotoMode();
@@ -2766,7 +2755,6 @@ class World implements World3D {
         return;
       }
       case 'item':
-        this.sound.expectItem();
         this.ws.send('interact', { targetId: t.id, kind: 'item' });
         return;
       case 'lore': {
@@ -2779,7 +2767,6 @@ class World implements World3D {
         const l = z.lore.find((x) => x.id === t.id);
         if (l !== undefined) ui.setDialogue({ speaker: l.title, lines: l.text, index: 0, targetId: l.id, noTalk: true });
         this.ws.send('interact', { targetId: t.id, kind: 'lore' });
-        this.audio.play('lore_tablet', null);
         return;
       }
       case 'warp':
@@ -3206,7 +3193,7 @@ class World implements World3D {
         return catchOdds({ maxHp, hp: Math.max(1, Math.round(maxHp * r.hp)), species: sp, isAlpha: r.isAlpha, orb, bonus });
       },
       catchCap: () => { const b = badges(); return utopiaCatchCap(b.n, b.champion); },
-      sound: (id) => this.sound.orb(id, null, CATCH_BEATS.pullMs),
+      sound: (id) => this.audio.play(id, null),
       setAim: (a) => useThrowUiStore.getState().setAim(a),
       setCard: (c) => useThrowUiStore.getState().setCard(c),
       shoulder: (v) => this.renderer.camera.setShoulder?.(v),
@@ -3417,14 +3404,12 @@ class World implements World3D {
         }
         // render §10.7.8: a wild battle bursts the tall grass (or sprays the water) round the player as the push-in starts
         const feet = s.format === 'wild' && !this.inArena ? r.actors.feetOf(this.ws.selfId, new Vector3()) : null;
-        const under = feet === null ? null : p3?.worldFx.encounterAt(feet.x, feet.y, feet.z) ?? null;
-        this.sound.battleStart(s.format, under, s.format === 'league' ? foeIdentity(s.foeNpc ?? '').league?.stage ?? null : null);
+        if (feet !== null) p3?.worldFx.encounterAt(feet.x, feet.y, feet.z);
         // a leader's fight goes on with the music they were met with
         const stage = s.format === 'league' ? foeIdentity(s.foeNpc ?? '').league?.stage : undefined;
         this.audio.setTheme(s.format === 'raid' ? 'raid' : (stage ?? 'battle'), 400);
       },
       ended: (foeWon) => {
-        this.sound.battleEnd(foeWon);
         // Phase B7: the winner cheers, the loser bows (the player's own avatar too)
         this.foe.react(foeWon);
         if (foeWon !== null) r.actors.setEmote(this.ws.selfId, foeWon ? EMOTE_SAD : EMOTE_CHEER);
@@ -3446,7 +3431,6 @@ class World implements World3D {
         else if (this.inArena) this.audio.setTheme(this.arenaTheme(), 400);
       },
       setBattler: (ref, c, key, spriteId) => {
-        this.sound.battler(`${ref.side}:${ref.slot}`, c?.speciesId ?? null);
         if (c === null || cat === null) {
           r.stage.setBattler(ref, null);
           this.battleSprites.set(ref, null);
@@ -3470,9 +3454,17 @@ class World implements World3D {
       setTimeScale: (s) => r.setTimeScale(s),
       hitstopEnabled: () => flags().hitstop,
       slowmoEnabled: () => flags().slowmo,
-      playSfx: (id, at, force, type) => {
-        const bb = at === null ? null : p3?.stage.battler(at) ?? null;
-        this.sound.battle(id, bb?.feet(this.sfxVec) ?? null, at === null ? null : `${at.side}:${at.slot}`, force, type);
+      playSfx: (id, at) => {
+        if (at === null || p3 === undefined) {
+          this.audio.play(id, null);
+          return;
+        }
+        const bb = p3.stage.battler(at);
+        if (bb === null) {
+          this.audio.play(id, null);
+          return;
+        }
+        this.audio.play(id, bb.feet(this.sfxVec));
       },
       setBattleHud: (m) => this.hudWriter.setBattle(m),
       setThreat: (on) => this.audio.setThreat(on),
@@ -3788,28 +3780,11 @@ class World implements World3D {
     }
   }
 
-  /** Where the trainer is and what they do, once per rendered frame, for the ear (audio/worldSound.ts). */
+  /** Listener = camera position / forward, once per rendered frame. */
   private listen(): void {
     const cam = this.renderer.camera.camera;
     const e = cam.matrixWorld.elements;
-    const i = this.input; const h = this.here;
-    const up = this.updrafts?.flying === true ? this.updrafts.pose : null;
-    h.x = up?.x ?? i.renderX; h.z = up?.z ?? i.renderZ;
-    const ground = this.stepCollider?.height(h.x, h.z) ?? 0;
-    const g = i.gliding;
-    h.y = up !== null ? up.y : i.flying ? i.altitude : g !== null && this.zone !== null ? glideAltitude(getHeightfield(this.zone.id), g, i.glideAt) : ground + this.hop.lift(performance.now());
-    h.speed = up !== null ? 11 : g !== null ? 9 : Math.hypot(i.pose.vx, i.pose.vz);
-    h.gait = up !== null || i.flying ? 'fly' : g !== null ? 'glide' : i.riding ? 'ride' : i.biking ? 'bike' : this.stepCollider?.onWater(h.x, h.z) === true ? 'swim' : 'foot';
-    h.sneaking = i.sneaking;
-    h.hour = this.lifeEnv.hour;
-    h.weather = this.regionWeatherDrawn ?? useRealWeatherStore.getState().kind ?? (this.room?.state.weather as WeatherKind | undefined) ?? 'none';
-    h.indoor = this.director.pocket !== null;
-    h.battle = this.director.battleFrame;
-    h.harvested = this.audio.state.harvested;
-    h.still = this.photo?.active === true || this.cutscenes?.scenes.active === true;
-    h.camX = cam.position.x; h.camY = cam.position.y; h.camZ = cam.position.z;
-    h.fx = -e[8]!; h.fy = -e[9]!; h.fz = -e[10]!;
-    this.sound.frame(h);
+    this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, -e[8]!, -e[9]!, -e[10]!);
   }
 
   private onSecond(): void {
@@ -4143,7 +4118,7 @@ class World implements World3D {
       interactKey: () => this.keyLabel('interact'),
       height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
       passable: (x, z) => this.dryGround(x, z),
-      sound: (sp, x, y, z) => this.sound.pet(sp, { x, y, z }),
+      sound: (sp, x, y, z) => { const def = speciesDef(sp); if (def !== undefined) this.audio.play(cryOf(def).id, { x, y, z }); },
       flame: (x, y, z) => p3.worldFx.field('campfire', x, y, z),
     } satisfies Partial<CompanionDeps> & Partial<CompanyDeps>;
     this.company = new CompanyViews({
@@ -4345,7 +4320,6 @@ class World implements World3D {
     this.syncSpectators();
     this.syncFollowers();
     this.stepBuddy(sx, sz);
-    this.sound.setLead(this.selfFollowerShown ? this.field?.currentLead?.speciesId ?? null : null);
     const list: { id: string; name: string; guildTag: string; inBattle: boolean; flair: string; d: number }[] = [];
     this.remotes.forEach((id, x, z, info, spawned) => {
       if (!spawned) return;

@@ -160,7 +160,7 @@ const bst = (c: CreatureInstance): number => {
   return s.baseHp + s.baseAtk + s.baseDef + s.baseSpd;
 };
 
-class Climber extends FirstHour {
+export class Climber extends FirstHour {
   private box: CreatureInstance[] = [];
   /** the trainer this leg stands before, and whether the player does what the guide says after two losses */
   private facing: { readonly id: string; readonly zone: ZoneId; readonly team: readonly Foe[]; follows?: boolean } | null = null;

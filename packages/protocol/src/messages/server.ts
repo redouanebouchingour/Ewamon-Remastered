@@ -110,6 +110,16 @@ export type StoryBeatPhase = 'start' | 'complete';
 export const TOWER_PHASES = ['fighting', 'won', 'lost', 'ended'] as const;
 export type TowerPhase = (typeof TOWER_PHASES)[number];
 
+/**
+ * A league rematch (content `LEAGUE_REMATCH`) says that it is one: `wins` = how often this player had beaten the trainer again before it,
+ * `studied` = the party slots of the trainer's side that are new since the last time (server game/rematch.ts). On `battleStart` and
+ * `battleResync`; absent in every other battle, a first league fight included.
+ */
+export interface RematchMark {
+  readonly wins: number;
+  readonly studied: readonly number[];
+}
+
 // ---- the union -----------------------------------------------------------------------------------------
 
 export type ServerMessage =
@@ -128,6 +138,8 @@ export type ServerMessage =
       readonly yaw?: number | null;
       /** ms left, as sent, before the server auto-acts for a seat that has not chosen (the turn timer); absent in raids */
       readonly deadlineMs?: number;
+      /** a league rematch only */
+      readonly rematch?: RematchMark;
     }
   | {
       readonly type: 'battleEvents';
@@ -139,7 +151,7 @@ export type ServerMessage =
       /** ms left, as sent, before the server auto-acts for a seat that has not chosen (the turn timer); absent in raids */
       readonly deadlineMs?: number;
     }
-  | { readonly type: 'battleResync'; readonly battleId: string; readonly state: BattleState; readonly stateDigest: string; readonly deadlineMs?: number }
+  | { readonly type: 'battleResync'; readonly battleId: string; readonly state: BattleState; readonly stateDigest: string; readonly deadlineMs?: number; readonly rematch?: RematchMark }
   | { readonly type: 'battleEnd'; readonly battleId: string; readonly outcome: BattleOutcome; readonly rewards: RewardsSummary }
   | {
       readonly type: 'inventoryDelta';
@@ -450,6 +462,7 @@ export const QuestProgressEntrySchema = z.object({
 
 const BattleEvents = z.array(BattleEventSchema);
 
+export const RematchMarkSchema = z.object({ wins: z.number().int().min(0), studied: z.array(z.number().int().min(0).max(5)).max(6) });
 export const BattleStartMsg = z.object({
   type: z.literal('battleStart'),
   battleId: z.string().min(1),
@@ -462,6 +475,7 @@ export const BattleStartMsg = z.object({
   z: z.number().finite().optional(),
   yaw: z.number().finite().nullable().optional(),
   deadlineMs: z.number().int().min(0).optional(),
+  rematch: RematchMarkSchema.optional(),
 });
 export const BattleEventsMsg = z.object({
   type: z.literal('battleEvents'),
@@ -478,6 +492,7 @@ export const BattleResyncServerMsg = z.object({
   state: BattleStateSchema,
   stateDigest: Digest,
   deadlineMs: z.number().int().min(0).optional(),
+  rematch: RematchMarkSchema.optional(),
 });
 export const BattleEndMsg = z.object({
   type: z.literal('battleEnd'),

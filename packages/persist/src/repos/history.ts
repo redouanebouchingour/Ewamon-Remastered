@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from '../db';
 import { fail } from '../errors';
 import { battleHistory, battleShares, creatureInstances, tradeHistory } from '../schema/index';
@@ -97,6 +97,18 @@ export const historyRepo = {
       .where(and(eq(battleHistory.playerId, playerId), inArray(battleHistory.result, ['win', 'caught'])))
       .limit(atMost);
     return rows.length;
+  },
+
+  /**
+   * Rematches that learn (server game/rematch.ts): the player's last won battle against a league trainer, whole (its replay is read), and
+   * how many of their wins were rematches (their start says so).
+   */
+  async leagueWins(tx: Tx, playerId: string, leagueId: string): Promise<{ last: BattleHistoryRow | null; rematches: number }> {
+    const won = and(eq(battleHistory.playerId, playerId), eq(battleHistory.format, 'league'), eq(battleHistory.opponent, leagueId), eq(battleHistory.result, 'win'));
+    const [last] = await tx.select().from(battleHistory).where(won).orderBy(desc(battleHistory.happenedAt), desc(battleHistory.id)).limit(1);
+    if (last === undefined) return { last: null, rematches: 0 };
+    const again = await tx.select({ id: battleHistory.id }).from(battleHistory).where(and(won, sql`${battleHistory.start} -> 'rematch' is not null`));
+    return { last, rematches: again.length };
   },
 
   async battleById(tx: Tx, playerId: string, battleId: string): Promise<BattleHistoryRow | null> {

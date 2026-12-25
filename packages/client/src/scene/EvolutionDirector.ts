@@ -44,8 +44,6 @@ export interface EvolutionDirectorDeps {
   readonly selfId: () => string;
   readonly reduced: () => boolean;
   readonly setInputEnabled: (on: boolean) => void;
-  /** a phase of the sequence begins (the sound of it) */
-  readonly phase?: (phase: EvolutionPhase, fromSpecies: string, toSpecies: string) => void;
   /** whether the player's input should be on once the sequence ended (no battle meanwhile) */
   readonly inputAfter: () => boolean;
   readonly setHudVisible: (on: boolean) => void;
@@ -95,7 +93,6 @@ export class EvolutionDirector {
       reduced: d.reduced(),
       cheer: d.selfId(),
       onPhase: (ph) => {
-        d.phase?.(ph, req.fromSpecies, req.toSpecies);
         if (ph === 'reveal') later(() => cb.reveal());
         else if (ph === 'exit') later(() => cb.leave());
       },

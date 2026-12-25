@@ -2078,7 +2078,7 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - **Every won fight counts** but arena training and the Dreamrift, which write nothing at all. A catch is a won fight. Raids have a session of their own and do not count yet.
 - `healed()` stays pure; `worn` is asked before it, in the same transaction.
 
-## A herd hears its own (2026-12-24, SPEC §30.3.9)
+## A rematch that has learned (2026-12-25, SPEC §30.4.4)
 
 - `WildDirector.react` tells the rest of a shy or docile herd (`warn`, within `WILD.herdHearR`) when one of it takes fright: they look up at the
   same trainer and run `herdEchoMs` after each other. Before, each creature noticed for itself, and half a herd grazed on beside a trainer the

@@ -24,7 +24,6 @@ import {
   isWater,
   league as leagueById,
   STATIC_RETURN_MS,
-  leagueRematch,
   leagueRematchFlag,
   staticReturns,
   leagueStoryGate,
@@ -53,6 +52,7 @@ import type { Cell } from './aoi';
 import { BattleCoordinator, TERRAIN_BY_BIOME, isRoamerSpawn, progressionOnly, toInstance } from './battleSession';
 import { newCreature, withSyntheticId } from '../game/creatures';
 import { healParty } from '../game/rest';
+import { rematchFor } from '../game/rematch';
 import { readTrail, roamerSpawn, trailMsg, trailTarget } from '../game/roamerTrail';
 import type { Trail } from '../game/roamerTrail';
 import { isFallen, restLanding, restWhere } from '@ewa/content';
@@ -1886,7 +1886,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
             this.sendMsg(client, { type: 'toast', level: 'warn', text: `${target.league.name} wants a rest. Come back tomorrow for a rematch.` });
             return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'leagueLocked' });
           }
-          const res = await this.battles.startNpc(seat, { kind: 'league', league: target.league, rematch: leagueRematch(target.league.id) }, null, pos);
+          // beaten again before: they have studied how (game/rematch.ts)
+          const again = await deps.repos.db.transaction((x) => rematchFor(x, deps.repos, ud.playerId, target.league, ud.flags.has(flag), deps.content));
+          const res = await this.battles.startNpc(seat, { kind: 'league', league: target.league, rematch: again.row, mark: again.mark }, null, pos);
           if (!res.ok) this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
           return;
         }

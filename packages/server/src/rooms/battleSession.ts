@@ -36,6 +36,8 @@ import { DAILY_TRAINER, dailyMarks, dailyPuzzle, dailySeed, dailySides } from '.
 import { failIfNothingLeft, orbsOnly } from '../game/challenge';
 import { plantFlower } from '../game/traces';
 import { wonTogether } from '../game/companions';
+import { hallFor } from '../game/rematch';
+import type { RematchMark } from '@ewa/protocol';
 import { CHAMPION_SPLIT, badgeSplit } from '../game/speedrun';
 import { replayOpts } from '../game/replay';
 import { advanceQuests } from '../game/quests';
@@ -140,6 +142,8 @@ export interface BattleSession {
   faults: number;
   /** trainer rematch (half reward); Phase D14: also a league rematch (`LEAGUE_REMATCH` team, ×1.5, no badge / setsFlags) */
   readonly rematch: boolean;
+  /** a league rematch: how often they were beaten again before, and who of their team is new (game/rematch.ts); rides the snapshot and goes to the client */
+  readonly mark?: RematchMark;
   /**
    * Phase D14 battle tower: true for a tower fight (format 'trainer', `noExp`, synthetic battlers — nothing about the
    * creatures is written; the end writes the streak and, every `TOWER.setLength` wins, the set reward). Absent otherwise.
@@ -678,14 +682,17 @@ export class BattleCoordinator {
     const noExp = base.tower === true || base.arena !== undefined || base.camp !== undefined || base.dream !== undefined ? { noExp: true as const } : {};
     const arena = base.arena !== undefined ? { arena: base.arena.kind } : {};
     const bonus = catchBonus !== undefined ? { catchBonus } : {};
+    // a league rematch: the snapshot says so, and the Champion's room keeps its rule for whoever stands in for one of his
+    const mark = base.mark !== undefined ? { rematch: base.mark } : {};
+    const kept = base.mark !== undefined && base.npc?.leagueId != null ? { hall: hallFor(base.npc.leagueId, sides[1].party.map((b) => ({ species: b.creature.speciesId })), true)! } : {};
     // the team learns together (game/experience.ts); the numbers ride the snapshot, so a replay keeps its own rule
     const teach = teamExpFor(base.format, 'noExp' in noExp);
     const team = teach !== undefined ? { teamExp: teach } : {};
     // a league trainer's hall rule (content data/halls.ts), first fight and rematch alike; it rides the snapshot too
     const twist = base.format === 'league' && base.npc?.leagueId != null ? leagueHall(base.npc.leagueId) : null;
     const hall = twist !== null ? { hall: twist.hall } : {};
-    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team, ...hall })) as BattleStartSnapshot;
-    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team, ...hall }, this.deps.content);
+    const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team, ...hall, ...kept, ...mark })) as BattleStartSnapshot;
+    const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team, ...hall, ...kept }, this.deps.content);
     const session: BattleSession = {
       ...base,
       start,
@@ -716,6 +723,7 @@ export class BattleCoordinator {
         z: session.z,
         yaw: session.yaw,
         deadlineMs: deadlineLeft(session, now),
+        ...mark,
       });
     }
     return { session, events };
@@ -814,8 +822,8 @@ export class BattleCoordinator {
     def:
       // `partner`: the faced trainer's pair mate (content `TRAINER_PAIRS`), both fighting one doubles battle
       | { readonly kind: 'trainer'; readonly trainer: TrainerDef; readonly rematch: boolean; readonly partner?: TrainerDef }
-      // Phase D14: `rematch` = the post-game rematch row (its team and reward replace the league row's)
-      | { readonly kind: 'league'; readonly league: LeagueTrainer; readonly rematch?: LeagueRematch },
+      // Phase D14: `rematch` = the post-game rematch row (its team and reward replace the league row's); `mark` = what they learned since (game/rematch.ts)
+      | { readonly kind: 'league'; readonly league: LeagueTrainer; readonly rematch?: LeagueRematch; readonly mark?: RematchMark },
     beatId: string | null,
     at: BattleAt,
   ): Promise<StartResult> {
@@ -875,6 +883,7 @@ export class BattleCoordinator {
         inventory: [this.bagFor(loaded.get(p.playerId)!), null],
         challenge: [loaded.get(p.playerId)!.challenge, null],
         rematch: def.kind === 'trainer' ? def.rematch : def.rematch !== undefined,
+        ...(def.kind === 'league' && def.rematch !== undefined ? { mark: def.mark ?? { wins: 0, studied: [] } } : {}),
       },
       [side0, side1],
       this.rng.fork().snapshot(),
@@ -1334,7 +1343,7 @@ export class BattleCoordinator {
   resync(playerId: string, battleId: string): ServerMessage | null {
     const session = this.sessions.get(battleId);
     if (session === undefined || !session.seats.some((s) => s.playerId === playerId)) return null;
-    return { type: 'battleResync', battleId, state: session.state, stateDigest: digestBattleState(session.state), deadlineMs: deadlineLeft(session, this.deps.clock()) };
+    return { type: 'battleResync', battleId, state: session.state, stateDigest: digestBattleState(session.state), deadlineMs: deadlineLeft(session, this.deps.clock()), ...(session.mark !== undefined ? { rematch: session.mark } : {}) };
   }
 
   // ─── resolution ─────────────────────────────────────────────────────────────
