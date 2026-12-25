@@ -41,6 +41,11 @@ beforeAll(() => {
   }
 });
 
+// The shell and both panels are lazy routes: on a busy machine their first import alone outlasts the wait for the panel.
+beforeAll(async () => {
+  await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/screens/DexScreen'), import('../src/screens/QuestScreen')]);
+}, 180_000);
+
 const CONTENT = createContentIndex();
 const name = (id: string) => CONTENT.species(id);
 
