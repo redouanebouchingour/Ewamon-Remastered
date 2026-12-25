@@ -25,6 +25,7 @@ import { FishShadows } from './fish.js';
 import { LifeFx } from './life.js';
 import { Meadow } from './meadow.js';
 import type { SharedUniforms } from '../materials/harvest.js';
+import { Braziers } from './braziers.js';
 import { Tracks } from './tracks.js';
 import { WindBells } from './windBells.js';
 import { ThrownOrbs } from './thrownOrb.js';
@@ -121,6 +122,8 @@ export class WorldFx {
   readonly bells: WindBells;
   /** the tracks of a roaming legendary (set by the client for its own player) */
   readonly tracks: Tracks;
+  /** the flames over the bowls near the focus */
+  readonly braziers: Braziers;
   private weather: WeatherKind = 'none';
   private biome: Biome | null = null;
   /** a wild zone's regions (null elsewhere) and the one the focus stood in at the last frame (-1 = none yet) */
@@ -144,6 +147,7 @@ export class WorldFx {
     this.orbs = new ThrownOrbs();
     this.bells = new WindBells(this.orbs.material);
     this.tracks = new Tracks(this.orbs.material);
+    this.braziers = new Braziers(this.particles);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
     this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.tracks.root);
     this.root.add(this.life.root);
@@ -169,6 +173,7 @@ export class WorldFx {
     this.orbs.clear();
     this.bells.set([], null);
     this.tracks.clear();
+    this.braziers.onZone(h?.group ?? null);
     this.meadow?.onZone(h);
     this.life.onZone(h, this.ground);
   }
@@ -186,6 +191,8 @@ export class WorldFx {
     this.ambient.update(dtScaledMs, focus, daylight, this.d.camera);
     this.fish.update(dtScaledMs / 1000, focus, daylight);
     this.bells.update(dtScaledMs / 1000, this.d.camera, daylight);
+    this.ringForge.update(dtScaledMs / 1000);
+    this.braziers.update(dtScaledMs, focus, !this.d.effects().shake);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
     // cloud shadows by day, in the weather's coverage; shafts in the golden hours, thinned by cloud

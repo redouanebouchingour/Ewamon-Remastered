@@ -4186,3 +4186,11 @@ the spot (`scene/wildSpot.ts`).
   so that a step to and fro does not blink it.
 
 - The finish of a leader's fight (2026-12-25): the winner turns from the fight most of the way to the lens (`BossShotDeps.face`, `setHeading`; a card always faces it), and the second shot stands before the beaten leader, whose head goes down (the `sad` emote), with their hall behind them. Filmed in the rebuilt League Hall: the galleries are in both shots.
+
+## Tracks and fire in the bowls (2026-12-25)
+
+- **Tracks** (`worldfx/tracks.ts`, SPEC §3.32): the prints of the season's roamer, set by the client for its own player (`worldFx.tracks.set`). Low solid
+  shapes seated on the ground one by one, one mesh a track, on the thrown orbs' material: no program, no texture, nothing per frame.
+- **Fire in the bowls** (`worldfx/braziers.ts`): a bowl was a pale disc. In the halls it holds coal (`themeKit`: `coal_glow` where the town's lamps burn
+  glass), and flames of the campfires' particles stand over the six nearest bowls within 26 m, day and night. Whoever builds a bowl notes it on
+  its object, `userData.ewaFires`; a hall that is hidden has none.

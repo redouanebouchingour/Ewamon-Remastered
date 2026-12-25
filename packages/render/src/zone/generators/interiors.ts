@@ -28,6 +28,7 @@ import { SURFACES, surfaceDef, type SurfaceId } from '../../materials/surfaces.j
 import { heightClamped } from '../../terrain/field.js';
 import type { RectBlocker } from '../../terrain/collider.js';
 import { Parts, beam, box, card, lathe, trs } from '../geo.js';
+import { HOUSING_LOCAL } from '../layout.js';
 import { BUILDING_LOD_LEVELS } from '../lod.js';
 import { createPrng, hash2, valueNoise } from '../prng.js';
 import { CARD_RENDER_ORDER, splitByClass } from '../split.js';
@@ -144,7 +145,8 @@ export function themeKit(theme: InteriorThemeId, zoneSet: BiomeSet): ThemeKit {
     rug: [...(row ? [row.rug, row.runner] : [zp.cloth, zp.wood]), base.floor].find((x): x is SurfaceId => x !== undefined && !isCard(x))!,
   };
   const style: PropStyle = {
-    wood: kit.wood, metal: kit.metal, stone: kit.stone, housingGlass: 'glass_warm', glow: kit.glow, crystal: kit.crystal, candle: kit.candle,
+    // what lies in a hall's bowls is coal, whatever the town's lamps burn: a bowl of lamp glass was a bowl of custard
+    wood: kit.wood, metal: kit.metal, stone: kit.stone, housingGlass: 'glass_warm', glow: kit.glow === 'glass_warm' ? 'coal_glow' : kit.glow, crystal: kit.crystal, candle: kit.candle,
     cloth: kit.cloth, soil: kit.soil, leaf: kit.leaf ?? p.leaf, rock: kit.rock, water: kit.water,
   };
   return { ...kit, style };
@@ -156,7 +158,7 @@ export function interiorSurfaces(specs: readonly InteriorSpec[], zoneSet: BiomeS
   if (specs.length === 0) return [];
   for (const sp of specs) {
     const k = themeKit(sp.theme, zoneSet);
-    for (const s of [k.floor, k.border, k.runner, k.wall, k.trim, k.cloth, k.wood, k.metal, k.stone, k.glow, k.accent, k.crystal, k.candle, k.glass, k.rock, k.soil, k.hedgeCore, k.dark, k.cloud, k.water, k.rug, 'glass_warm' as SurfaceId]) out.add(s);
+    for (const s of [k.floor, k.border, k.runner, k.wall, k.trim, k.cloth, k.wood, k.metal, k.stone, k.glow, k.accent, k.crystal, k.candle, k.glass, k.rock, k.soil, k.hedgeCore, k.dark, k.cloud, k.water, k.rug, k.style.glow, 'glass_warm' as SurfaceId]) out.add(s);
     if (k.leaf) out.add(k.leaf);
     if (k.flower) out.add(k.flower);
     if (k.style.leaf) out.add(k.style.leaf);
@@ -1027,6 +1029,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
     if (!propInto(t, pp.kind, kit, size, seed + 7919 * (k + 1))) continue;
     const flat = pp.kind === 'rug' || pp.kind === 'light_path' || pp.kind === 'lava_channel' || pp.kind === 'clover_sigil';
     // the benches note where they stand: a battle in the hall fills them (stage/hallCrowd.ts)
+    if (pp.kind === 'brazier') ((hall.userData['ewaFires'] ??= []) as [number, number, number][]).push([pp.lx, top + HOUSING_LOCAL.brazier[1] * (pp.scale > 0 ? pp.scale : 1), pp.lz]);
     if (pp.kind === 'spectators') ((hall.userData['ewaStands'] ??= []) as [number, number, number, number][]).push([pp.lx, top, pp.lz, pp.yaw]);
     (flat ? F : CASTING_PROPS.has(pp.kind) ? S : P).addParts(t, trs(pp.lx, top, pp.lz, pp.yaw, pp.scale > 0 ? pp.scale : 1));
     props++;
