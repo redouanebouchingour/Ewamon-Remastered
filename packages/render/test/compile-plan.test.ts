@@ -80,7 +80,7 @@ describe('M2-spawn-noon-9 occluder fade', () => {
   const maskFor = (n: unknown, attributes: readonly string[]): unknown =>
     (n as { node: { shaderNode: { jsFunc(i: unknown, b: unknown): unknown } } }).node.shaderNode.jsFunc({}, { hasGeometryAttribute: (a: string) => attributes.includes(a) });
 
-  it('library materials above the ground carry the mask; plain ground never fades (its mask cuts the path rims), water has none', async () => {
+  it('library materials above the ground carry the mask, a thing that wears the ground\'s own surface too; the terrain never fades (its mask cuts the path rims), water has none', async () => {
     const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { throw new Error('none'); } });
     await lib.ready;
     const ids = Object.keys(SURFACES) as (keyof typeof SURFACES)[];
@@ -93,7 +93,8 @@ describe('M2-spawn-noon-9 occluder fade', () => {
     expect(fades(maskFor(mask(card), []), occ)).toBe(true);
     expect(fades(maskFor(mask(card), ['ewaInstM0', 'ewaTree']), occ), 'a tree').toBe(true);
     expect(fades(maskFor(mask(solid), []), occ)).toBe(true);
-    expect(fades(maskFor(mask(ground), []), occ), 'ground').toBe(false);
+    expect(fades(maskFor(mask(ground), ['ewaEdge']), occ), 'terrain').toBe(false);
+    expect(fades(maskFor(mask(ground), []), occ), 'a plinth or a boulder of a ground surface').toBe(true);
     expect(fades(maskFor(mask(ground), ['ewaInstM0']), occ), 'something scattered that wears a ground surface').toBe(true);
     expect(mask(water)).toBeNull();
     lib.disposeAll();

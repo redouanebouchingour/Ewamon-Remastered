@@ -6,7 +6,7 @@
  */
 import { beam, box, card, lathe, trs, type Parts } from '../geo.js';
 import type { BuildingStyle } from './buildings.js';
-import { finish, lanternAt, spLights, stair, tiers3 } from './common.js';
+import { finish, lanternAt, spLights, tiers3 } from './common.js';
 import { TREE_SHAPES } from './nature.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
@@ -59,8 +59,10 @@ function skyShrine(ctx: SetPieceContext): PropGeo {
   const [L0, L1] = t;
   const RED = '#a23428'; const TEAL = '#2b6a70';
   for (const [k, parts] of t.entries()) {
-    box(parts, 'cloud_stone', 0, -0.5, 0, 9.5, 1.1, 9.5, 0, 0.06);
-    box(parts, 'sky_marble', 0, 0.6, 0, 8.4, 0.3, 8.4, 0, 0.04);
+    // the floor is as wide as what content stops one at (3.6 m), with one low step all round to put a foot on
+    box(parts, 'cloud_stone', 0, -0.5, 0, 8.6, 0.66, 8.6, 0, 0.05);
+    box(parts, 'cloud_stone', 0, 0.1, 0, 7.46, 0.5, 7.46, 0, 0.06);
+    box(parts, 'sky_marble', 0, 0.6, 0, 7.4, 0.3, 7.4, 0, 0.04);
     if (k < 2) for (const [x, z] of [[-3.3, -3.3], [0, -3.3], [3.3, -3.3], [-3.3, 0], [3.3, 0], [-3.3, 3.3], [0, 3.3], [3.3, 3.3]] as const) {
       const m = trs(x, 0, z); const o = { segments: k === 0 ? 12 : 6, smooth: true };
       lathe(parts, 'cloud_stone', [[0.46, 0.9], [0.46, 1.02], [0.36, 1.14]], { ...o, smooth: false }, m);
@@ -75,10 +77,9 @@ function skyShrine(ctx: SetPieceContext): PropGeo {
     lathe(parts, 'gold_leaf', [[0.25, 7.6], [0.12, 8.3], [0.2, 8.6], [0.001, 9.4]], { segments: 8, smooth: false });
   }
   for (const parts of [L0, L1]) {
-    // three steps up on every side, gilt along the hips, a gilt line on the lintel, lattice windows above
+    // gilt along the hips, a gilt line on the lintel, lattice windows above
     for (let q = 0; q < 4; q++) {
       const m = trs(0, 0, 0, (q * Math.PI) / 2);
-      for (let k = 0; k < 3; k++) box(parts, 'cloud_stone', 0, -0.4, 4.9 + (2 - k) * 0.3, 2.6, 0.4 + 0.2 * (k + 1), 0.62, 0, 0.03, m);
       for (const y of [3.74, 4.0]) box(parts, 'gold_leaf', 0, y, 3.83, 7.7, 0.05, 0.05, 0, 0.012, m);
       for (let x = -3.2; x <= 3.21; x += 0.8) box(parts, 'gold_leaf', x, 3.83, 3.82, 0.12, 0.12, 0.05, Math.PI / 4, 0.02, m);
       for (const [y, w, rise] of [[4.1, 7.6, 1.6], [6.7, 4.4, 1.1]] as const) {
@@ -113,20 +114,31 @@ function skyShrine(ctx: SetPieceContext): PropGeo {
   return finish(t, ['cloud_stone', 'sky_marble', 'dragon_scale_tile', 'gold_leaf', 'timber', 'frost_glass', 'prayer_silk', 'lantern_metal', 'glass_warm']);
 }
 
-/** `ascent_stair`: a 16-step stone stair between cloud-stone cheeks up to a gilt gate; a lantern at its foot. */
+/**
+ * `ascent_stair`: the road climbs here, and the stair lies on it: broad steps as high as the slope, a kerb along
+ * both sides that one steps over, a marble post at its foot and half-way, a gate at the top, a lantern at its foot.
+ */
 function ascentStair(ctx: SetPieceContext): PropGeo {
-  const t = tiers3();
-  const run = 14; const rise = 3.2;
+  const t = tiers3(); const half = 7.0; const RED = '#a23428';
+  const y = (z: number): number => Math.max(...[-1.85, -1, 0, 1, 1.85].map((x) => ctx.ground(x, z)));
   for (const [k, parts] of t.entries()) {
-    stair(parts, 'cloud_stone', 3.6, run, rise, k === 0 ? 16 : 8, trs(0, ctx.ground(0, -run / 2), -run / 2));
-    for (const s of [-1, 1]) box(parts, 'cloud_stone', s * 2.1, ctx.ground(s * 2.1, 0) - 0.5, 0, 0.6, rise * 0.6 + 1.1, run, 0, 0.05);
-  }
-  // the gate at the top
-  const gy = ctx.ground(0, -run / 2) + rise;
-  for (const parts of [t[0], t[1]]) {
-    for (const s of [-1, 1]) beam(parts, 'sky_marble', [s * 2.2, gy, run / 2], [s * 2.2, gy + 4.2, run / 2], 0.45, 0.45, 0.05);
-    beam(parts, 'gold_leaf', [-3.2, gy + 4.2, run / 2], [3.2, gy + 4.2, run / 2], 0.5, 0.35, 0.05);
-    beam(parts, 'sky_marble', [-2.8, gy + 3.5, run / 2], [2.8, gy + 3.5, run / 2], 0.3, 0.25, 0.04);
+    const n = [28, 14, 5][k]!; const run = (2 * half) / n;
+    for (let i = 0; i < n; i++) { const z = -half + (i + 0.5) * run; box(parts, 'cloud_stone', 0, Math.max(y(z), y(z + run / 2)) - 0.6, z, 3.7, 0.62, run + 0.02, 0, 0.025); }   // no lower than the ground at its back
+    for (const s of [-1, 1]) {
+      const x = s * 2.05; const m = k === 2 ? 2 : 7; const step = (2 * half) / m;
+      for (let i = 0; i < m; i++) { const [z0, z1] = [-half + i * step, -half + (i + 1) * step]; beam(parts, 'cloud_stone', [x, y(z0) + 0.02, z0], [x, y(z1) + 0.02, z1], 0.4, 0.5, 0.04, [0, 1, 0]); }
+      if (k < 2) for (const z of [-half, 0]) { box(parts, 'sky_marble', x, y(z) + 0.1, z, 0.2, 0.92, 0.2, 0, 0.03); lathe(parts, 'gold_leaf', [[0.001, 0.98], [0.12, 1.08], [0.001, 1.24]], { segments: 6, smooth: false }, trs(x, y(z), z)); }
+    }
+    // the gate at the top: red columns on marble feet, a tie beam, the great lintel with its tips turned up
+    const gy = Math.min(ctx.ground(-2.2, half), ctx.ground(2.2, half));
+    for (const s of [-1, 1]) {
+      box(parts, 'sky_marble', s * 2.35, gy - 0.4, half, 0.8, 0.75, 0.8, 0, 0.05);
+      lathe(parts.paint(RED), 'sky_marble', [[0.27, gy + 0.3], [0.23, gy + 5.0]], { segments: [12, 8, 6][k]!, smooth: true, uvScale: 0.3 }, trs(s * 2.35, 0, half)); parts.paint(null);
+      beam(parts, 'gold_leaf', [s * 2.0, gy + 5.14, half], [s * 3.7, gy + 5.5, half], 0.42, 0.32, 0.05, [0, 1, 0]);
+    }
+    beam(parts, 'gold_leaf', [-2.1, gy + 5.14, half], [2.1, gy + 5.14, half], 0.42, 0.32, 0.05, [0, 1, 0]);
+    beam(parts.paint(RED), 'sky_marble', [-3.0, gy + 4.3, half], [3.0, gy + 4.3, half], 0.28, 0.3, 0.04, [0, 1, 0]); parts.paint(null);
+    if (k < 2) { box(parts, 'sky_marble', 0, gy + 4.42, half, 0.95, 0.62, 0.14, 0, 0.03); box(parts, 'gold_leaf', 0, gy + 4.5, half - 0.08, 0.5, 0.46, 0.03, 0, 0.01); box(parts, 'gold_leaf', 0, gy + 4.5, half + 0.08, 0.5, 0.46, 0.03, 0, 0.01); }
   }
   for (const l of spLights('ascent_stair')) lanternAt(t, ctx.set, l.x, l.y, l.z, ctx.ground(l.x, l.z), ctx.seed);
   return finish(t, ['cloud_stone', 'sky_marble', 'gold_leaf', 'lantern_metal', 'glass_warm']);

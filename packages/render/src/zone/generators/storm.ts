@@ -6,8 +6,10 @@
  */
 import { Matrix4 } from 'three/webgpu';
 import { beam, box, lathe, trs } from '../geo.js';
+import { SET_PIECE_EXTENT } from '../layout.js';
+import { createPrng } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
-import { finish, spLights, tiers3, tower } from './common.js';
+import { brinks, finish, spLights, tiers3, tower } from './common.js';
 import { TREE_SHAPES } from './nature.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
@@ -89,38 +91,63 @@ function coilTower(_ctx: SetPieceContext): PropGeo {
   return finish(t, ['tower_stone', 'storm_slate', 'coil_brass', 'copper_oxide', 'lightning_glass', 'harbour_plank']);
 }
 
-/** `galvan_span`: two lattice pylons with crystal insulators (the lights) carrying a copper truss over the road. */
+/**
+ * `galvan_span`: where the road crosses the gorge a copper girder stands on either side of it, wherever the ground beside it falls away, on
+ * an arch of its own; and at each end a portal of the line spans the road, its insulator crown over the middle (the lights), with the wires
+ * from one to the other.
+ */
 function galvanSpan(ctx: SetPieceContext): PropGeo {
   const t = tiers3();
-  const [L0, L1] = t;
+  const HW = SET_PIECE_EXTENT.galvan_span.hw - 2.4; const road = (x: number): number => Math.max(ctx.ground(x, -1.6), ctx.ground(x, 0), ctx.ground(x, 1.6));
+  let [a0, a1] = [Infinity, -Infinity];
+  for (const s of [-1, 1]) for (const [x0, x1] of brinks(ctx.ground, s * 2.9, HW, 1.1, 0.35)) {
+    a0 = Math.min(a0, x0); a1 = Math.max(a1, x1);
+    const len = x1 - x0; const n = Math.max(2, Math.round(len / 1.5)); const step = len / n; const z = s * 2.52; const y = road((x0 + x1) / 2);
+    for (const [k, parts] of t.entries()) {
+      // the earth bank behind a slate face, the girder over it: two chords, posts, one brace to a bay
+      box(parts, 'storm_slate', (x0 + x1) / 2, y - 1.5, s * 2.44, len, 1.5, 0.2, 0, 0.03);
+      for (const [h, w] of [[1.06, 0.16], [0.06, 0.2]] as const) beam(parts, 'copper_oxide', [x0, y + h, z], [x1, y + h, z], w, w, 0.025);
+      if (k === 2) continue;
+      for (let i = 0; i <= n; i++) { const x = x0 + i * step; beam(parts, 'copper_oxide', [x, y - 1.3, z], [x, y + 1.12, z], 0.12, 0.12, 0.02); if (i < n) beam(parts, 'copper_oxide', [x, y + (i % 2 ? 1.0 : 0.1), z], [x + step, y + (i % 2 ? 0.1 : 1.0), z], 0.07, 0.07, 0.012); }
+      for (const x of [x0, x1]) { box(parts, 'storm_slate', x, y - 0.8, z, 0.55, 2.2, 0.55, 0, 0.05); if (k === 0) lathe(parts, 'coil_brass', [[0.2, 1.4], [0.24, 1.46], [0.14, 1.6], [0.001, 1.68]], { segments: 8, smooth: false }, trs(x, y, z)); }
+      // the arch that carries it, springing from the gorge's sides
+      const m = k === 0 ? 10 : 6; const rise = 3.4; const at = (u: number): [number, number, number] => [x0 + 0.4 + u * (len - 0.8), y - 1.45 - rise * (2 * u - 1) ** 2, z + s * 0.06];
+      for (let i = 0; i < m; i++) beam(parts, 'copper_oxide', at(i / m), at((i + 1) / m), 0.26, 0.2, 0.03, [0, 0, 1]);
+      if (k === 0) for (let i = 1; i < 10; i++) { const q = at(i / 10); if (q[1] < y - 1.7) beam(parts, 'copper_oxide', q, [q[0], y - 1.3, q[2]], 0.09, 0.09, 0.015); }
+    }
+  }
+  // the deck: planks across the road over the crossing, flush with it
+  if (a1 > a0) {
+    const n = Math.round((a1 - a0) / 0.42); const step = (a1 - a0) / n; const p = createPrng(ctx.seed);
+    for (let i = 0; i < n; i++) { const x = a0 + (i + 0.5) * step; box(t[0], 'harbour_plank', x, road(x) - 0.04, 0, step - 0.03, 0.09, 4.7 - p.next() * 0.1, 0, 0.012); if (i % 3 === 1) for (const parts of [t[1], t[2]]) box(parts, 'harbour_plank', x, road(x) - 0.04, 0, step * 3, 0.09, 4.7, 0, 0.012); }
+  }
+  // the portals: legs beside the road, a double head over whoever walks under it, three insulators
   const lights = spLights('galvan_span');
   for (const l of lights) {
-    const g = ctx.ground(l.x, l.z);
-    for (const parts of [L0, L1]) {
-      box(parts, 'storm_slate', l.x, g - 0.3, l.z, 1.6, 0.8, 1.6, 0, 0.05);
-      for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) beam(parts, 'copper_oxide', [l.x + dx, g + 0.4, l.z + dz], [l.x + dx * 0.3, l.y - 0.6, l.z + dz * 0.3], 0.12, 0.12, 0.02);
+    const top = l.y - 0.62;
+    for (const [k, parts] of t.entries()) {
+      for (const s of [-1, 1]) {
+        const g = ctx.ground(l.x, s * 2.9);
+        box(parts, 'storm_slate', l.x, g - 0.4, s * 2.9, 0.7, 0.62, 0.7, 0, 0.05);
+        for (const dx of [-0.24, 0.24]) beam(parts, 'copper_oxide', [l.x + dx, g + 0.15, s * 2.9], [l.x + dx * 0.55, top, s * 2.45], 0.13, 0.13, 0.02);
+        if (k === 0) for (let y = g + 0.7, i = 0; y < top - 0.7; y += 0.62, i++) { const f = (y - g) / (top - g); const q = 2.9 - 0.45 * f; const w = (i % 2 ? 1 : -1) * 0.24 * (1 - 0.45 * f); beam(parts, 'copper_oxide', [l.x - w, y, s * q], [l.x + w, y + 0.62, s * (q - 0.04)], 0.05, 0.05, 0.01); }
+        if (k < 2) beam(parts, 'copper_oxide', [l.x, top - 1.1, s * 2.55], [l.x, top - 0.05, s * 1.35], 0.1, 0.1, 0.02);
+        if (k < 2) lathe(parts, 'insulator_glass', [[0.001, top - 0.02], [0.17, top + 0.04], [0.09, top + 0.12], [0.17, top + 0.2], [0.09, top + 0.28], [0.13, top + 0.34], [0.001, top + 0.42]], { segments: k === 0 ? 10 : 6, smooth: true }, trs(l.x, 0, s * 2.0));
+      }
+      for (const y of [top - 0.4, top]) beam(parts, 'copper_oxide', [l.x, y, -2.75], [l.x, y, 2.75], 0.16, 0.16, 0.025);
+      if (k === 0) for (let i = 0; i < 6; i++) beam(parts, 'copper_oxide', [l.x, top - (i % 2 ? 0 : 0.4), -2.4 + i * 0.8], [l.x, top - (i % 2 ? 0.4 : 0), -1.6 + i * 0.8], 0.06, 0.06, 0.012);
+      // the insulator crown is the light's housing: at the head of the portal, over the middle of the road
+      const head = trs(l.x, 0, l.z);
+      lathe(parts, 'lightning_glass', [[0.001, l.y - 0.55], [0.28, l.y - 0.3], [0.3, l.y + 0.3], [0.001, l.y + 0.5]], { segments: 6, smooth: false }, head);
+      if (k === 0) lathe(parts, 'insulator_glass', [[0.2, l.y - 0.75], [0.3, l.y - 0.68], [0.2, l.y - 0.6], [0.3, l.y - 0.52]], { segments: 10, smooth: true }, head);
     }
-    for (let y = g + 1.2; y < l.y - 0.8; y += 0.9) {
-      const f = (y - g) / (l.y - g);
-      const w = 0.5 - f * 0.35;
-      beam(L0, 'copper_oxide', [l.x - w, y, l.z - w], [l.x + w, y + 0.9, l.z + w], 0.05, 0.05, 0.01);
-      beam(L0, 'copper_oxide', [l.x + w, y, l.z - w], [l.x - w, y + 0.9, l.z + w], 0.05, 0.05, 0.01);
-    }
-    // the insulator crown is the light's housing: built at the pylon head (M3-all-6: without the translation both
-    // crowns stood at the span's origin, 10.3 m from their lights)
-    const head = trs(l.x, 0, l.z);
-    for (const parts of t) lathe(parts, 'lightning_glass', [[0.001, l.y - 0.55], [0.28, l.y - 0.3], [0.3, l.y + 0.3], [0.001, l.y + 0.5]], { segments: 6, smooth: false }, head);
-    lathe(L0, 'insulator_glass', [[0.2, l.y - 0.75], [0.3, l.y - 0.68], [0.2, l.y - 0.6], [0.3, l.y - 0.52]], { segments: 10, smooth: true }, head);
   }
-  // the truss between the pylon heads
   const [a, b] = lights as [typeof lights[0], typeof lights[0]];
-  for (const dz of [-0.6, 0.6]) {
-    beam(L0, 'copper_oxide', [a.x, a.y - 0.9, dz], [b.x, b.y - 0.9, dz], 0.14, 0.14, 0.02);
-    beam(L0, 'copper_oxide', [a.x, a.y - 1.9, dz], [b.x, b.y - 1.9, dz], 0.14, 0.14, 0.02);
-    beam(L1, 'copper_oxide', [a.x, a.y - 1.4, dz], [b.x, b.y - 1.4, dz], 0.3, 0.3, 0.02);
-    for (let x = a.x + 1; x < b.x - 0.5; x += 1.4) beam(L0, 'copper_oxide', [x, a.y - 1.9, dz], [x + 1.4, a.y - 0.9, dz], 0.07, 0.07, 0.012);
+  for (const z of [-2.0, 2.0]) for (const [k, parts] of [t[0], t[1]].entries()) {
+    const n = k === 0 ? 12 : 5; const wire = (u: number): [number, number, number] => [a.x + (b.x - a.x) * u, a.y - 0.24 + (b.y - a.y) * u - 0.7 * 4 * u * (1 - u), z];
+    for (let i = 0; i < n; i++) beam(parts, 'coil_brass', wire(i / n), wire((i + 1) / n), 0.035, 0.035, 0.008);
   }
-  return finish(t, ['storm_slate', 'copper_oxide', 'lightning_glass', 'insulator_glass']);
+  return finish(t, ['storm_slate', 'copper_oxide', 'lightning_glass', 'insulator_glass', 'coil_brass', 'harbour_plank']);
 }
 
 export const STORM_SET: BiomeSet = {

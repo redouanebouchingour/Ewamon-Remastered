@@ -1,6 +1,6 @@
 /**
  * Helpers shared by the biome sets' set-pieces: lantern housings at exact light positions (post or hanging),
- * lathed towers, arches, stairs, rings of blocks, and the §10.5.4 generator facade (`generatorsFor`) that exposes a
+ * lathed towers, rings of blocks, the brinks beside a road, and the §10.5.4 generator facade (`generatorsFor`) that exposes a
  * `BiomeSet` through the verbatim `BiomeGenerators` signatures.
  */
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Vector3 } from 'three/webgpu';
@@ -49,7 +49,7 @@ export function hangingLantern(tiers: readonly Parts[], set: BiomeSet, x: number
     lathe(t, st.metal, [[0.05, 0.32], [0.17, 0.3], [0.11, 0.2], [0.001, 0.2]], { segments: 6, smooth: false }, m);
     lathe(t, st.housingGlass, [[0.001, -0.15], [0.11, -0.15], [0.12, 0.15], [0.001, 0.2]], { segments: 6, smooth: false, phase: Math.PI / 6 }, m);
     lathe(t, st.metal, [[0.001, -0.22], [0.13, -0.17], [0.13, -0.14], [0.001, -0.14]], { segments: 6, smooth: false }, m);
-    if (k < 2) for (let i = 0; i < 6; i++) {
+    if (k === 0) for (let i = 0; i < 6; i++) {   // the cage is two thirds of its triangles, and a hair from twenty metres off
       const a = (i / 6) * TAU + Math.PI / 6;
       beam(t, st.metal, [Math.cos(a) * 0.125 + x, y - 0.16, Math.sin(a) * 0.125 + z], [Math.cos(a) * 0.125 + x, y + 0.2, Math.sin(a) * 0.125 + z], 0.022, 0.022, 0.006);
     }
@@ -89,29 +89,18 @@ export function tower(parts: Parts, wall: SurfaceId, trim: SurfaceId, r: number,
   lathe(parts, trim, [[r * 0.9, h], [r * 0.9 + 0.3, h + 0.2], [r * 0.9 + 0.3, h + 0.55], [r * 0.9 + 0.05, h + 0.6], [0.001, h + 0.6]], { segments: seg, smooth: false }, m);
 }
 
-/** An arch of voussoir blocks between two piers, spanning `span` at height `h` (in the local XY plane, depth along Z). */
-export function archway(parts: Parts, surface: SurfaceId, span: number, h: number, depth: number, pier: number, m: Matrix4): void {
-  const hs = span / 2;
-  for (const s of [-1, 1]) {
-    const pm = m.clone().multiply(new Matrix4().makeTranslation(s * (hs + pier / 2), 0, 0));
-    box(parts, surface, 0, -0.3, 0, pier, h + 0.3, depth, 0, 0.05, pm);
+/**
+ * The runs along x (within ±`hw`) where the ground beside a road, at `z`, falls more than `drop` below the road: where a parapet or a rail
+ * belongs, and nowhere else. Each run reaches `past` over both ends; runs that touch are one.
+ */
+export function brinks(ground: (x: number, z: number) => number, z: number, hw: number, drop: number, past: number): (readonly [number, number])[] {
+  const out: [number, number][] = [];
+  for (let x = -hw; x <= hw + 1e-6; x += 0.5) {
+    if (ground(x, z) > ground(x, 0) - drop) continue;
+    const last = out[out.length - 1];
+    if (last !== undefined && x - past <= last[1] + 0.5) last[1] = x + past; else out.push([x - past, x + past]);
   }
-  const n = 11;
-  for (let k = 0; k < n; k++) {
-    const a0 = Math.PI - (k / n) * Math.PI; const a1 = Math.PI - ((k + 1) / n) * Math.PI;
-    const am = (a0 + a1) / 2;
-    const r = hs + pier * 0.35;
-    const bm = m.clone().multiply(new Matrix4().makeTranslation(Math.cos(am) * r, h + Math.sin(am) * r, 0)).multiply(new Matrix4().makeRotationZ(am - Math.PI / 2));
-    box(parts, surface, 0, -pier * 0.35, 0, (r * Math.PI) / n - 0.03, pier * 0.7, depth + 0.1, 0, 0.04, bm);
-  }
-}
-
-/** A straight flight of chamfered steps rising `rise` over `run` along +z, width `w`. */
-export function stair(parts: Parts, surface: SurfaceId, w: number, run: number, rise: number, n: number, m: Matrix4): void {
-  for (let k = 0; k < n; k++) {
-    const z = (k / n) * run;
-    box(parts, surface, 0, -0.4, z + run / n / 2, w, 0.4 + ((k + 1) / n) * rise, run / n + 0.02, 0, 0.03, m);
-  }
+  return out;
 }
 
 export function vec(x: number, y: number, z: number): Vector3 { return new Vector3(x, y, z); }

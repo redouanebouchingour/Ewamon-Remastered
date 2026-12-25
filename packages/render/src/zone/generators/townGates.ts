@@ -31,7 +31,7 @@ const cinder: Gate = (tiers, set, m, foot) => {
       const x = s * (GATE_CLEAR_M + 1.0);
       box(parts, 'cinder_basalt', x, -foot, 0, 2.0, foot + 1.0, 2.0, 0, 0.06, m);
       parts.paint('#7d4636'); lathe(parts, 'forge_brick', [[1.24, 1.0], [0.92, 6.4]], { segments: 4, smooth: false, phase: Math.PI / 4 }, m.clone().multiply(trs(x, 0, 0)));
-      parts.paint('#d3c2a2'); lathe(parts, 'forge_brick', [[1.09, 4.0], [1.02, 5.0]], { segments: 4, smooth: false, phase: Math.PI / 4 }, m.clone().multiply(trs(x, 0, 0)));
+      parts.paint('#9a7f62'); lathe(parts, 'forge_brick', [[1.09, 4.0], [1.02, 5.0]], { segments: 4, smooth: false, phase: Math.PI / 4 }, m.clone().multiply(trs(x, 0, 0)));
       parts.paint('#4b3530'); lathe(parts, 'forge_brick', [[0.92, 6.4], [1.24, 6.6], [1.24, 7.25], [0.8, 7.25]], { segments: 4, smooth: false, phase: Math.PI / 4 }, m.clone().multiply(trs(x, 0, 0))); parts.paint(null);
       parts.paint(EMBER); box(parts, 'coal_glow', x, 6.72, 0, 1.79, 0.32, 0.42, 0, 0.01, m); box(parts, 'coal_glow', x, 6.72, 0, 0.42, 0.32, 1.79, 0, 0.01, m); parts.paint(null);
     }
@@ -52,23 +52,24 @@ const cinder: Gate = (tiers, set, m, foot) => {
 /** Forgewall: a gatehouse between the wall's two towers, its beam so high that the Great Gate stands whole in the opening. */
 const forge: Gate = (tiers, set, m, foot) => {
   for (const [k, parts] of tiers.entries()) {
-    const W = 6.3;
-    for (const s of [-1, 1]) { box(parts.paint(GRANITE), 'stone_wall', s * W, -foot, 0, 2.4, foot + 9.8, 3.2, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.18), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
+    // each leg runs from the edge of the opening into the wall's round tower and covers the stub of earth content left between them
+    const W = 5.9;
+    for (const s of [-1, 1]) { box(parts.paint(GRANITE), 'stone_wall', s * 4.5, -foot, 0, 1.2, foot + 9.7, 3.2, 0, 0.08, m); box(parts, 'stone_wall', s * 6.0, -foot, 0, 2.1, foot + 9.8, 4.3, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.98), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
     box(parts.paint(GRANITE), 'stone_wall', 0, 7.7, 0, 2 * W, 1.5, 2.6, 0, 0.06, m); parts.paint(null);
     for (const z of [-1, 1]) {
       const f = m.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
       parts.paint('#625f5b'); box(parts, 'forge_steel_plate', 0, 7.85, 1.31, 2 * W - 2.6, 1.15, 0.1, 0, 0.02, f); parts.paint(null);
       for (let x = -6.6; x <= 6.7; x += 1.65) box(parts.paint(GRANITE), 'stone_wall', x, 9.2, 1.16, 0.95, 0.8, 0.5, 0, 0.05, f);
       parts.paint(null);
-      if (k < 2) for (const x of [-4.2, -2.1, 0, 2.1, 4.2]) box(parts, 'rivet_iron', x, 7.75, 1.37, 0.16, 1.35, 0.1, 0, 0.02, f);
+      if (k === 0) for (const x of [-4.2, -2.1, 0, 2.1, 4.2]) box(parts, 'rivet_iron', x, 7.75, 1.37, 0.16, 1.35, 0.1, 0, 0.02, f);
       const d = new Vector3(1, 0, 0).transformDirection(f); const n = new Vector3(0, 0, 1).transformDirection(f);
-      for (const x of [-W, W]) { const p = at(f, x, 8.8, 1.72); standard(parts, 'banner_cloth', '#8e2a26', '#d9b45a', p, [d.x, 0, d.z], [n.x, 0, n.z], 1.3, 4.2); }
+      for (const x of [-W, W]) { const p = at(f, x, 8.8, 2.27); standard(parts, 'banner_cloth', '#8e2a26', '#d9b45a', p, [d.x, 0, d.z], [n.x, 0, n.z], 1.3, 4.2); }
     }
     if (k === 2) continue;
-    for (let x = -4.8; x <= 4.81; x += 0.6) beam(parts, 'rivet_iron', at(m, x, 7.05, 0), at(m, x, 7.8, 0), 0.11, 0.11, 0.02);
+    for (let x = -4.8; x <= 4.81; x += 0.6) if (k === 0) beam(parts, 'rivet_iron', at(m, x, 7.05, 0), at(m, x, 7.8, 0), 0.11, 0.11, 0.02); else for (const z of [-1, 1]) strip(parts, 'rivet_iron', at(m, x, z < 0 ? 7.05 : 7.8, 0), at(m, x, z < 0 ? 7.8 : 7.05, 0), 0.11, at(new Matrix4().extractRotation(m), 0, 0, z));
     beam(parts, 'rivet_iron', at(m, -5, 7.35, 0), at(m, 5, 7.35, 0), 0.09, 0.09, 0.015);
   }
-  for (const x of [-4.4, 4.4]) for (const z of [-1.6, 1.6]) { const p = at(m, x, 6.6, z); hangingLantern([tiers[0], tiers[1]], set, p[0], p[1] - 0.45, p[2], p[1] + 1.2); }
+  for (const x of [-4.5, 4.5]) for (const z of [-1.95, 1.95]) { const p = at(m, x, 6.6, z); hangingLantern([tiers[0], tiers[1]], set, p[0], p[1] - 0.45, p[2], p[1] + 1.2); }
 };
 
 /** Solenne: an arch for whoever comes home from the league, the sun on it. */
@@ -194,7 +195,7 @@ export function* inlaySteps(biome: Biome, P: { readonly x: number; readonly z: n
   } else if (biome === 'forge') {
     const n = 18; const [ri, ro, rt] = [2.9, 3.9, 4.6] as const;
     for (let i = 0; i < n * 2; i++) { const [a, b] = [(i / (n * 2)) * TAU, ((i + 1) / (n * 2)) * TAU]; quad('plaster', '#3b3835', p(ri, b), p(ro, b), p(ro, a), p(ri, a)); if (i % 2 === 0) quad('plaster', '#3b3835', p(ro, b - 0.02), p(rt, b - 0.05), p(rt, a + 0.05), p(ro, a + 0.02)); }
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; quad('plaster', '#3b3835', p(0.7, a + 0.24), p(ri, a + 0.06), p(ri, a - 0.06), p(0.7, a - 0.24)); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; quad('plaster', '#3b3835', p(0.88, a + 0.19), p(ri, a + 0.06), p(ri, a - 0.06), p(0.88, a - 0.19)); }
     for (let i = 0; i < 12; i++) quad('plaster', '#a5802f', p(0.35, ((i + 1) / 12) * TAU), p(0.85, ((i + 1) / 12) * TAU), p(0.85, (i / 12) * TAU), p(0.35, (i / 12) * TAU));
   }
   yield 'townscape:inlay';

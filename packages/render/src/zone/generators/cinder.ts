@@ -5,10 +5,11 @@
  */
 import { Matrix4, Shape, Vector3 } from 'three/webgpu';
 import { Parts, beam, box, card, extrude, lathe, strip, trs } from '../geo.js';
+import { SET_PIECE_EXTENT } from '../layout.js';
 import { toAndFro, type MoverSpec } from '../movers.js';
 import { createPrng } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
-import { addPropTier, archway, disposeProp, finish, spLights, tiers3 } from './common.js';
+import { addPropTier, brinks, disposeProp, finish, spLights, tiers3 } from './common.js';
 import { TREE_SHAPES, buildRock, rootArm } from './nature.js';
 import { EMBER, buildBrazier, type PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
@@ -180,28 +181,51 @@ function emberlittSkip(): MoverSpec[] {
 }
 const sq2 = (r: number): number => r * Math.SQRT2;
 
-/** `ash_lava_bridge`: a basalt arch bridge across a lava channel, with a fire bowl at each end (the two lights). */
+/**
+ * `ash_lava_bridge`: the basalt bridge that carries the road over the gorge content cut there: flags on the road, a parapet wherever the
+ * ground beside it falls away, under each a wall with its arch down to the lava, and a fire bowl at each end (the two lights).
+ */
 function lavaBridge(ctx: SetPieceContext): PropGeo {
-  const t = tiers3();
-  const L = 9;
-  for (const [k, parts] of t.entries()) {
-    // the channel of lava running under the bridge (along z)
-    box(parts, 'lava_glow', 0, ctx.ground(0, 0) - 0.55, 0, 5.2, 0.2, 9.5, 0, 0.05);
-    box(parts, 'cinder_basalt', -2.9, ctx.ground(-2.9, 0) - 0.9, 0, 0.8, 1.2, 9.5, 0, 0.05);
-    box(parts, 'cinder_basalt', 2.9, ctx.ground(2.9, 0) - 0.9, 0, 0.8, 1.2, 9.5, 0, 0.05);
-    if (k < 2) archway(parts, 'cinder_basalt', 5.2, 0.2, 3.6, 1.0, new Matrix4().makeRotationY(Math.PI / 2).premultiply(new Matrix4().makeTranslation(0, ctx.ground(0, 0) - 0.4, 0)));
-    // deck with low parapets
-    box(parts, 'forge_brick', 0, 0.3, 0, 2 * L, 0.3, 3.4, 0, 0.05);
-    for (const s of [-1, 1]) box(parts, 'cinder_basalt', 0, 0.6, s * 1.6, 2 * L, 0.55, 0.3, 0, 0.05);
+  const t = tiers3(); const p = createPrng(ctx.seed);
+  const HW = SET_PIECE_EXTENT.ash_lava_bridge.hw - 1.6; const road = (x: number): number => Math.max(ctx.ground(x, -1.6), ctx.ground(x, 0), ctx.ground(x, 1.6));
+  let [a0, a1] = [Infinity, -Infinity];
+  for (const s of [-1, 1]) for (const [x0, x1] of brinks(ctx.ground, s * 2.9, HW, 1.1, 0.35)) {
+    a0 = Math.min(a0, x0); a1 = Math.max(a1, x1);
+    const len = x1 - x0; const mid = (x0 + x1) / 2; const y = road(mid); const n = Math.max(1, Math.round(len / 1.4)); const step = len / n;
+    // where the drop is deepest the arch opens
+    let deep = x0; for (let x = x0; x <= x1; x += 0.5) if (ctx.ground(x, s * 2.9) < ctx.ground(deep, s * 2.9) - 0.3) deep = x;
+    let wide = 0; for (let x = x0; x <= x1; x += 0.25) if (ctx.ground(x, s * 2.9) < y - 5) { wide += 0.25; deep = deep < x ? deep : x; }
+    const c = Math.min(x1 - 1.9, Math.max(x0 + 1.9, deep + wide / 2)); const r = Math.max(1.2, Math.min(2.3, wide / 2 - 0.2)); const z = s * 2.52;
+    for (const [k, parts] of t.entries()) {
+      // the parapet: posts, blocks between them a little uneven, a coping along the top
+      if (k === 0) for (let i = 0; i < n; i++) box(parts, 'cinder_basalt', x0 + (i + 0.5) * step, y - 0.3, z, step - 0.06, 0.96 + p.next() * 0.06, 0.34, 0, 0.05);
+      else box(parts, 'cinder_basalt', mid, y - 0.3, z, len, 0.98, 0.34, 0, 0.05);
+      box(parts, 'forge_brick', mid, y + 0.66, z, len, 0.1, 0.48, 0, 0.03);
+      for (const x of [x0, x1]) { box(parts, 'cinder_basalt', x, y - 0.6, z, 0.62, 1.62, 0.62, 0, 0.06); if (k < 2) box(parts, 'forge_brick', x, y + 1.02, z, 0.74, 0.12, 0.74, 0, 0.03); }
+      // the wall under it, to the lava, with the arch as a shadow in it
+      const wall = new Shape(); wall.moveTo(x0 + 0.1, 0); wall.lineTo(x0 + 0.1, -9.6); wall.lineTo(c - r, -9.6); wall.lineTo(c - r, -4.4);
+      for (let i = 0; i <= 8; i++) { const a = Math.PI - (i / 8) * Math.PI; wall.lineTo(c + Math.cos(a) * r, -4.4 + Math.sin(a) * r); }
+      wall.lineTo(c + r, -9.6); wall.lineTo(x1 - 0.1, -9.6); wall.lineTo(x1 - 0.1, 0); wall.lineTo(x0 + 0.1, 0);
+      extrude(parts, 'cinder_basalt', wall, 0.36, 0.03, trs(0, y - 0.28, z - 0.18), { curveSegments: 4 });
+      if (k < 2) for (let i = 0; i < 9; i++) {
+        const a = Math.PI - ((i + 0.5) / 9) * Math.PI; const m = trs(c + Math.cos(a) * (r + 0.2), y - 0.28 - 4.4 + Math.sin(a) * (r + 0.2), z).multiply(new Matrix4().makeRotationZ(a - Math.PI / 2));
+        box(parts, 'forge_brick', 0, -0.24, 0, ((r + 0.2) * Math.PI) / 9 - 0.05, i === 4 ? 0.66 : 0.48, 0.46, 0, 0.03, m);
+      }
+    }
+  }
+  // flags over the crossing, a hand's breadth over the ash at most
+  if (a1 > a0) for (const [k, parts] of t.entries()) {
+    const n = k === 0 ? Math.round((a1 - a0) / 0.8) : Math.round((a1 - a0) / 2.4); const step = (a1 - a0) / n;
+    for (let i = 0; i < n; i++) { const x = a0 + (i + 0.5) * step; for (const s of k === 0 ? [-1, 0, 1] : [0]) box(parts, 'forge_brick', x, road(x) - 0.12, s * 1.46, step - 0.04, 0.16 + (k === 0 ? p.next() * 0.02 : 0), k === 0 ? 1.42 : 4.4, 0, 0.02); }
   }
   for (const l of spLights('ash_lava_bridge')) {
     const g = buildBrazier(ctx.set.props, 1);
     const m = new Matrix4().makeTranslation(l.x, l.y - 1.02, l.z);
     t.forEach((parts, i) => addPropTier(parts, g, i as 0 | 1 | 2, m));
-    t.forEach((parts) => box(parts, 'cinder_basalt', l.x, ctx.ground(l.x, l.z) - 0.2, l.z, 1.0, l.y - 1.02 - ctx.ground(l.x, l.z) + 0.2, 1.0, 0, 0.05));
+    t.forEach((parts) => box(parts, 'cinder_basalt', l.x, ctx.ground(l.x, l.z) - 0.2, l.z, 0.8, l.y - 1.02 - ctx.ground(l.x, l.z) + 0.2, 0.8, 0, 0.05));
     disposeProp(g);
   }
-  return finish(t, ['cinder_basalt', 'forge_brick', 'lava_glow', 'iron_grate', 'coal_glow']);
+  return finish(t, ['cinder_basalt', 'forge_brick', 'iron_grate', 'coal_glow']);
 }
 
 export const CINDER_SET: BiomeSet = {

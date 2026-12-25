@@ -150,7 +150,7 @@ export const SET_PIECE_LIGHTS: Readonly<Record<SetPieceId, readonly SetPieceLigh
   salt_lighthouse: [{ local: [0, 12.4, 0], kind: 'beacon', color: '#ffdf9e', intensity: 700, range: 32, castShadow: false, flicker: null }],
   tide_wreck: [warmLantern(3.2, 2.9, 0.9)],
   storm_coil_tower: [{ ...crystal(0, 9.2, 0, '#9fd0ff', 420), range: 28 }],
-  galvan_span: [crystal(-10.6, 4.6, 0, '#9fd0ff'), crystal(10.6, 4.6, 0, '#9fd0ff')],
+  galvan_span: [{ ...crystal(-10.6, 6.2, 0, '#9fd0ff', 42), range: 15 }, { ...crystal(10.6, 6.2, 0, '#9fd0ff', 42), range: 15 }],
   marrow_mineshaft: [warmLantern(-2.6, 3.1, 3.4), warmLantern(2.6, 3.1, 3.4)],
   deepcut_arch: [warmLantern(-6.2, 2.9, 1.4)],
   vesper_witch_hut: [{ local: [2.2, 8.7, 3.4], kind: 'candle', color: '#ffc27a', intensity: 560, range: 27, castShadow: false, flicker: { amplitude: 0.05, hz: 3 } }],
@@ -160,10 +160,10 @@ export const SET_PIECE_LIGHTS: Readonly<Record<SetPieceId, readonly SetPieceLigh
   sky_shrine: [warmLantern(-3.6, 2.6, 3.6), warmLantern(3.6, 2.6, 3.6)],
   ascent_stair: [warmLantern(-2.4, 2.72, 7.5)],
   solenne_cathedral: [{ local: [0, 6.1, 5.5], kind: 'window', color: '#ffe0ad', intensity: 260, range: 26, castShadow: false, flicker: null }],
-  eclipse_engine: [crystal(0, 4.4, 0, '#7be0d0', 28)],
-  umbral_dome: [crystal(0, 6.5, 6.2, '#b8c0ff', 22)],
-  celestial_spire: [crystal(0, 12, 0, '#c7f4ff', 30)],
-  rift_maw: [crystal(0, 2.0, 0, '#b46bff', 34)],
+  eclipse_engine: [{ ...crystal(0, 4.4, 0, '#7be0d0', 150), range: 20 }],
+  umbral_dome: [{ ...crystal(0, 6.5, 6.2, '#b8c0ff', 190), range: 20 }],
+  celestial_spire: [{ ...crystal(0, 12, 0, '#c7f4ff', 420), range: 28 }],
+  rift_maw: [{ ...crystal(0, 2.0, 0, '#b46bff', 90), range: 16 }],
 };
 
 // ---- the plan -------------------------------------------------------------------------------------------

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.2.4, §10.5.4 · A landmark goes whole, and stands where one is stopped
+Why: the camera left half a forge, a band of stone and strips of a stall's roof hanging before the player, and what wore a ground surface never gave way at all. Outside the towns a trainer waded knee-deep through the Eclipse Engine's steps, a pylon stood in the middle of Galvan's road, the lava bridge lay across nothing, the Rift's pit was under the soil.
+Evidence: render `landmark-aside.test` (all zones against content's walkable grid; the flags), `townscape.test`, `trees-aside.test`, `sky-shrine.test`, `zone-dump.test`; a walk from the road over the square to the gym in the real client in Cinderhold, Vesperveil, Forgewall and Solenne, by day and by night, and round their landmarks.
+Affects: `packages/render/src/{materials/{occlusion,terrainEdge}.ts,stage/wiring.ts,zone/{builder,layout}.ts,zone/generators/{common,rift,shrine,vesper,cinder,storm,marrow,sky,forge,salt,grove,townGates}.ts}`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · A save without an answer is asked for, not repeated
 Why: a database that restarts in the wrong second leaves it open whether a win, a catch or its prize was written; what is written counts once and what is not is given back.
 Evidence: server `crash.test`, `roamer.test`; persist `migrations.test`.

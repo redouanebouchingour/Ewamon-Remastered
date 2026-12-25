@@ -14,10 +14,11 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
-import type { BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
+import type { Biome, BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
+import type { Landmark } from '../materials/occlusion.js';
 import { SURFACES, type SurfaceId } from '../materials/surfaces.js';
 import type { PunctualHandle } from '../lighting/rig.js';
 import { HOUSINGS_KEY, createRenderStats, type HousingTag } from '../stats.js';
@@ -29,10 +30,11 @@ import type { Parts} from './geo.js';
 import { Digest, box, beam, card, keepBlocks, lathe, propGeo, propGeoSteps, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
 import { LAMP_GLASS, LAMP_U, LANDMARK_GLASS, WINDOW_CELL } from '../materials/windows.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
-import { addPropTier, disposeProp, tiers3, tower } from './generators/common.js';
+import { addPropTier, disposeProp, tiers3 } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
+import { GRANITE } from './generators/props.js';
 import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, horizonSteps, townLines } from './generators/townscape.js';
 import { TOWN_GATES, WALL_GATES, buildTownGate, inlaySteps, railSteps, railingRun } from './generators/townGates.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
@@ -392,6 +394,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       const fires = SET_PIECE_LIGHTS[sp.id].filter((l) => l.kind === 'fire').map((l) => l.local);
       if (fires.length > 0) lod.userData['ewaFires'] = fires;      // flames over its bowls (worldfx/braziers.ts)
       root.add(lod); lods.push(lod); lodChunks.push(chunks.at(sp.x, sp.z));
+      // what the camera needs to know to have it step aside whole (materials/occlusion.ts `stepMark`)
+      geo.lod0.computeBoundingBox(); const bb = geo.lod0.boundingBox!;
+      root.userData['ewaLandmark'] = { x: sp.x, y: y0, z: sp.z, yaw: sp.yaw, reach: [Math.max(-bb.min.x, bb.max.x) + 0.05, Math.max(-bb.min.z, bb.max.z) + 0.05], solid: SOLID_SET_PIECES.has(sp.id) ? [sp.hw * 0.6, sp.hd * 0.6] : null, top: bb.max.y } satisfies Landmark;
       record(geo.lod0); record(geo.lod1); record(geo.lod2);
       if (sp.id === 'grove_heart_tree') collider.addFootprint({ kind: 'circle', x: sp.x, z: sp.z, r: 4.45 + MOVER_R });
       else if (SOLID_SET_PIECES.has(sp.id)) collider.addFootprint({ kind: 'rect', x: sp.x, z: sp.z, hw: sp.hw * 0.6, hd: sp.hd * 0.6, yaw: sp.yaw });
@@ -429,6 +434,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   };
   // hand-placed foliage joins the scatter of its kind (step 7), so it takes its LOD per instance (detail.ts)
   const propFoliage = new Map<string, { readonly seed: number; readonly instances: Instance[] }>();
+  // what steps aside whole when it comes between the lens and the player: x, z, its radius there, its reach, its height (materials/occlusion.ts `stepAside`)
+  const aside = spec.props.filter((pp) => pp.kind === 'stall').flatMap((pp) => [pp.x, pp.z, 1.35, 1.95, 3.0]);
+  root.userData['ewaAside'] = aside;
   for (const pp of spec.props) {
     const y = heightClamped(h, pp.x, pp.z);
     const yp = y - (pp.kind.startsWith('tree') ? 0.1 : 0);
@@ -497,10 +505,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     const [x, y, z] = l.position;
     const base = y - HOUSING_LOCAL[gen][1];
     const g = heightClamped(h, x, z);
+    aside.push(x, z, 0.35, 0.7, y - g + 0.3);
     const castHousing = gen === 'beacon' || gen === 'brazier';
     placeProp(geo, x, base, z, 0, 1, castHousing);
-    // fire over the coals (worldfx/braziers.ts)
-    if (gen === 'brazier') ((root.userData['ewaFires'] ??= []) as [number, number, number][]).push([x, y, z]);
     // fire over the coals (worldfx/braziers.ts)
     if (gen === 'brazier') ((root.userData['ewaFires'] ??= []) as [number, number, number][]).push([x, y, z]);
     const glow = emissivePartBounds(geo);
@@ -1331,8 +1338,14 @@ function* cragSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, partsAt
  * crest, a palisade of stakes along an earthwork, a round tower on its mound. The lift is the collision; where a road
  * has cut the crest down (a gate), the wall and the stakes stop.
  */
+/** What a town's own wall is built of where the props' stone is the paving's: that is sampled along three axes, and a wall fills half a picture. */
+const WALL_STONE: Readonly<Partial<Record<Biome, readonly [SurfaceId, string]>>> = { forge: ['stone_wall', GRANITE] };
+
+/** How far a tower's mound runs out past its radius at the foot (content `sculpt.ts` tower lift, half-metre samples). */
+const TOWER_FOOT = 0.58;
+
 function* structureSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, partsAt: PartsAt): Steps<void> {
-  const h = spec.heightfield;
+  const h = spec.heightfield; const [stone, hex] = WALL_STONE[set.biome] ?? [set.props.stone, null];
   for (const [n, st] of plan.structures.entries()) {
     if (st.kind === 'tower') {
       const [x, z] = st.points[0]!;
@@ -1341,7 +1354,14 @@ function* structureSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, pa
       for (let a = 0; a < 8; a++) base = Math.min(base, heightClamped(h, x + Math.cos((a * Math.PI) / 4) * (r + 1.2), z + Math.sin((a * Math.PI) / 4) * (r + 1.2)));
       const top = heightClamped(h, x, z);
       const tp = partsAt(x, z, true);
-      for (let t = 0; t < 3; t++) tower(tp[t]!, set.props.stone, set.props.stone, r * 0.98, top - base + 2.6, t === 0 ? 18 : 10, trs(x, base - 0.3, z));
+      // battered, over the whole of its mound: the lift is as wide at its foot as `TOWER_FOOT`, and earth stood out of a straighter wall
+      const R = r * 0.98; const H = top - base + 2.6; const s = stone; const m = trs(x, base - 0.3, z);
+      for (let t = 0; t < 3; t++) {
+        const segments = t === 0 ? 18 : 10; tp[t]!.paint(hex);
+        lathe(tp[t]!, s, [[r + TOWER_FOOT, -0.4], [r + TOWER_FOOT, 1.5], [r + TOWER_FOOT - 0.1, 1.7]], { segments, smooth: false }, m);
+        lathe(tp[t]!, s, [[r + TOWER_FOOT - 0.1, 1.7], [r + 0.1, 4.6], [r - 0.2, 7.0], [R * 0.9, H]], { segments, smooth: true }, m);
+        lathe(tp[t]!, s, [[R * 0.9, H], [R * 0.9 + 0.3, H + 0.2], [R * 0.9 + 0.3, H + 0.55], [R * 0.9 + 0.05, H + 0.6], [0.001, H + 0.6]], { segments, smooth: false }, m); tp[t]!.paint(null);
+      }
       yield 'structure:tower';
       continue;
     }
@@ -1360,14 +1380,16 @@ function* structureSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, pa
       const yaw = Math.atan2(-dz, dx);
       const tp = partsAt(cx, cz, true);
       if (st.kind === 'wall') {
-        for (let t = 0; t < 3; t++) box(tp[t]!, set.props.stone, cx, side - 0.4, cz, len + 0.04, crest + 0.55 - (side - 0.4), st.width + 1.0, yaw, t === 0 ? 0.05 : 0.02);
+        for (const parts of tp) parts.paint(hex);
+        for (let t = 0; t < 3; t++) box(tp[t]!, stone, cx, side - 0.4, cz, len + 0.04, crest + 0.55 - (side - 0.4), st.width + 1.0, yaw, t === 0 ? 0.05 : 0.02);
         if (i % 2 === 0) {
           for (const s2 of [-1, 1]) {
             const ox = nx * s2 * (half + 0.28); const oz = nz * s2 * (half + 0.28);
-            box(tp[0], set.props.stone, cx + ox, crest + 0.55, cz + oz, Math.min(len, 0.9), 0.55, 0.42, yaw, 0.04);
-            box(tp[1], set.props.stone, cx + ox, crest + 0.55, cz + oz, Math.min(len, 0.9), 0.55, 0.42, yaw, 0.02);
+            box(tp[0], stone, cx + ox, crest + 0.55, cz + oz, Math.min(len, 0.9), 0.55, 0.42, yaw, 0.04);
+            box(tp[1], stone, cx + ox, crest + 0.55, cz + oz, Math.min(len, 0.9), 0.55, 0.42, yaw, 0.02);
           }
         }
+        for (const parts of tp) parts.paint(null);
       } else {
         const k = Math.max(1, Math.round(len / 0.42));
         for (let j = 0; j < k; j++) {
@@ -1829,13 +1851,17 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     const cliffRock = rockGeoOf(set, 'cliff', spec.seed ^ 0xc11f, { size: 0.95, squash: 0.85, elongate: 1.35, cuts: [3, 5] });
     const crystals = set.rockGeo !== undefined;   // a look's crystals grow upright out of the face: only their foot is seated
     const cliffR = crystals ? 0.3 : rockRadius(cliffRock.lod0);
+    // none on masonry: a boulder half in a tower's face, or in the gate beside it, is a boulder in the air
+    const own = WALL_GATES[spec.id];
+    const built = plan.structures.filter((st) => st.kind === 'tower').map((st) => [st.points[0]![0], st.points[0]![1], st.width / 2 + 1.7] as const);
+    if (own !== undefined) for (const s of [-1, 1]) for (const q of [-1, 1]) built.push([s * own.at, q * 5.6, 3.4]);
     const cInst: Instance[] = [];
     let seats = 0;
     for (const p of yield* jps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
       const sl = slopeAt(h, x, z);
       if (sl < CLIFF_ROCK_SLOPE) return 0;
       if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 1) return 0;
-      if (roadEdge(splat, x, z) < 0.6) return 0;
+      if (roadEdge(splat, x, z) < 0.6 || built.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) return 0;
       return sl > CLIFF_ROCK_SLOPE * 1.5 ? 0.9 : 0.55;
     })) {
       if (!free(p.x, p.z)) continue;
@@ -1948,7 +1974,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     if (inPlay(x, z)) return spec.layout === 'town' ? 0 : scatterClear(splat, x, z, 1.5, false) && roadEdge(splat, x, z) > 3 ? 0.5 : 0;
     return 1;
   })) {
-    if (!free(p.x, p.z)) continue;
+    if (!free(p.x, p.z) || roadEdge(splat, p.x, p.z) < 2.6) continue;   // nor across the road past the gate
     (p.h < 0.55 ? sInst : lInst).push({ x: p.x, y: yAt(p.x, p.z) - 0.05, z: p.z, yaw: p.h * 41, scale: 0.9 + p.h * 0.4, tint: 0 });
   }
   if (sInst.length) out.push({ ...kindFrom('stump', stump, mat, views, false, 3, null, 0), instances: sInst });

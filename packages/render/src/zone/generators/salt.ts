@@ -125,7 +125,8 @@ function wreck(ctx: SetPieceContext): PropGeo {
   const t = tiers3();
   const [L0, L1, L2] = t;
   const len = 14; const beamW = 4.2;
-  const list = new Matrix4().makeRotationZ(0.22).premultiply(new Matrix4().makeTranslation(0, -0.9, 0));
+  // down by the stern and over on one side; no part of the keel clears the sand
+  const list = new Matrix4().makeRotationX(0.2).premultiply(new Matrix4().makeRotationZ(0.1)).premultiply(new Matrix4().makeTranslation(0, -0.72, 0));
   // ribs
   for (let i = 0; i <= 12; i++) {
     const x = -len / 2 + (i * len) / 12;

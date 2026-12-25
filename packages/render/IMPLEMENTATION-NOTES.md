@@ -4253,19 +4253,40 @@ warp changed; what a landmark puts on the ground lies inside the solid content a
   set's `dress`.
 - **To look at shapes without the GPU**: a zone built in node (`buildZone` with the tests' `mockLibrary`) and drawn by a small z-buffer in JavaScript, bundled
   with esbuild: four views in half a minute while eleven sessions wait for one GPU. Colour, silhouette, what hides what: yes. Light and texture: no.
-- **What it costs**, at `low`, 1440 x 900, on the laptop's own GPU: the commit before and the towns in two tours of one Chrome each, one after the other, four towns by
-  handover, zone shown and hidden in turn (GPU ms of a frame, median of four; the empty frame was the same in both tours to 0.02 ms):
+- **What it costs**, at `low`, 1440 x 900, on the laptop's own GPU: the commit before (`612d413d`) and the town as it is now in one page, shown in turn for thirteen frames each, 40 to 70
+  times; the median of the differences between neighbours, in GPU ms of a frame of 17 to 23:
 
-  | | arrival, before | after | road, before | after |
-  |---|---|---|---|---|
-  | Cinderhold | 22.5 | 22.1 | 21.1 | 21.5 |
-  | Vesperveil | 21.9 | 21.7 | 23.8 | 23.5 |
-  | Forgewall | 21.6 | 22.6 | 23.0 | 25.3 |
-  | Solenne | 20.4 | 20.8 | 22.7 | 23.0 |
+  | | at the arrival | on a road in | on the square |
+  |---|---|---|---|
+  | Cinderhold | +0.18 | +0.01 | |
+  | Vesperveil | -0.19 | 0.00 | |
+  | Forgewall | +0.34 | +0.25 | +0.12 |
+  | Solenne | +0.20 | +0.05 | |
 
-  Draws 162 to 193, 220 to 235, 206 to 240, 211 to 228 at the arrival; no program more. Forgewall was over the half millisecond the round had to spend: its gates were
-  the paving's granite, sampled along three axes. They are `stone_wall` painted to it now (`GRANITE`), which takes that surface from 66 % of the arrival's
-  pixels drawn to 30 %.
+  The budget was half a millisecond. Forgewall was over it (+0.6 and +0.9): its wall and round towers were the paving's granite, sampled along three axes, and stood in and behind the new gate. They are
+  the gate's painted `stone_wall` now (`WALL_STONE`, `GRANITE`), which takes that surface on things from 40 % of the road's pixels drawn to 8 %. The cogs and the hammer wear one surface each (ten draws
+  before, four now), a hanging lantern keeps its cage for the first tier only (two thirds of its triangles, in every town), a portcullis is strips from the second tier on.
+
+## The other landmarks, and stepping aside whole (2026-12-25, SPEC §10.2.4 and §10.5.4 as amended)
+
+A walk through the four towns in the real client, and a look at the set-pieces nobody had looked at.
+
+- **A landmark goes whole or stays whole** (`materials/occlusion.ts`). The fade asked every fragment for itself, so walking round Cinderhold's forge the brick went see-through
+  and a band of basalt stayed in the air, and Solenne's tower was a ghost over the player. The builder notes what the landmark is (`root.userData.ewaLandmark`: reach, solid, top),
+  the frame hook asks once per frame whether it is in the way (`markInWay`), and one flag takes all of it above its foot. The same for the stall or lamp post nearest to the line
+  (`userData.ewaAside`, five numbers each: x, z, radius, reach, height). No attribute, no program more: a box test in the vertex stage.
+- **Ground surfaces on things** (`terrainEdge.ts`): only the terrain mesh carries `ewaEdge`; what wears the same surface without it (plinths, bands, boulders) now has the mask of any other prop.
+- **The rule for what stands on the ground** is a test over all zones now (`landmark-aside.test.ts`): between 0.45 and 1.7 m, on ground content lets one walk on, less than ten square metres
+  of anything. Before: 105 m² at the Eclipse Engine, 76 at the lava bridge, 56 at Skyrend's shrine, 45 at the spire, 41 at the ascent, 38 at the Rift, 32 at Deepcut's arch.
+- **The Rift's maw** was a pit of 1.6 m under a ground that is flat: nobody ever saw it. It is a lip now, with the shards pushed out through it.
+- **The lava bridge and Galvan's span** are the set-pieces of a crossing content carves (`bridgeSteps` leaves a crossing inside their extent to them) and drew neither deck nor side for it.
+  `common.ts` `brinks` finds where the ground beside a road falls away; a parapet stands there and nowhere else.
+- **Forgewall's wall towers** stand on mounds wider than they were drawn, so earth stood out of the masonry and cliff boulders grew from it. The towers are battered over the whole mound, the gate's legs
+  run into them, and no boulder is seated on a tower (`scatter:cliffs`).
+- **Two sessions wrote the same line**: every brazier's flame was burnt twice (`ewaFires`).
+- **To compare two versions fairly**: both in one page. The old commit's `loadZone` is bundled beside the new one, the page shows one zone or the other for thirteen frames at a time, and each is compared with
+  its neighbours. Two pages one after the other differed by three milliseconds from themselves on this machine; this way the median of forty pairs is good to a tenth.
+- **Not looked at**: Mirevale's heart tree, Saltmourn, Stormrook and Marrowdig beyond the ground test; Ewa Utopia's wreck, which is the same as Tide Route's. No walk along the routes in the real client, only the sandbox.
 
 ## The ring anvil (2026-12-25)
 

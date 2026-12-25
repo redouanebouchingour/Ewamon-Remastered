@@ -32,6 +32,9 @@ function wears(g: BufferGeometry, start: number, s: SurfaceId): boolean {
   return Math.abs(a.getX(v) - c.x) + Math.abs(a.getY(v) - c.y) + Math.abs(a.getZ(v) - c.z) < 0.004;
 }
 
+/** Whether that vertex carries the plain albedo of another of `list`: a group in the wrong material (a painted one carries a colour of its own). */
+const wearsAnother = (g: BufferGeometry, start: number, s: SurfaceId, list: readonly (SurfaceId | undefined)[]): boolean => !wears(g, start, s) && list.some((x) => x !== undefined && x !== s && wears(g, start, x));
+
 describe('every tier of a prop wears its own materials', () => {
   const cube = (p: Parts, s: SurfaceId, x: number): void => box(p, s, x, 0, 0, 1, 1, 1);
 
@@ -46,7 +49,7 @@ describe('every tier of a prop wears its own materials', () => {
     for (const lod of [g.lod0, g.lod1, g.lod2]) for (const gr of lod.groups) expect(wears(lod, gr.start, g.surfaces[gr.materialIndex!]!)).toBe(true);
   });
 
-  it.each([['forgewall', 19], ['vesperveil', 25], ['ash_route', 9]] as const)('%s: no draw group in the zone wears another surface; %i materials, as before', async (id, count) => {
+  it.each([['forgewall', 18], ['vesperveil', 26], ['ash_route', 9]] as const)('%s: no draw group in the zone wears another surface; %i materials', async (id, count) => {
     const lib = await mockLibrary();
     const h = buildZone(realSpec(id), { materials: lib, lighting: null, scene: new Scene() });
     const mats = new Set<Material>(); const wrong: string[] = [];
@@ -58,7 +61,7 @@ describe('every tier of a prop wears its own materials', () => {
       if (m.geometry.getAttribute('color') === undefined) return;
       for (const gr of m.geometry.groups) {
         const s = (list[gr.materialIndex ?? 0]!.userData as { ewaSurface?: SurfaceId }).ewaSurface;
-        if (s !== undefined && !wears(m.geometry, gr.start, s)) wrong.push(`${o.name} as ${s}`);
+        if (s !== undefined && wearsAnother(m.geometry, gr.start, s, list.map((x) => (x.userData as { ewaSurface?: SurfaceId }).ewaSurface))) wrong.push(`${o.name} as ${s}`);
       }
     });
     expect(wrong).toEqual([]);

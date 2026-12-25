@@ -184,28 +184,46 @@ function lanternRoad(ctx: SetPieceContext): PropGeo {
   return finish(t, ['wrought_iron', 'candle_wax', 'lichen_stone']);
 }
 
-/** `umbral_dome`: a round drum with a slit dome and a telescope, and the lens crystal on a plinth before the door. */
-function umbralDome(ctx: SetPieceContext): PropGeo {
-  const t = tiers3();
+/**
+ * `umbral_dome`: a round drum with a ribbed dome and a telescope, stone tables with instruments at the four corners of the ground content
+ * keeps free, and the lens crystal (the light) in an iron cage on a bracket over the door.
+ */
+function umbralDome(_ctx: SetPieceContext): PropGeo {
+  const t = tiers3(); const l = spLights('umbral_dome')[0]!;
+  const D = { r: 4.55, y: 5.2, h: 3.9 };
+  const on = (f: number): [number, number] => [Math.cos(f) * D.r + 0.001, D.y + Math.sin(f) * D.h];
   for (const [k, parts] of t.entries()) {
-    const seg = k === 0 ? 28 : 14;
-    tower(parts, 'lichen_stone', 'lichen_stone', 5.6, 4.6, seg);
-    lathe(parts, 'wrought_iron', Array.from({ length: 9 }, (_, i) => [Math.cos((i / 8) * Math.PI / 2) * 5.3 + 0.001, 5.2 + Math.sin((i / 8) * Math.PI / 2) * 4.4] as [number, number]), { segments: seg, smooth: true });
-  }
-  beam(t[0], 'wrought_iron', [0, 7, 0], [3.2, 11.2, 2.2], 0.9, 0.9, 0.1);
-  box(t[0], 'vesper_bark_black', 0, 0.7, 5.62, 1.6, 2.6, 0.2, 0, 0.03);
-  const l = spLights('umbral_dome')[0]!;
-  for (const parts of t) {
-    box(parts, 'lichen_stone', l.x, ctx.ground(l.x, l.z) - 0.2, l.z, 1.0, l.y - 0.6 - ctx.ground(l.x, l.z) + 0.2, 1.0, 0, 0.05);
-    // the lens crystal glows: it is the light's housing (M3-all-6: a non-emissive `mist_glass` lens at the dome's
-    // origin left the light 15.3 m from any housing)
+    const seg = k === 0 ? 28 : 14; const near = k < 2;
+    tower(parts, 'lichen_stone', 'lichen_stone', 4.9, 4.6, seg);
+    lathe(parts, 'wrought_iron', Array.from({ length: 9 }, (_, i) => on((i / 8) * (Math.PI / 2))), { segments: seg, smooth: true });
+    beam(parts, 'wrought_iron', [0.4, 6.9, 0.3], [3.1, 10.6, 2.1], 0.85, 0.85, 0.1); beam(parts, 'wrought_iron', [2.7, 10.05, 1.83], [3.3, 10.9, 2.24], 1.05, 1.05, 0.1);
+    if (near) {
+      for (let i = 0; i < 12; i++) { const m = trs(0, 0, 0, (i / 12) * TAU + 0.26); for (let j = 0; j < 4; j++) { const [a, b] = [on((j / 4) * 1.5), on(((j + 1) / 4) * 1.5)]; beam(parts, 'wrought_iron', [a[0] + 0.03, a[1], 0], [b[0] + 0.03, b[1], 0], 0.14, 0.1, 0.02, [1, 0.6, 0], m); } }
+      box(parts, 'lichen_stone', 0, -0.1, 5.06, 2.3, 3.15, 0.36, 0, 0.05); box(parts, 'vesper_bark_black', 0, 0.12, 5.2, 1.6, 2.6, 0.12, 0, 0.03); box(parts, 'lichen_stone', 0, -0.2, 5.2, 2.0, 0.34, 0.36, 0, 0.04);
+      for (const x of [-0.42, 0.42]) box(parts, 'wrought_iron', x, 1.35, 5.27, 0.09, 0.09, 0.05, 0, 0.015);
+      for (const y of [0.55, 1.35, 2.2]) box(parts, 'wrought_iron', 0, y, 5.262, 1.5, 0.08, 0.03, 0, 0.01);
+    }
+    // the bracket, and the crystal that hangs from it
+    beam(parts, 'wrought_iron', [0, 5.0, 4.4], [0, 7.45, 6.0], 0.16, 0.16, 0.03); beam(parts, 'wrought_iron', [0, 7.45, 3.6], [0, 7.45, 6.35], 0.14, 0.14, 0.03);
     lathe(parts, 'lightning_glass', [[0.001, l.y - 0.6], [0.35, l.y - 0.2], [0.3, l.y + 0.3], [0.001, l.y + 0.6]], { segments: 6, smooth: false }, trs(l.x, 0, l.z));
+    lathe(parts, 'wrought_iron', [[0.42, l.y + 0.5], [0.24, l.y + 0.72], [0.05, l.y + 0.95]], { segments: 6, smooth: false }, trs(l.x, 0, l.z));
+    // the corner tables, each with what is read from it: a sun dial, a globe in its ring, a quadrant, a pane on a stand
+    for (let q = 0; q < 4; q++) {
+      const m = trs(0, 0, 0, (q * Math.PI) / 2).multiply(trs(4.72, 0, 4.72));
+      box(parts, 'lichen_stone', 0, -0.3, 0, 1.3, 0.62, 1.3, 0, 0.05, m); box(parts, 'lichen_stone', 0, 0.3, 0, 0.8, 0.62, 0.8, 0, 0.05, m); box(parts, 'lichen_stone', 0, 0.9, 0, 1.05, 0.12, 1.05, 0, 0.03, m);
+      if (!near) continue;
+      if (q === 0) { lathe(parts, 'wrought_iron', [[0.42, 1.02], [0.42, 1.06], [0.001, 1.06]], { segments: 16, smooth: false }, m); beam(parts, 'wrought_iron', [-0.3, 1.05, 0], [0.18, 1.5, 0], 0.05, 0.12, 0.01, [0, 0, 1], m); }
+      if (q === 1) { const g = m.clone().multiply(trs(0, 1.55, 0)); lathe(parts, 'vesper_bark_black', [[0.001, -0.3], [0.21, -0.21], [0.3, 0], [0.21, 0.21], [0.001, 0.3]], { segments: 12, smooth: true }, g); lathe(parts, 'wrought_iron', [[0.4, -0.03], [0.45, 0], [0.4, 0.03], [0.4, -0.03]], { segments: 18, smooth: false }, g.clone().multiply(new Matrix4().makeRotationX(1.15))); beam(parts, 'wrought_iron', [0, 1.0, 0], [0, 1.28, 0], 0.08, 0.08, 0.02, undefined, m); }
+      if (q === 2) for (let i = 0; i < 5; i++) { const a0 = (i / 5) * (Math.PI / 2); const a1 = ((i + 1) / 5) * (Math.PI / 2); beam(parts, 'wrought_iron', [-0.4 + Math.cos(a0) * 0.85, 1.02 + Math.sin(a0) * 0.85, 0], [-0.4 + Math.cos(a1) * 0.85, 1.02 + Math.sin(a1) * 0.85, 0], 0.06, 0.06, 0.012, undefined, m); if (i === 0) { beam(parts, 'wrought_iron', [-0.4, 1.02, 0], [-0.4, 1.87, 0], 0.06, 0.06, 0.012, undefined, m); beam(parts, 'wrought_iron', [-0.4, 1.05, 0], [0.45, 1.05, 0], 0.06, 0.06, 0.012, undefined, m); beam(parts, 'wrought_iron', [-0.4, 1.05, 0], [0.2, 1.66, 0], 0.05, 0.05, 0.012, undefined, m); } }
+      if (q === 3) { beam(parts, 'wrought_iron', [0, 1.0, 0], [0, 1.3, 0], 0.08, 0.08, 0.02, undefined, m); lathe(parts, 'wrought_iron', [[0.36, -0.05], [0.42, 0], [0.36, 0.05]], { segments: 16, smooth: false }, m.clone().multiply(trs(0, 1.7, 0, 0.6)).multiply(new Matrix4().makeRotationX(1.35))); lathe(parts, 'mist_glass', [[0.36, 0.01], [0.001, 0.05]], { segments: 16, smooth: true }, m.clone().multiply(trs(0, 1.7, 0, 0.6)).multiply(new Matrix4().makeRotationX(1.35))); }
+    }
   }
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
-    beam(t[0], 'wrought_iron', [l.x + Math.cos(a) * 0.4, l.y - 0.6, l.z + Math.sin(a) * 0.4], [l.x + Math.cos(a) * 0.1, l.y + 0.7, l.z + Math.sin(a) * 0.1], 0.04, 0.04, 0.01);
+    beam(t[0], 'wrought_iron', [l.x + Math.cos(a) * 0.05, l.y - 0.72, l.z + Math.sin(a) * 0.05], [l.x + Math.cos(a) * 0.42, l.y - 0.2, l.z + Math.sin(a) * 0.42], 0.04, 0.04, 0.01);
+    beam(t[0], 'wrought_iron', [l.x + Math.cos(a) * 0.42, l.y - 0.2, l.z + Math.sin(a) * 0.42], [l.x + Math.cos(a) * 0.4, l.y + 0.52, l.z + Math.sin(a) * 0.4], 0.04, 0.04, 0.01);
   }
-  return finish(t, ['lichen_stone', 'wrought_iron', 'vesper_bark_black', 'lightning_glass']);
+  return finish(t, ['lichen_stone', 'wrought_iron', 'vesper_bark_black', 'lightning_glass', 'mist_glass']);
 }
 
 export const VESPER_SET: BiomeSet = {

@@ -161,18 +161,22 @@ function mireBoardwalk(ctx: SetPieceContext): PropGeo {
     }
   }
   // posts every 2 m with rope rails (timber rails)
-  const posts: [number, number, number][] = [];
+  // (only where the ground beside it is lower than the walk: on dry land one would walk straight through a rail)
+  const posts: [number, number, number][][] = [[], []];
+  const low = (x: number, s: number): boolean => ctx.ground(x, s * (W / 2 + 1)) < deckY(x) - 0.45;
   for (let x = -half; x <= half + 0.01; x += 2.1) {
     for (const s of [-1, 1]) {
+      if (!low(x, s) && !low(x - 1.05, s) && !low(x + 1.05, s)) continue;
       const z = s * (W / 2 + 0.08);
       const g = Math.min(ctx.ground(x, z), deckY(x) - 0.12);
       const top = deckY(x) + 0.95 + (p.next() - 0.5) * 0.06;
       for (const parts of [L0, L1]) box(parts, wood, x, g - 0.35, z, 0.16, top - g + 0.35, 0.16, (p.next() - 0.5) * 0.15, 0.03);
-      posts.push([x, top, z]);
+      posts[s < 0 ? 0 : 1]!.push([x, top, z]);
     }
   }
-  for (let i = 0; i + 2 < posts.length; i++) {
-    const a = posts[i]!; const b = posts[i + 2]!;
+  for (const run of posts) for (let i = 0; i + 1 < run.length; i++) {
+    const a = run[i]!; const b = run[i + 1]!;
+    if (b[0] - a[0] > 2.2) continue;
     for (const dy of [-0.08, -0.5]) beam(L0, wood, [a[0], a[1] + dy, a[2]], [b[0], b[1] + dy, b[2]], 0.09, 0.06, 0.015, [0, 0, Math.sign(a[2])]);
   }
   // lanterns (housing at the table's light points)
@@ -183,6 +187,7 @@ function mireBoardwalk(ctx: SetPieceContext): PropGeo {
     const x = -half - 1 + p.next() * (2 * half + 2);
     const s = p.next() < 0.5 ? -1 : 1;
     const z = s * (W / 2 + 0.5 + p.next() * 2.6);
+    if (ctx.ground(x, z) > deckY(Math.max(-half, Math.min(half, x))) - 0.3) continue;   // reeds stand in the wet
     const g = ctx.ground(x, z);
     const h = 0.9 + p.next() * 0.7;
     // (what the cards that stood here drew of `p`: every reed after this one keeps its place)

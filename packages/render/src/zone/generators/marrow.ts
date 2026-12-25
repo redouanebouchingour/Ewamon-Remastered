@@ -4,10 +4,10 @@
  * headframe with a lathed winding wheel over a shaft collar, two lanterns) and `deepcut_arch` (a natural sandstone
  * arch spanning the road, a lantern on its pier).
  */
-import { Matrix4, Shape } from 'three/webgpu';
+import { Matrix4, Vector3 } from 'three/webgpu';
 import { linearRgb } from '../../materials/graph.js';
-import { beam, box, extrude, lathe, trs } from '../geo.js';
-import { createPrng } from '../prng.js';
+import { beam, box, lathe, trs } from '../geo.js';
+import { hash2 } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
 import { addPropTier, disposeProp, finish, lanternAt, spLights, tiers3 } from './common.js';
 import { TREE_SHAPES, buildRock } from './nature.js';
@@ -122,27 +122,37 @@ function mineshaft(ctx: SetPieceContext): PropGeo {
   return finish(t, ['marrow_sandstone', 'bone_chalk', 'mine_timber', 'rail_iron', 'ore_vein', 'lantern_metal', 'glass_warm']);
 }
 
-/** `deepcut_arch`: an eroded sandstone arch (extruded, layered) over the road with boulders at its feet and a lantern. */
+/** The feet of Deepcut's arch, in the two cliffs of the canyon where nobody walks (local m), and how high it goes over them. */
+const ARCH = { from: [2, 2.6, -12.2], to: [-4, 2.6, 11.3], rise: 7.0 } as const;
+
+/**
+ * `deepcut_arch`: a natural arch of layered sandstone from one side of the canyon to the other: both feet stand in the cliffs, high over
+ * the road between them, so there is nothing to walk into. A lantern below it.
+ */
 function deepcutArch(ctx: SetPieceContext): PropGeo {
-  const p = createPrng(ctx.seed);
   const t = tiers3();
-  const span = 11; const h = 6.5;
-  const arch = new Shape();
-  arch.moveTo(-span / 2 - 2.2, -1); arch.lineTo(-span / 2 - 1.6, h * 0.55); arch.quadraticCurveTo(-span / 2 - 0.9, h + 1.6, 0, h + 1.9);
-  arch.quadraticCurveTo(span / 2 + 0.9, h + 1.6, span / 2 + 1.6, h * 0.55); arch.lineTo(span / 2 + 2.2, -1);
-  arch.lineTo(span / 2 - 0.1, -1); arch.quadraticCurveTo(span / 2, h, 0, h); arch.quadraticCurveTo(-span / 2, h, -span / 2 + 0.1, -1); arch.lineTo(-span / 2 - 2.2, -1);
-  for (let layer = 0; layer < 3; layer++) {
-    const z = -2.4 + layer * 1.6;
-    const m = trs(0, 0, z).multiply(new Matrix4().makeScale(1 + (p.next() - 0.5) * 0.06, 1 - layer * 0.02, 1));
-    extrude(t[0], 'marrow_sandstone', arch, 1.6, 0.12, m, { curveSegments: 10 });
-    if (layer !== 1) extrude(t[1], 'marrow_sandstone', arch, 2.4, 0.08, trs(0, 0, z - 0.4), { curveSegments: 5 });
-  }
-  extrude(t[2], 'marrow_sandstone', arch, 4.8, 0.05, trs(0, 0, -2.4), { curveSegments: 4 });
-  for (let k = 0; k < 6; k++) {
-    const g = buildRock('marrow_sandstone', ctx.seed + k, { size: 0.8 + p.next() * 0.6, squash: 0.6, elongate: 1.3, cuts: [3, 5] });
-    const x = (k < 3 ? -1 : 1) * (span / 2 + 2.6 + p.next() * 1.5);
-    addPropTier(t[0], g, 0, trs(x, ctx.ground(x, 0), (p.next() - 0.5) * 5, p.next() * TAU));
-    disposeProp(g);
+  const { from: A, to: B, rise } = ARCH;
+  const along = new Vector3(B[0] - A[0], 0, B[2] - A[2]); const L = along.length(); along.divideScalar(L); const side = new Vector3(-along.z, 0, along.x);
+  for (const [k, parts] of t.entries()) {
+    const n = [20, 11, 7][k]!; const seg = [12, 8, 6][k]!;
+    const pos = new Float32Array((n + 1) * (seg + 1) * 3); const uv = new Float32Array((n + 1) * (seg + 1) * 2); const index: number[] = [];
+    const c = new Vector3(); const tan = new Vector3(); const nor = new Vector3(); const q = new Vector3();
+    for (let i = 0; i <= n; i++) {
+      // a little past the half circle at both ends: the feet go down into the rock
+      const th = -0.35 + (i / n) * (Math.PI + 0.7); const u = (1 - Math.cos(th)) / 2; const foot = Math.abs(2 * u - 1) ** 2.4;
+      c.set(A[0], A[1], A[2]).addScaledVector(along, u * L); c.y += Math.sin(th) * rise + (Math.sin(th * 2 + 0.6) * 0.35);
+      tan.copy(along).multiplyScalar(Math.sin(th) * (L / 2)); tan.y = Math.cos(th) * rise; tan.normalize(); nor.crossVectors(side, tan).normalize();
+      const w = 1.55 + foot * 1.3 + Math.sin(i * 1.7) * 0.12; const d = 1.0 + foot * 0.9 + Math.sin(i * 2.3 + 1) * 0.1;
+      for (let j = 0; j <= seg; j++) {
+        const f = ((j % seg) / seg) * TAU; const cs = Math.cos(f); const sn = Math.sin(f);
+        // squarish, with the ledges of its layers
+        const m = 1 / Math.max(Math.abs(cs), Math.abs(sn)) ** 0.55; const v = (hash2((i + 1) * 31 + (j % seg), 7, ctx.seed) - 0.5) * 0.24;
+        q.copy(c).addScaledVector(side, cs * w * m * (1 + v)).addScaledVector(nor, sn * d * m * (1 + v)); q.y += Math.sin(q.y * 5.2) * 0.07;
+        const o = i * (seg + 1) + j; pos.set([q.x, q.y, q.z], o * 3); uv.set([(j / seg) * 9, (i / n) * (L * 1.35)], o * 2);
+        if (i < n && j < seg) index.push(o, o + seg + 1, o + 1, o + 1, o + seg + 1, o + seg + 2);
+      }
+    }
+    parts.addMesh('marrow_sandstone', pos, uv, index, null);
   }
   for (const l of spLights('deepcut_arch')) lanternAt(t, ctx.set, l.x, l.y, l.z, ctx.ground(l.x, l.z), ctx.seed + 3);
   return finish(t, ['marrow_sandstone', 'lantern_metal', 'glass_warm']);

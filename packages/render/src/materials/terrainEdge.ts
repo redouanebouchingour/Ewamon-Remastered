@@ -4,8 +4,8 @@
  * distances to the rims (`TERRAIN_EDGE_ATTRIBUTE`: metres into the path, metres into the worn earth, the layer); every pixel
  * of the band adds the same fine noise to them and keeps exactly one layer, so grit runs into grass grain by grain.
  * The fourth number is how damp the ground is (the beds of the tall grass; a coast's shore and verges): a soft, darker shade.
- * Geometry without the attribute (props of the same surface) keeps every pixel; scattered pieces, and `snow` wherever it lies
- * on boughs, give way at the lens with the leaves under them.
+ * Geometry without the attribute (props of the same surface) keeps every pixel of itself, and gives way before the player as any other
+ * prop does; scattered pieces, and `snow` wherever it lies on boughs, give way at the lens with the leaves under them.
  */
 import type { Node, NodeBuilder } from 'three/webgpu';
 import { Fn, abs, attribute, clamp, bool, cameraPosition, distance, float, positionWorld, mix, smoothstep, texture, vec3 } from 'three/tsl';
@@ -45,7 +45,7 @@ const SCATTERED = 'ewaInstM0';
 /** Whether this pixel belongs to the layer being drawn (layers: 0 plaza, 1 path, 2 worn earth, 3 ground). */
 export function terrainEdgeKeep(occ?: OcclusionUniforms, snow = false): Node<'bool'> {
   return Fn((_i: unknown, b: NodeBuilder) => {
-    if (!has(b)) return occ !== undefined && (snow || has(b, SCATTERED)) ? keepFor(occ, 'leaf', b) : bool(true);
+    if (!has(b)) return occ !== undefined ? keepFor(occ, snow || has(b, SCATTERED) ? 'leaf' : false, b) : bool(true);
     const r = rims();
     const u = TERRAIN_EDGE.under;
     const offPath = r.path.lessThan(u);
