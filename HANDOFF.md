@@ -76,7 +76,7 @@ Each line is written up under the same heading in the client's or the render pac
 
 ## One thing to do in a gym town: Cinderhold and Stormrook (2026-12-25)
 
-- Read `.design/cinderhold.md` (you make the ring round your own orbs) and `.design/stormrook.md` (you string the town's old line). SPEC §3.31, §3.33. Skyrend's bells are the third of the kind.
+- Read `.design/cinderhold.md` (you make the ring round your own orbs) and `.design/stormrook.md` (you string the town's old line) and `.design/vesperveil.md` (you walk a lantern home that nobody holds, and do not look round; not seen in a browser yet). SPEC §3.31, §3.33, §3.37. Skyrend's bells are the first of the kind.
 - All three are built alike, and a fourth can be: content `data/<thing>.ts` (places, words, flags) and `<thing>.ts` (pure rules both sides use), a room module without Colyseus that keeps the state, a render
   module on `WorldFx` that wears the thrown orbs' material, a client `scene/<Thing>Views.ts`, a HUD that offers only what the rule allows. Nothing in `ZoneDef` moves, and no gate reads a flag of it.
 - Each teaches the hall of its town by the hall's own numbers, and a content test compares the two: change `halls.ts` and `ringForge.test.ts` or `nightLine.test.ts` will say so.
