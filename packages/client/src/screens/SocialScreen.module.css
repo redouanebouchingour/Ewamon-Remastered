@@ -113,6 +113,7 @@
 
 .friendActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2);
 }
@@ -192,10 +193,6 @@
 
 :global(:root[data-touch]) .friend:hover {
   background: var(--bg-2);
-}
-
-:global(:root[data-touch]) .friendActions {
-  flex-wrap: wrap;
 }
 
 :global(:root[data-phone]) .friend {

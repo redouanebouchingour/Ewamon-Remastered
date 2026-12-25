@@ -59,7 +59,8 @@
 
 .pick {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* one below the other: beside each other a long name broke in the middle */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-2);
   max-block-size: 320px;
   overflow: auto;

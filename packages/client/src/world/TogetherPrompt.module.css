@@ -1,6 +1,7 @@
 .prompt {
   position: absolute;
-  inset-block-end: 148px;
+  /* above the world's own "E, Talk to", which stands 132 to 178 px from the bottom and grows with the interface */
+  inset-block-end: 12.25rem;
   inset-inline-start: 50%;
   transform: translateX(-50%);
   z-index: var(--z-overlay);
@@ -29,4 +30,8 @@
 
 .key {
   margin-inline-start: var(--s-2);
+}
+
+:global(:root[data-touch]) .prompt {
+  inset-block-end: 148px;
 }

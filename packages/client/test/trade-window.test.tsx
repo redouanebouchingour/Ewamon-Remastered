@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /** The trade window shows the creatures the other trainer puts down, as the server read them. */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { TradeModal } from '../src/world/TradeModal';
 import { creature } from './fixtures';
@@ -26,6 +27,31 @@ describe('the trade window', () => {
     expect(within(list).getByText(/Titanox/)).toBeTruthy();
     expect(within(list).getByText(/44/)).toBeTruthy();
     expect(screen.getByLabelText('Money to offer')).toBeTruthy();
+  });
+
+  it('keeps what is picked and typed when the other side changes its offer, and follows the server when our own changes', () => {
+    const mine = creature('mufflo', { level: 12 });
+    const was = useSessionStore.getState().inventory;
+    useSessionStore.setState({ inventory: { items: {}, money: 900, party: [mine], box: [] } });
+    const offer = (theirs: number, ours: readonly string[] = [], money = 0) => useUiStore.getState().setTrade({
+      tradeId: 't1', phase: 'open', offerHash: '00000000', creatures: [],
+      offers: [{ playerId: 'them', creatureIds: [], money: theirs, confirmed: false }, { playerId: '', creatureIds: [...ours], money, confirmed: false }],
+    });
+    offer(0);
+    render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <TradeModal /> }])} />);
+    const cash = (): string => (screen.getByLabelText('Money to offer') as HTMLInputElement).value;
+    const update = (): HTMLButtonElement => screen.getByRole('button', { name: 'Update offer' });
+    fireEvent.click(within(screen.getByRole('region', { name: 'Your offer' })).getByText(/Mufflo/));
+    fireEvent.change(screen.getByLabelText('Money to offer'), { target: { value: '50' } });
+    act(() => offer(250));
+    expect(cash()).toBe('50');
+    expect(update().disabled).toBe(false);
+    // the server has it now
+    act(() => offer(250, [mine.id], 50));
+    expect(update().disabled).toBe(true);
+    act(() => offer(250));
+    expect(cash()).toBe('0');
+    useSessionStore.setState({ inventory: was });
   });
 
   it('is a swap until both wear a badge: no field for money, and it says when that opens', () => {

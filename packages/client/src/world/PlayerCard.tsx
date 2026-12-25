@@ -197,7 +197,7 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
               <div className={s.chips}>
                 {pub !== null && <Pill tone="neutral">{tierLabel(pub.tier)}</Pill>}
                 {pub !== null && <Pill>Lv {pub.trainerLevel}</Pill>}
-                {pub !== null && <Pill>{pub.badges.length} badges</Pill>}
+                {pub !== null && <Pill>{pub.badges.length === 1 ? '1 badge' : `${pub.badges.length} badges`}</Pill>}
                 {rel?.friend === 'friends' && <Pill tone="info">Friend</Pill>}
                 {live.inBattle && <Pill tone="warn">In a battle</Pill>}
                 {blocked && <Pill tone="danger">Blocked</Pill>}

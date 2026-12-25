@@ -9,7 +9,7 @@
  * Until both wear a badge it is a swap (`barter`): no field for money, and what holds an item is not in the list.
  * Settings › Social `allowTrades: false` declines incoming requests automatically.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { blocksPanelNavigation } from '../app/navigation';
 import { useShallow } from 'zustand/react/shallow';
@@ -52,12 +52,13 @@ export function TradeModal() {
   const [picked, setPicked] = useState<readonly string[]>(NONE);
   const [cash, setCash] = useState('0');
 
-  // keep the local selection in step with what the server holds for us
-  const serverPick = useMemo(() => myOffer?.creatureIds ?? NONE, [myOffer]);
+  // the selection follows what the server holds for us when that changes, never when only the other side moved: what is picked and not sent yet stays
+  const serverPick = myOffer?.creatureIds ?? NONE;
+  const [heldIds, heldMoney] = [serverPick.join(','), myOffer?.money ?? 0];
   useEffect(() => {
-    setPicked(serverPick);
-    setCash(String(myOffer?.money ?? 0));
-  }, [serverPick, myOffer?.money]);
+    setPicked(heldIds === '' ? NONE : heldIds.split(','));
+    setCash(String(heldMoney));
+  }, [trade?.tradeId, heldIds, heldMoney]);
 
   useEffect(() => {
     if (trade !== null && trade.phase === 'requested' && myIndex === 1 && !allow) {
