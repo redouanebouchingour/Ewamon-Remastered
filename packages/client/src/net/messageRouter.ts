@@ -16,7 +16,7 @@ import { useDaycareStore } from '../state/daycare';
 import { useMomentsStore } from '../state/moments';
 import { foundMoment } from '../state/nightEgg';
 import { useReturnStore } from '../state/returnVisit';
-import { heardTogether } from '../state/together';
+import { heardTogether, useTogether } from '../state/together';
 import { useTraceStore } from '../state/traces';
 import { useTrailStore } from '../state/roamerTrail';
 import { useNemesisStore } from '../state/nemesis';
@@ -236,7 +236,13 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
 export function installMessageRouter(ws: WorldSession): () => void {
   const offMessages = ws.onMessage((m) => routeServerMessage(m, ws));
   // Phase D13: the server drops a queue entry when the connection really ends; so does the panel
+  let at = ws.room;
   const offRoom = ws.onRoom((room) => {
+    // a room tells a guild member of their ground as they come in, and says nothing to anybody else: what the last room said ends here
+    if (room !== null && room !== at) {
+      at = room;
+      useTogether.setState({ work: null });
+    }
     if (room === null) {
       useRankedStore.getState().reset();
       useRealWeatherStore.getState().reset();

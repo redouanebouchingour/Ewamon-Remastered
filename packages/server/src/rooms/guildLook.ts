@@ -40,10 +40,8 @@ export class GuildLook {
     }
     if (!force && now < this.next) return;
     this.next = now + GUILD_LOOK_MS;
-    for (const id of this.told.keys()) if (!here.has(id)) {
-      this.told.delete(id);
-      this.d.send(id, { type: 'guildLeft' });
-    }
+    // (a connection gone for a moment: nobody to tell yet, so it waits here until they are back or gone for good, `forget`)
+    for (const id of this.told.keys()) if (!here.has(id) && this.d.send(id, { type: 'guildLeft' })) this.told.delete(id);
     if (here.size === 0) return;
     this.busy = true;
     try {

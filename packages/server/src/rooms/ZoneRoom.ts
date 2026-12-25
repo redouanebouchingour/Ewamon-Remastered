@@ -114,7 +114,7 @@ import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/co
 import { Fireside } from './fireside';
 import { GuildLook } from './guildLook';
 import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook, besideAngles, callKey, waitKey } from './meeting';
-import { GUILD_GROUND, guildDay } from '@ewa/content';
+import { guildDay } from '@ewa/content';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -992,8 +992,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.loadTraces(client, playerId);
     this.guildLook?.forget(playerId);
     if (loaded.guildId !== null) void this.lookAtGuilds(true);
-    // out of the guild while no room heard of it (an arena, on the road): its ground goes here
-    else if (this.zone.id === GUILD_GROUND.zoneId) this.sendMsg(client, { type: 'guildLeft' });
     void this.loadTrail(client);
     // a recurring rival: now and then, on a route, the rival is here (it shows itself after a walk)
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));

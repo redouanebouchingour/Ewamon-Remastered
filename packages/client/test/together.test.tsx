@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GUILD_GROUND } from '@ewa/content';
+import { installMessageRouter } from '../src/net/messageRouter';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
 import { GUILD_TARGET, GuildViews } from '../src/scene/GuildViews';
@@ -29,6 +30,21 @@ afterEach(() => {
 });
 
 describe("the guild's ground", () => {
+  it('is what the room says, and ends with the room: the next one tells a member again', () => {
+    let room: (r: object | null) => void = () => undefined;
+    const none = (): (() => void) => () => undefined;
+    const off = installMessageRouter({ room: null, onMessage: none, onRoom: (cb: typeof room) => { room = cb; return () => undefined; }, onArena: none, onState: none } as unknown as WorldSession);
+    const [first, second] = [{}, {}];
+    room(first);
+    heardTogether(WORK);
+    // the same room again (a connection back, another floor) changes nothing
+    room(first);
+    expect(useTogether.getState().work).not.toBeNull();
+    room(second);
+    expect(useTogether.getState().work).toBeNull();
+    off();
+  });
+
   it('goes when the player leaves the guild, with the call that hung there', () => {
     heardTogether(WORK);
     heardTogether({ type: 'guildCall', fromId: 'p2', from: 'misty', zoneId: 'mire_route', raid: null, until: Date.now() + 60_000 });

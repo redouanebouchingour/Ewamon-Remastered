@@ -11,7 +11,7 @@ import type { ZoneId } from '@ewa/content';
 import { INVENTORY_MAX_QTY } from '@ewa/persist';
 import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
-import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
+import { GUILD_LOOK_MS, GuildLook } from '../src/rooms/guildLook';
 import { CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook } from '../src/rooms/meeting';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, enter, joinSeat, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -148,6 +148,28 @@ describe("the guild's week", () => {
     expect(ofType(ja.msgs, 'guildLeft')).toEqual([]);
     for (const j of [ja, jb, jc]) await j.room.leave(true);
   }, 60_000);
+
+  it('removed while the connection is gone for a moment: told when it is back; whoever is in no guild hears nothing', async () => {
+    const guildLess = new Map<string, string>();
+    const sent: string[] = [];
+    let online = true;
+    const look = new GuildLook({ repos: s.repos, zoneId: GUILD_GROUND.zoneId, send: (id, m) => { if (online) sent.push(`${id}:${m.type}`); return online; } });
+    const a = await register(s);
+    const id = await guild(a);
+    const now = s.time.clock();
+    await look.look(now, new Map([[a.id, id]]), true);
+    online = false;
+    await look.look(now, guildLess, true);
+    online = true;
+    await look.look(now, guildLess, true);
+    await look.look(now, guildLess, true);
+    expect(sent).toEqual([`${a.id}:guildWork`, `${a.id}:guildLeft`]);
+    const b = await register(s);
+    const jb = await at(b, GUILD_GROUND.zoneId as 'mirevale', GUILD_GROUND.x, GUILD_GROUND.z + 3);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(jb.msgs.map((m) => m.type).filter((t) => t.startsWith('guild'))).toEqual([]);
+    await jb.room.leave(true);
+  });
 
   it('a page loaded again hears of the ground at once, while others keep the room', async () => {
     const [a, b] = [await register(s), await register(s)];
