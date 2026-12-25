@@ -822,7 +822,7 @@ export function leagueHall(
         facing: Math.PI / 2,
         look: 'suit_male',
         role: 'tower',
-        lines: ['The battle tower takes three of yours at level fifty, seven fights a set. It opens to Champions. Mind the stairs, they are also at level fifty.'],
+        lines: ['Three of yours, all at level fifty, up five floors of four fights. It opens to Champions. Mind the stairs, they are also at level fifty.'],
       },
     ],
     items: [],

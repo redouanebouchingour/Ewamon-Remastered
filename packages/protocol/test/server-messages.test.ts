@@ -67,7 +67,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   realWeather: { type: 'realWeather', kind: 'rain' },
   error: { type: 'error', code: 'rateLimited', detail: null },
   rankedStatus: { type: 'rankedStatus', state: 'matched', rating: 1012, waitedMs: 0, window: 0, opponent: { name: 'misty', rating: 1040 }, reason: null },
-  towerState: { type: 'towerState', phase: 'won', streak: 7, runWins: 7, best: 9, set: 1, fight: 7, picks: ['a', 'b', 'c'], reward: { money: 2500, items: { rarecandy: 1 } } },
+  towerState: { type: 'towerState', phase: 'won', streak: 20, runWins: 20, best: 21, set: 5, fight: 4, picks: ['a', 'b', 'c'], reward: { money: 6000, items: { big_nugget: 1, rarecandy: 1 } }, week: 2971, title: 'Five Floors Up' },
   eggHatched: { type: 'eggHatched', eggId: U3, creature: creature({ level: 1, bandborn: true }), placement: 'party', parents: ['Badlander', 'Rex'], zoneId: 'mirevale' },
   nemesisAmbush: { type: 'nemesisAmbush', battleId: U3, nemesisId: U1, name: 'Scarjaw', title: 'the Unbroken', speciesId: 'dustcub', scar: 'burn', rank: 2, taunt: 'Scarjaw remembers your Pyrekit. It remembers Ember.' },
   nemesisNews: { type: 'nemesisNews', event: 'rose', nemesisId: U1, name: 'Scarjaw', title: 'the Unbroken', speciesId: 'dustcub', scar: 'torn_ear', rank: 1, level: 9 },

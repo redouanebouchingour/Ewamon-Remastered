@@ -1,9 +1,10 @@
 /**
  * Phase D14 — post-game. League rematches: the rematch team and ×1.5 reward, no badge / setsFlags, the
  * `league:<id>:rematchAt` cooldown (its set time moves on every win), refused before the Champion and inside the day.
- * The battle tower: the run (3 picks capped at Lv 50, healed, `noExp`, the stored creatures untouched), a win raises
- * the streak, the 7th win pays the set reward in the same transaction, a loss ends the run (current 0, best kept),
- * retiring likewise, the refusals; `GET /leaderboard?mode=towerStreak`.
+ * The battle tower: the climb (3 picks at exactly Lv 50, healed, `noExp`, the stored creatures untouched, the floor's hall
+ * rule in the state and the snapshot), a win raises the streak and the week's best, a floor's keeper pays once a week in the
+ * same transaction, the week of a climb is the week it began in, the title, a loss ends the run (current 0, best kept),
+ * ending it likewise, the refusals; `GET /tower`, `GET /leaderboard?mode=towerStreak`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -12,6 +13,9 @@ import {
   POSTGAME_FLAG,
   STORY,
   TOWER,
+  TOWER_FLAG,
+  TOWER_KEEPERS,
+  TOWER_REWARDS,
   beatDoneFlag,
   getHeightfield,
   interiorLeaders,
@@ -19,8 +23,14 @@ import {
   leagueRematch,
   leagueRematchFlag,
   nearestWalkable,
-  towerSetReward,
-  towerTier,
+  towerFoe,
+  towerHall,
+  towerKeeperId,
+  towerKeeperTeam,
+  towerPool,
+  towerRule,
+  towerWeek,
+  towerWeekEnds,
   zone,
 } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
@@ -33,7 +43,7 @@ import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
 import { BattleCoordinator, autoAction } from '../src/rooms/battleSession';
 import type { BattleHost, BattleSession } from '../src/rooms/battleSession';
-import { TOWER_RUN_IDLE_MS, TowerSessions, towerAttendant, towerPosition, towerTeam } from '../src/rooms/towerSession';
+import { TOWER_RUN_IDLE_MS, TowerSessions, towerAttendant, towerFoes } from '../src/rooms/towerSession';
 import { api, content, enter, ofType, openRepos, placePlayer, register, startServer, uniqueName, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
@@ -191,31 +201,32 @@ describe('D14 league rematch (coordinator)', () => {
   }, 60_000);
 });
 
-describe('D14 battle tower — pure rules', () => {
-  it('generated teams: 3 distinct species from the streak tier pool, Lv 50, deterministic per seed', () => {
-    for (const wins of [0, 6, 7, 14, 21, 60]) {
-      const t = towerTeam(`seed:${wins}`, wins, content);
-      expect(t).toHaveLength(TOWER.teamSize);
-      expect(new Set(t.map((c) => c.speciesId)).size).toBe(TOWER.teamSize);
-      for (const c of t) {
-        expect(TOWER.pools[towerTier(wins)]).toContain(c.speciesId);
-        expect(c.level).toBe(TOWER.levelCap);
-        expect(content.species(c.speciesId).legendary).toBe(false);
-      }
-      expect(towerTeam(`seed:${wins}`, wins, content)).toEqual(t);
+describe('battle tower: who comes', () => {
+  it('climbers from the floor\'s band, seeded; then the keeper with the week\'s three, the same whatever the seed; all at Lv 50', () => {
+    const week = towerWeek(now);
+    for (const wins of [0, 2, 4, 9, 18, 21, 60]) {
+      const f = towerFoes(`seed:${wins}`, week, wins, content);
+      expect(f).toEqual(towerFoes(`seed:${wins}`, week, wins, content));
+      expect(f.floor).toBe(Math.floor(wins / 4) + 1);
+      expect(new Set(f.team.map((c) => c.speciesId)).size).toBe(TOWER.teamSize);
+      expect(f.team.every((c) => c.level === TOWER.levelCap && !content.species(c.speciesId).legendary)).toBe(true);
+      for (const c of f.team) expect(towerPool(f.floor)).toContain(c.speciesId);
+      expect(towerFoe(f.trainerId)).toMatchObject({ name: 'Climber', keeper: null });
     }
-    expect(towerTier(0)).toBe(0);
-    expect(towerTier(7)).toBe(1);
-    expect(towerTier(1000)).toBe(TOWER.pools.length - 1);
-    expect(towerPosition(0)).toEqual({ set: 1, fight: 1 });
-    expect(towerPosition(6)).toEqual({ set: 1, fight: 7 });
-    expect(towerPosition(7)).toEqual({ set: 2, fight: 1 });
+    for (const wins of [3, 7, 11, 15, 19, 23]) {
+      const f = towerFoes('mine', week, wins, content);
+      const floor = (wins + 1) / 4;
+      expect(f.trainerId).toBe(towerKeeperId(towerRule(week, floor)));
+      expect(f.team.map((c) => c.speciesId)).toEqual(towerKeeperTeam(week, floor));
+      expect(towerFoes('yours', week, wins, content)).toEqual(f);
+    }
+    expect(new Set(Array.from({ length: 12 }, (_, i) => towerFoes(`x${i}`, week, 0, content).trainerId)).size).toBeGreaterThan(3);
     expect(towerAttendant('solenne')).not.toBeNull();
     expect(towerAttendant('mirevale')).toBeNull();
   });
 });
 
-describe('D14 battle tower — runs (coordinator)', () => {
+describe('battle tower: climbs (coordinator)', () => {
   const at = towerAttendant('solenne')!;
   const asker = (pid: string, over: Partial<{ flags: ReadonlySet<string>; x: number; z: number; busy: boolean }> = {}) => ({
     seat: { playerId: pid, sessionId: 's' },
@@ -241,52 +252,143 @@ describe('D14 battle tower — runs (coordinator)', () => {
     expect(r.battles.ofPlayer(pid)).not.toBeNull();
     await r.tower.start(asker(pid), creatureIds.slice(0, 3));
     expect(errs().at(-1)).toBe('running');
+    expect(last(r, pid, 'towerState')!.phase).toBe('fighting');
     await r.tower.onLeave(pid);
     expect(r.tower.runOf(pid)).toBeNull();
   }, 60_000);
 
-  it('seven wins: the streak climbs, the team fights capped at 50 with no exp, the 7th win pays the set reward; retiring keeps best', async () => {
+  const flagsOf = (pid: string) => repos.db.transaction((tx) => repos.progress.flags(tx, pid));
+  const weekOf = (pid: string, week: number) => repos.db.transaction((tx) => repos.champion.towerWeek(tx, pid, week));
+  const moneyOf = async (pid: string): Promise<number> => (await repos.db.transaction((tx) => repos.players.byId(tx, pid)))!.money;
+  /** Wins the fight that runs (and starts it, unless it is the climb's first). */
+  async function winNext(r: Rig, pid: string): Promise<Extract<ServerMessage, { type: 'towerState' }>> {
+    if (r.battles.ofPlayer(pid) === null) await r.tower.next(asker(pid));
+    await playOut(r.battles, pid, weakFoes);
+    await Promise.all(r.ended);
+    const ts = last(r, pid, 'towerState')!;
+    expect(ts.phase).toBe('won');
+    return ts;
+  }
+
+  it('a floor: everybody at exactly Lv 50 under the floor\'s rule, no exp, the keeper last; their floor pays once a week', async () => {
     const r = rig('solenne');
-    const { id: pid, creatureIds } = await mkPlayer(FIRE_100.slice(0, 4));
-    const picks = creatureIds.slice(0, 3);
+    // one far under fifty, one at it, one far over: all three fight at fifty
+    const { id: pid, creatureIds } = await mkPlayer([{ species: 'moblaze', level: 12 }, { species: 'pyrothal', level: 50 }, { species: 'rexaloft', level: 100 }]);
+    const week = towerWeek(now);
     const before = await repos.db.transaction((tx) => repos.creatures.party(tx, pid));
-    await r.tower.start(asker(pid), picks);
+    const purse = await moneyOf(pid);
+    await r.tower.start(asker(pid), creatureIds);
     for (let k = 1; k <= TOWER.setLength; k++) {
+      if (k > 1) await r.tower.next(asker(pid));
       const start = last(r, pid, 'battleStart')!;
       expect(start.format).toBe('trainer');
       expect(start.state.noExp).toBe(true);
       expect(start.state.sides[0].party.map((b) => b.creature.level)).toEqual([50, 50, 50]);
+      expect(start.state.sides[1].party.map((b) => b.creature.level)).toEqual([50, 50, 50]);
       expect(start.state.sides[0].party.every((b) => b.creature.hp === b.maxHp)).toBe(true);
-      expect(start.state.sides[1].trainerId).toBe(TOWER.trainerId);
-      expect(last(r, pid, 'towerState')).toMatchObject({ phase: 'fighting', set: 1, fight: k, streak: k - 1 });
-      await playOut(r.battles, pid, weakFoes);
-      await Promise.all(r.ended);
+      const rule = towerRule(week, 1);
+      expect(start.state.hall?.rule).toEqual(towerHall(rule).rule);
+      expect(r.battles.ofPlayer(pid)!.start.hall).toEqual(towerHall(rule));
+      expect(towerFoe(start.state.sides[1].trainerId!)?.keeper ?? null).toBe(k === TOWER.setLength ? TOWER_KEEPERS[rule] : null);
+      expect(last(r, pid, 'towerState')).toMatchObject({ phase: 'fighting', set: 1, fight: k, streak: k - 1, week });
+      const ts = await winNext(r, pid);
       expect(last(r, pid, 'battleEnd')!.outcome).toEqual({ winner: 0 });
-      const ts = last(r, pid, 'towerState')!;
-      expect(ts).toMatchObject({ phase: 'won', streak: k, runWins: k, best: k, set: 1, fight: k });
+      expect(ts).toMatchObject({ streak: k, runWins: k, best: k, set: 1, fight: k });
       expect(await repos.db.transaction((tx) => repos.streaks.get(tx, pid))).toEqual({ current: k, best: k });
-      if (k < TOWER.setLength) {
-        expect(ts.reward).toBeNull();
-        await r.tower.next(asker(pid));
-      } else {
-        const want = towerSetReward(1);
-        expect(ts.reward).toEqual({ money: want.money, items: { ...want.items } });
-        const end = last(r, pid, 'battleEnd')!;
-        expect(end.rewards).toMatchObject({ money: want.money, items: want.items, trainerExp: 0 });
-        const qty = await repos.db.transaction((tx) => repos.inventory.qty(tx, pid, 'rarecandy'));
-        expect(qty).toBe(1);
-      }
+      expect(await weekOf(pid, week)).toEqual({ best: k, floors: k === TOWER.setLength ? 1 : 0 });
+      expect(ts.reward).toEqual(k === TOWER.setLength ? TOWER_REWARDS[0] : null);
     }
-    // no exp, no hp, no level written to the stored creatures, and no trainer flag for the tower opponent
+    expect(last(r, pid, 'battleEnd')!.rewards).toMatchObject({ money: 2_000, items: { rarecandy: 1 }, trainerExp: 0 });
+    expect(await moneyOf(pid)).toBe(purse + 2_000);
+    // no exp, no hp, no level written to the stored creatures, and no flag for whoever stood there
     const after = await repos.db.transaction((tx) => repos.creatures.party(tx, pid));
     expect(after.map((c) => [c.id, c.level, c.exp, c.hp])).toEqual(before.map((c) => [c.id, c.level, c.exp, c.hp]));
-    expect((await repos.db.transaction((tx) => repos.progress.flags(tx, pid))).some((f) => f.includes('tower'))).toBe(false);
-    // retire: current 0, best 7
+    expect((await flagsOf(pid)).some((f) => f.includes('tower'))).toBe(false);
     await r.tower.quit(pid);
-    expect(last(r, pid, 'towerState')).toMatchObject({ phase: 'ended', streak: 0, runWins: 7, best: 7 });
-    expect(await repos.db.transaction((tx) => repos.streaks.get(tx, pid))).toEqual({ current: 0, best: 7 });
+    expect(last(r, pid, 'towerState')).toMatchObject({ phase: 'ended', streak: 0, runWins: 4, best: 4 });
     expect(r.tower.runOf(pid)).toBeNull();
-  }, 120_000);
+    // the same floor again this week: won, not paid
+    await r.tower.start(asker(pid), creatureIds);
+    for (let k = 1; k <= TOWER.setLength; k++) expect((await winNext(r, pid)).reward).toBeNull();
+    expect(await moneyOf(pid)).toBe(purse + 2_000);
+    expect(await repos.db.transaction((tx) => repos.inventory.qty(tx, pid, 'rarecandy'))).toBe(1);
+    await r.tower.quit(pid);
+  }, 180_000);
+
+  it('a climb over Sunday midnight keeps its week: its floors, its pay and its place, and the new week pays again', async () => {
+    const was = now;
+    try {
+      const week = towerWeek(now);
+      now = towerWeekEnds(week) - 60_000;
+      const r = rig('solenne');
+      const { id: pid, creatureIds } = await mkPlayer(FIRE_100.slice(0, 3));
+      const purse = await moneyOf(pid);
+      await r.tower.start(asker(pid), creatureIds);
+      await winNext(r, pid);
+      now += 120_000; // Monday
+      expect(towerWeek(now)).toBe(week + 1);
+      await winNext(r, pid);
+      // a dropped line and a new room in between: the week comes back with the climb
+      r.tower.dispose();
+      const b = rig('solenne');
+      await b.tower.resume(pid);
+      expect(b.tower.runOf(pid)).toMatchObject({ wins: 2, week });
+      await winNext(b, pid);
+      const ts = await winNext(b, pid);
+      expect(ts).toMatchObject({ week, set: 1, fight: 4, reward: TOWER_REWARDS[0] });
+      expect(last(b, pid, 'battleStart')!.state.sides[1].trainerId).toBe(towerKeeperId(towerRule(week, 1)));
+      expect(await weekOf(pid, week)).toEqual({ best: 4, floors: 1 });
+      expect(await weekOf(pid, week + 1)).toEqual({ best: 0, floors: 0 });
+      expect(await moneyOf(pid)).toBe(purse + 2_000);
+      await b.tower.quit(pid);
+      // the new week's first floor pays, once
+      await b.tower.start(asker(pid), creatureIds);
+      for (let k = 1; k <= TOWER.setLength; k++) await winNext(b, pid);
+      expect(await weekOf(pid, week + 1)).toEqual({ best: 4, floors: 1 });
+      expect(await moneyOf(pid)).toBe(purse + 4_000);
+      await b.tower.quit(pid);
+    } finally {
+      now = was;
+    }
+  }, 180_000);
+
+  it('the fifth keeper: the floor\'s reward and a title, once and for good; floor 6 pays nothing', async () => {
+    const r = rig('solenne');
+    const { id: pid, creatureIds } = await mkPlayer(FIRE_100.slice(0, 3));
+    const week = towerWeek(now);
+    await r.tower.start(asker(pid), creatureIds);
+    await winNext(r, pid);
+    const at19 = async (): Promise<void> => {
+      // a climb nineteen wins up, as the database has it; a new room takes it over
+      await repos.db.transaction(async (tx) => {
+        const has = (await repos.streaks.get(tx, pid)).current;
+        for (let i = has; i < 19; i++) await repos.streaks.recordWin(tx, pid, new Date(now));
+        await repos.champion.towerReached(tx, pid, week, 19, new Date(now));
+      });
+    };
+    await at19();
+    r.tower.dispose();
+    const b = rig('solenne');
+    await b.tower.resume(pid);
+    const won = await winNext(b, pid);
+    expect(won).toMatchObject({ set: 5, fight: 4, runWins: 20, reward: TOWER_REWARDS[4], title: 'Five Floors Up' });
+    expect(await flagsOf(pid)).toContain(TOWER_FLAG);
+    expect(await weekOf(pid, week)).toEqual({ best: 20, floors: 5 });
+    for (let k = 1; k <= TOWER.setLength; k++) expect(await winNext(b, pid)).toMatchObject({ set: 6, fight: k, reward: null });
+    expect(await weekOf(pid, week)).toEqual({ best: 24, floors: 5 });
+    await b.tower.quit(pid);
+    // the next time: no title, and nothing twice in the week
+    await b.tower.start(asker(pid), creatureIds);
+    await winNext(b, pid);
+    await at19();
+    b.tower.dispose();
+    const c = rig('solenne');
+    await c.tower.resume(pid);
+    const again = await winNext(c, pid);
+    expect(again).toMatchObject({ set: 5, fight: 4, reward: null });
+    expect(again.title).toBeUndefined();
+    await c.tower.quit(pid);
+  }, 240_000);
 
   it('a loss ends the run: current 0, best kept', async () => {
     const r = rig('solenne');
@@ -354,7 +456,7 @@ describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
     expect(b.tower.runOf(pid)).toMatchObject({ wins: 1, picks, battleId: null });
     await b.tower.next(asker(pid));
     const start = last(b, pid, 'battleStart')!;
-    expect(start.state.sides[1].party.map((x) => x.creature.speciesId)).toEqual(towerTeam(`${row.runId}:1`, 1, content).map((c) => c.speciesId));
+    expect(start.state.sides[1].party.map((x) => x.creature.speciesId)).toEqual(towerFoes(`${row.runId}:1`, towerWeek(now), 1, content).team.map((c) => c.speciesId));
     await playOut(b.battles, pid, weakFoes);
     await Promise.all(b.ended);
     expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 2 });
@@ -373,6 +475,10 @@ describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
     expect(await streak(pid)).toEqual({ current: 1, best: 1 });
     await r.tower.resume(pid);
     expect(r.tower.runOf(pid)).toMatchObject({ wins: 1 });
+    // a client that lost sight of it asks to start again: refused, and shown where it stands
+    const seen = ofType(msgsOf(r, pid), 'towerState').length;
+    await r.tower.start(asker(pid), r.tower.runOf(pid)!.picks);
+    expect(ofType(msgsOf(r, pid), 'towerState').slice(seen)).toMatchObject([{ phase: 'won', runWins: 1 }]);
     // walking out of the zone ends it
     await r.tower.onLeave(pid, true);
     expect(await stored(pid)).toBeNull();
@@ -412,6 +518,38 @@ describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
     await d.tower.resume(p2);
     expect(ofType(msgsOf(d, p2), 'towerState')).toEqual([]);
     expect(await stored(p2)).toBeNull();
+  }, 120_000);
+
+  it('a climb rests overnight; one from before the floors ends with a word and keeps its best streak', async () => {
+    const was = now;
+    try {
+      const a = rig('solenne');
+      const { pid } = await oneWin(a);
+      a.tower.dispose();
+      now += 20 * 60 * 60_000;
+      const b = rig('solenne');
+      await b.tower.resume(pid);
+      expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 1 });
+      await b.tower.quit(pid);
+      // the old tower wrote nothing by the week: nine wins, and no record of them
+      const old = await mkPlayer(FIRE_100.slice(0, 3));
+      await repos.db.transaction(async (tx) => {
+        await repos.streaks.openRun(tx, old.id, { runId: '00000000-0000-4000-8000-0000000000aa', zoneId: 'solenne', picks: old.creatureIds }, new Date(now));
+        for (let i = 0; i < 9; i++) await repos.streaks.recordWin(tx, old.id, new Date(now));
+      });
+      const c = rig('solenne');
+      await c.tower.resume(old.id);
+      expect(ofType(msgsOf(c, old.id), 'towerState')).toEqual([]);
+      expect(last(c, old.id, 'toast')?.text).toContain('five floors now');
+      expect(c.tower.runOf(old.id)).toBeNull();
+      expect(await stored(old.id)).toBeNull();
+      expect(await streak(old.id)).toEqual({ current: 0, best: 9 });
+      await c.tower.start(asker(old.id), old.creatureIds);
+      expect(last(c, old.id, 'towerState')).toMatchObject({ phase: 'fighting', set: 1, fight: 1 });
+      await c.tower.onLeave(old.id);
+    } finally {
+      now = was;
+    }
   }, 120_000);
 
   it('a fresh run stored by another process refuses a second start', async () => {
@@ -498,6 +636,8 @@ describe('D14 through the room and REST', () => {
     await waitFor(() => ofType(j.msgs, 'battleStart').length > 0, 5000);
     expect(ofType(j.msgs, 'towerState')[0]).toMatchObject({ phase: 'fighting', set: 1, fight: 1, streak: 0 });
     expect(ofType(j.msgs, 'battleStart')[0]!.state.noExp).toBe(true);
+    expect(ofType(j.msgs, 'battleStart')[0]!.state.sides[0].party.map((b) => b.creature.level)).toEqual([50, 50, 50]);
+    expect(ofType(j.msgs, 'battleStart')[0]!.state.hall?.rule.kind).toBe(towerRule(towerWeek(s.time.clock()), 1));
     await j.room.leave(true);
     await waitFor(() => true);
 
@@ -506,6 +646,22 @@ describe('D14 through the room and REST', () => {
       for (let i = 0; i < 12; i++) await s.repos.streaks.recordWin(tx, other.id, new Date());
       for (let i = 0; i < 3; i++) await s.repos.streaks.recordWin(tx, acc.id, new Date());
     });
+    // the week as each of them stands in it
+    const week = towerWeek(s.time.clock());
+    const empty = await api(s, 'GET', '/tower', acc.access);
+    expect(empty.status).toBe(200);
+    expect(empty.body).toEqual({ week, endsAt: towerWeekEnds(week), paid: 0, best: 0, rank: null, board: [] });
+    await s.repos.db.transaction(async (tx) => {
+      await s.repos.champion.towerReached(tx, other.id, week, 9, new Date());
+      await s.repos.champion.towerPay(tx, other.id, week, 2, new Date());
+      await s.repos.champion.towerReached(tx, acc.id, week, 3, new Date());
+      await s.repos.champion.towerReached(tx, acc.id, week - 1, 17, new Date());
+    });
+    const seen = (await api(s, 'GET', '/tower', acc.access)).body as { board: { best: number }[] };
+    expect(seen).toMatchObject({ week, paid: 0, best: 3, rank: 2 });
+    expect(seen.board.map((r) => r.best)).toEqual([9, 3]);
+    expect((await api(s, 'GET', '/tower', other.access)).body).toMatchObject({ paid: 2, best: 9, rank: 1 });
+    expect((await api(s, 'GET', '/tower')).status).toBe(401);
     const lb = await api(s, 'GET', '/leaderboard?mode=towerStreak', acc.access);
     expect(lb.status).toBe(200);
     const rows = lb.body.rows as { id: string; towerBest: number; towerCurrent: number; rank: number }[];

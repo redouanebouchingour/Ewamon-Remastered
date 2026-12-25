@@ -155,7 +155,11 @@ export {
   POSTGAME_FLAG,
   leagueRematchFlag,
 } from './data/league';
-export { TOWER, towerSetReward, towerTier } from './data/tower';
+export {
+  TOWER, TOWER_CLIMBER_LOOKS, TOWER_FLAG, TOWER_KEEPERS, TOWER_REWARDS, TOWER_RULES, TOWER_TITLES,
+  towerClimberId, towerFoe, towerHall, towerKeeper, towerKeeperId, towerKeeperTeam, towerPool, towerPosition, towerReward, towerRule, towerRuleText, towerWeek, towerWeekEnds,
+} from './data/tower';
+export type { TowerFoe, TowerKeeper, TowerReward, TowerRule } from './data/tower';
 export { ARENA_DAILY, ARENA_TRAINING, CUP_PARTY_SIZE, STARTER_ROOTS, WEEKLY_CUPS, cupRefusal, evolutionRoot, weeklyCup } from './data/arena';
 export type { ActiveCup, CupMember } from './data/arena';
 export { QUESTS } from './data/quests';

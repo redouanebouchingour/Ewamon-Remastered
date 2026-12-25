@@ -21,6 +21,7 @@ import { registerDenRoutes } from './routes/den';
 import { registerReplayRoutes } from './routes/replay';
 import { registerWeatherRoutes } from './routes/weather';
 import { registerSeasonRoutes } from './routes/seasons';
+import { registerTowerRoutes } from './routes/tower';
 import { registerFactionRoutes } from './routes/factions';
 import { registerDaycareRoutes } from './routes/daycare';
 import { registerNemesisRoutes } from './routes/nemeses';
@@ -98,6 +99,7 @@ export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestO
   registerReplayRoutes(app, deps);
   registerWeatherRoutes(app, deps);
   registerSeasonRoutes(app, deps);
+  registerTowerRoutes(app, deps);
   registerFactionRoutes(app, deps);
   registerDaycareRoutes(app, deps);
   registerNemesisRoutes(app, deps);

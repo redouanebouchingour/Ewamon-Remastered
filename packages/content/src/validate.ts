@@ -62,7 +62,7 @@ import { SHRINES, shrineGuardianId } from './data/shrines';
 import { interiorTrainerFlag } from './data/interiors';
 import { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS } from './data/statics';
 import { BADGES, LEAGUE, LEAGUE_REMATCH, LEAGUE_REMATCH_LEVELS, LEAGUE_REMATCH_REWARD_MULTIPLIER, LEAGUE_STORY_GATES, leagueRematchFlag } from './data/league';
-import { TOWER, towerSetReward } from './data/tower';
+import { TOWER, TOWER_FLAG, TOWER_REWARDS, towerKeeperTeam } from './data/tower';
 import { QUESTS } from './data/quests';
 import { STORY } from './data/story';
 import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, raidWindowOpen } from './data/liveops';
@@ -238,6 +238,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   // the relic shrines' guardians: the server writes their beaten flags on a win (quest q14 counts them)
   for (const s of SHRINES) setFlags.add(interiorTrainerFlag(shrineGuardianId(s)));
   for (const l of LEAGUE) setFlags.add(leagueRematchFlag(l.id)); // a won rematch
+  setFlags.add(TOWER_FLAG); // the battle tower's fifth keeper, beaten once
   // the Dreamrift: the server writes its achievements' flags when a run ends (a clear; clears on seven days)
   for (const f of ['dreamrift:lucid', 'dreamrift:deep_sleeper']) setFlags.add(f);
   // Ewa Utopia: the room writes a landmark's and a star stone's flag as the trainer reaches it
@@ -487,18 +488,20 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     }
     for (const l of LEAGUE) if (!seen.has(l.id)) err(`league ${l.id}: no LEAGUE_REMATCH row`);
   }
-  // Phase D14 battle tower: pools of non-legendary species, big enough for distinct 3-creature teams
+  // the battle tower: bands of non-legendary species, big enough for distinct teams; a keeper with a full team on every floor of any week; known rewards
   {
     if (!Number.isInteger(TOWER.levelCap) || TOWER.levelCap < 1 || TOWER.levelCap > 100) err(`tower: levelCap ${TOWER.levelCap}`);
-    if (TOWER.pools.length === 0) err('tower: no pools');
-    TOWER.pools.forEach((pool, t) => {
+    if (TOWER_REWARDS.length !== TOWER.floors) err(`tower: ${TOWER_REWARDS.length} rewards for ${TOWER.floors} floors`);
+    [...TOWER.pools, ...TOWER.floorPools].forEach((pool, t) => {
       if (pool.length < TOWER.teamSize * 2) err(`tower: pool ${t} has ${pool.length} species (< ${TOWER.teamSize * 2})`);
       for (const id of pool) {
         if (!speciesById.has(id)) err(`tower: pool ${t} species '${id}' unknown`);
         if (legendary.has(id) || mythical.has(id)) err(`tower: pool ${t} carries legendary '${id}'`);
       }
     });
-    for (let set = 1; set <= 4; set++) for (const id of Object.keys(towerSetReward(set).items).sort()) if (!anyItem(id)) err(`tower: set ${set} reward item '${id}' unknown`);
+    for (let week = 2900; week < 2926; week++) for (let floor = 1; floor <= TOWER.floors; floor++) if (new Set(towerKeeperTeam(week, floor)).size !== TOWER.teamSize) err(`tower: week ${week} floor ${floor} has no full keeper's team`);
+    TOWER_REWARDS.forEach((r, i) => { for (const id of Object.keys(r.items).sort()) if (!anyItem(id)) err(`tower: floor ${i + 1} reward item '${id}' unknown`); });
+    if (!isKnownFlag(TOWER_FLAG)) err(`tower: flag '${TOWER_FLAG}' is not registered`);
   }
   for (const q of QUESTS) {
     const zone = zoneById.get(q.zoneId);

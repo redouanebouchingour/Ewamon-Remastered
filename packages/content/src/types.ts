@@ -511,20 +511,26 @@ export interface LeagueRematch {
 }
 
 /**
- * Phase D14 battle tower (Solenne league hall foyer): 3v3 at a level cap, generated opponents by streak tier, a set of
- * `setLength` fights with a reward at the end of each set. `pools[t]` serves streaks `[t × setLength, (t + 1) ×
- * setLength)`; the last pool serves every longer streak.
+ * The battle tower (Solenne league hall foyer): 3v3 with everybody at exactly `levelCap`, floors of `setLength` fights, the last of each
+ * against the floor's keeper. `floors` of them pay, once a week each; the climb goes on above them for the board. Rules, keepers and
+ * rewards: data/tower.ts.
  */
 export interface TowerDef {
   readonly levelCap: number;
   readonly teamSize: number;
+  /** fights on a floor, the keeper's included */
   readonly setLength: number;
+  /** the floors that pay */
+  readonly floors: number;
   /** the interior NPC (role 'tower') players talk to */
   readonly attendantId: string;
-  /** the NPC side's `trainerId` in every tower fight, and the name the client shows for it */
+  /** what the NPC side's `trainerId` was in fights before the floors had keepers (replays), and a climber's name */
   readonly trainerId: string;
   readonly trainerName: string;
+  /** bands of fully evolved species by strength: the arena's training, the daily challenge and the Dreamrift draw from them */
   readonly pools: readonly (readonly string[])[];
+  /** who a climber on floor n brings (index n - 1; the last band serves every floor above) */
+  readonly floorPools: readonly (readonly string[])[];
 }
 
 /** Arena PvP: one Weekly Cup (data/arena.ts). Every cup fights at Lv 50 with a full party of six. */

@@ -5,6 +5,7 @@
  * A layer of its own, like `utopiaTravel.ts`: nothing here is read by the plan, the sculpt or the heightfield. A pole is thin enough to walk
  * through, most stand on ground nobody walks. The rules (wind, bells passed, story steps) are pure functions in `../windRound.ts`.
  */
+import { TOWER_TITLES } from './tower';
 import type { EncounterSlot, InteriorDef } from '../types';
 
 /** One bell: where its pole stands and how high over the ground it hangs. */
@@ -168,6 +169,7 @@ export const LAMP_GUEST_ONE_IN = 12;
 
 /** Titles a flag earns (the profile offers them, the server checks the flag). */
 export const FLAG_TITLES: readonly { readonly title: string; readonly flag: string }[] = Object.freeze([
+  ...TOWER_TITLES,
   { title: 'Bellringer', flag: F.lamps },
   { title: 'Downwind', flag: F.downwind },
 ]);

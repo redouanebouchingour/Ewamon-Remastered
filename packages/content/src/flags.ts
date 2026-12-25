@@ -6,6 +6,7 @@
  */
 import type { BadgeId, ZoneId } from './types';
 import { BADGE_ORDER, ZONE_ORDER } from './types';
+import { TOWER_FLAG } from './data/tower';
 import { LEAGUE, leagueRematchFlag } from './data/league';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
@@ -97,6 +98,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   { id: UTOPIA_WISH_FLAG, setBy: 'server' },
   // Ewa Utopia's camps (data/utopiaTravel.ts): the room sets one as the trainer first walks up to its fire (fast travel)
   ...UTOPIA_CAMPS.map((c) => ({ id: utopiaCampFlag(c.id), setBy: 'server' })),
+  // the battle tower (data/tower.ts): a fight's end transaction sets it as the keeper of the fifth floor is beaten for the first time (a title)
+  { id: TOWER_FLAG, setBy: 'server' },
   // the bells of Skyrend (data/windRound.ts): the room sets them as somebody is heard or a flight ends (quest q18 counts five)
   ...ROUND_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
   // the side stories (data/tales.ts): the room sets a step as the player takes it (their quests count them)

@@ -1,28 +1,31 @@
 /**
- * Phase D14: the battle tower (post-game, Solenne). One run per player, owned by the zone room and kept in
- * `tower_runs` (migration 0032) so a server restart, a reconnect or another process does not lose it:
+ * The battle tower (after the title, Solenne; content `data/tower.ts`). One run (a climb) per player, owned by the zone
+ * room and kept in `tower_runs` (migration 0032) so a server restart, a reconnect or another process does not lose it:
  *
  *   tower { action: 'start', picks: [3 party creature ids] }   near the attendant, champion flag held, not busy
  *     → the streak's `current` is reset (a run starts at 0), fight 1 starts at once
- *   each fight: the three picks capped at `TOWER.levelCap` and fully healed (`capLevel`, synthetic `tower:` ids — the
- *     stored creatures are never written), against a team generated from `TOWER.pools[towerTier(wins)]` with a seed
- *     derived from (player, run, wins); `noExp`; no items
- *   battle end (BattleCoordinator end transaction): a win → `player_streaks.current + 1` (best kept as the max) and,
- *     every `TOWER.setLength` wins, `towerSetReward(set)` (money + items) in the same transaction; a loss or a draw →
+ *   each fight: the three picks at exactly `TOWER.levelCap` and fully healed (`atLevel`, synthetic `tower:` ids: the
+ *     stored creatures are never written) against `towerFoes`: three climbers a floor from the floor's band, seeded by
+ *     (run, wins), then the floor's keeper with the week's three; the floor's hall rule holds; `noExp`; no items
+ *   battle end (BattleCoordinator end transaction): a win → `player_streaks.current + 1` (best kept as the max) and the
+ *     week's best; a keeper beaten → the floor's `towerReward`, once a week, in the same transaction; a loss or a draw →
  *     current 0 and the run is over
+ *   the week of a climb is the week it STARTED in (`tower_runs.started_at`), to its last fight: its floors do not change
+ *     under it on Sunday midnight, and it pays and stands on the board of that week only
  *   tower { action: 'next' } → the next fight; tower { action: 'quit' } → the run ends (current 0, best kept)
  *   a void / abandoned battle, leaving mid-fight or walking out of the zone (a handover) ends the run the same way
  *   leaving between fights (a dropped socket, a closed tab, a server restart) keeps the row: joining the zone again
  *     within `TOWER_RUN_IDLE_MS` resumes the run (`towerState` 'won', the last cleared fight); later, the run is ended
  *     on that join instead. A fight cut by a restart is fought again from the same seed (its wins were never written).
+ *     A run from before the floors (more wins in `current` than its week has on record) is ended there with a word.
  *
  * Every state change reaches the client as `towerState`. Refusals are `error { code, detail: TowerRefusal }` with a
  * toast. No Colyseus import: the room is a `TowerHost`.
  */
 import { randomUUID } from 'node:crypto';
-import { POSTGAME_FLAG, TOWER, interiorNpcs, towerTier, isFallen } from '@ewa/content';
+import { POSTGAME_FLAG, TOWER, TOWER_CLIMBER_LOOKS, interiorNpcs, isFallen, towerClimberId, towerKeeperId, towerKeeperTeam, towerPool, towerPosition, towerRule, towerWeek } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
-import { capLevel, createRng } from '@ewa/core';
+import { atLevel, createRng } from '@ewa/core';
 import type { BattleOutcome, ContentIndex, CreatureInstance } from '@ewa/core';
 import type { ServerMessage, TowerRefusal } from '@ewa/protocol';
 import type { Db, Repos } from '@ewa/persist';
@@ -31,14 +34,12 @@ import { newCreature, withSyntheticId } from '../game/creatures';
 import type { BattleAt, BattleCoordinator, BattleSession, PlayerSeat } from './battleSession';
 import { toInstance } from './battleSession';
 
-/** The NPC side's `trainerId` in every tower fight (the client names it from content's `TOWER.trainerName`). */
-export const TOWER_TRAINER_ID = TOWER.trainerId;
 /** `start` must be within this of the attendant (the interior NPC range of the client's prompt is 2.5 m). */
 export const TOWER_RANGE_M = 3;
 /** `next` may be sent from a little further (the player may step aside between fights). */
 export const TOWER_NEXT_RANGE_M = 8;
-/** A stored run idle (no start, win or resume) for longer than this is over (HANDOFF item 6: 30 minutes). */
-export const TOWER_RUN_IDLE_MS = 30 * 60_000;
+/** A stored run idle (no start, win or resume) for longer than this is over: a climb may be spread over an evening and a night. */
+export const TOWER_RUN_IDLE_MS = 24 * 60 * 60_000;
 
 export interface TowerDeps {
   readonly repos: Repos & { readonly db: Db };
@@ -67,6 +68,8 @@ export interface TowerAsker {
 interface Run {
   readonly id: string;
   readonly picks: readonly string[];
+  /** content `towerWeek` of the moment the climb began */
+  readonly week: number;
   /** wins in this run (= player_streaks.current while the run lives) */
   wins: number;
   best: number;
@@ -79,25 +82,28 @@ export function towerAttendant(zoneId: ZoneId): { readonly x: number; readonly z
   return n === undefined ? null : { x: n.x, z: n.z };
 }
 
-/**
- * The generated opponents for the fight after `wins` wins: `TOWER.teamSize` distinct species from the streak tier's
- * pool, each at `TOWER.levelCap` with its level-up moves and a seeded ability. Pure and deterministic in `seed`.
- */
-export function towerTeam(seed: string, wins: number, content: ContentIndex): CreatureInstance[] {
-  const rng = createRng(seed);
-  const pool = rng.shuffle(TOWER.pools[towerTier(wins)]!);
-  const out: CreatureInstance[] = [];
-  for (let i = 0; i < TOWER.teamSize && i < pool.length; i++) {
-    const sp = content.species(pool[i]!);
-    const ability = sp.abilities[rng.int(sp.abilities.length)]!;
-    out.push(withSyntheticId(newCreature(content, sp.id, TOWER.levelCap, { ability }), `tower:foe:${i}`));
-  }
-  return out;
+export interface TowerFoes {
+  readonly floor: number;
+  /** who stands there (content `towerFoe` reads the name and the look back from it) */
+  readonly trainerId: string;
+  readonly team: CreatureInstance[];
 }
 
-/** A run's position: `set` (1-based) and `fight` within it (1..setLength) for the fight after `wins` wins. */
-export function towerPosition(wins: number): { readonly set: number; readonly fight: number } {
-  return { set: Math.floor(wins / TOWER.setLength) + 1, fight: (wins % TOWER.setLength) + 1 };
+/**
+ * Who comes after `wins` wins in a climb of `week`: a climber with `TOWER.teamSize` different species of the floor's band, or, for
+ * the floor's last fight, its keeper with the week's three (the same for everybody). Each at `TOWER.levelCap` with its level-up moves
+ * and a seeded ability. Pure and deterministic in (`seed`, `week`, `wins`).
+ */
+export function towerFoes(seed: string, week: number, wins: number, content: ContentIndex): TowerFoes {
+  const { floor, fight } = towerPosition(wins);
+  const keeper = fight === TOWER.setLength;
+  const rng = createRng(keeper ? `tower:${week}:${floor}:abilities` : seed);
+  const species = keeper ? towerKeeperTeam(week, floor) : rng.shuffle(towerPool(floor)).slice(0, TOWER.teamSize);
+  const team = species.map((id, i) => {
+    const sp = content.species(id);
+    return withSyntheticId(newCreature(content, id, TOWER.levelCap, { ability: sp.abilities[rng.int(sp.abilities.length)]! }), `tower:foe:${i}`);
+  });
+  return { floor, trainerId: keeper ? towerKeeperId(towerRule(week, floor)) : towerClimberId(rng.int(TOWER_CLIMBER_LOOKS.length)), team };
 }
 
 export class TowerSessions {
@@ -106,7 +112,7 @@ export class TowerSessions {
   constructor(private readonly deps: TowerDeps) {}
 
   /** The player's run, for tests and the room's busy checks. */
-  runOf(playerId: string): { readonly wins: number; readonly best: number; readonly picks: readonly string[]; readonly battleId: string | null } | null {
+  runOf(playerId: string): { readonly wins: number; readonly best: number; readonly week: number; readonly picks: readonly string[]; readonly battleId: string | null } | null {
     return this.runs.get(playerId) ?? null;
   }
 
@@ -119,9 +125,14 @@ export class TowerSessions {
     const where = towerAttendant(this.deps.zoneId);
     if (where === null) return this.refuse(pid, 'tooFar', 'There is no battle tower here.');
     if (!a.flags.has(POSTGAME_FLAG)) return this.refuse(pid, 'locked', 'The battle tower opens to the Champion.');
-    if (this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a tower run.');
+    const held = this.runs.get(pid);
+    if (held !== undefined) {
+      // a client that lost sight of its climb gets it back with the refusal
+      if (held.battleId === null && held.wins > 0) this.state(pid, held, 'won', null);
+      return this.refuse(pid, 'running', 'You are already on a climb.');
+    }
     if (a.busy) return this.refuse(pid, 'inBattle', 'Finish what you are doing first.');
-    if (Math.hypot(a.x - where.x, a.z - where.z) > TOWER_RANGE_M) return this.refuse(pid, 'tooFar', 'Talk to the Tower Attendant to start a run.');
+    if (Math.hypot(a.x - where.x, a.z - where.z) > TOWER_RANGE_M) return this.refuse(pid, 'tooFar', 'Talk to the Tower Attendant to go up.');
     if (new Set(picks).size !== TOWER.teamSize || picks.length !== TOWER.teamSize) return this.refuse(pid, 'badPicks', `Choose ${TOWER.teamSize} different creatures.`);
     const { repos, clock } = this.deps;
     const runId = randomUUID();
@@ -135,11 +146,11 @@ export class TowerSessions {
       const now = new Date(clock());
       const streak = await repos.streaks.endRun(tx, pid, now);
       await repos.streaks.openRun(tx, pid, { runId, zoneId: this.deps.zoneId, picks }, now);
-      return streak;
+      return { best: streak.best, now: now.getTime() };
     });
     if (r === null) return this.refuse(pid, 'badPicks', `Choose ${TOWER.teamSize} creatures from your party.`);
-    if (r === 'running' || this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a tower run.');
-    const run: Run = { id: runId, picks: [...picks], wins: 0, best: r.best, battleId: null };
+    if (r === 'running' || this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a climb.');
+    const run: Run = { id: runId, picks: [...picks], week: towerWeek(r.now), wins: 0, best: r.best, battleId: null };
     this.hold(pid, run);
     await this.fight(pid, run, a);
   }
@@ -147,7 +158,7 @@ export class TowerSessions {
   async next(a: TowerAsker): Promise<void> {
     const pid = a.seat.playerId;
     const run = this.runs.get(pid);
-    if (run === undefined) return this.refuse(pid, 'noRun', 'You are not on a tower run.');
+    if (run === undefined) return this.refuse(pid, 'noRun', 'You are not on a climb.');
     if (run.battleId !== null || a.busy) return this.refuse(pid, 'inBattle', 'Finish this fight first.');
     const where = towerAttendant(this.deps.zoneId);
     if (where === null || Math.hypot(a.x - where.x, a.z - where.z) > TOWER_NEXT_RANGE_M) return this.refuse(pid, 'tooFar', 'Go back to the Tower Attendant.');
@@ -157,7 +168,7 @@ export class TowerSessions {
   /** Retire between fights: the run ends (current 0, best kept). */
   async quit(playerId: string): Promise<void> {
     const run = this.runs.get(playerId);
-    if (run === undefined) return this.refuse(playerId, 'noRun', 'You are not on a tower run.');
+    if (run === undefined) return this.refuse(playerId, 'noRun', 'You are not on a climb.');
     if (run.battleId !== null) return this.refuse(playerId, 'inBattle', 'Finish this fight first.');
     await this.end(playerId, run, 'ended');
   }
@@ -190,11 +201,18 @@ export class TowerSessions {
         await repos.streaks.endRun(tx, playerId, new Date(now));
         return null;
       }
+      const week = towerWeek(stored.startedAt.getTime());
+      // every win of a climb is on its week's record: one with more wins than that began before there were floors
+      if ((await repos.champion.towerWeek(tx, playerId, week)).best < streak.current) {
+        await repos.streaks.endRun(tx, playerId, new Date(now));
+        return 'before' as const;
+      }
       await repos.streaks.touchRun(tx, playerId, new Date(now));
-      return { stored, streak };
+      return { stored, streak, week };
     });
+    if (got === 'before') return this.deps.send(playerId, { type: 'toast', level: 'info', text: 'The tower has five floors now. Your old climb ends here, and your best streak stays.' });
     if (got === null || this.runs.has(playerId)) return;
-    const run: Run = { id: got.stored.runId, picks: [...got.stored.picks], wins: got.streak.current, best: got.streak.best, battleId: null };
+    const run: Run = { id: got.stored.runId, picks: [...got.stored.picks], week: got.week, wins: got.streak.current, best: got.streak.best, battleId: null };
     this.hold(playerId, run);
     this.state(playerId, run, 'won', null);
   }
@@ -224,7 +242,7 @@ export class TowerSessions {
     // the stored row stays fresh while the run is being fought (its wins are the streak, already written)
     const { repos, clock, log } = this.deps;
     await repos.db.transaction((tx) => repos.streaks.touchRun(tx, pid, new Date(clock()))).catch((e: unknown) => log.warn({ err: e, playerId: pid }, 'tower touchRun failed'));
-    this.state(pid, run, 'won', res.reward);
+    this.state(pid, run, 'won', res.reward, res.title);
   }
 
   /** The room is going away (a shutdown or a restart): memory only, the stored runs stay for `resume`. */
@@ -240,13 +258,13 @@ export class TowerSessions {
     const mine = run.picks.map((id) => party.find((c) => c.id === id));
     if (mine.some((c) => c === undefined)) {
       // a pick left the party (released, traded, boxed) between fights: the run cannot go on
-      this.deps.send(pid, { type: 'toast', level: 'warn', text: 'One of your tower creatures has left your party. The run is over.' });
+      this.deps.send(pid, { type: 'toast', level: 'warn', text: 'One of your three has left your party. The climb is over.' });
       await this.end(pid, run, 'ended');
       return;
     }
-    const picks = mine.map((c) => withSyntheticId(capLevel(toInstance(c!), TOWER.levelCap, content), `tower:${c!.id}`));
-    const foes = towerTeam(`${run.id}:${run.wins}`, run.wins, content);
-    const res = this.deps.battles.startTower(a.seat, picks, foes, TOWER_TRAINER_ID, a.at);
+    const picks = mine.map((c) => withSyntheticId(atLevel(toInstance(c!), TOWER.levelCap, content), `tower:${c!.id}`));
+    const foes = towerFoes(`${run.id}:${run.wins}`, run.week, run.wins, content);
+    const res = this.deps.battles.startTower(a.seat, picks, foes.team, foes.trainerId, { week: run.week, floor: foes.floor }, a.at);
     if (!res.ok) {
       this.deps.send(pid, { type: 'error', code: res.code, detail: res.detail });
       return;
@@ -276,10 +294,10 @@ export class TowerSessions {
   }
 
   /**
-   * `towerState`: `set` / `fight` name the fight starting ('fighting'), just won ('won'), lost ('lost') or next in line
+   * `towerState`: `set` (the floor) / `fight` name the fight starting ('fighting'), just won ('won'), lost ('lost') or next in line
    * ('ended'); `streak` is player_streaks.current after the event (0 once the run is over), `runWins` the run's wins.
    */
-  private state(pid: string, run: Run, phase: 'fighting' | 'won' | 'lost' | 'ended', reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null): void {
+  private state(pid: string, run: Run, phase: 'fighting' | 'won' | 'lost' | 'ended', reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null, title: string | null = null): void {
     const pos = towerPosition(phase === 'won' ? run.wins - 1 : run.wins);
     this.deps.send(pid, {
       type: 'towerState',
@@ -287,10 +305,12 @@ export class TowerSessions {
       streak: phase === 'lost' || phase === 'ended' ? 0 : run.wins,
       runWins: run.wins,
       best: run.best,
-      set: pos.set,
+      set: pos.floor,
       fight: pos.fight,
       picks: [...run.picks],
       reward: reward === null ? null : { money: reward.money, items: { ...reward.items } },
+      week: run.week,
+      ...(title === null ? {} : { title }),
     });
   }
 

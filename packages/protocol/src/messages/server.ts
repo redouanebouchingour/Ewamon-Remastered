@@ -242,10 +242,11 @@ export type ServerMessage =
       readonly reason: RankedIdleReason | null;
     }
   /**
-   * Phase D14: the player's battle tower run, on every change. `set` / `fight` (1-based, fight 1..7 of the set) name
+   * Phase D14: the player's battle tower run, on every change. `set` (the floor) / `fight` (1-based, fight 1..4 of the floor) name
    * the fight starting, just won, lost, or next in line (`ended`); `streak` = player_streaks.current after the event (0
    * once the run is over); `runWins` = the run's wins; `best` = the best streak ever; `picks` = the run's three party
-   * creature ids; `reward` = the set reward this win paid (every 7th win), else null.
+   * creature ids; `reward` = the floor's reward this win paid (its keeper, once a week), else null; `week` = content
+   * `towerWeek` of the climb's start (its floors, rules and keepers follow from it); `title` = the title this win earned.
    */
   | {
       readonly type: 'towerState';
@@ -257,6 +258,8 @@ export type ServerMessage =
       readonly fight: number;
       readonly picks: readonly string[];
       readonly reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null;
+      readonly week?: number;
+      readonly title?: string;
     }
   /**
    * Breeding: a carried egg hatched (the server counted the steps). Sent right after the `inventoryDelta` that adds the
@@ -621,6 +624,8 @@ export const TowerStateMsg = z.object({
   fight: z.number().int().min(1),
   picks: z.array(z.string().min(1).max(64)).max(6),
   reward: z.object({ money: z.number().int().min(0), items: ItemCounts }).nullable(),
+  week: z.number().int().min(0).optional(),
+  title: z.string().min(1).max(40).optional(),
 });
 export const EggHatchedMsg = z.object({
   type: z.literal('eggHatched'),

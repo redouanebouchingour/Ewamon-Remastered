@@ -1,7 +1,6 @@
 /**
  * Phase D14 — post-game content: one `LEAGUE_REMATCH` row per league trainer (Lv 58–75, a ladder from Mira to Zeon, reward ×1.5, no legendary
- * the original team lacks), the battle tower's pools (non-legendary finals, big enough for distinct teams) and set
- * rewards, and the Tower Attendant in Solenne's league hall foyer. Nothing post-game gates the story: rematches and
+ * the original team lacks) and the Tower Attendant in Solenne's league hall foyer. Nothing post-game gates the story: rematches and
  * the tower read `champion:zeon:beaten` and set only server bookkeeping (`league:<id>:rematchAt`, the streak table).
  */
 import { describe, expect, it } from 'vitest';
@@ -13,13 +12,10 @@ import {
   MYTHICAL_IDS,
   POSTGAME_FLAG,
   QUESTS,
-  SPECIES,
   STORY,
   TOWER,
   interiorNpcs,
   leagueRematchFlag,
-  towerSetReward,
-  towerTier,
 } from '../src/index';
 
 describe('D14 post-game content', () => {
@@ -54,21 +50,10 @@ describe('D14 post-game content', () => {
     expect(POSTGAME_FLAG).toBe('champion:zeon:beaten');
   });
 
-  it('the tower: pools of non-legendary fully evolved species per tier; rewards grow per set; the attendant stands in the league hall', () => {
-    for (const pool of TOWER.pools) {
-      expect(pool.length).toBeGreaterThanOrEqual(TOWER.teamSize * 2);
-      for (const id of pool) {
-        const sp = SPECIES.find((s) => s.id === id)!;
-        expect(sp.legendary).toBe(false);
-        expect(sp.evolution).toBeNull();
-      }
-    }
-    expect([0, 6, 7, 13, 14, 21, 99].map(towerTier)).toEqual([0, 0, 1, 1, 2, 3, 3]);
-    expect(towerSetReward(1)).toEqual({ money: 2500, items: { rarecandy: 1 } });
-    expect(towerSetReward(2).money).toBeGreaterThan(towerSetReward(1).money);
-    expect(towerSetReward(100).money).toBe(15_000);
+  it('the tower\'s attendant stands in the league hall (the tower itself: tower.test.ts)', () => {
     const npc = interiorNpcs('solenne').find((n) => n.id === TOWER.attendantId);
     expect(npc?.role).toBe('tower');
     expect(npc?.interior).toBe('solenne.league');
+    expect(npc?.lines.join(' ')).toContain('five floors of four fights');
   });
 });

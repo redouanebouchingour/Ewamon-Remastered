@@ -10,7 +10,7 @@
  * No Colyseus import: the room is a `BattleHost` (send + lifecycle hooks), so this module is testable alone.
  */
 import { randomUUID } from 'node:crypto';
-import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueHall, leagueRematchFlag, storyBeat as beatById, towerSetReward } from '@ewa/content';
+import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueHall, leagueRematchFlag, storyBeat as beatById, towerHall, towerReward, towerRule, towerWeek, TOWER_FLAG, flagTitlesOf } from '@ewa/content';
 import type { ActiveCup, BadgeId, ChallengeMode, LeagueRematch, LeagueTrainer, LegendaryStatic, TrainerDef, ZoneDef } from '@ewa/content';
 import {
   TRAINER_EXP,
@@ -74,10 +74,11 @@ export const REPLACEMENT_DEADLINE_MS = 20_000;
 export const CHAMPION_ID = 'zeon';
 export const CHAMPION_FLAG = 'champion:zeon:beaten';
 
-/** Phase D14: what a finished tower fight wrote — the streak after it and the set reward it paid (null = none). */
+/** What a finished tower fight wrote: the streak after it, the floor reward it paid and the title it earned (null = none). */
 export interface TowerResult {
   readonly won: boolean;
   readonly streak: StreakState;
+  readonly title: string | null;
   readonly reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null;
 }
 
@@ -146,9 +147,11 @@ export interface BattleSession {
   readonly mark?: RematchMark;
   /**
    * Phase D14 battle tower: true for a tower fight (format 'trainer', `noExp`, synthetic battlers — nothing about the
-   * creatures is written; the end writes the streak and, every `TOWER.setLength` wins, the set reward). Absent otherwise.
+   * creatures is written; the end writes the streak and, once a week, the reward of a floor whose keeper fell). Absent otherwise.
    */
   readonly tower?: true;
+  /** where a tower fight stands: the week its climb began in and the floor, whose hall rule the fight has */
+  readonly climb?: { readonly week: number; readonly floor: number };
   /**
    * Ghost trainers (content ghosts.ts): a fight with another trainer's ghost (format 'trainer', the AI drives healed
    * copies of the party they left with; nothing of theirs is written). The end records the fight for the owner.
@@ -688,8 +691,8 @@ export class BattleCoordinator {
     // the team learns together (game/experience.ts); the numbers ride the snapshot, so a replay keeps its own rule
     const teach = teamExpFor(base.format, 'noExp' in noExp);
     const team = teach !== undefined ? { teamExp: teach } : {};
-    // a league trainer's hall rule (content data/halls.ts), first fight and rematch alike; it rides the snapshot too
-    const twist = base.format === 'league' && base.npc?.leagueId != null ? leagueHall(base.npc.leagueId) : null;
+    // a league trainer's hall rule (content data/halls.ts), first fight and rematch alike, or the one of the tower's floor; it rides the snapshot too
+    const twist = base.climb !== undefined ? { hall: towerHall(towerRule(base.climb.week, base.climb.floor)) } : base.format === 'league' && base.npc?.leagueId != null ? leagueHall(base.npc.leagueId) : null;
     const hall = twist !== null ? { hall: twist.hall } : {};
     const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus, ...team, ...hall, ...kept, ...mark })) as BattleStartSnapshot;
     const { state, events } = createBattle({ id: base.id, format: base.format, zoneId: base.zoneId, terrain, seed, sides, ...ambient, ...slots, ...noExp, ...bonus, ...team, ...hall, ...kept }, this.deps.content);
@@ -894,11 +897,12 @@ export class BattleCoordinator {
   }
 
   /**
-   * Phase D14 battle tower: `picks` are the player's creatures as they fight (capped, healed, synthetic `tower:` ids —
-   * never persisted), `foes` the generated team. Format 'trainer' with `noExp`; no items (no inventory snapshot), no
-   * flee, no catch. The end transaction writes the streak (and the set reward) instead of trainer rewards.
+   * The battle tower: `picks` are the player's creatures as they fight (at the tower's level, healed, synthetic `tower:` ids,
+   * never persisted), `foes` the generated team, `climb` the week and the floor (its hall rule holds). Format 'trainer' with
+   * `noExp`; no items (no inventory snapshot), no flee, no catch. The end transaction writes the streak, the week's best and a
+   * floor's reward instead of trainer rewards.
    */
-  startTower(p: PlayerSeat, picks: readonly CreatureInstance[], foes: readonly CreatureInstance[], trainerId: string, at: BattleAt): StartResult {
+  startTower(p: PlayerSeat, picks: readonly CreatureInstance[], foes: readonly CreatureInstance[], trainerId: string, climb: { readonly week: number; readonly floor: number }, at: BattleAt): StartResult {
     if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
     const content = this.deps.content;
     const side0: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'player', party: picks.map((c) => projectBattler(c, content)), active: 0, trainerId: p.playerId, canFlee: false, canCatch: false };
@@ -920,6 +924,7 @@ export class BattleCoordinator {
         inventory: [null, null],
         rematch: false,
         tower: true,
+        climb,
       },
       [side0, side1],
       this.rng.fork().snapshot(),
@@ -1665,17 +1670,27 @@ export class BattleCoordinator {
             }
             if (won) questEvents.push({ kind: 'win', format: 'wild', zoneId: session.zoneId as ZoneId });
           } else if (session.tower === true) {
-            // Phase D14: the streak (a draw or a loss ends the run) and, every TOWER.setLength wins, the set reward
+            // the streak (a draw or a loss ends the run), the week's best and, as a floor's keeper falls, the floor's reward: once in
+            // the week the climb began in, however often it is climbed
             const streak = won ? await repos.streaks.recordWin(tx, pid, now) : await repos.streaks.endRun(tx, pid, now);
             let reward: TowerResult['reward'] = null;
-            if (won && streak.current % TOWER.setLength === 0) {
-              reward = towerSetReward(streak.current / TOWER.setLength);
+            let title: string | null = null;
+            const week = session.climb?.week ?? towerWeek(nowMs);
+            if (won) await repos.champion.towerReached(tx, pid, week, streak.current, now);
+            const floor = won && streak.current % TOWER.setLength === 0 ? streak.current / TOWER.setLength : 0;
+            const pay = towerReward(floor);
+            if (floor === TOWER.floors && !(await repos.progress.flags(tx, pid)).includes(TOWER_FLAG)) {
+              flagsToSet.push(TOWER_FLAG);
+              title = flagTitlesOf([TOWER_FLAG])[0] ?? null;
+            }
+            if (pay !== null && (await repos.champion.towerPay(tx, pid, week, floor, now))) {
+              reward = pay;
               money += reward.money;
               for (const [item, qty] of Object.entries(reward.items)) d.items[item] = await repos.inventory.add(tx, pid, item, qty);
               rewardItems = { ...reward.items };
-              await repos.audit.write(tx, { actorId: pid, action: 'tower.reward', subject: session.id, detail: { streak: streak.current, money: reward.money, items: reward.items } }, now);
+              await repos.audit.write(tx, { actorId: pid, action: 'tower.reward', subject: session.id, detail: { week, floor, streak: streak.current, money: reward.money, items: reward.items } }, now);
             }
-            d.tower = { won, streak, reward };
+            d.tower = { won, streak, reward, title };
           } else if (session.camp !== undefined) {
             // camp bases: a raid pays only what it takes from the owner (the cut, once a day per camp), plus the trainer
             // exp of a win; the raider's lead pays in honor; the owner reads it all in the camp log

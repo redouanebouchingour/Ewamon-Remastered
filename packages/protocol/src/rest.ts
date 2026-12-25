@@ -794,6 +794,21 @@ export const SeasonTitlesRes = z.object({
 });
 
 /**
+ * The battle tower's week (content data/tower.ts), as the asking trainer stands in it: `week` and when it ends (unix ms; for a trainer on
+ * a climb the week it began in, which may be over), the highest floor paid to them in it (0 none), their most wins in one climb, their
+ * place (null: none yet, or below the hundredth) and the first five names.
+ */
+export const TowerRes = z.object({
+  week: z.number().int().min(0),
+  endsAt: z.number(),
+  paid: z.number().int().min(0),
+  best: z.number().int().min(0),
+  rank: z.number().int().min(1).nullable(),
+  board: z.array(z.object({ name: Username, best: z.number().int().min(1) })).max(5),
+});
+export type TowerWeekView = z.infer<typeof TowerRes>;
+
+/**
  * Spectator mode: the arena's live queued matches (never a friend battle, training or the daily) and one match's feed.
  * The feed is the fight so far as a replay a turn behind the players (side 0 seated, both names as labels, anonymised
  * like a shared replay): `createBattle({ id: REPLAY_BATTLE_ID, format, seed, ...start })` + `resolveTurn` over
@@ -1739,6 +1754,8 @@ export const ROUTES = {
   seasons: route({ method: 'GET', path: '/seasons', auth: 'bearer', response: SeasonsRes }),
   seasonStandings: route({ method: 'GET', path: '/seasons/:season', auth: 'bearer', params: SeasonParams, query: PageQuery, response: SeasonStandingsRes }),
   seasonTitles: route({ method: 'GET', path: '/seasons/titles/:username', auth: 'bearer', params: UsernameParams, response: SeasonTitlesRes }),
+  // the battle tower's week: paid floors, the board, the asker's place
+  tower: route({ method: 'GET', path: '/tower', auth: 'bearer', response: TowerRes }),
   // spectator mode: the live arena matches and one match's feed (a turn behind)
   arenaLive: route({ method: 'GET', path: '/arena/live', auth: 'bearer', response: LiveListRes }),
   arenaLiveFeed: route({ method: 'GET', path: '/arena/live/:matchId', auth: 'bearer', params: LiveParams, response: LiveFeedRes }),
