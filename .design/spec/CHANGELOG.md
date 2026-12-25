@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.5.14 · Ewa Utopia: fliers, herds, and the first look
+Why: from a height nothing moved in Ewa Utopia that was worth flying to, and whoever walked in for the first time stood in a wood and saw a wood.
+Evidence: content `utopia-life.test`; client `wild-utopia.test`, `wild-life-views.test`, `arrival-shot.test`; filmed and measured in the real client at quality low, by day and on a rainy night.
+Affects: `packages/content/src/data/utopiaLife.ts`; `packages/client/src/{app/PlayShell.tsx,scene/{arrivalShot,World3D}.ts,scene/wild/{utopia,group,WildLifeViews}.ts}`.
+
 ## 2026-12-25 · `10-render.md` §10.5.14 · The far land
 Why: past the camera's 220 m the land simply ended, and from the back of a flier Ewa Utopia was a green plate in pale nothing. There is a horizon now; on the eight routes it shows the town the road leads to.
 Evidence: render `vista.test`, `zone-dispose.test`; Utopia and the eight routes at quality low in the sandbox; GPU time in pairs, with and without, in render `IMPLEMENTATION-NOTES.md`.

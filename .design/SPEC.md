@@ -6320,6 +6320,15 @@ leaves nothing behind: the next login opens it again.
   75 s, however many come.
 - Never shown in a battle, a hall, a scene or the arena; photo mode holds them still. No prompt, no collision; they step aside.
 
+**Ewa Utopia** <!-- added 2026-12-25 -->. Its roaming ones are the server's; the client adds what is seen from afar (content `data/utopiaLife.ts`, client
+`scene/wild/utopia.ts`): fliers that circle 17 to 28 m up over a region, and herds that run its trails. Everybody in the lists roams that same region at the
+same hours. Whoever flies past the fliers is joined by them for a while, at their side and never before the lens. They are drawn within 120 to 185 m,
+6 to 16 bodies by preset, and at most 3 to 6 of a group, so that there is one in the air and one on the ground. To look at, never an encounter.
+
+**The arrival** <!-- added 2026-12-25 -->. The first time a player walks into Ewa Utopia the camera rises behind them, looks out over the land and comes back
+to their shoulder (`scene/arrivalShot.ts`, 8.6 s). Nothing is locked: a step, a key or a click brings it down in 0.7 s. Once per player on a machine, only under
+a clear sky (in rain, hail or sand it waits for another visit), and never with reduced motion. The interface steps aside while it runs, as for a scene.
+
 ## §20.6 IN-WORLD HUD
 
 `HudLayer` (render) draws in-canvas at the end of the frame with the token fonts. The client owns `HudWriter`, which keeps a `HudModel` and calls `renderer.hud.set(partial)` with **only the fields that changed since the last flush** (a per-field dirty bitmask; `flush()` is a no-op when the mask is 0 — this is the "HUD dirty-flag" rule of §20.10).

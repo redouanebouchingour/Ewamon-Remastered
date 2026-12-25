@@ -3837,6 +3837,17 @@ Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts
 - `catchWord` puts the odds in one word; the chance is core's `battleCatchOdds`, the `a` the roll is made against.
 - Doubles: `DOUBLES_PACE` shortens what stands between the blows (a line's dwell, the way back, status and stat beats), and a hit's "super effective" is written down without a wait, since the callout says it. Median turn over random teams 6.4 s before, 4.7 s now; the blows keep their length. `doubles-tempo.test.ts` holds a doubles turn to less time per move than a singles one.
 
+## Ewa Utopia: from a height, and the arrival (2026-12-25, SPEC §20.5.14)
+
+- `scene/wild/utopia.ts` gives `WildLifeViews` the same shape as `WildSim`, without sights: `Soar` (circles, and goes along with a flying trainer) and `Run` (a herd on a road of
+  the zone's plan, between two shares of it that lie in one region). The map is not scanned: the plan's roads are known to be free.
+- The bodies are few because the server's roaming ones have theirs. Who is in the picture goes before who is nearer.
+- `setRigRate` goes by how big a body is drawn, not by how many times its species' size: a small species drawn large was stepped every frame. It only showed on some days, since the
+  groups are drawn by the date.
+- What it costs at `low`, in the real client, nine pairs: +0.04 ms of GPU and nothing on the main thread by day, +0.2 and +0.1 ms at night.
+- A new call on `WildSim` has to ask whether the sim is one: in Utopia it is a `UtopiaSim`, and `arrived` would have thrown when another trainer came in.
+- The arrival: `scene/arrivalShot.ts` over `rig.cine`; `useArrivalStore` takes the interface off the screen (PlayShell `data-filming`). On a rainy night it flew into grey mist: hence `clearSky`. To see it again: `localStorage.removeItem('ewa.utopia.arrival')` and walk in.
+
 ## A wild battle finds its own spot (2026-12-24)
 
 - `scene/wildSpot.ts` moves the pair at most 3 m from where the server says the battle is, and turns the diorama if another heading sees them better. Only the picture

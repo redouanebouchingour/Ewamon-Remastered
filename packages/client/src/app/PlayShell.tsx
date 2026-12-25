@@ -25,6 +25,7 @@ import { needsOpening } from '../cutscene/opening';
 import { cutsceneOpen, useCutsceneStore } from '../cutscene/state';
 import { PhotoMode } from '../photo/PhotoMode';
 import { openPhotoMode, usePhotoStore } from '../photo/state';
+import { useArrivalStore } from '../scene/arrivalShot';
 import { useCompanionStore } from '../state/companions';
 import { useSessionStore } from '../state/session';
 import { startVoices } from '../voice/bindVoices';
@@ -324,6 +325,8 @@ export function PlayShell() {
   const photo = usePhotoStore((st) => st.open);
   // and a hand on somebody's head: four seconds of it
   const petting = useCompanionStore((st) => st.petting);
+  // and the first look over Ewa Utopia
+  const arriving = useArrivalStore((st) => st.on);
   // arena PvP: no zone in the arena: the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
   // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch; a den
@@ -348,7 +351,7 @@ export function PlayShell() {
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
   useMenuSounds();
   return (
-    <div className={s.shell} data-testid="playshell" data-world-shell data-hud={hudVisible ? 'on' : 'off'} data-bar={bar || undefined} data-strip={strip || undefined} data-evolving={evolving || undefined} data-filming={filming || photo || petting || opening || undefined}>
+    <div className={s.shell} data-testid="playshell" data-world-shell data-hud={hudVisible ? 'on' : 'off'} data-bar={bar || undefined} data-strip={strip || undefined} data-evolving={evolving || undefined} data-filming={filming || photo || petting || arriving || opening || undefined}>
       <HudKeeper hasPanel={hasPanel || pendingPanel !== null} />
       <TopBar />
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>

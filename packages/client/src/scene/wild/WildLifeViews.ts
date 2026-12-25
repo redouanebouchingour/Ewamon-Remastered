@@ -21,6 +21,7 @@ import { HabitatScan } from './habitat';
 import { Herd } from './herd';
 import { Serpent } from './sights';
 import { WildSim } from './sim';
+import { Run, Soar, UtopiaSim } from './utopia';
 
 export const WILD_VIEW = Object.freeze({
   /** bodies at a time by preset; with slow frames (ms between them, smoothed) down to the shares after it */
@@ -41,6 +42,10 @@ export const WILD_VIEW = Object.freeze({
    * for the same one once in `againS`, and never twice within `restS`, however many come. It carries `whistleM`.
    */
   hail: { hailM: [14, 30] as const, againS: 600, restS: 75, whistleM: 72 },
+  /** Ewa Utopia (`utopia.ts`): seen from afar, so far off; fewer bodies, since the roaming ones have theirs too, and of a group
+   *  no more than `of`, so that there is one in the air and one on the ground */
+  utopia: { max: { low: 6, medium: 9, high: 13, ultra: 16 } as Readonly<Record<string, number>>, of: { low: 3, medium: 4, high: 5, ultra: 6 } as Readonly<Record<string, number>>, drawM: { low: 120, medium: 145, high: 170, ultra: 185 } as Readonly<Record<string, number>>,
+    /** one out of the picture counts as this much further off (m) */ behindM: 50 },
 });
 
 export interface WildLifeDeps {
@@ -65,6 +70,8 @@ export interface WildFrame {
   /** the Ewamon behind the player (NaN none) and its species */
   fx: number; fz: number; lead: string | null;
   hour: number; weather: string;
+  /** how high over the ground the player flies (m; 0 on foot) */
+  alt: number;
   /** false in a hall, a battle, a scene, the arena */
   shown: boolean;
   /** photo mode: they hold still for it */
@@ -79,7 +86,7 @@ const SIDE = sideFor('static');
 const _f = new Frustum(); const _m = new Matrix4(); const _ball = new Sphere();
 
 export class WildLifeViews {
-  private sim: WildSim | null = null;
+  private sim: WildSim | UtopiaSim | null = null;
   private scan: HabitatScan | null = null;
   private zone: ZoneDef | null = null;
   private readonly out: Shown[] = [];
@@ -102,12 +109,12 @@ export class WildLifeViews {
 
   onZone(z: ZoneDef | null): void {
     this.clear();
-    if (z === null || wildlifeFor(z.id).length === 0) return;
+    if (z === null || (wildlifeFor(z.id).length === 0 && z.id !== 'ewa_utopia')) return;
     this.zone = z;
   }
 
   /** the sights this save has seen (`seen:sight:<id>`) */
-  setSeen(ids: ReadonlySet<string>): void { this.seen = ids; if (this.sim !== null) this.sim.seen = ids; }
+  setSeen(ids: ReadonlySet<string>): void { this.seen = ids; if (this.sim instanceof WildSim) this.sim.seen = ids; }
   private seen: ReadonlySet<string> = new Set();
 
   frame(dtMs: number, s: WildFrame): void {
@@ -123,12 +130,12 @@ export class WildLifeViews {
     // the way they last went, out of their own steps
     if (Number.isFinite(this.lx)) { const dx = s.x - this.lx; const dz = s.z - this.lz; const l = Math.hypot(dx, dz); if (l > 1e-3 && l < 3) { const k = Math.min(1, dt * 7); w.dx += (dx / l - w.dx) * k; w.dz += (dz / l - w.dz) * k; const n = Math.hypot(w.dx, w.dz) || 1; w.dx /= n; w.dz /= n; } }
     this.lx = s.x; this.lz = s.z;
-    w.px = s.x; w.pz = s.z; w.pace = s.pace; w.sneaking = s.sneaking; w.fx = s.fx; w.fz = s.fz; w.hour = s.hour; w.weather = s.weather;
-    sim.setLead(s.lead);
+    w.px = s.x; w.pz = s.z; w.pace = s.pace; w.sneaking = s.sneaking; w.fx = s.fx; w.fz = s.fz; w.hour = s.hour; w.weather = s.weather; w.alt = s.alt;
+    if (sim instanceof WildSim) sim.setLead(s.lead);
     const cam = this.d.camera(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const e = cam.matrixWorld.elements; const fl = Math.hypot(e[8]!, e[10]!); if (fl > 1e-3) { w.lookX = -e[8]! / fl; w.lookZ = -e[10]! / fl; }
     if (!s.still) sim.step(dt, w, s.flags, this.inPicture);
-    if (!this.greeted && !s.still) this.greet(sim, w);
+    if (!this.greeted && !s.still && sim instanceof WildSim) this.greet(sim, w);
     this.sortIn -= dt;
     if (this.sortIn <= 0) { this.sortIn = WILD_VIEW.sortS; this.share(sim, s); }
     const ex = cam.matrixWorld.elements[12]!; const ez = cam.matrixWorld.elements[14]!;
@@ -143,7 +150,7 @@ export class WildLifeViews {
   /** Another trainer has come into the zone, at (x, z): whoever keeps a lookout here hears of it (or is out of earshot, or has just whistled). */
   arrived(id: string, x: number, z: number): void {
     const H = WILD_VIEW.hail; const sim = this.sim;
-    if (sim === null || !this.enabled || this.t - this.hailedAt < H.restS || this.t - (this.hailed.get(id) ?? -1e9) < H.againS) return;
+    if (!(sim instanceof WildSim) || !this.enabled || this.t - this.hailedAt < H.restS || this.t - (this.hailed.get(id) ?? -1e9) < H.againS) return;
     if (!sim.hail(x, z, this.world)) return;
     this.hailedAt = this.t; this.hailed.set(id, this.t);
   }
@@ -158,12 +165,12 @@ export class WildLifeViews {
 
   /** How many bodies the machine gets now. */
   get cap(): number {
-    const max = WILD_VIEW.max[this.d.quality()] ?? 13; const V = WILD_VIEW;
+    const V = WILD_VIEW; const max = (this.sim instanceof UtopiaSim ? V.utopia.max : V.max)[this.d.quality()] ?? 13;
     return Math.max(3, Math.round(max * (this.slow > V.slowMs[1] ? V.slowK[1] : this.slow > V.slowMs[0] ? V.slowK[0] : 1)));
   }
 
   /** Begins a sight now if it can (the dev handle). */
-  begin(id: SightId): boolean { const s = this.sim; if (s === null) return false; s.sight = null; return s.begin(id, this.world, this.inPicture); }
+  begin(id: SightId): boolean { const s = this.sim; if (!(s instanceof WildSim)) return false; s.sight = null; return s.begin(id, this.world, this.inPicture); }
 
   /** Who is about (tests, the dev handle). */
   list(): { readonly kind: string; readonly species: string; readonly mood: string; readonly out: boolean; readonly x: number; readonly z: number; readonly near: number; readonly bodies: number }[] {
@@ -181,6 +188,7 @@ export class WildLifeViews {
   // ---- the map ----
 
   private read(z: ZoneDef): boolean {
+    if (z.id === 'ewa_utopia') { this.sim = new UtopiaSim(zonePlan(z.id).roads, z.layoutSeed + Math.floor(Date.now() / 86_400_000) * 977); this.sortIn = 0; return true; }
     this.scan ??= new HabitatScan(zonePlan(z.id as ZoneId), (x, y) => this.free(x, y), (x, y) => this.d.onWater(x, y), [...z.npcs, ...z.trainers, ...z.warps, ...z.items, ...z.lore, ...staticsFor(z.id as ZoneId), ...ambientFor(z.id)]);
     if (!this.scan.step()) return false;
     this.sim = new WildSim(z.id, this.scan.done!, (z.layoutSeed ^ 0x51f15e) + Math.floor(Date.now() / 86_400_000) * 977);
@@ -191,26 +199,29 @@ export class WildLifeViews {
 
   // ---- who has a body ----
 
-  private share(sim: WildSim, s: WildFrame): void {
-    const V = WILD_VIEW; const far = V.drawM[this.d.quality()] ?? 58; const want: { g: WildGroup; d: number }[] = [];
+  private share(sim: WildSim | UtopiaSim, s: WildFrame): void {
+    const V = WILD_VIEW; const far = (sim instanceof UtopiaSim ? V.utopia.drawM : V.drawM)[this.d.quality()] ?? 58; const want: { g: WildGroup; d: number }[] = [];
     for (const p of sim.places) {
       if (!p.out) continue;
-      const g = p.group; const d = Math.hypot(g.cx - s.x, g.cz - s.z); const has = this.out.some((o) => o.group === g);
+      // in Ewa Utopia who is in the picture goes first: they are there to be seen
+      const g = p.group; const d = Math.hypot(g.cx - s.x, g.cz - s.z) + (sim instanceof UtopiaSim && !this.inPicture(g.cx, g.cz, g.m[0]!.lift) ? V.utopia.behindM : 0); const has = this.out.some((o) => o.group === g);
       // the ones it has count as a little nearer: two groups as far off do not take turns
       if (d < far + (has ? V.keepM : 0)) want.push({ g, d: has ? d - V.keepM : d });
     }
     want.sort((a, b) => a.d - b.d);
     if (sim.sight !== null) want.unshift({ g: sim.sight, d: 0 });
+    const some = sim instanceof UtopiaSim ? V.utopia.of[this.d.quality()] ?? 4 : Infinity;
+    if (sim instanceof UtopiaSim) { const run = want.findIndex((o) => o.g instanceof Run); if (run > 0) want.unshift(want.splice(run, 1)[0]!); const air = want.findIndex((o) => o.g instanceof Soar); if (air > 0) want.unshift(want.splice(air, 1)[0]!); }
     let left = this.cap; const keep = new Set<WildGroup>();
-    for (const { g } of want) { const n = g.m.length; if (n > left && keep.size > 0) continue; keep.add(g); left -= Math.min(n, left); }
+    for (const { g } of want) { const n = Math.min(some, g.m.length); if (n > left && keep.size > 0) continue; keep.add(g); left -= Math.min(n, left); }
     for (let i = this.out.length - 1; i >= 0; i--) if (!keep.has(this.out[i]!.group)) { this.drop(this.out[i]!); this.out.splice(i, 1); }
-    for (const g of keep) if (!this.out.some((o) => o.group === g)) this.out.push(this.make(g, s));
+    for (const g of keep) if (!this.out.some((o) => o.group === g)) this.out.push(this.make(g, s, some));
   }
 
-  private make(g: WildGroup, s: WildFrame): Shown {
+  private make(g: WildGroup, s: WildFrame, some: number): Shown {
     const st = this.d.standing; const bodies: (Body | null)[] = []; const d = Math.hypot(g.cx - s.x, g.cz - s.z);
     g.m.forEach((m, i) => {
-      const id = m.species ?? g.species; const desc = bodies.length < this.cap || g.kind !== 'herd' ? st.descriptor(id, `wild:${this.zone!.id}:${g.kind}:${g.species}:${i}`) : null;
+      const id = m.species ?? g.species; const desc = i >= some ? null : bodies.length < this.cap || g.kind !== 'herd' ? st.descriptor(id, `wild:${this.zone!.id}:${g.kind}:${g.species}:${i}`) : null;
       if (desc === null) { bodies.push(null); return; }
       const bb = st.acquire(desc);
       bb.setFacing(SIDE); bb.setHeading(m.yaw); bb.setPosition(m.x, st.height(m.x, m.z) + m.lift, m.z); bb.object.visible = false; bb.setRigAwake(false);

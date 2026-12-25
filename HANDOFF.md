@@ -32,6 +32,8 @@ Each line is written up under the same heading in the client's or the render pac
 - Routes: herds with one on watch, flocks, pairs, a shy one, one that follows you, a hunter that misses (`client/src/scene/wild/`, who lives where in
   content `data/wildlife.ts`: only what that route's grass holds). To look at, never an encounter. Client IMPLEMENTATION-NOTES "Wild lives".
 - Noise decides how near they let you come: running, walking, creeping (now with a pose), waiting, and who walks with you.
+- Ewa Utopia has fliers that circle and herds that run (content `data/utopiaLife.ts`), a first look over the land on arrival, and a horizon; so have the
+  eight routes, with the next town on it (render `zone/vistaPlaces.ts`).
 - Five sights happen by themselves and stand in the Dex under Field notes. To see one now: `__ewaWorld.wild.begin('procession')`.
 
 ## The world never feels empty (2026-12-24)
@@ -123,7 +125,7 @@ Each line is written up under the same heading in the client's or the render pac
 - **The front page** comes before the first-visit notice, and search engines may show it. The trailer and the shorts are local only
   (`marketing/trailer/`, in `.git/info/exclude`).
 - **Tests on a busy machine:** the story walk in parallel parts beside other work fails on waits; one part after the other is green.
-- Ewa Utopia loads what is near first (render notes "Ewa Utopia, lighter"): 13 MB of textures on `low` where it was 52.
+- Ewa Utopia loads what is near first (render notes "Ewa Utopia, lighter and further"): 13 MB of textures on `low` where it was 52.
 
 ## The words (2026-12-24)
 

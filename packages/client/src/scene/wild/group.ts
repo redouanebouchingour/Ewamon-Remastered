@@ -22,6 +22,8 @@ export interface WildWorld {
   fx: number; fz: number;
   /** 0..24, and the sky */
   hour: number; weather: string;
+  /** how high over the ground the trainer flies (m; 0 on foot) */
+  alt?: number;
   passable(x: number, z: number): boolean;
   onWater(x: number, z: number): boolean;
   sound(s: WildSound, x: number, z: number, species: string): void;

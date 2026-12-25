@@ -65,6 +65,7 @@ import type { FolkFrame } from './TownsfolkViews';
 import type { LifeEnv } from './creatureLife';
 import { WildLifeViews } from './wild/WildLifeViews';
 import type { WildFrame } from './wild/WildLifeViews';
+import { ARRIVAL, ArrivalShot, clearSky, firstArrival, useArrivalStore } from './arrivalShot';
 import { markSight, seenSights, tellNoise } from './wild/memory';
 import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
@@ -538,6 +539,8 @@ class World implements World3D {
   private ambient: AmbientCreatureViews | null = null;
   /** the wild Ewamon that live on the routes (content `wildlifeFor`) */
   private wild: WildLifeViews | null = null;
+  /** the first look over Ewa Utopia */
+  private arrival: ArrivalShot | null = null;
   /** the people of the towns and roads who have no part in the story (content `townsfolkFor`) */
   private folk: TownsfolkViews | null = null;
   private tales: TaleViews | null = null;
@@ -902,6 +905,7 @@ class World implements World3D {
       this.partners = new PartnerViews(standing);
       this.ambient = new AmbientCreatureViews(standing, p3.actors.material);
       this.bootCompanions(r, p3, group);
+      this.arrival = new ArrivalShot(p3.rig.cine, (x, z) => this.director.handle?.collider.sample(x, z) ?? 0);
       this.wild = new WildLifeViews({
         standing, parent: group, decals: p3.sprites,
         camera: () => r.camera.camera,
@@ -1132,6 +1136,9 @@ class World implements World3D {
     this.folk = null;
     this.tales = null;
     this.wild = null;
+    this.arrival?.stop();
+    this.arrival = null;
+    this.showArrival(false);
     this.raidDen = null;
     this.spectators = null;
     // followers: the pool lived on the dead renderer (attachRoom re-feeds the leads to the rebuilt one)
@@ -2080,6 +2087,9 @@ class World implements World3D {
     this.tales?.onZone(h === null ? null : z);
     this.folk?.onZone(h === null ? null : z);
     this.wild?.onZone(h === null ? null : z);
+    this.arrival?.stop();
+    this.showArrival(false);
+    if (h !== null && z?.id === 'ewa_utopia' && !getEffectiveSettings().reduced && Math.hypot(this.input.pose.x - z.spawn.x, this.input.pose.z - z.spawn.z) < ARRIVAL.gateM) this.arrival?.arm();
     // the rumour board: the last town stood in is the board the More menu opens
     if (h !== null && z !== null) noteZone(z.id);
   }
@@ -4501,6 +4511,28 @@ class World implements World3D {
     c.frame(frameDt, f);
     if (this.fpOn) this.lookAtHand(frameDt);
     this.company?.frame(frameDt, f.x, f.z, f.hour, f.free);
+    this.stepArrival(frameDt, f.free && noBattle);
+  }
+
+  /** Ewa Utopia, the first time: the camera rises and looks out; any key, click or step brings it down. */
+  private stepArrival(frameDt: number, free: boolean): void {
+    const a = this.arrival; if (a === null) return;
+    // in rain or fog there is nothing to look out over: it waits for another visit
+    const clear = a.active || clearSky(this.regionWeatherDrawn ?? useRealWeatherStore.getState().kind ?? this.room?.state.weather ?? 'none');
+    if (a.frame(frameDt / 1000, this.input.renderX, this.input.renderZ, free && clear && !this.fpOn && this.zoneLoaded)) {
+      if (firstArrival(useSessionStore.getState().profile?.id ?? '')) {
+        const down = (): void => { this.arrival?.skip(); };
+        for (const e of ['keydown', 'pointerdown'] as const) window.addEventListener(e, down, { once: true, capture: true });
+      } else a.stop();
+    }
+    this.showArrival(a.active);
+  }
+
+  /** The interface steps aside while the camera looks out, and is back with it. */
+  private showArrival(on: boolean): void {
+    if (useArrivalStore.getState().on === on) return;
+    useArrivalStore.setState({ on });
+    this.hudWriter.setVisible(!on && useUiStore.getState().hudVisible);
   }
 
   /** LLM feature 6, 2 Hz: where the player is (the talk's facts) and whether the lead has something to say. */
@@ -4612,11 +4644,12 @@ class World implements World3D {
     if (creeping !== this.creeping) { this.creeping = creeping; part3Of(this.renderer)?.actors.setCrouch(this.ws.selfId, creeping); }
     const wild = this.wild; if (wild === null) return;
     const q = this.wildFrame; const at = this.selfFollowerShown ? this.followerPool?.positionOf(this.ws.selfId, this.scratchV) ?? null : null;
-    q.x = x; q.z = z; q.pace = e.pace; q.sneaking = creeping; q.fx = at?.x ?? Number.NaN; q.fz = at?.z ?? Number.NaN; q.hour = hour; q.shown = f.shown && battle === null && !this.input.flying; q.still = still;
+    q.x = x; q.z = z; q.pace = e.pace; q.sneaking = creeping; q.fx = at?.x ?? Number.NaN; q.fz = at?.z ?? Number.NaN; q.hour = hour; q.shown = f.shown && battle === null; q.still = still;
+    q.alt = this.input.flying ? Math.max(0, this.input.altitude - (this.stepCollider?.height(x, z) ?? 0)) : 0;
     wild.frame(frameDt, q);
   }
   private creeping = false;
-  private readonly wildFrame: WildFrame = { x: 0, z: 0, pace: 0, sneaking: false, fx: Number.NaN, fz: Number.NaN, lead: null, hour: 12, weather: 'none', shown: false, still: false, flags: new Set() };
+  private readonly wildFrame: WildFrame = { x: 0, z: 0, pace: 0, sneaking: false, fx: Number.NaN, fz: Number.NaN, lead: null, hour: 12, weather: 'none', alt: 0, shown: false, still: false, flags: new Set() };
 
   /** ≤ 16 nearest players + NPCs, every 500 ms (the one allocating HUD write outside chat / party). */
   private updateNameplates(): void {

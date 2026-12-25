@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { SIGHTS, WILDLIFE, getHeightfield, isWalkable, isWater, zone as zoneDef } from '@ewa/content';
+import { SIGHTS, UTOPIA_RUN, UTOPIA_SOAR, WILDLIFE, getHeightfield, isWalkable, isWater, zone as zoneDef } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { WILD_VIEW, WildLifeViews } from '../src/scene/wild/WildLifeViews';
@@ -74,9 +74,17 @@ describe('the wild ones drawn', () => {
     stand(24, 80); w.views.arrived('t0', 0, 0); stand(24, 6); expect(whistles).toHaveLength(2); w.views.arrived('t9', 0, 0); stand(24, 6); expect(whistles).toHaveLength(3);
   });
 
+  it('in Ewa Utopia the ones in the air are drawn from afar, within a smaller number of bodies', () => {
+    const w = world('ewa_utopia', 'low'); w.views.onZone(zoneDef('ewa_utopia')); w.f.x = -60; w.f.z = 262; let up = 0;
+    for (let i = 0; i < 300; i++) { w.frame(); expect(w.views.bodies).toBeLessThanOrEqual(WILD_VIEW.utopia.max['low']!); up = Math.max(up, ...w.live().filter((s) => s.visible).map((s) => s.aloft), 0); }
+    expect(up).toBeGreaterThan(10);
+    // nobody keeps a lookout here: a trainer who arrives is no news, and no error
+    expect(() => { w.views.arrived('somebody', w.f.x, w.f.z); w.frame(); }).not.toThrow();
+  });
+
   it('every one of them has a 3D body', () => {
     const index = JSON.parse(readFileSync(new URL('../public/creature-models/index.json', import.meta.url), 'utf8')) as { models: Record<string, unknown> };
-    const ids = [...Object.values(WILDLIFE).flatMap((l) => l!.flatMap((r) => [r.species, ...(r.lead === undefined ? [] : [r.lead])])), ...SIGHTS.flatMap((s) => Object.values(s.cast).flatMap((c) => [c!.species, ...(c!.lead === undefined ? [] : [c!.lead])]))];
+    const ids = [...UTOPIA_SOAR.map((s) => s.species), ...UTOPIA_RUN.map((s) => s.species), ...Object.values(WILDLIFE).flatMap((l) => l!.flatMap((r) => [r.species, ...(r.lead === undefined ? [] : [r.lead])])), ...SIGHTS.flatMap((s) => Object.values(s.cast).flatMap((c) => [c!.species, ...(c!.lead === undefined ? [] : [c!.lead])]))];
     expect(ids.filter((id) => index.models[id] === undefined)).toEqual([]);
   });
 });

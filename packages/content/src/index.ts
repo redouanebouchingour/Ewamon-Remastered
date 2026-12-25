@@ -21,6 +21,8 @@ import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_TABLE } from './data/utopia';
+export { UTOPIA_RUN, UTOPIA_SOAR, utopiaLifeProblems, utopiaOut } from './data/utopiaLife';
+export type { UtopiaRun, UtopiaSoar } from './data/utopiaLife';
 import { LEGENDARY_STATICS } from './data/statics';
 import { localToWorld } from './interiors';
 import { interiorsFor } from './interiorIndex';
