@@ -1,7 +1,7 @@
 /**
  * SPEC §20.7 — AudioDirector: the WebAudio graph (§20.7.1), the mixer (§20.7.2) and the director surface (§20.7.3).
  *
- *   stems → stem gain → music ──────────────────────────────┐
+ *   stems → stem gain → theme door → music ─────────────────┐
  *   sfx → voice gain → air → panner ──────┬→ sfx ───────────┼→ master → compressor → destination
  *                                         └→ reverb send → convolver(zone IR) → sfx
  *   ui → ui ────────────────────────────────────────────────┤
@@ -16,7 +16,9 @@
  * SILENT PATH: with no manifest (`public/audio/manifest.json` absent: the pipeline has not run)
  * the director keeps every piece of state (theme, threat, night, duck, bus gains, reverb zone) and answers every call,
  * but fetches and plays nothing. Stems loop by double-scheduling two sources 200 ms ahead of the loop point (never
- * `loop = true`), all four of a theme started at the same `currentTime + 0.05`. Voices: 24, per-id cooldown 40 ms,
+ * `loop = true`), all four of a theme started at the same `currentTime + 0.05`. A new theme shuts the door on the old one,
+ * stops it, and opens again when its own files are there. A file that does not come is asked for again after a wait that
+ * grows (`MIXER.refetch`). Voices: 24, per-id cooldown 40 ms,
  * per-id concurrency ≤ 4, a number per group (`MIXER.groups`); a full table gives up its least important, then its quietest
  * voice, never for a sound that matters less. What would arrive too soft to hear is not started. A sound whose file is still
  * on its way plays when it lands within a quarter of a second (`preload` asks for it before). `step()` runs per fixed step (ramps are
@@ -35,7 +37,7 @@ import { MIXER, airLowpassHz, dbToGain, distanceDb, nightGain, perceptual, scene
 import type { PlayOpts, SoundGroup } from './playOpts';
 import { createSceneAudio } from './sceneAudio';
 import type { SceneAudio, SceneNodes } from './sceneAudio';
-import { newAudioContext, releaseAudioContext, unlockedAudioContext } from './unlock';
+import { newAudioContext, releaseAudioContext, unlockedAudioContext, wakeAudioContext } from './unlock';
 
 export type { SceneAudio, SceneClipRef, SceneMusic, SceneVoice, StemGains } from './sceneAudio';
 
@@ -115,7 +117,7 @@ interface StemPlayer {
   /** context time the current iteration's loop end falls on */
   nextAt: number;
   scheduled: boolean;
-  /** the theme that plays had this layer fetched (`joinStem`) */
+  /** the theme that plays has this layer, or it is on its way (`joinStem`) */
   asked: boolean;
 }
 
@@ -185,6 +187,9 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let stingerBus: GainNode | null = null;
   let ambienceIn: GainNode | null = null;
   let hushMusic: GainNode | null = null;
+  /** After the stems' own gains, which follow the night, danger and the battle at all times: only this says whether the theme is heard. */
+  let themeDoor: GainNode | null = null;
+  let doorOpen = false;
   const irs = new Map<ReverbKind, AudioBuffer>();
   const stems = new Map<StemName, StemPlayer>();
   /** what each stem plays now (a loop and the next one queued behind it): a new theme stops the old one's, they share its gain */
@@ -203,6 +208,10 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let themeGen = 0;
   /** when the theme that plays was started (context time); null while its layers are on their way */
   let themeAt: number | null = null;
+  /** the old theme on its way out: the next one starts when this fires */
+  let swap: ReturnType<typeof setTimeout> | undefined;
+  /** files that did not come: how often in a row, and until when they are not asked for again (context time) */
+  const missed = new Map<string, { readonly times: number; readonly until: number }>();
 
   const st = {
     silent: true, contextReady: false, theme: null as string | null, threat: false, night: 0, harvested: false, mood: null as BattleMood | null, ducked: false,
@@ -273,10 +282,13 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     convolver = c.createConvolver();
     reverbSend.connect(convolver).connect(worldSfx);
     for (const k of ['outdoor', 'plaza', 'interior', 'cave'] as const) irs.set(k, makeIr(c, MIXER.irSeconds[k]));
+    themeDoor = c.createGain();
+    themeDoor.gain.value = 0;
+    themeDoor.connect(lowpass);
     for (const name of STEMS) {
       const g = c.createGain();
       g.gain.value = 0;
-      g.connect(lowpass);
+      g.connect(themeDoor);
       stems.set(name, { gain: g, buffer: null, loopStart: 0, loopEnd: 0, nextAt: 0, scheduled: false, asked: false });
     }
     applyBuses();
@@ -328,27 +340,42 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const probe = document.createElement('audio');
       useFallback = probe.canPlayType('audio/webm; codecs=opus') === '';
     }
-    if (st.theme !== null) startTheme(st.theme);
+    if (st.theme !== null) startTheme(st.theme, 0);
     scene.refresh();
     ambience.refresh();
     if (manifest !== null) for (const id of wanted) preloadId(id);
   }
 
-  function fetchBuffer(url: string): Promise<AudioBuffer | null> {
+  const waits = (url: string): boolean => now() < (missed.get(url)?.until ?? 0);
+
+  async function load(c: AudioContext, url: string): Promise<AudioBuffer | null> {
+    try {
+      const res = await fetch(url, { priority: 'low' } as RequestInit);
+      return res.ok ? await c.decodeAudioData(await res.arrayBuffer()) : null;
+    } catch (_e) {
+      return null; // no network, or a file cut short
+    }
+  }
+
+  /**
+   * The decoded file, or null: it did not come. That is not kept: who still wants it asks again, and is told null until its wait is over.
+   * `atOnce`: do not wait (a scene asks once for a line, not eight times a second).
+   */
+  function fetchBuffer(url: string, atOnce = false): Promise<AudioBuffer | null> {
     const hit = buffers.get(url);
     if (hit !== undefined) return hit;
-    const p = (async () => {
-      if (ctx === null) return null;
-      try {
-        const res = await fetch(url, { priority: 'low' } as RequestInit);
-        if (!res.ok) return null;
-        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+    if (ctx === null || (!atOnce && waits(url))) return Promise.resolve(null);
+    const p = load(ctx, url).then((buf) => {
+      if (buf !== null) {
         decoded.set(url, buf);
+        missed.delete(url);
         return buf;
-      } catch (_e) {
-        return null;
       }
-    })();
+      const times = (missed.get(url)?.times ?? 0) + 1;
+      missed.set(url, { times, until: now() + Math.min(MIXER.refetch.maxS, MIXER.refetch.firstS * 2 ** (times - 1)) });
+      if (buffers.get(url) === p) buffers.delete(url);
+      return null;
+    });
     buffers.set(url, p);
     return p;
   }
@@ -364,7 +391,27 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     return src;
   }
 
-  function startTheme(themeId: string): void {
+  /** Ends what plays. */
+  function stopTheme(): void {
+    for (const s of themeSources) s.stop();
+    for (const p of stems.values()) {
+      p.buffer = null;
+      p.nextAt = 0;
+    }
+    doorOpen = false;
+  }
+
+  /** The theme that starts at `at` comes in over `ms`. */
+  function openDoor(at: number, ms: number): void {
+    if (ctx === null) return;
+    doorOpen = true;
+    const g = themeDoor!.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(0, at);
+    g.linearRampToValueAtTime(1, at + Math.max(0.001, ms / 1000));
+  }
+
+  function startTheme(themeId: string, fadeMs: number): void {
     if (ctx === null || manifest === null) return;
     const theme = manifest.themes[themeId];
     if (theme === undefined) return;
@@ -382,7 +429,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       if (ctx === null || st.theme !== themeId || gen !== themeGen) return;
       const at = ctx.currentTime + MIXER.startOffsetS;
       themeAt = at;
-      for (const s of themeSources) s.stop();
+      stopTheme();
       keepTheme(themeId);
       const baseLoaded = (bufs[0] ?? null) !== null;
       STEMS.forEach((n, i) => {
@@ -394,10 +441,11 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         p.loopStart = r?.loopStartSec ?? 0;
         p.loopEnd = r !== undefined && r.loopEndSec > r.loopStartSec ? r.loopEndSec : (p.buffer?.duration ?? 0);
         p.scheduled = false;
-        p.nextAt = 0;
+        p.asked = p.buffer !== null;        // what did not come joins later (`step`)
         if (p.buffer !== null) {
           stemSource(p).start(at, 0, p.loopEnd);
           p.nextAt = at + p.loopEnd;
+          if (!doorOpen) openDoor(at, fadeMs);
         }
       });
       for (const n of STEMS) joinStem(n);   // wanted while the others were on their way
@@ -424,13 +472,17 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     if (ctx === null || manifest === null || themeAt === null || stemTarget(name) <= 0) return;
     const p = stems.get(name)!;
     if (p.asked) return;
-    p.asked = true;
     const theme = st.theme === null ? undefined : manifest.themes[st.theme];
     const r = (theme?.stems as Partial<Record<StemName, StemRef>> | undefined)?.[name];
-    if (r === undefined || (theme?.derived?.includes(name as DerivedStem) === true && stems.get('base')!.buffer === null)) return;
+    if (r === undefined || waits(urlOf(r)) || (theme?.derived?.includes(name as DerivedStem) === true && stems.get('base')!.buffer === null)) return;
+    p.asked = true;
     const gen = themeGen;
     void fetchBuffer(urlOf(r)).then((buf) => {
-      if (ctx === null || buf === null || gen !== themeGen || themeAt === null) return;
+      if (ctx === null || gen !== themeGen || themeAt === null) return;
+      if (buf === null) {
+        p.asked = false;
+        return;
+      }
       p.buffer = buf;
       p.loopStart = r.loopStartSec;
       p.loopEnd = r.loopEndSec > r.loopStartSec ? r.loopEndSec : buf.duration;
@@ -439,6 +491,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const from = played < p.loopEnd ? played : p.loopStart + ((played - p.loopEnd) % (p.loopEnd - p.loopStart));
       stemSource(p).start(at, from, p.loopEnd - from);
       p.nextAt = at + p.loopEnd - from;
+      if (!doorOpen) openDoor(at, MIXER.battleSwapMs);
     });
   }
 
@@ -639,7 +692,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     nodes: () => sceneNodes,
     ramp,
     urlOf,
-    fetchBuffer,
+    fetchBuffer: (url) => fetchBuffer(url, true),
     known: (url) => buffers.has(url),
     decoded: (url) => decoded.get(url),
     forget,
@@ -660,7 +713,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       if (m !== null && ctx !== null) {
         // ui clips decode eagerly; music stems stream-decode per theme
         for (const [id, s] of Object.entries(m.sfx)) if (s.bus === 'ui') for (const c of s.clips) void fetchBuffer(urlOf(c)).then(() => id);
-        if (st.theme !== null) startTheme(st.theme);
+        if (st.theme !== null) startTheme(st.theme, 0);
         scene.refresh();
         ambience.refresh();
         for (const id of wanted) preloadId(id);
@@ -694,13 +747,14 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       if (st.theme === themeId) return;
       st.theme = themeId;
       themeAt = null;
+      themeGen++;                // what was still on its way for another theme stays out
       if (ctx === null || manifest === null) return;
-      // fade the running stems out, then start the new theme's stems together
-      for (const name of STEMS) ramp(stems.get(name)!.gain.gain, 0, crossfadeMs);
-      setTimeout(() => {
-        if (st.theme !== themeId) return;
-        startTheme(themeId);
-        applyStemTargets(crossfadeMs);
+      // the running stems go out and are ended; the new theme's come in together once their files are there
+      ramp(themeDoor!.gain, 0, crossfadeMs);
+      clearTimeout(swap);
+      swap = setTimeout(() => {
+        stopTheme();
+        startTheme(themeId, crossfadeMs);
       }, crossfadeMs);
     },
 
@@ -823,6 +877,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       }
       st.voices = n;
       if (n > st.peak) st.peak = n;
+      for (let i = 0; i < STEMS.length; i++) joinStem(STEMS[i]!); // one whose file did not come
       scheduleLoops();
       ambience.step();
     },
@@ -832,7 +887,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     },
 
     resume() {
-      if (ctx !== null && ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      // not only 'suspended': iOS Safari says 'interrupted' after a call or a locked screen
+      if (ctx !== null && ctx.state !== 'running' && ctx.state !== 'closed') wakeAudioContext(ctx);
     },
 
     dispose() {
@@ -842,6 +898,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         armed = null;
       }
       offVoices();
+      clearTimeout(swap);
       scene.dispose();
       ambience.dispose();
       for (const v of voices) if (v.live) freeVoice(v);

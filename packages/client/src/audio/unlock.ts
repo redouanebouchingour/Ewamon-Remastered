@@ -5,8 +5,11 @@
  * at once (`AudioDirector.armOnGesture`).
  *
  * Not every event that arrives here counts as a gesture for the browser (Escape, a touch's pointerdown), so the
- * listeners stay until the context really runs. The director owns a context it took and closes it when it is disposed;
- * the next director gets a fresh one without waiting for another gesture. Nothing here throws without an AudioContext.
+ * listeners stay until the context really runs. They come back when it stops running: a phone call, an alarm or a locked
+ * screen takes the sound away ('interrupted' on iOS Safari), and often only a gesture gives it back.
+ *
+ * The director owns a context it took and closes it when it is disposed; the next director gets a fresh one without
+ * waiting for another gesture. Nothing here throws without an AudioContext.
  */
 type GestureTarget = Pick<Window, 'addEventListener' | 'removeEventListener'>;
 
@@ -38,7 +41,10 @@ function listen(on: boolean): void {
 
 /** Creates the context if needed and asks it to run; the listeners go once it does. */
 function open(): void {
-  if (ctx === null || ctx.state === 'closed') ctx = newAudioContext();
+  if (ctx === null || ctx.state === 'closed') {
+    ctx = newAudioContext();
+    if (ctx !== null) watch(ctx);
+  }
   const c = ctx;
   if (c === null) return listen(false);
   listen(true);
@@ -48,6 +54,12 @@ function open(): void {
     },
     () => undefined,
   );
+}
+
+function watch(c: AudioContext): void {
+  c.onstatechange = () => {
+    if (c === ctx && c.state !== 'closed') listen(c.state !== 'running');
+  };
 }
 
 function onGesture(): void {
@@ -67,6 +79,12 @@ export function installAudioUnlock(on: GestureTarget = window): () => void {
     gestured = false;
     ctx = null;
   };
+}
+
+/** Asks a context that stands still to run again: now, and at every gesture until it does. */
+export function wakeAudioContext(c: AudioContext): void {
+  if (c === ctx) open();
+  else c.resume().catch(() => undefined);
 }
 
 /** The director is about to close this context: the next one asked for is new (closing takes a moment). */

@@ -75,7 +75,7 @@ export interface SceneAudioDeps {
   readonly ramp: (p: AudioParam, v: number, ms: number) => void;
   readonly urlOf: (r: { readonly url: string; readonly urlFallback: string }) => string;
   readonly fetchBuffer: (url: string) => Promise<AudioBuffer | null>;
-  /** requested before (decoded, on its way, or failed) */
+  /** requested before (decoded or on its way) */
   readonly known: (url: string) => boolean;
   readonly decoded: (url: string) => AudioBuffer | undefined;
   readonly forget: (url: string) => void;
@@ -236,9 +236,7 @@ export function createSceneAudio(d: SceneAudioDeps): SceneAudioControl {
     const url = typeof ref === 'string' ? ref : d.urlOf(ref);
     const own = owned.has(url) || !d.known(url);
     const buf = await d.fetchBuffer(url);
-    if (buf === null) {
-      d.forget(url); // the next scene that wants it tries again
-    } else if (own) {
+    if (buf !== null && own) {
       owned.delete(url);
       owned.set(url, buf.length * buf.numberOfChannels * 4);
     }

@@ -64,8 +64,11 @@ class FakeContext {
   readonly listener = {};
   readonly sources: FakeSource[] = [];
   constructor() { FakeContext.made.push(this); }
-  resume(): Promise<void> { if (!this.blocked && this.state !== 'closed') this.state = 'running'; return Promise.resolve(); }
-  suspend(): Promise<void> { this.state = 'suspended'; return Promise.resolve(); }
+  onstatechange: (() => void) | null = null;
+  /** the browser puts it in another state by itself */
+  turn(state: string): void { this.state = state; this.onstatechange?.(); }
+  resume(): Promise<void> { if (!this.blocked && this.state !== 'closed') this.turn('running'); return Promise.resolve(); }
+  suspend(): Promise<void> { this.turn('suspended'); return Promise.resolve(); }
   close(): Promise<void> { this.state = 'closed'; return Promise.resolve(); }
   createGain(): FakeNode { return new FakeNode(); }
   createDynamicsCompressor(): FakeNode { return new FakeNode(); }
@@ -119,15 +122,21 @@ const MANIFEST: AudioManifest = {
 const flush = async (): Promise<void> => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); };
 let failing: Set<string>;
 let fetched: string[];
+/** no network at all */
+let offline: boolean;
+/** what the files wait for before they come */
+let slow: Promise<void>;
 
 beforeEach(() => {
+  offline = false;
+  slow = Promise.resolve();
   failing = new Set();
   fetched = [];
   FakeContext.made = [];
   vi.stubGlobal('fetch', (url: string) => {
     fetched.push(url);
-    if (failing.has(url)) return Promise.reject(new Error('offline'));
-    return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url.replace(/^\/audio\/|\.webm$/g, '')).buffer) });
+    if (offline || failing.has(url)) return Promise.reject(new Error('offline'));
+    return slow.then(() => ({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url.replace(/^\/audio\/|\.webm$/g, '')).buffer) }));
   });
 });
 afterEach(() => {
@@ -172,6 +181,125 @@ describe('zone themes', () => {
     await flush();
     for (const x of before) expect(x.endAt).toBeLessThanOrEqual(ctx.currentTime);
     expect(ctx.sources.some((x) => !before.includes(x) && x.endAt > ctx.currentTime + 1)).toBe(true);
+  });
+
+  /** what the world does to the stems at any moment: a fight's mood, danger, the night */
+  const stir = (d: AudioDirector, on: boolean): void => {
+    d.setThreat(on);
+    d.setNight(on ? 0.9 : 0.5);
+    d.setBattleMood(on ? { hp: 'critical', form: 'majin' } : null);
+  };
+  const old = (ctx: FakeContext): number => ['base', 'threat', 'biome', 'night'].reduce((a, n) => a + ctx.heard(`grove.${n}`), 0);
+
+  it('once it goes out the old theme is not heard again, however long the new one is on its way', async () => {
+    const { d, ctx } = await world();
+    stir(d, true);
+    await flush();
+    ctx.advance(0.1);
+    stir(d, false);
+    const level = ctx.heard('grove.base');
+    expect(level).toBeGreaterThan(0);
+    let come = (): void => undefined;
+    slow = new Promise((r) => { come = r; });
+    d.setTheme('rift', 10);
+    stir(d, true);                     // while it goes out
+    expect(old(ctx)).toBe(0);
+    await new Promise((r) => setTimeout(r, 30));
+    for (const on of [false, true, false]) {
+      stir(d, on);                     // while the files are on their way
+      ctx.advance(10);
+      d.step();
+      expect([old(ctx), ctx.sounding()]).toEqual([0, []]);
+    }
+    come();
+    await flush();
+    ctx.advance(0.1);
+    expect(ctx.heard('rift.base')).toBeCloseTo(level, 9);
+    expect(old(ctx)).toBe(0);
+  });
+
+  it('back to the theme before last: what was asked for in between stays out', async () => {
+    const { d, ctx } = await world();
+    d.setTheme('rift', 0);
+    await new Promise((r) => setTimeout(r, 5));
+    d.setTheme('grove', 0);
+    await new Promise((r) => setTimeout(r, 5));
+    await flush();
+    ctx.advance(0.1);
+    expect(ctx.heard('rift.base')).toBe(0);
+    expect(ctx.playing('grove.base')).toHaveLength(1);
+    expect(ctx.heard('grove.base')).toBeGreaterThan(0);
+  });
+});
+
+describe('a file that does not come', () => {
+  it('a theme asked for without a network comes in when there is one again, all its layers in step', async () => {
+    const { d, ctx } = await world();
+    offline = true;
+    d.setTheme('rift', 0);
+    await new Promise((r) => setTimeout(r, 5));
+    await flush();
+    ctx.advance(20);
+    d.step();
+    await flush();
+    expect(ctx.sounding()).toEqual([]);
+    offline = false;
+    ctx.advance(MIXER.refetch.maxS);
+    for (let i = 0; i < 3; i++) { d.step(); await flush(); ctx.advance(0.1); }
+    expect(ctx.heard('rift.base')).toBeGreaterThan(0);
+    expect(ctx.heard('rift.biome')).toBeGreaterThan(0);
+    expect(ctx.position('rift.biome')).toBeCloseTo(ctx.position('rift.base'), 6);
+  });
+
+  it('a layer of the theme that failed joins the others later', async () => {
+    failing.add('/audio/grove.biome.webm');
+    const { d, ctx } = await world();
+    expect([ctx.playing('grove.base').length, ctx.playing('grove.biome').length]).toEqual([1, 0]);
+    failing.clear();
+    ctx.advance(MIXER.refetch.firstS);
+    d.step();
+    await flush();
+    ctx.advance(0.1);
+    expect(ctx.position('grove.biome')).toBeCloseTo(ctx.position('grove.base'), 6);
+  });
+
+  it('a sound that failed once is heard the next time', async () => {
+    const { d, ctx } = await world();
+    offline = true;
+    d.play('hit', null);
+    await flush();
+    offline = false;
+    ctx.advance(MIXER.refetch.firstS);
+    d.play('hit', null);
+    await flush();
+    expect(ctx.sources.filter((s) => s.buffer!.id === 'hit-2s')).toHaveLength(1);
+  });
+
+  it('who asks eight times a second is not let through each time: the wait grows to half a minute, and a file that came ends it', async () => {
+    const { d, ctx } = await world();
+    offline = true;
+    const at: number[] = [];
+    const tick = async (sec: number): Promise<void> => {
+      for (let i = 0; i < sec * 8; i++) {
+        const n = fetched.length;
+        d.ambience.layer('hit', { gain: 1 });
+        d.step();
+        for (let k = 0; k < 8; k++) await Promise.resolve();
+        if (fetched.length > n) at.push(ctx.currentTime);
+        ctx.advance(0.125);
+      }
+    };
+    await tick(120);
+    const waits = at.slice(1).map((t, i) => Math.round((t - at[i]!) * 1000) / 1000);
+    expect(waits.slice(0, 6)).toEqual([0.5, 1, 2, 4, 8, 16]);
+    for (const w of waits.slice(6)) expect(w).toBe(MIXER.refetch.maxS);
+    expect(waits.length).toBeLessThan(10);
+    offline = false;
+    await tick(31);
+    expect(d.ambience.state.sources).toBe(1);
+    const n = fetched.length;
+    await tick(5);
+    expect(fetched).toHaveLength(n);
   });
 });
 
@@ -484,6 +612,53 @@ describe('sound unlock', () => {
     await flush();
     expect([FakeContext.made.length, FakeContext.made[0]!.state, g.count()]).toEqual([1, 'running', 0]);
     reset();
+  });
+
+  it('sound taken away by a call or a locked screen comes back: at once, or with the next gesture', async () => {
+    vi.stubGlobal('AudioContext', FakeContext);
+    const g = gestures();
+    const reset = installAudioUnlock(g.target);
+    g.fire('pointerdown');
+    await flush();
+    const d = createAudioDirector();
+    d.armOnGesture(g.target);
+    const ctx = FakeContext.made[0]!;
+    // back from the lock screen: Safari lets it run
+    ctx.turn('interrupted');
+    d.resume();
+    await flush();
+    expect([ctx.state, g.count()]).toEqual(['running', 0]);
+    // a call over the page, which is never hidden: Safari wants a gesture, and not every one will do
+    ctx.blocked = true;
+    ctx.turn('interrupted');
+    d.resume();
+    await flush();
+    g.fire('pointerdown');
+    await flush();
+    expect(ctx.state).toBe('interrupted');
+    ctx.blocked = false;
+    g.fire('pointerup');
+    await flush();
+    expect([ctx.state, g.count(), FakeContext.made.length]).toEqual(['running', 0, 1]);
+    // what is closed stays closed
+    d.dispose();
+    d.resume();
+    expect([ctx.state, g.count()]).toEqual(['closed', 0]);
+    reset();
+  });
+
+  it('a context of its own is asked too', () => {
+    const ctx = new FakeContext();
+    const d = createAudioDirector({ createContext: () => ctx as unknown as AudioContext });
+    const g = gestures();
+    d.armOnGesture(g.target);
+    g.fire('pointerdown');
+    for (const s of ['suspended', 'interrupted']) {
+      ctx.turn(s);
+      d.resume();
+      expect(ctx.state).toBe('running');
+    }
+    d.dispose();
   });
 
   it('never throws without an AudioContext, or when making one fails', () => {

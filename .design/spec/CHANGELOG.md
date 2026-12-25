@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.7.2, §20.7.3 · The old music stays out, and sound comes back
+Why: a theme that was not loaded yet let the old one come back at full and stop dead; one lost file was silent for the whole visit, or asked for eight times a second; on an iPhone the sound stayed away after a call.
+Evidence: client `audio-scene.test` (eight new cases, seven of them red on the old code).
+Affects: `packages/client/src/audio/{AudioDirector,ambience,mixer,sceneAudio,unlock}.ts`.
+
 ## 2026-12-25 · `10-render.md` §10.5.13 · A texture that failed is asked for again
 Why: a short drop in the connection while riding across Ewa Utopia left a region's ground in one flat colour and its leaves as solid boards until the player left the zone.
 Evidence: render `texture-stream.test` (a connection that drops).

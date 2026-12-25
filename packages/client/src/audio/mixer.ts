@@ -73,6 +73,8 @@ export const MIXER = {
   groups: { step: 5, cry: 3, hit: 7, life: 6, ui: 6 },
   /** a sound whose file is still on its way plays when it arrives within this (s), and is let go after */
   lateS: 0.25,
+  /** a file that did not come is asked for again after `firstS`, twice as long each time it fails again, at most `maxS` (s) */
+  refetch: { firstS: 0.5, maxS: 30 },
   /** a sound that would arrive this far under its own level (dB, by distance and gain) is not started unless its priority is 2 or more */
   inaudibleDb: -42,
   /** air takes the top off what is far away: open up to `fromM`, an octave less every `octaveM`, never under `floorHz` */

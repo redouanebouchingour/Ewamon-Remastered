@@ -151,7 +151,7 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
       l.loading = false;
       const ctx = d.ctx();
       // unwanted by now, or the graph is gone: the file stays in the cache for the next time
-      if (buf === null || ctx === null || l.want <= 0 || l.src !== null || loops.get(l.key) !== l) { if (buf === null) d.forget(r.url); else rest(r.url); return; }
+      if (buf === null || ctx === null || l.want <= 0 || l.src !== null || loops.get(l.key) !== l) { if (buf !== null) rest(r.url); return; }
       l.base = r.gain;
       const src = ctx.createBufferSource();
       src.buffer = buf;

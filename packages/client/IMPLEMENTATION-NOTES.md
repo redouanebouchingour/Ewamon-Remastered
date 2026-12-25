@@ -3413,7 +3413,6 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - Scene sound (`audio/sceneAudio.ts`): the zone theme is never stopped, only faded, so it returns in phase. `level()` is the RMS of the
   decoded recording, not of the output: mouths move with the voice slider at 0. Decoded clips over 96 MB are dropped at `stopScene`.
   Deviation from §20.7.1: the AudioContext may exist before the director (`audio/unlock.ts`).
-- Known: `setTheme` does not stop the old theme's sources, which run out under the new one.
 - A new account waited for the zone behind the boot overlay before its opening started (18 to 26 s on the dev iGPU). It is built behind the sign-up form now
   ("The world starts behind the form").
 
@@ -3891,6 +3890,12 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 - **Chrome drops the first 24 samples of every webm it decodes** (ffmpeg and Safari's m4a do not), half a millisecond and with it the soft start the pipeline gives a file: `bell_toll` began at
   0.32 of full scale, `orb_shake` at 0.44, and every loop had a step where it closes. Nothing is wrong with the files. `layers.ts` begins every sound over a millisecond (`EDGE_S`),
   `sceneAudio.ts` does the same, and `loopSeam.ts` lays a loop's end over its beginning. Music is not hit: its files go on behind the loop point.
+- **One door for the theme.** `setTheme` shuts one gain behind the four stems (`themeDoor`), ends the old sources when it is shut, and opens it when the new files are there. The stems' own gains
+  follow the night, danger and the battle at all times; they used to be what faded, and anything that touched them while the new theme was on its way let the old one back in at full.
+- **A file that did not come** is not remembered as absent. `fetchBuffer` tells whoever asks again null until the wait is over (`MIXER.refetch`, 0.5 s doubling to 30); `step()` asks for the
+  layers the theme still lacks. The wait runs on the context's clock. Not covered: the manifest itself is asked for once, at boot.
+- **The sound taken away** by a call, an alarm or a locked screen: `unlock.ts` watches its context and listens for gestures again whenever it stops running. iOS Safari's word is
+  `'interrupted'`. Written against a fake context, never tried on an iPhone.
 - **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.
 
 ## The ring anvil and the night line (2026-12-25)

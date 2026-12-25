@@ -6395,7 +6395,7 @@ slider ships at 0.1. The voice bus follows `audio.voices`. The first gesture any
 | sfx | −3 dB (0.708) |
 | ui | −8 dB (0.398) |
 | duck target (music while `ui.dialogue !== null` or a modal is open) | −9 dB relative; attack 250 ms, release 600 ms, linear ramps |
-| battle music swap | world theme fades out 400 ms, battle theme fades in 400 ms, crossfaded; victory cue plays on the ui bus |
+| battle music swap <!-- amended 2026-12-25: the old music stays out --> | the world theme fades out over 400 ms and ends; the battle theme fades in over 400 ms from the moment its files are there, however long that takes; victory cue plays on the ui bus |
 | stem `threat` | gain 0 in world, 1 in battle (400 ms ramp); 1 in raid phase ≥ 1 |
 | stem `night` | gain = `smoothstep(0.78, 0.82, t) * (1 - smoothstep(0.20, 0.24, t))` over `timeOfDay t`, wrapping so night is `[0.80, 0.22)`; ≈ 115 real seconds per ramp |
 | stem `biome` | 1 in the zone's own biome theme; 0 during the 400 ms handover crossfade |
@@ -6410,6 +6410,7 @@ slider ships at 0.1. The voice bus follows `audio.voices`. The first gesture any
 | air | a positional sound beyond 11 m is low-passed from 18 kHz, an octave less every 15 m, never under 1.8 kHz |
 | stinger | `ui_stinger_*` −7 dB under the music slider's scene curve: silent at Music 0 |
 | ui sfx | non-positional; hover 0, click −14 dB, error −10 dB, toast −12 dB |
+| a file that does not come <!-- added 2026-12-25 --> | never remembered as absent: whoever still wants it asks again, 0.5 s later at first, twice as long after each miss, at most 30 s; a layer of the playing theme joins in phase; a cutscene line asks at once |
 | loudness target | stems −16 LUFS integrated, sfx peaks ≤ −3 dBTP (enforced by `40-pipelines.md`'s normalise step; the engine trusts the manifest `lufs`) |
 
 ### 20.7.3 `AudioDirector`
@@ -6430,7 +6431,7 @@ export interface AudioDirector {
   setBus(bus: 'master' | 'music' | 'sfx' | 'ui' | 'voice' | 'world', gain01: number): void;        // from SettingsState.audio, linear 0..1 → applied as gain^2 (perceptual)
   setReverbZone(kind: 'outdoor' | 'plaza' | 'interior' | 'cave'): void;
   step(): void;                                                                  // per fixed step: ramps, voice GC, stem loop scheduling 200 ms ahead
-  suspend(): void; resume(): void;                                               // document.hidden → suspend after 2 s; music only, sfx already stop
+  suspend(): void; resume(): void;                                               // document.hidden → suspend after 2 s; music only, sfx already stop; resume: from any state but 'running' and 'closed' (iOS: 'interrupted'), and again at each gesture until it runs
 }
 ```
 
