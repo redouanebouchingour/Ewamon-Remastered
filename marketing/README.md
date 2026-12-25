@@ -121,6 +121,12 @@ The share card of the site is `packages/client/public/keyart/og.jpg`, the pictur
 - Files: `stills/legendary-duel.jpg`, `stills/legendary-duel-4x5.jpg`
 - Alt: The titan Titanox faces the dragon Hyoryu in its Majin form, red wings spread, in the snow at sunset.
 
+## hall-under-water
+
+- Where: Maren's gym in Saltmourn at high water, by day
+- Files: `stills/hall-under-water-above.jpg` (the whole hall, for the post), `stills/hall-under-water.jpg` (the same moment, low over the water)
+- Alt: A battle hall under water. The crowd sits with its feet in it, a red dinghy and a buoy float, and a leafy green Ewamon faces a small blue Voltide that is in up to its eyes. The gym leader, in orange oilskins, stands in it too.
+
 ## raid-giant
 
 - Where: A giant raid, staged in Ewa Utopia, 18:20 (in the game Voidraxis is a giant of the Giant Den)
