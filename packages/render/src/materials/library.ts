@@ -92,6 +92,8 @@ export interface MaterialLibrary {
    * The zone system calls it with the palette (`Palette.grassTone`): one uniform write, no program change.
    */
   setTone?(id: SurfaceId, hex: string | null, amount?: number): void;
+  /** How strongly a glowing surface glows (1 = its own strength): crystals and lantern caps are stone and skin by day. */
+  setGlow?(id: SurfaceId, k: number): void;
 }
 
 /** Anything that turns a url into a GPU-ready texture (the KTX2 loader in production, a mock in tests). */
@@ -193,6 +195,8 @@ interface Rec {
   readonly maps: SurfaceMaps;
   readonly params: SurfaceParams;
   bound: 'placeholder' | TierName;
+  /** its own light per unit of strength (`setGlow`) */
+  glow?: readonly [number, number, number];
 }
 
 interface Resident { readonly id: SurfaceId; readonly tier: TierName; readonly set: TextureSet }
@@ -220,6 +224,15 @@ export function createMaterialLibraryWith(deps: LibraryDeps): MaterialLibrary {
   const wanted = new Set<SurfaceId>();
   /** `setTone` values, applied to a material when it is created later. */
   const tones = new Map<SurfaceId, { readonly hex: string; readonly amount: number }>();
+  /** `setGlow` shares, applied to a material when it is created later. */
+  const glows = new Map<SurfaceId, number>();
+  const glowOf = (rec: Rec): void => {
+    const k = glows.get(rec.def.id);
+    if (k === undefined || rec.def.emissive === null) return;
+    const e = rec.params.emissive.value; const own = rec.def.emissive.intensity * k;
+    if (rec.glow === undefined) rec.glow = [e.x / rec.def.emissive.intensity, e.y / rec.def.emissive.intensity, e.z / rec.def.emissive.intensity];
+    e.set(rec.glow[0] * own, rec.glow[1] * own, rec.glow[2] * own);
+  };
   const warned = new Set<string>();
   const warnings: string[] = [];
   let manifest: MaterialsManifest | null = null;
@@ -278,6 +291,7 @@ export function createMaterialLibraryWith(deps: LibraryDeps): MaterialLibrary {
     if (tone !== undefined) applyTone(params, def, tone.hex, tone.amount);
     bindPlaceholder(rec);
     recs.set(id, rec);
+    glowOf(rec);
     byMaterial.set(material.uuid, rec);
     return rec;
   };
@@ -423,6 +437,12 @@ export function createMaterialLibraryWith(deps: LibraryDeps): MaterialLibrary {
       if (hex === null || amount <= 0) tones.delete(id); else tones.set(id, { hex, amount });
       const rec = recs.get(id);
       if (rec !== undefined) applyTone(rec.params, rec.def, hex, amount);
+    },
+
+    setGlow(id, k) {
+      glows.set(id, k);
+      const rec = recs.get(id);
+      if (rec !== undefined) glowOf(rec);
     },
 
     async prefetch(ids) {

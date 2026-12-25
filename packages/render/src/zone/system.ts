@@ -15,6 +15,13 @@ import type { FrameHook, HostContext } from '../renderer.js';
 import { createSliceStats, nextFrame, nextSlice, type SliceStats } from '../steps.js';
 import { loadZone, zoneSurfaces, type ZoneHandleImpl } from './builder.js';
 import { TextureStream, firstSurfaces } from './textureStream.js';
+import { VistaLight, stormFlash } from './vista.js';
+import { vistaOf } from './vistaBuild.js';
+
+/** The share of the environment's light the far land takes from the sky's colours. */
+const VISTA_ENV = 0.5;
+/** Surfaces that shine at night and only shimmer by day where a zone has a far land (crystals, lantern caps, their gills and spots). */
+const BY_NIGHT: readonly SurfaceId[] = ['rift_shard', 'void_glass', 'candle_wax'];
 
 /**
  * Handover II: the prepare's build runs one slice of this many ms per frame, right after the frame (steps.ts
@@ -52,6 +59,7 @@ export class ZoneSystem implements FrameHook {
   private loads = 0;
   /** The loaded zone's textures as its trainer walks (`textureStream.ts`), and what each zone had at its first picture. */
   private stream: { readonly of: ZoneHandleImpl; readonly s: TextureStream } | null = null;
+  private glow = -1;
   private readonly first = new WeakMap<ZoneHandleImpl, readonly SurfaceId[]>();
 
   constructor(private readonly ctx: HostContext, private readonly clock: (() => number) | null = null) {}
@@ -183,6 +191,26 @@ export class ZoneSystem implements FrameHook {
   /** Scatter / static chunks at the impostor tier in the last frame (ZoneDump.culledChunks). */
   culledChunks(): number { return this.culled; }
 
+  /** The far land's light, and how clear the air is for whoever looks at it: clearer the higher they are (`vista.ts`). */
+  private farLand(z: ZoneHandleImpl, up: number, dtMs: number): void {
+    const def = vistaOf(z.id); const day = this.ctx.day;
+    if (def === null) { day.setAirClear?.(0); if (this.glow !== -1) { this.glow = -1; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, 1); } return; }
+    const t = Math.min(1, Math.max(0, (up - 10) / 38)); const high = t * t * (3 - 2 * t); day.setAirClear?.(def.clear + (1 - def.clear) * 0.75 * high, high);
+    const L = VistaLight; const sun = this.ctx.lighting.sun; const hemi = this.ctx.lighting.hemi; const sky = this.ctx.sky.dress; const lit = day.sample.daylight;
+    const s = sun.intensity / Math.PI; const h = hemi.intensity / Math.PI;
+    L.sun.value.set(sun.color.r * s, sun.color.g * s, sun.color.b * s); L.sunDir.value.copy(sky.keyDir.value);
+    // the sky's own light on it, which the lit surfaces take from the environment map
+    const e = VISTA_ENV * day.sample.env;
+    L.sky.value.set(hemi.color.r * h + sky.mid.value.x * e, hemi.color.g * h + sky.mid.value.y * e, hemi.color.b * h + sky.mid.value.z * e);
+    L.ground.value.set(hemi.groundColor.r * h + sky.horizon.value.x * e * 0.5, hemi.groundColor.g * h + sky.horizon.value.y * e * 0.5, hemi.groundColor.b * h + sky.horizon.value.z * e * 0.5);
+    // what glows by itself is stone and skin by day; at night it glows, short of burning out to white
+    const g = Math.round((0.22 + 0.2 * (1 - lit)) * 50) / 50;
+    if (g !== this.glow) { this.glow = g; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, g); }
+    L.low.value.copy(sky.horizon.value); L.high.value.copy(sky.mid.value); L.glow.value.copy(sky.glow.value); L.glowAmt.value = sky.glowAmt.value;
+    const f = this.ctx.fog.uniforms; L.air.value = f.aerialDensity.value; L.airFrom.value = f.aerialStart.value;
+    L.night.value = 1 - lit; L.clock.value = (L.clock.value + dtMs / 1000) % 3600; L.flash.value = stormFlash(L.clock.value);
+  }
+
   /** The zone's textures load as somebody comes near them, from now on (after the first picture; idempotent). */
   openStream(handle: ZoneHandleImpl | null = this.zone()): void {
     if (handle === null || handle.disposed || this.stream?.of === handle) return;
@@ -200,6 +228,7 @@ export class ZoneSystem implements FrameHook {
     const cam = this.ctx.camera3;
     this.culled = z.updateLod(cam.position, cam);
     const up = cam.position.y - z.collider.sampleClamped(cam.position.x, cam.position.z);
+    this.farLand(z, up, dtRealMs);
     const st = this.stream;
     if (st === null || st.of !== z) return;
     st.s.update(dtRealMs, cam.position.x, cam.position.z, up, (this.ctx as unknown as { readonly quality?: GraphicsQuality }).quality ?? 'high');

@@ -14,6 +14,7 @@ import { isScatterMesh, type ScatterMesh } from '../src/zone/instancing.js';
 import { LightRig } from '../src/lighting/rig.js';
 import type { MaterialLibrary } from '../src/materials/library.js';
 import { buildZone, loadZone, zoneSurfaces, type ZoneBuildDeps } from '../src/zone/builder.js';
+import { vistaMaterial } from '../src/zone/vista.js';
 import { MockGpu, countDisposals, mockLibrary, realSpec, syntheticSpec } from './zone-helpers.js';
 
 let warn: ReturnType<typeof vi.spyOn>;
@@ -75,17 +76,20 @@ describe('§10.5.9 dispose-contract', () => {
       const spec = realSpec(id);
       await lib.preload(zoneSurfaces(spec));
       const h = buildZone(spec, deps(lib, null, null));
-      const mats = new Set<string>();
+      const mats = new Set<string>(); let far = 0;
       h.group.traverse((o) => {
         if (!(o instanceof Mesh)) return;
         // a scatter draw wraps its builder geometry's attributes in an InstancedBufferGeometry (Handover II)
         expect(o.geometry.type).toBe(isScatterMesh(o) ? 'InstancedBufferGeometry' : 'BufferGeometry');
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          expect(lib.describe(m)).not.toBeNull();
           mats.add(m.uuid);
+          // the far land (§10.5.14) has the one shared material that is not the library's; the leak test below unloads a zone that has it
+          if (m === vistaMaterial()) { far++; continue; }
+          expect(lib.describe(m)).not.toBeNull();
         }
       });
       expect(mats.size).toBeLessThanOrEqual(32);
+      expect(far).toBe(id === 'mire_route' ? 1 : 0);
       h.dispose();
     }
     lib.disposeAll();

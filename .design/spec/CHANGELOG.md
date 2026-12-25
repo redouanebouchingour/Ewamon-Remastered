@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.5.14 · The far land
+Why: past the camera's 220 m the land simply ended, and from the back of a flier Ewa Utopia was a green plate in pale nothing. There is a horizon now; on the eight routes it shows the town the road leads to.
+Evidence: render `vista.test`, `zone-dispose.test`; Utopia and the eight routes at quality low in the sandbox; GPU time in pairs, with and without, in render `IMPLEMENTATION-NOTES.md`.
+Affects: `packages/render/src/{zone/{vista,vistaBuild,vistaPlaces,vistaShapes,builder,system}.ts,lighting/daycycle.ts,materials/library.ts}`.
+
 ## 2026-12-25 · `00-spine.md` §3.29; `20-client.md` §20.4.10, §20.5.14 · A lookout that whistles, and twelve mugs
 Why: the Dex says that Marmettle whistles when somebody starts the climb and that one of twelve mugs is asleep; now both can be met. The whistle also tells a trainer on the Ascent that another one has come.
 Evidence: content `wildlife.test`, `ambientCreatures.test`; client `wild-life.test`, `wild-life-views.test` (thirty arrivals, one whistle), `standing-creatures.test`. Not seen in a browser yet.

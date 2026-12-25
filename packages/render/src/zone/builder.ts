@@ -57,6 +57,8 @@ import { isScatterMesh, scatterHarvest, type ScatterMesh } from './instancing.js
 import type { Palette, PropGeo } from './types.js';
 import { waterMeshSteps } from './water.js';
 import { CARD_RENDER_ORDER, splitByClass } from './split.js';
+import { vistaMesh } from './vista.js';
+import { vistaSteps } from './vistaBuild.js';
 import { stillRoot } from '../matrices.js';
 
 export interface ZoneBuildDeps {
@@ -339,6 +341,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     if (w) { root.add(w); record(w.geometry); }
     yield 'water';
   }
+  // the far land behind all of it (`vista.ts`): a picture past the camera's range, no part of the layout and not in the digest
+  const far = yield* vistaSteps(spec);
+  if (far !== null) { root.add(vistaMesh(far)); views.push(far); }
   // 3b. a region look's cloud sea (the Skywell): a carpet of cloud over the region's low ground, under its chasms' rims
   for (const r of spec.regions?.list ?? []) {
     const sea = r.look === undefined ? null : REGION_LOOKS[r.look].cloudSea;

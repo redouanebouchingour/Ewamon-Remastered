@@ -440,6 +440,13 @@ export class DayCycle {
     this.airDensityMul = air.densityMul;
   }
 
+  private clearNow = 0;
+  private clearTarget = 0;
+  private aboveNow = 0;
+  private aboveTarget = 0;
+  /** How much of the haze a clear, wide view takes away (0 = none; `zone/vista.ts`), eased; `above`: how far the lens is over the mist that lies on low ground. Weather and spore fog keep theirs. */
+  setAirClear(k: number, above = 0): void { this.clearTarget = Math.min(1, Math.max(0, k)); this.aboveTarget = Math.min(1, Math.max(0, above)); }
+
   /** The region air's eased weight 0..1 (tests). */
   get regionAirWeight(): number { return this.airNow; }
 
@@ -518,10 +525,13 @@ export class DayCycle {
     }
     drainLight(_lin, sky.harvestShare);   // a harvested zone's haze goes grey with it
     fog.uniforms.fogColor.value.setRGB(_lin[0], _lin[1], _lin[2]);
-    fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul * airDensity;
+    this.clearNow += (this.clearTarget - this.clearNow) * (1 - Math.exp(-Math.max(0, scaledDtS) * 0.9));
+    this.aboveNow += (this.aboveTarget - this.aboveNow) * (1 - Math.exp(-Math.max(0, scaledDtS) * 0.9));
+    const clear = this.clearNow / Math.max(1, Math.sqrt(w.fogDensityMul * w.aerialMul)); const thin = 1 - 0.78 * clear;
+    fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul * (1 + (airDensity - 1) * (1 - 0.8 * Math.max(0, clear - 0.5) * 2)) * thin * (1 - 0.8 * this.aboveNow);
     fog.uniforms.fogStart.value = (this.palette.fogStart ?? FOG_START_M) / Math.max(1, w.fogDensityMul) / Math.max(1, 1 + (airDensity - 1) * 0.4);
-    fog.uniforms.aerialDensity.value = AERIAL.density * Math.min(1.6, this.palette.fogDensity / GROVE_FOG_DENSITY) * w.aerialMul * sh.fogDensityMul * Math.sqrt(airDensity);
-    fog.uniforms.aerialStart.value = AERIAL.startM / Math.max(1, w.aerialMul);
+    fog.uniforms.aerialDensity.value = AERIAL.density * Math.min(1.6, this.palette.fogDensity / GROVE_FOG_DENSITY) * w.aerialMul * sh.fogDensityMul * Math.sqrt(airDensity) * thin;
+    fog.uniforms.aerialStart.value = AERIAL.startM / Math.max(1, w.aerialMul) * (1 + clear);
     fog.uniforms.fogBase.value = this.palette.fogBase;
     fog.uniforms.fogFalloff.value = this.palette.fogFalloff;
 

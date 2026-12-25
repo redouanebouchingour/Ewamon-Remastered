@@ -204,6 +204,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
   - [OPEN QUESTIONS FOR OTHER SECTIONS — RESOLVED 2026-09-18](#open-questions-for-other-sections-resolved-2026-09-18)
     - [10.5.12 A wild zone's regions](#10.5.12-a-wild-zones-regions)
     - [10.5.13 What a wild zone loads, and when](#10.5.13-what-a-wild-zone-loads-and-when)
+    - [10.5.14 The far land](#10.5.14-the-far-land)
 - **20-client.md** — EWAMON REMASTERED — SPEC §20: @ewa/client
   - [§20.0 THE FIVE RULES OF THE CLIENT](#§20.0-the-five-rules-of-the-client)
   - [§20.1 APP SHELL AND ROUTES](#§20.1-app-shell-and-routes)
@@ -5278,6 +5279,16 @@ each region within `regionM` (past the camera's 220 m, so it is there before it 
 (low 3 m of ground, medium 14 m of ground and 8 m of solids, high and ultra 60 m), three at a time, normal before fine. What nobody wears (`UNDRAWN`: surfaces a biome names
 that no mesh of Utopia uses) is never asked for; a test checks the list against the built zone. Every other zone keeps its normal size whole at the first
 picture and takes its fine size by the same rule of distance.
+
+### 10.5.14 The far land <!-- added 2026-12-25 -->
+
+`zone/vista*.ts`. A zone with an entry in `VISTAS` (Ewa Utopia and the eight routes) gets one more mesh: what lies past its edge, and past the camera's
+220 m. One material (`ewa:vista`, vertex colours, no texture; shared by all zones and never disposed with one, like the cloud sea's, so it is not the library's), one draw, no shadow, no solid, not in the zone's geometry digest, built in slices with the
+rest of the zone. Its vertices keep their place in the picture while their depth is folded into `[0.99987, 0.99999]`, so it needs no longer lens and lies
+behind everything that is near. It holds: the land round the zone by compass (`land`), landmarks beyond it (`places`: a volcano, peaks, floating isles,
+crystals, a storm that flashes; on a route the sign of the town it leads to and of the one behind), and for a zone with regions a coarse copy of its own
+ground, lakes and woods for what the camera no longer draws. `VistaLight` is written once a frame from the sun, the sky and the haze. Landmarks fade in less haze
+than the ground, and never quite (`VISTA.beyond`, `VISTA.most`). `clear` thins the zone's own haze (`DayCycle.setAirClear`), more so from a height.
 
 ---
 

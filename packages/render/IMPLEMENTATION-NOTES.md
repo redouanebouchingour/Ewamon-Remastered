@@ -4208,12 +4208,20 @@ the spot (`scene/wildSpot.ts`).
 
 - The finish of a leader's fight (2026-12-25): the winner turns from the fight most of the way to the lens (`BossShotDeps.face`, `setHeading`; a card always faces it), and the second shot stands before the beaten leader, whose head goes down (the `sad` emote), with their hall behind them. Filmed in the rebuilt League Hall: the galleries are in both shots.
 
-## Ewa Utopia, lighter (2026-12-25, SPEC §10.5.13)
+## Ewa Utopia, lighter and further (2026-12-25, SPEC §10.5.13, §10.5.14)
 
 - **Why the fine size hardly matters:** from the adventure camera the 512 and the 1024 of a surface cannot be told apart; only the ground within about 3 m of a low (battle)
   camera can. Compared side by side, surface by surface. The fine colour alone, without its normals, adds nothing.
 - **Cards first.** Until its picture is there a surface shows its flat colour; for a card (leaves, grass) that is a solid board, so trees arrive as lumps.
 - `UNDRAWN` is checked both ways it matters: nothing on it may be worn, and what is worn by nobody and not on it may not grow past 1.5 MB.
+- **The far land's depth:** `vertexNode` folds clip depth to just under 1, so a mesh 600 m away is drawn by a lens that ends at 220 m. The ring of land is wound to be seen
+  from inside; the other way round one looks through it at the sky.
+- **Glow by the hour:** `MaterialLibrary.setGlow` takes the crystals' and mushroom caps' own light to 0.22 by day and 0.42 at night, in zones with a far land; at
+  full strength they were neon in the sun and burnt out to white in the dark.
+- **What it costs** (GPU time at `low`, 1440 x 900, nine pairs a view, medians): Utopia's gate +0.3 ms, from 45 m up -0.1 and +0.5 ms, Mire and Ascent Route -0.5 and -0.7 ms;
+  single pairs lie up to 4 ms apart. The first version worked its haze and light out per pixel and cost 1.0 ms from 45 m up: they are worked out per corner now, only water
+  asks more of a pixel. In the sandbox the game's own GPU clock (`renderer.gpuCost`) runs with `&ts=0` only.
+- To see a zone without any of it: `scene.getObjectByName('ewa:vista').visible = false`.
 
 ## Tracks and fire in the bowls (2026-12-25)
 
