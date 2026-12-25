@@ -8,7 +8,11 @@ import { dbToGain } from '../src/audio/mixer';
 
 type Event = readonly ['set' | 'ramp', number, number];
 class Param {
-  value = 0;
+  private v = 0;
+  /** every value it was given by hand */
+  readonly said: number[] = [];
+  get value(): number { return this.v; }
+  set value(x: number) { this.v = x; this.said.push(x); }
   readonly events: Event[] = [];
   setValueAtTime(v: number, t: number): void { this.events.push(['set', v, t]); }
   linearRampToValueAtTime(v: number, t: number): void { this.events.push(['ramp', v, t]); }
@@ -100,6 +104,11 @@ describe('playLayer', () => {
     expect(at.map((e) => e[0])).toEqual(['set', 'ramp', 'set', 'ramp']);
     expect(at.map((e) => e[1])).toEqual([0, level, level, 0]);
     for (const [i, t] of [10.1, 10.12, 10.4, 10.5].entries()) expect(at[i]![2]).toBeCloseTo(t, 9);
+  });
+
+  it('says its first level once: twice at one moment lets the first sample through at full, which is a tick', () => {
+    const { gain } = playLayer(context(), recording(1), { attackS: 0.003 }, -4, new Node('out') as unknown as AudioNode, 0);
+    expect(node(gain).gain.said).toEqual([0]);
   });
 
   it('starts now when the moment has passed, with the whole attack', () => {

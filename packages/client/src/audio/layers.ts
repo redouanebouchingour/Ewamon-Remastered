@@ -80,9 +80,9 @@ export function playLayer(ctx: BaseAudioContext, buffer: AudioBuffer, opts: Play
 
   const gain = ctx.createGain();
   const level = dbToGain(baseGainDb + (opts.gainDb ?? 0));
-  gain.gain.value = level;
+  // said once: full and then nothing at one and the same moment lets the first sample through at full in one start of ten (Chrome): a tick
+  gain.gain.value = t.attackS > 0 ? 0 : level;
   if (t.attackS > 0) {
-    gain.gain.value = 0;
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(level, start + t.attackS);
   }
