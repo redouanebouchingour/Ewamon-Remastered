@@ -129,6 +129,7 @@ import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../g
 import type { RoundFlight } from '../game/windRound';
 import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
+import { savedCatch } from '../game/savedCatch';
 import type { TaleSitting } from '../game/tales';
 import { purseOpen, RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
 import { LINE, LINE_NOT_YET, lineTalk } from '@ewa/content';
@@ -1212,16 +1213,27 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** `interact { kind: 'trail' }`: the next track is read, or the roamer at the end of them met. */
   private async onTrail(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
     const deps = this.deps;
-    const t = ud.trail;
-    const target = t === null ? null : trailTarget(t, ud.playerId, this.zone.id, targetId);
-    if (t === null || target === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
-    if (!this.near(ps, target.at.x, target.at.z, ROAMER_TRAIL.reachM + 1)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
-    if (seasonAt(this.now()).number !== t.season) return this.loadTrail(client);
-    if (target.track !== null) {
-      ud.trail = { ...t, found: target.track + 1 };
-      await deps.repos.db.transaction((tx) => deps.repos.champion.setTrail(tx, ud.playerId, t.season, ud.trail!, new Date(this.now())));
-      return this.sendMsg(client, trailMsg(ud.trail));
+    if (ud.trail === null || trailTarget(ud.trail, ud.playerId, this.zone.id, targetId) === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    // the save decides, not what the room remembers: a fight may have ended the trail, or sent it on, a moment ago
+    const now = this.now();
+    const { t, target, near } = await deps.repos.db.transaction(async (tx) => {
+      await deps.repos.players.lock(tx, ud.playerId);
+      const t = await readTrail(tx, deps.repos, ud.playerId, ud.badges, now);
+      const target = t === null ? null : trailTarget(t, ud.playerId, this.zone.id, targetId);
+      const near = target !== null && this.near(ps, target.at.x, target.at.z, ROAMER_TRAIL.reachM + 1);
+      if (t === null || target === null || target.track === null || !near) return { t, target, near };
+      const next = { ...t, found: target.track + 1 };
+      await deps.repos.champion.setTrail(tx, ud.playerId, t.season, next, new Date(now));
+      return { t: next, target, near };
+    });
+    if (client.userData === undefined) return;
+    ud.trail = t;
+    if (t === null || target === null) {
+      if (t !== null) this.sendMsg(client, trailMsg(t));
+      return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     }
+    if (!near) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    if (target.track !== null) return this.sendMsg(client, trailMsg(t));
     ud.battleId = 'pending';
     ps.moving = false;
     try {
@@ -4665,10 +4677,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       });
     } catch (e) {
       this.deps.log.info({ err: e, spawnId: rec.id }, 'throw transaction failed');
-      wild.release(rec.id, 'playerLeft', this.now());
-      const st = this.spawnStates.get(rec.id);
-      if (st !== undefined) st.engagedBy = '';
-      return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
+      const saved = isPersistError(e, 'InsufficientItems') ? null : await savedCatch(repos, ud.playerId, 'utopia.throw', rec.id, nowDate, orb.id);
+      if (saved === null) {
+        wild.release(rec.id, 'playerLeft', this.now());
+        const st = this.spawnStates.get(rec.id);
+        if (st !== undefined) st.engagedBy = '';
+        return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
+      }
+      outcome = { ...saved, newDex: false, quest: [] };
     }
     ud.inventory[orb.id] = outcome.left;
     this.throwHolds.push({ spawnId: rec.id, playerId: ud.playerId, caught: roll.caught, at: now + catchSequenceMs(hit.t, roll.shakes) });

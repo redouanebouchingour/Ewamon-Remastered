@@ -52,9 +52,8 @@ export function roamerSpawn(t: Trail, zoneId: ZoneId, at: { readonly x: number; 
   };
 }
 
-/** After the fight: caught, or away to another route with what is left of it (`leftFrac`, 0 when it was beaten down). */
-export async function endTrailFight(tx: Tx, repos: Pick<Repos, 'champion'>, playerId: string, outcome: BattleOutcome, leftFrac: number, now: Date): Promise<void> {
-  const season = seasonAt(now.getTime()).number;
+/** After the fight: caught, or away to another route with what is left of it (`leftFrac`, 0 when it was beaten down). `season`: the one it stood in. */
+export async function endTrailFight(tx: Tx, repos: Pick<Repos, 'champion'>, playerId: string, season: number, outcome: BattleOutcome, leftFrac: number, now: Date): Promise<void> {
   const t = await repos.champion.trail(tx, playerId, season);
   if (t.caughtAt !== null) return;
   const next: RoamerTrail = outcome.winner === 'caught' ? { ...t, caughtAt: now } : { leg: t.leg + 1, found: 0, hpPct: trailMends(leftFrac * 100), caughtAt: null };

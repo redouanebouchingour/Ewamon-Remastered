@@ -45,7 +45,11 @@ export function HealersBox() {
         const title = flagTitlesOf(r.flags).at(-1);
         toast('success', title === undefined ? 'The Healers thank you.' : `The Healers thank you, and have a name for you: ${title}. Wear it from your profile.`);
       })
-      .catch((e: unknown) => toast('warn', describeError(e)))
+      .catch((e: unknown) => {
+        toast('warn', describeError(e));
+        // no answer is no refusal: show what the box says now, so that nobody gives a second time by mistake
+        apiFetch('healersBox').then(setView).catch(() => undefined);
+      })
       .finally(() => setBusy(false));
   };
 

@@ -24,6 +24,7 @@ import {
   replayBattle,
   requiredPositions,
   resolveTurn,
+  trainerLevelFor,
   validateAction,
 } from '@ewa/core';
 import type { Action, BandKind, BattleEvent, BattleFormat, BattleOutcome, BattleState, ContentIndex, CreatureInstance, Rng, RngState, Side, SideChoice, Terrain, WeatherKind } from '@ewa/core';
@@ -99,9 +100,12 @@ export interface Seat {
 const HONOR_FORMATS: ReadonlySet<string> = new Set(['wild', 'trainer', 'league', 'pvp']);
 
 /** One roaming legendary per season: a roamer encounter's spawn id (`<zone>:roamer:<season>:<n>`, ZoneRoom). */
-export function isRoamerSpawn(spawnId: string | null): boolean {
+export function isRoamerSpawn(spawnId: string | null): spawnId is string {
   return spawnId !== null && spawnId.includes(':roamer:');
 }
+
+/** The season a roamer encounter belongs to, however long its fight takes. */
+const roamerSeason = (spawnId: string): number => Number(spawnId.split(':roamer:')[1]!.split(':')[0]);
 
 export interface BattleSession {
   readonly id: string;
@@ -147,6 +151,8 @@ export interface BattleSession {
   autoActions: [number, number];
   /** consecutive persistence failures (2 → void) */
   faults: number;
+  /** a last turn whose saving failed without a word on whether it was saved: the save is asked before anything is played again (`closeSaved`) */
+  unsure?: { readonly next: BattleState; readonly events: readonly BattleEvent[] };
   /** trainer rematch (half reward); Phase D14: also a league rematch (`LEAGUE_REMATCH` team, ×1.5, no badge / setsFlags) */
   readonly rematch: boolean;
   /** a league rematch: how often they were beaten again before, and who of their team is new (game/rematch.ts); rides the snapshot and goes to the client */
@@ -1414,11 +1420,14 @@ export class BattleCoordinator {
     const track = this.nemesesHere(session) !== null ? trackNemesis(session.nemesisTrack ?? EMPTY_TRACK, before, events, content) : undefined;
     let deltas: Map<string, PlayerDelta>;
     try {
+      if (session.unsure !== undefined && (await this.closeSaved(session))) return;
       deltas = await this.persistTurn(session, before, next, events, [...session.actionsLog, actions], now, track);
       if (track !== undefined) session.nemesisTrack = track;
     } catch (e) {
       log.error({ err: e, battleId: session.id }, 'battle turn transaction failed');
       this.deps.metrics.battleFaults += 1;
+      if (next.ended !== null) session.unsure ??= { next, events };
+      if (session.unsure !== undefined && (await this.closeSaved(session).catch(() => false))) return;
       session.pending = emptyPending(before, session.seats);
       session.resolving = false;
       session.faults += 1;
@@ -1445,6 +1454,57 @@ export class BattleCoordinator {
     }
     // a replacement phase in which only NPC sides must switch resolves immediately (core chooses)
     if (mustActSides(session).length === 0) await this.resolveNow(session);
+  }
+
+  /**
+   * A last turn that may have been saved while its answer was lost. The history row knows: it is written in the same transaction as everything else.
+   * Saved: the battle is over as it was played, and the players get what the save holds now. Not saved: false, and the turn is asked for again. Throws
+   * when the save does not answer; `unsure` stays then.
+   */
+  private async closeSaved(session: BattleSession): Promise<boolean> {
+    const { next, events } = session.unsure!;
+    const { repos, host } = this.deps;
+    const outcome = next.ended!;
+    const saved = await repos.db.transaction(async (tx) => {
+      const out = [];
+      for (const seat of session.seats) {
+        if (seat.playerId === null) continue;
+        const pid = seat.playerId;
+        const row = await repos.history.battleById(tx, pid, session.id);
+        const me = await repos.players.byId(tx, pid);
+        if (row === null || me === null) return null;
+        const owned = await repos.creatures.byOwner(tx, pid);
+        const fresh = outcome.winner === 'caught' && seat.side === 0 ? owned.filter((c) => c.caughtAt !== null && c.caughtAt.at >= session.startedAt) : [];
+        out.push({
+          pid, me, fresh, rewards: row.rewards,
+          party: owned.filter((c) => c.slotKind === 'party' && !fresh.includes(c)).map(toInstance),
+          items: await repos.inventory.all(tx, pid), badges: await repos.progress.badges(tx, pid), flags: await repos.progress.flags(tx, pid),
+          streak: session.tower === true ? await repos.streaks.get(tx, pid) : null,
+        });
+      }
+      return out;
+    });
+    delete session.unsure;
+    if (saved === null) return false;
+    session.state = next;
+    session.resolving = false;
+    const digest = digestBattleState(next);
+    for (const r of saved) {
+      if (r.streak !== null) session.towerResult = { won: outcome.winner === 0, streak: r.streak, reward: null, title: null };
+      host.send(r.pid, { type: 'battleEvents', battleId: session.id, turn: next.turn, events, stateDigest: digest, rng: next.rng });
+      host.send(r.pid, {
+        type: 'inventoryDelta', items: r.items, money: r.me.money, creaturesAdded: r.fresh.map(toInstance), creaturesRemoved: [], creaturesUpdated: r.party,
+        ...(r.fresh.length > 0 ? { placement: Object.fromEntries(r.fresh.map((c) => [c.id, c.slotKind === 'party' ? ('party' as const) : ('box' as const)])) } : {}),
+      });
+      host.send(r.pid, {
+        type: 'progressionDelta', badges: r.badges, trainerExp: r.me.trainerExp, trainerLevel: trainerLevelFor(r.me.trainerExp), rating: r.me.rating,
+        dexSeen: null, dexCaught: r.fresh.length > 0 ? r.fresh.map((c) => c.speciesId) : null, flags: r.flags, questProgress: null,
+      });
+      host.onProgress(r.pid, { flags: r.flags, badges: r.badges, inventory: r.items });
+      host.send(r.pid, { type: 'battleEnd', battleId: session.id, outcome, rewards: r.rewards });
+    }
+    this.finish(session, outcome);
+    return true;
   }
 
   private sendAfterCommit(session: BattleSession, next: BattleState, events: readonly BattleEvent[], deltas: Map<string, PlayerDelta>, now: number): void {
@@ -1898,12 +1958,12 @@ export class BattleCoordinator {
           // the trainer's own trail of the season's roamer: caught, or away with what is left of it
           if (side === 0 && isRoamerSpawn(session.spawnId)) {
             const foe = next.sides[1].party[0];
-            await endTrailFight(tx, repos, pid, outcome, foe === undefined ? 0 : foe.creature.hp / Math.max(1, foe.maxHp), now);
+            await endTrailFight(tx, repos, pid, roamerSeason(session.spawnId), outcome, foe === undefined ? 0 : foe.creature.hp / Math.max(1, foe.maxHp), now);
           }
           // one roaming legendary per season: the first catch of the season's roamer is recorded for good
           if (outcome.winner === 'caught' && isRoamerSpawn(session.spawnId)) {
             const species = before.sides[1].party[0]?.creature.speciesId ?? null;
-            if (species !== null && (await repos.legends.claim(tx, seasonAt(nowMs).number, species, pid, rows.get(pid)!.username, now))) {
+            if (species !== null && (await repos.legends.claim(tx, roamerSeason(session.spawnId), species, pid, rows.get(pid)!.username, now))) {
               await repos.creatures.addEvent(tx, partyIds, { kind: 'legendary', species, caught: true }, now);
               roamerFirsts.push({ pid, species });
             }

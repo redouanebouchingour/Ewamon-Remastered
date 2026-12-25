@@ -1213,6 +1213,8 @@ Distributed half: every `enter`/`leave`/`setBattle`/`setTrade` also writes `pres
 - **Pay between trainers.** Of the battles of the same two trainers in a UTC day the first 3 pay trainer exp, and in a world challenge rating and faction points. Arena ranked always moves the rating.
 - **Villagers** give one player at most 1 500 money (beyond what the player gave them) and 3 Ewamon a UTC day, and ask 12 favours.
 - **Restart.** Battles between trainers end undecided; a tower run waits for the next visit; a dream or den is paid for the depths it reached.
+- **A save without an answer.** When the transaction of a battle's last turn, of a catch after a raid or of an orb thrown in Ewa Utopia fails, the server asks the save whether it was written (the history row, the audit row of the same transaction) before anything happens again. Written: it counts as it was, once, and the players hear of it. Not written: the turn or the try is given back.
+- **A wandering legendary** is met by what the save says of the trail at that moment, and a fight with it belongs to the season it began in.
 
 ---
 

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · A save without an answer is asked for, not repeated
+Why: a database that restarts in the wrong second leaves it open whether a win, a catch or its prize was written; what is written counts once and what is not is given back.
+Evidence: server `crash.test`, `roamer.test`; persist `migrations.test`.
+Affects: `packages/server/src/rooms/{battleSession,raidSession,ZoneRoom}.ts`, `packages/server/src/game/{savedCatch,roamerTrail}.ts`, `packages/persist/src/{db.ts,repos/audit.ts}`.
+
 ## 2026-12-25 · `00-spine.md` §3.3, §4.7; `30-server-netcode.md` §30.4.4; `20-client.md` §20.9.9c · A rematch pays in full once a week
 Why: somebody who beat the twelve again every day took 87,750 a day from them, half of all money after the title. The first win of the week keeps what it paid; the next ones are for practice, and the player reads so before the fight. A tower keeper's fight turns and ends like a leader's. The hall rule in words no longer lies over a tall creature's plate.
 Evidence: content `rematch-pay.test`; server `postgame.test` (a Monday, a Tuesday, the next Monday); client `postgame.test`; `sim:money`.

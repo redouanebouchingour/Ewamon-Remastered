@@ -26,6 +26,16 @@ export const auditRepo = {
     return { n: Number(r?.n ?? 0), sum: Number(r?.sum ?? 0) };
   },
 
+  /** Whether a player's own row of this action on this subject was written at `since` or later: what was saved with it was saved too. */
+  async wrote(tx: Tx, actorId: string, action: string, subject: string, since: Date): Promise<boolean> {
+    const rows = await tx
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(and(eq(auditLog.actorId, actorId), gte(auditLog.at, since), eq(auditLog.action, action), eq(auditLog.subject, subject)))
+      .limit(1);
+    return rows.length > 0;
+  },
+
   /**
    * Newest first. `playerId`: rows this player did (actor) or that were done to them (subject); `beforeId`: an id
    * cursor for the next page (rows with a smaller id), so a cursor read sorts by id alone (insertion order).

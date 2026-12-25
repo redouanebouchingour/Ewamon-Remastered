@@ -20,6 +20,7 @@ import { isPersistError } from '@ewa/persist';
 import type { Db, Repos } from '@ewa/persist';
 import type { QuestProgressEntry, RaidFeedHit, RewardsSummary, ServerMessage } from '@ewa/protocol';
 import { failIfNothingLeft } from '../game/challenge';
+import { savedCatch } from '../game/savedCatch';
 import { heldAfterTurn, isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
 import { plantFlower } from '../game/traces';
@@ -1188,9 +1189,13 @@ export class RaidRunner {
       this.deps.log.info({ err: e, raidId: s.id }, 'raid catch transaction failed');
       if (isPersistError(e, 'InsufficientItems')) return { code: 'notAllowed', detail: 'noOrb' };
       if (e instanceof Error && e.message === 'legendCaught') return { code: 'notAllowed', detail: 'legendCaught' };
-      // nothing was written and no orb spent: the try is still theirs
-      s.catchFailed(playerId);
-      return { code: 'internal', detail: null };
+      const saved = await savedCatch(repos, playerId, 'raid.catch', s.id, now, orb);
+      if (saved === null) {
+        // nothing was written and no orb spent: the try is still theirs
+        s.catchFailed(playerId);
+        return { code: 'internal', detail: null };
+      }
+      outcome = { inventory: this.deps.virtualOrbs === true ? {} : { [orb]: saved.left }, added: saved.added, placement: saved.placement, newDex: false, quest: [] };
     }
     const inv2 = this.deps.virtualOrbs === true ? { ...(this.inventory.get(playerId) ?? {}), [orb]: 0 } : { ...(this.inventory.get(playerId) ?? {}), ...outcome.inventory };
     this.inventory.set(playerId, inv2);
