@@ -85,10 +85,13 @@ export function sidesFor(g: SideInput): readonly Side[] {
   const party = g.inventory?.party ?? [];
   const items = g.inventory?.items ?? {};
   const typesOf = (id: string): readonly string[] => species(id)?.types ?? [];
+  const best = Math.max(0, ...party.map((c) => c.level));
   const out: Side[] = [];
 
   for (const { raid, from, to } of raidsFor(p.badges.length, now, p.flags)) {
     if (raid.zoneId !== zoneId || from - now > RAID_SOON_MS) continue;
+    // a newcomer's first walk is not the time for a giant nine levels up
+    if (p.badges.length === 0 && raid.boss.level > best + RAID_UNDER) continue;
     const left = Math.max(1, Math.round((to - now) / MINUTE));
     out.push({ id: `raid:${raid.id}`, icon: 'orb', title: `Raid: ${speciesName(raid.boss.species)}, Lv ${raid.boss.level}`, note: now < from ? `opens at ${clockTime(from)}` : `open for ${left} more min`, x: raid.x, z: raid.z, rank: 0, within: null });
   }

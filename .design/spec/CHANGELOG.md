@@ -17,7 +17,7 @@ Evidence: client `catch-word.test`, `battle-menu-keys.test`.
 Affects: `packages/client/src/battle/{BattleMenu.tsx,BattleMenu.module.css,catchWord.ts}`.
 
 ## 2026-12-24 · `20-client.md` §20.9.2a, §20.9.2c, §20.9.2d · The first fifteen minutes
-Why: a stranger played them. Nobody spoke of healing until the whole team was out, a done step came back after a reload, the noon film ended in the dark, and "New: Shop" came up in a wood.
+Why: a stranger played them. Nobody spoke of healing until the whole team was out, a done step came back after a reload, the noon film ended in the dark, and "New: Shop" came up in a wood. Added the next day: the clock falls with the evening, and a newcomer hears of a raid once the team is up to it.
 Evidence: client `first-light.test`, `guide.test`, `guide-card.test`, `tutorial-ranked.test`, `first-hour.test`; a new account in the real client (`.design/first-hour.md` "A stranger's fifteen minutes").
 Affects: `packages/client/src/{state/{firstLight,tutorial,moments},data/unlocks,guide/objective,world/{GuideCard,TutorialCard,MomentCard},scene/{World3D,SceneDirector},app/actions}.ts(x)`.
 

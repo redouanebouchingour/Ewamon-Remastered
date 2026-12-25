@@ -1,6 +1,6 @@
 /** A new trainer's first daylight (state/firstLight.ts): day until the first catch, then the evening falls once, and nobody else's clock is touched. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LIGHT_NOON, LIGHT_TILL, __resetFirstLight, dropLight, dusk, seenTime } from '../src/state/firstLight';
+import { DUSK_MS, LIGHT_NOON, LIGHT_TILL, __resetFirstLight, dropLight, dusk, seenTime } from '../src/state/firstLight';
 import { useSessionStore } from '../src/state/session';
 import { creature, meFixture } from './fixtures';
 
@@ -39,7 +39,10 @@ describe('the first daylight', () => {
     expect(seenTime(NIGHT, 0)).toBe(LIGHT_NOON);
     expect(dusk(NIGHT, 0)).toBe(LIGHT_NOON);
     expect(dusk(NIGHT, 0)).toBeNull();
-    expect(seenTime(NIGHT, 0)).toBe(NIGHT);
+    // the clock goes with the sun
+    expect(seenTime(NIGHT, 0)).toBeCloseTo(LIGHT_NOON);
+    expect(seenTime(NIGHT, DUSK_MS / 2)).toBeCloseTo((LIGHT_NOON + NIGHT) / 2);
+    expect(seenTime(NIGHT, DUSK_MS)).toBe(NIGHT);
   });
 
   it('a world whose morning is nearly a whole day on waits for the next road', () => {

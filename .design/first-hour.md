@@ -139,6 +139,26 @@ gives the candy to the partner. Evolution levels are as they were.
 
 `first-hour-sim.test.ts` and `climb-sim.test.ts` pin these fights in wide bands.
 
+## A stranger's fifteen minutes
+
+On 2026-12-24 a reviewer played a new account and gave this part a 7. What was behind each point, and what it is now:
+
+| what they saw | cause | now |
+|---|---|---|
+| Nobody speaks of healing until the whole team is out | the guide only looked at the whole team, and outside a town only when it was gone | until the first badge: "Cindercap needs a rest" at a quarter of its health, "is down" at none, the way to the healer, and one button that gives it a potion |
+| "Record your first catch" stays after the first catch | after a reload the step was read from the Dex, and `GET /me` has none | the steps follow the save: Wynn met, a win, the first catch |
+| The film's noon is night one cut later | a day lasts 48 minutes and is everybody's: 46 % of the hours are dark | a new player sees the day until the first catch, then the evening falls in 45 s; only their own view |
+| "New: Shop" and "New: Dex" in a wood | they came as soon as they opened | "New: ..." waits for a town; the Dex is on the first-catch card, which leads to the page |
+| A raid of Lv 14 for a team at Lv 5 (seen on the way) | "near here" named every open raid | before the first badge only one the team is up to |
+| Five times "Fill from your box" | - | done in the quiet HUD round: one line, "Catch another to walk with you" |
+
+**Things to read** from the first step to back in town with a first catch. The reviewer's list: 4 tutor cards, 2 "New" cards, a catch card, a victory card, a defeat card,
+3 research toasts, 8 commentator lines: 20. The same stretch now, in the real client (two new accounts, the second with its partner's health set low by hand): 4 tutor cards, the rest card and its toast, the catch card (with the
+commentator's one line and the research on it), the first-catch card, "New: Shop" in town: 9, and 10 with a defeat. A wild win is one line that leaves by itself. The quiet
+HUD, the quiet commentator and the research line are other rounds' work. The reviewer had five fights and this run two, so the numbers are not a strict comparison. Neither list counts the objective line, the daily gift's toast and the hint about walking softly.
+
+Still double: "Caught!" and "Your first catch" come one after the other about the same creature.
+
 ## Decisions
 
 - The guide replaces the canvas HUD's one-line hint. Two places saying what to do was one too many.

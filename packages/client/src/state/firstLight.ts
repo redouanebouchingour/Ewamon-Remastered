@@ -25,6 +25,9 @@ let held: { readonly account: string; readonly base: number; readonly since: num
 /** the last hour of real daylight this account saw */
 let last: { readonly account: string; readonly t: number } | null = null;
 
+/** the evening is falling: the clock goes with the sun, not ahead of it */
+let fall: { readonly from: number; readonly since: number } | null = null;
+
 const accountId = (): string | null => useSessionStore.getState().profile?.id ?? null;
 
 /** Before the first catch and the first badge. */
@@ -40,6 +43,10 @@ export function seenTime(t: number, now = Date.now()): number {
   const id = accountId();
   if (held !== null && held.account !== id) held = null;
   if (held !== null) return heldTime(held, now);
+  if (duskFalls(now)) {
+    const x = (now - fall!.since) / DUSK_MS;
+    return (fall!.from + ((((t - fall!.from) % 1) + 1) % 1) * x * x * (3 - 2 * x)) % 1;
+  }
   if (id === null || !newHere()) return t;
   if (t >= LIGHT_FROM && t < LIGHT_TILL) {
     last = { account: id, t };
@@ -55,15 +62,20 @@ export function dusk(t: number, now = Date.now()): number | null {
   const from = heldTime(held, now);
   if ((((t - from) % 1) + 1) % 1 > DUSK_MAX) return null;
   held = null;
+  fall = { from, since: now };
   return from;
 }
 
+export const duskFalls = (now = Date.now()): boolean => fall !== null && now - fall.since < DUSK_MS;
+
 /** On the road to another zone nobody sees the clock jump. */
 export function dropLight(): void {
+  fall = null;
   if (held !== null && !newHere()) held = null;
 }
 
 export function __resetFirstLight(): void {
   held = null;
   last = null;
+  fall = null;
 }

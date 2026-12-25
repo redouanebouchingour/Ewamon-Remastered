@@ -168,7 +168,7 @@ import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
 import { CompanionViews, nearFire } from './CompanionViews';
 import type { CompanionFrame } from './CompanionViews';
-import { DUSK_MS, dropLight, dusk, seenTime } from '../state/firstLight';
+import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
 import { cryOf } from '../audio/dexVoice';
 import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
@@ -1505,7 +1505,7 @@ class World implements World3D {
         if (from !== null) this.director.easeTime(from, DUSK_MS);
         const seen = seenTime(t);
         this.hudWriter.setTimeOfDay(seen);
-        if (this.ready) this.director.setTimeOfDay(seen);
+        if (this.ready) this.director.setTimeOfDay(duskFalls() ? t : seen);
       }, true),
     );
     d.push(

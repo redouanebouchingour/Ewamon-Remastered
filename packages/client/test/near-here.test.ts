@@ -52,6 +52,14 @@ describe('near here', () => {
     expect(nextRaid(2, 5, NOON, 86_400_000)).toBeNull();
   });
 
+  it('a newcomer hears of a raid once the team is up to it', () => {
+    const mire = RAID_HOTSPOTS.find((r) => r.zoneId === 'mire_route')!;
+    const at = (level: number, badges: string[]) => ids(sidesFor({ zoneId: 'mire_route', now: raidWindowAt(mire.window, NOON).from, progression: { badges: badges as SideInput['progression']['badges'], flags: [], quests: {}, questsClaimed: [] }, inventory: { party: [creature('mufflo', { level })], items: {} } }));
+    expect(at(5, [])).not.toContain(`raid:${mire.id}`);
+    expect(at(mire.boss.level - 4, [])).toContain(`raid:${mire.id}`);
+    expect(at(5, ['bloom'])).toContain(`raid:${mire.id}`);
+  });
+
   it('the pylon and the road to Ewa Utopia with the fourth badge', () => {
     const four = ['bloom', 'ember', 'current', 'circuit'];
     expect(ids(look('galvan_route', { badges: four.slice(0, 3) }))).not.toContain('static:raikitsune');
