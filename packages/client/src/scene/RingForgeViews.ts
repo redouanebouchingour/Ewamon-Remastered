@@ -11,6 +11,8 @@ import { OLD_RING, RING_FLAGS, RING_FORGE, ringDone, ringJobs, ringOrder } from 
 import type { RingMark, RingWork, ZoneDef } from '@ewa/content';
 import type { ClientPayload, RingForgeEvent } from '@ewa/protocol';
 import type { OrbRingLook, RingForgeSpot } from '@ewa/render';
+import { blowSound, breathSound, quenchSound } from '../audio/craftSound';
+import type { PlayOpts } from '../audio/playOpts';
 import { NO_RING, setRingForgeActions, useRingForgeStore } from '../state/ringForge';
 import { makeInteractable } from './interaction';
 import type { Interactable, InteractionTargets } from './interaction';
@@ -49,7 +51,7 @@ export interface RingForgeDeps {
   field(kind: 'burn' | 'campfire' | 'warmth' | 'dive', x: number, y: number, z: number): void;
   /** a glint on the iron */
   spark(kind: 'click', x: number, y: number, z: number): void;
-  sound(id: string, at: { x: number; y: number; z: number } | null, rate?: number): void;
+  sound(id: string, at: { x: number; y: number; z: number } | null, how?: number | PlayOpts): void;
   /** the player's body: the swing of the hammer (its clock in s), and the wrist it is in */
   swing(t: number): void;
   wrist(out: Vector3, along: Vector3): boolean;
@@ -186,7 +188,7 @@ export class RingForgeViews {
         const p = this.d.fx()?.[m.act === 'strike' ? 'ironAt' : 'coalsAt'](_p);
         if (p == null || this.working) return;
         this.seen.set(m.by, m.heat);
-        if (m.act === 'strike') { this.sparks(p, m.heat + m.flare > 0); this.d.sound('anvil_strike', p); } else if (m.act === 'breathe') { this.d.fx()?.breathe(); this.d.field('warmth', p.x, p.y, p.z); this.d.sound('move_fire', p, 0.7); }
+        if (m.act === 'strike') { this.sparks(p, m.heat + m.flare > 0); blowSound(this.d.sound, p, m.heat + (m.flare > 0 ? 1 : 0), 2, true); } else if (m.act === 'breathe') { this.d.fx()?.breathe(); this.d.field('warmth', p.x, p.y, p.z); breathSound(this.d.sound, p, m); }
         this.d.fx()?.fire(m.heat === 0 ? this.rest() : RING_VIEW.stoked + m.heat * RING_VIEW.degree);
       }
     }
@@ -234,7 +236,7 @@ export class RingForgeViews {
     this.act = { m: q.m, t: 0, hit: 0 };
     const fx = this.d.fx();
     if (q.m.act === 'start') { this.settle(q.m); fx?.turnTo(null); }
-    if (q.m.act === 'breathe') { fx?.breathe(); this.d.leadBreath(q.m.species); }
+    if (q.m.act === 'breathe') { fx?.breathe(); this.d.leadBreath(q.m.species); if (fx?.coalsAt(_p) != null) breathSound(this.d.sound, _p, q.m); }
     if (q.m.act === 'strike') fx?.turnTo(q.m.place, 0);
   }
 
@@ -246,11 +248,11 @@ export class RingForgeViews {
       case 'breathe':
         if (a.hit === 0 && a.t >= V.gustS) {
           a.hit = 1; this.settle(a.m);
-          if (fx?.coalsAt(_p) != null) { this.d.field(a.m.flare > 0 ? 'burn' : 'warmth', _p.x, _p.y, _p.z); this.d.sound('move_fire', _p, a.m.flare > 0 ? 1 : 0.62 + a.m.heat * 0.08); }
+          if (fx?.coalsAt(_p) != null) this.d.field(a.m.flare > 0 ? 'burn' : 'warmth', _p.x, _p.y, _p.z);
         }
         return a.t > V.breathS;
       case 'water':
-        if (a.hit === 0) { a.hit = 1; if (fx?.ironAt(_p) != null) { this.d.field('dive', _p.x, _p.y - 0.2, _p.z); this.d.sound('splash', _p, 1.3); this.d.sound('weather_sand', _p, 1.6); } this.settle(a.m); }
+        if (a.hit === 0) { a.hit = 1; if (fx?.ironAt(_p) != null) { this.d.field('dive', _p.x, _p.y - 0.2, _p.z); quenchSound(this.d.sound, _p); } this.settle(a.m); }
         return a.t > V.waterS;
       case 'strike': {
         const hits = a.m.place === 0 || a.m.place === RING_FORGE.places - 1 ? 1 : 2;
@@ -258,7 +260,7 @@ export class RingForgeViews {
         this.d.swing(Math.max(0, swing));
         if (a.hit < hits && swing >= V.hitS) {
           a.hit += 1; fx?.blow();
-          if (fx?.ironAt(_p) != null) { this.sparks(_p, (a.m.marks[a.m.place ?? 0] ?? 0) > 0); this.d.sound('anvil_strike', _p, 0.92 + 0.05 * (a.m.place ?? 0) + (a.hit === hits ? 0.04 : 0)); }
+          if (fx?.ironAt(_p) != null) { const heat = a.m.marks[a.m.place ?? 0] ?? 0; this.sparks(_p, heat > 0); blowSound(this.d.sound, _p, heat, a.m.place ?? 0, a.hit === hits); }
           if (a.hit === hits) this.settle(a.m); else a.t = Math.max(a.t, a.hit * V.swingS - 0.12);
         }
         if (a.hit === 1 && hits === 2 && a.t > V.swingS * 0.86) fx?.turnTo(a.m.place, 1);

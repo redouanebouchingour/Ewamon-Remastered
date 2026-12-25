@@ -16,13 +16,13 @@ import { LINE_REFUSALS, RING_REFUSALS, ROUND_REFUSALS } from '@ewa/protocol';
 afterEach(() => { cleanup(); setNightLineActions(null); useNightLineStore.setState(NO_LINE, true); });
 
 function world(flags: readonly string[]) {
-  const sent: unknown[] = []; const lights: [boolean, boolean][] = []; const feet = { x: 0, z: 0 }; let scene = false;
+  const sent: unknown[] = []; const lights: [boolean, boolean][] = []; const feet = { x: 0, z: 0 }; let scene = false; const sounds: string[] = [];
   const fx = { set: vi.fn(), line: vi.fn(), others: vi.fn(), carry: vi.fn(), light: (on: boolean, o = false) => { lights.push([on, o]); }, knotAt: (_: string, v: { set(x: number, y: number, z: number): unknown }) => { v.set(0, 5, 0); return v; } };
   const targets = new InteractionTargets(); const firstLight = vi.fn();
-  const d = { targets, interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, sound: vi.fn(), spark: vi.fn(), feet: () => feet, hand: () => true, firstLight, inScene: () => scene } as unknown as NightLineDeps;
+  const d = { targets, interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, sound: (id: string) => { sounds.push(id); }, spark: vi.fn(), feet: () => feet, hand: () => true, firstLight, inScene: () => scene } as unknown as NightLineDeps;
   const v = new NightLineViews(d); v.sync(new Set(flags)); v.onZone(zone('stormrook'));
   const posts = (): string[] => (targets as unknown as { dynList: { id: string }[] }).dynList.filter((e) => e.id.startsWith('line:post:')).map((e) => e.id);
-  return { v, sent, fx, feet, lights, firstLight, posts, scene: (on: boolean) => { scene = on; } };
+  return { v, sent, sounds, fx, feet, lights, firstLight, posts, scene: (on: boolean) => { scene = on; } };
 }
 const say = (path: string[], dm = 0): NightLineEvent => ({ type: 'nightLine', event: 'line', path, dm });
 
@@ -32,7 +32,7 @@ describe('in the world', () => {
     expect(t.posts()).toHaveLength(0);
     t.v.activate({ id: DRUM_ID } as never); expect(t.sent.at(-1)).toEqual({ action: 'start' });
     t.v.onMessage(say([]), 0); expect(t.posts()).toHaveLength(LINE_POSTS.length);
-    t.v.onMessage(say(['gymwest'], 293), 0); expect(t.posts()).toHaveLength(LINE_POSTS.length - 1);
+    t.v.onMessage(say(['gymwest'], 293), 0); expect(t.sounds.slice(-2)).toEqual(['step_metal', 'step_metal']); expect(t.posts()).toHaveLength(LINE_POSTS.length - 1);
     t.v.activate({ id: 'line:post:dial' } as never); expect(t.sent.at(-1)).toEqual({ action: 'tie', post: 'dial' });
     const p = LINE_POSTS.find((x) => x.id === 'gymwest')!; t.feet.x = p.x + 1; t.feet.z = p.z;
     t.v.frame(1); expect(useNightLineStore.getState()).toMatchObject({ undo: true, at: null });

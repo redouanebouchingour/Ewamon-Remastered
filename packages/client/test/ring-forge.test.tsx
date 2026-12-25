@@ -6,6 +6,7 @@ import { RING_FLAGS, RING_FORGE, RING_METALS, RING_TEMPERS, newRing, ringCode, r
 import type { RingAct, RingWork } from '@ewa/content';
 import type { RingForgeEvent } from '@ewa/protocol';
 import { RING_METAL, readRingCode } from '@ewa/render';
+import type { PlayOpts } from '../src/audio/playOpts';
 import { ANVIL_ID, RingForgeViews } from '../src/scene/RingForgeViews';
 import type { RingForgeDeps } from '../src/scene/RingForgeViews';
 import { InteractionTargets } from '../src/scene/interaction';
@@ -24,9 +25,9 @@ function world(flags: readonly string[]) {
   const sent: unknown[] = []; const swings: number[] = []; const irons: unknown[] = []; const lens: number[] = []; const lead = vi.fn(); const firstRing = vi.fn();
   const v = { x: 0, y: 0, z: 0 };
   const fx = { set: vi.fn(), fire: vi.fn(), iron: (l: unknown, h?: number) => { irons.push(l === null ? null : [(l as RingWork).marks.join(','), h]); }, turnTo: vi.fn(), blow: vi.fn(), breathe: vi.fn(), rail: vi.fn(), hammer: vi.fn(), ironAt: () => v, coalsAt: () => v };
-  const feet = { x: 3, z: 48.4 };
+  const feet = { x: 3, z: 48.4 }; const sounds: [string, PlayOpts][] = [];
   const d = {
-    targets: new InteractionTargets(), interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, field: vi.fn(), spark: vi.fn(), sound: vi.fn(),
+    targets: new InteractionTargets(), interactKey: () => 'E', send: (m: unknown) => { sent.push(m); }, height: () => 0, fx: () => fx, field: vi.fn(), spark: vi.fn(), sound: (id: string, _at: unknown, how?: number | PlayOpts) => { sounds.push([id, typeof how === 'object' ? how : {}]); },
     swing: (t: number) => { swings.push(t); }, wrist: () => true, steer: (_x: number, z: number) => { feet.z += z * 0.2; }, feet: () => feet, lead, leadReach: () => 0.4, leadBreath: vi.fn(),
     lens: (k: number) => { lens.push(k); }, still: () => false, worn: () => '', toast: vi.fn(), firstRing,
   } as unknown as RingForgeDeps;
@@ -38,7 +39,7 @@ function world(flags: readonly string[]) {
   const say = (act: 'start' | RingAct['act'], place: number | null): void => views.onMessage({ type: 'ringForge', event: 'work', act, place, species: 'coalette', ...w!, marks: [...w!.marks] } as RingForgeEvent);
   const serve = (order: string | null): void => { w = newRing(order, 'c'); say('start', null); };
   const doIt = (a: RingAct): void => { w = ringStep(w!, a)!; say(a.act, a.act === 'strike' ? a.place : null); };
-  return { views, sent, swings, irons, fx, lead, firstRing, lens, run, serve, doIt };
+  return { views, sent, sounds, swings, irons, fx, lead, firstRing, lens, run, serve, doIt };
 }
 
 describe('the work', () => {
@@ -71,6 +72,22 @@ describe('the work', () => {
     expect(t.fx.breathe).toHaveBeenCalledTimes(3);
     expect(t.fx.blow).toHaveBeenCalledTimes(3);
     expect(t.irons.at(-1)).toEqual(['3,3,,,', 0]);
+  });
+
+  it('sounds like what it does: every breath brighter than the last, hot iron dull and short, cold iron open', () => {
+    const t = world([RING_FLAGS.tongs, RING_FLAGS.old]);
+    t.views.activate({ id: ANVIL_ID } as never); t.run(1700);
+    t.serve(null);
+    for (const a of [{ act: 'strike', place: 0 }, { act: 'breathe' }, { act: 'breathe' }, { act: 'breathe' }, { act: 'strike', place: 1 }, { act: 'water' }] as RingAct[]) t.doIt(a);
+    t.run(9000);
+    expect(t.sounds.map((s) => s[0])).toEqual(['hall_anvil', 'anvil_strike', 'hall_forge', 'hall_forge', 'hall_forge', 'hall_anvil', 'hall_anvil', 'hall_quench']);
+    const breaths = t.sounds.filter((s) => s[0] === 'hall_forge').map((s) => s[1]);
+    for (const k of ['rate', 'gainDb'] as const) expect(breaths[0]![k]!).toBeLessThan(breaths[2]![k]!);
+    const [cold, hot] = t.sounds.filter((s) => s[0] === 'hall_anvil').map((s) => s[1]);
+    expect([cold!.lowpassHz, cold!.lengthS]).toEqual([undefined, undefined]);
+    expect(hot!.lowpassHz).toBeLessThan(2000); expect(hot!.lengthS).toBeLessThan(0.7);
+    // blows come faster than the ring of one dies: each takes over from the last
+    for (const [id, o] of t.sounds) if (id === 'hall_anvil' || id === 'hall_forge') expect(o.cut).toBe(true);
   });
 
   it('waits with "done" until the last blow has landed, and with Karn until the player steps back', () => {

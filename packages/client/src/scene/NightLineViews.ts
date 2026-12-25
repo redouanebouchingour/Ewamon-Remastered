@@ -10,6 +10,8 @@ import { LINE, LINE_FLAGS, LINE_POSTS, linePost } from '@ewa/content';
 import type { ZoneDef } from '@ewa/content';
 import type { ClientPayload, NightLineEvent } from '@ewa/protocol';
 import type { NightDrum, NightPost } from '@ewa/render';
+import { knotSound, reelSound } from '../audio/craftSound';
+import type { PlayOpts } from '../audio/playOpts';
 import { NO_LINE, lineLive, setNightLineActions, useNightLineStore } from '../state/nightLine';
 import { makeInteractable } from './interaction';
 import type { Interactable, InteractionTargets } from './interaction';
@@ -34,7 +36,7 @@ export interface NightLineDeps {
     set(posts: readonly NightPost[], drum: NightDrum | null): void; line(path: readonly string[]): void; others(paths: readonly (readonly string[])[]): void; carry(last: string | null, to: Vector3 | null): void;
     light(on: boolean, inOrder?: boolean): void; knotAt(id: string, out: Vector3): Vector3 | null;
   } | null;
-  sound(id: string, at: { x: number; y: number; z: number } | null, rate?: number): void;
+  sound(id: string, at: { x: number; y: number; z: number } | null, how?: number | PlayOpts): void;
   /** a glint at a knot */
   spark(x: number, y: number, z: number): void;
   feet(): { readonly x: number; readonly z: number };
@@ -113,7 +115,7 @@ export class NightLineViews {
         const last = m.path.at(-1) ?? null; const up = was === null || m.path.length > was.length;
         if (last !== null && up) this.knot(last);
         else if (was !== null) this.d.sound('ui_back', null);
-        else this.d.sound('step_metal', null);
+        else reelSound(this.d.sound);
         this.aim();
         return;
       }
@@ -142,7 +144,7 @@ export class NightLineViews {
     const p = linePost(id); const at = this.d.fx()?.knotAt(id, _k) ?? null;
     if (p === null || at === null) return;
     this.d.spark(at.x, at.y, at.z);
-    this.d.sound(p.coil ? 'pylon_crackle' : 'step_metal', at, p.coil ? 1.2 : 1);
+    knotSound(this.d.sound, at, p.coil);
   }
 
   /** `E` at a post is there while there is a wire to tie to it. */

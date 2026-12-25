@@ -60,6 +60,8 @@ export interface AudioDirector {
   play(sfxId: string, at: Vec3 | null, opts?: number | PlayOpts): void;
   /** Several layers that are one sound (a cry): they share a place, a priority and a group, and count as one. */
   playLayers(layers: readonly SoundLayer[], at: Vec3 | null, opts?: PlayOpts): void;
+  /** Lets go of what still sounds under `key`: the moment it belonged to was passed over. */
+  stop(key: string): void;
   /** Asks for the files of these ids, so that the first time is heard too. */
   preload(sfxIds: readonly string[]): void;
   /** Everything but the sound that is awaited holds its breath (an orb that wobbles), until it is let go. */
@@ -745,8 +747,12 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     play(sfxId, at, opts) {
       rumbleFor(sfxId); // a controller in hand shakes with it, also before the sound is unlocked
       const o = typeof opts === 'number' ? { rate: opts } : opts ?? NO_OPTS;
-      start(sfxId, at, o, o.key ?? (o.rate === undefined || o.rate === 1 ? sfxId : `${sfxId}@${o.rate}`), false, true);
+      const key = o.key ?? (o.rate === undefined || o.rate === 1 ? sfxId : `${sfxId}@${o.rate}`);
+      if (o.cut === true) letGo(key);
+      start(sfxId, at, o, key, false, true);
     },
+
+    stop: letGo,
 
     playLayers(layers, at, opts = NO_OPTS) {
       const first = layers[0];

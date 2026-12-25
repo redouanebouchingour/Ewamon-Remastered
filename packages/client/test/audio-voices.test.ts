@@ -141,6 +141,19 @@ describe('voices', () => {
     expect(step()).toBe(1);
   });
 
+  it('what was passed over is let go, and nothing else with it', () => {
+    d.play('s1', null, { rate: 1.12, key: 'boss' }); d.play('s2', null);
+    expect(step()).toBe(2);
+    d.stop('boss');
+    f.ctx.currentTime += 0.1;
+    expect(step()).toBe(1);
+    d.stop('boss');          // it was over: nothing to do
+    d.play('s2', null, { key: 's2', cut: true });          // a sound with one voice may start over
+    f.ctx.currentTime += 0.1;
+    expect(step()).toBe(1);
+    expect(d.state.played).toBe(3);
+  });
+
   it('distance: nothing lost near, about 12 dB at 12 m, and the air takes the top off far away', () => {
     expect(distanceDb(3)).toBeCloseTo(0, 6);
     expect(distanceDb(12)).toBeCloseTo(-12.04, 1);
