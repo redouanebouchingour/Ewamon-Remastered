@@ -2105,3 +2105,35 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - The wind's grace (700 ms) counts from accepted steps only, so a refused one buys nothing. Boosting all the time costs a cheat more in corrections than it wins, over all 42 and on the fastest. With 900 ms and a cosine of 0.2 it did win
   up to 1.4 s: measure both ways before widening either.
 - `flightUntil` (the updraft's hold) is reused for the three seconds on the perch.
+
+## Fair play (2026-12-25, SPEC §30.7.5)
+
+What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-rooms.test.ts` (rooms, battles, seats),
+`fair-play-people.test.ts` (between players), `reports.test.ts` (what an admin can do).
+
+- **One thing at a time.** Messages that read the save, wait and then change it (`IN_TURN` in `ZoneRoom.ts`) are worked through one after the other
+  per client. Across clients and routes the player's row lock decides: whoever writes a creature reads it through persist `lockOwned`, whoever
+  sets a flag and gives something for it takes `players.lock` first. A creature on the market, at the Daycare or in a trade is not edited.
+- **A battle fights with a copy.** The save is closed to REST from before the party is read (`BattleHost.onLoad`, presence `pending`) until the battle
+  is over; `edit` in `routes/party.ts` asks again under the lock. After a turn only what the battle changed is written; `heldAfterTurn` lays a changed
+  held item over what the save says. A raid reads its trainers' parties and bags when the fight starts, not when they joined, and its lobby holds them.
+- **One seat a player** (`rooms/seat.ts`). Every room of every kind hears `ewa:kick`: another room, a ban, an admin, a new password. A closed seat is
+  deaf at once and its reconnection is given up. A reload in another shard ends the first at once.
+- **A full stack never stops anything that was won** (persist `inventory.grant`): logins, tower, cup, dream and den pay as much as fits. What a player
+  claims with a button is refused instead (`InventoryOverflow`), so they can make room and claim it.
+- **The market** settles each expired listing in a savepoint of its own; one that cannot be settled is cancelled and its bid paid back (`listing.void`).
+- **A restart** ends battles between trainers undecided, leaves a tower run for the next visit, and pays a dream or a den as far as it came
+  (`onBeforeShutdown`). A tick that throws is logged once a minute and the room goes on; a broken idle database connection is replaced.
+- **What villagers give** ends for the day (`NPC_GIFT_MONEY_PER_DAY` beyond what the player gave, `NPC_GIFT_CREATURES_PER_DAY`,
+  `NPC_QUESTS_PER_DAY`), counted from the audit rows, so a restart changes nothing.
+- **Two trainers who pick each other** are paid for `PVP_PAID_PER_PAIR` battles a day (exp, rating, faction points); ranked matches always move the rating.
+- **A trade shows what is given** (`tradeUpdate.creatures`), and what changes hands is what was shown: a creature changed since is shown again and both
+  decide again (`offerChanged`).
+- **A "no"** (`rooms/asked.ts`) holds for 30 s, doubling to 15 minutes, per direction. Somebody who is no friend leaves `STRANGER_DMS` messages and waits for
+  an answer. Where somebody is, is for friends: a pending request shows neither place nor time.
+- **Texts** (`chat/filter.ts`): one rule for everything another player reads. The word list is matched on a plain reading (accents, look-alikes, `1` as i,
+  long letters); a word spelled with spaces counts only when every piece is one letter. `WHOLE_WORDS` sit inside harmless words and count alone. Add a
+  word there with a test both ways.
+- **Reports and mutes** (`chat/speech.ts`, persist `moderation`): world chat is still never stored; the last ten lines of half an hour are in memory and go into
+  a report. A ban frees the camp, hands the guild on and writes "a trainer" where the name was written down; unban writes it back.
+- **Money** (`pnpm --filter @ewa/server sim:money`): a week for three trainers with the game's own amounts. Run it before changing what anything pays.

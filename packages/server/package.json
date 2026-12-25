@@ -23,7 +23,8 @@
     "sim:first-battles": "tsx --tsconfig tsconfig.dev.json scripts/first-battles.ts",
     "crowd": "tsx --tsconfig tsconfig.dev.json scripts/crowd.ts",
     "sim:climb": "tsx --tsconfig tsconfig.dev.json scripts/climb-sim.ts",
-    "sim:tower": "tsx --tsconfig tsconfig.dev.json scripts/tower-sim.ts"
+    "sim:tower": "tsx --tsconfig tsconfig.dev.json scripts/tower-sim.ts",
+    "sim:money": "tsx --tsconfig tsconfig.dev.json scripts/money-week.ts"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.14",

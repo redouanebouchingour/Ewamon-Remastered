@@ -329,6 +329,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.7.2 DMs (persisted)](#30.7.2-dms-persisted)
     - [30.7.3 Guilds](#30.7.3-guilds)
     - [30.7.4 Presence — keyed by playerId, pure, unit-tested](#30.7.4-presence-keyed-by-playerid-pure-unit-tested)
+    - [30.7.5 Fair play](#30.7.5-fair-play)
   - [§30.8 ECONOMY](#§30.8-economy)
     - [30.8.1 Shop](#30.8.1-shop)
     - [30.8.2 Marketplace](#30.8.2-marketplace)
@@ -7745,13 +7746,17 @@ export interface Limit { readonly max: number; readonly windowMs: number }
 export const LIMITS = {
   // the per-IP rows leave room for one address shared by many players (a school, a mobile carrier's NAT; amended 2026-12-24)
   register:  { max: 60, windowMs: 3_600_000 },   // per IP
-  login:     { max: 10, windowMs: 900_000 },     // per username_lower
+  login:     { max: 10, windowMs: 900_000 },     // per username_lower and address (amended 2026-12-25)
+  loginName: { max: 100, windowMs: 900_000 },    // per username_lower over every address (added 2026-12-25)
   loginIp:   { max: 150, windowMs: 900_000 },    // per IP (both must pass)
   refresh:   { max: 600, windowMs: 900_000 },    // per IP
   listing:   { max: 5,  windowMs: 3_600_000 },   // per player (MARKET.listMaxPerHour)
   bid:       { max: 30, windowMs: 3_600_000 },   // per player (MARKET.bidMaxPerHour)
   message:   { max: 20, windowMs: 60_000 },      // DMs per player
   friendReq: { max: 20, windowMs: 3_600_000 },
+  block:     { max: 100, windowMs: 3_600_000 },  // POST /social/block (added 2026-12-25)
+  report:    { max: 10, windowMs: 3_600_000 },   // POST /social/report (added 2026-12-25)
+  openRun:   { max: 6,  windowMs: 60_000 },      // POST /dreamrift/open, /den/open (added 2026-12-25)
   guildOp:   { max: 10, windowMs: 60_000 },
   restRead:  { max: 240, windowMs: 60_000 },     // every GET, per player
   restWrite: { max: 60,  windowMs: 60_000 },     // every other POST, per player
@@ -7800,14 +7805,16 @@ export const BLOCKED_WORDS: readonly string[];            // 19 entries, lowerca
 export const LEET_MAP: Readonly<Record<string, string>> = { '3': 'e', '4': 'a', '0': 'o', '1': 'i', '@': 'a', '$': 's', '!': 'i', '+': 't' };
 // packages/server/src/chat/filter.ts
 export function normalizeLeet(s: string): string;                 // lowercase; LEET_MAP per char; then 'ph' -> 'f'
-export function containsBlocked(s: string): boolean;              // whole-word match allowing [\W_]* between letters, over normalizeLeet(s)
+export function containsBlocked(s: string): boolean;              // a word of the list on a plain reading of s (amended 2026-12-25, below)
 export function censor(s: string): string;                        // replaces each match in the ORIGINAL string with '*' × match.length
-export function sanitizeChat(s: string): string | null;           // strip C0/C1 controls + zero-width (U+200B..U+200F, U+2060, U+FEFF); collapse whitespace runs to one space; trim; null when empty or > 120
+export function sanitizeChat(s: string): string | null;           // strip controls, every format character (\p{Cf}: zero width, direction marks) but the joiner between two pictures, letters that draw nothing; at most two marks on a letter; collapse whitespace runs to one space; trim; null when empty or > 120 (amended 2026-12-25)
 ```
 
 Overworld `chat`: `sanitizeChat` → null → dropped; else `censor` (soft) → re-broadcast **only to viewers whose 3×3 contains the sender** via `client.send('chat', …)` — chat rides the AOI, not `broadcast`, so a 200-player zone does not fan out 200×. Message shape: the spine §4.4 variant `{ type: 'chat', id, name, text }`. Never persisted. <!-- reconciled 2026-09-18: OQ 2 — the variant exists; no toast fallback --> DMs (`POST /messages/:username`): `containsBlocked` → 400 `{ code: 'blockedWord' }` (hard reject, as legacy did for DMs), otherwise stored verbatim after `sanitizeChat` with the 300 cap.
 
-The patterns are compiled once at module load from the data list; adding a word is a data change with a unit test asserting `containsBlocked('f.u.c.k') === true` and `containsBlocked('scunthorpe') === false` (whole-word boundary).
+**The plain reading** <!-- amended 2026-12-25: fair play -->: accents off, look-alike letters of other alphabets as ours, `LEET_MAP`, a repeated letter as one. A word counts with up to three signs between its letters, wherever it stands in a longer word; the ones that sit inside harmless words (`WHOLE_WORDS`) count alone, with a listed ending. Spelled out with spaces it counts only when every piece is one letter. `MORE_WORDS` adds a few to the legacy list (threats, Dutch). Chat, DMs, mottos, creature nicknames, camp and guild names and the guild message all go through `sanitizeChat`; everything that stays is refused with a blocked word in it, chat is starred.
+
+The patterns are compiled once at module load from the data lists; adding a word is a data change with a unit test asserting `containsBlocked('f.u.c.k') === true` and `containsBlocked('scunthorpe') === false` (whole-word boundary).
 
 ### 30.6.6 String hygiene
 
@@ -7866,6 +7873,19 @@ export class PresenceStore {
 ```
 
 Distributed half: every `enter`/`leave`/`setBattle`/`setTrade` also writes `presence.setex(`ewa:presence:${playerId}`, JSON, 90)` (refreshed by `presenceSweep` every 30 s for present players) so REST on any process answers `online/zoneId/inBattle` with one `presence.get`. With `LocalPresence` this is the same process, and the store is the cache in front of it. Tests drive `PresenceStore` with two "tabs" and assert `size === 1`, that the older room is returned for kicking, and that a stale `leave` from the kicked room does not remove the newer entry — the legacy `onlinePresence.js` guarantee (socketId → playerId, refcounted), rebuilt without the refcount because the room kicks the older session instead of tolerating two.
+
+### 30.7.5 Fair play <!-- added 2026-12-25 -->
+
+- **One seat a player.** `ewa:kick { playerId, exceptRoomId?, notice? }` is heard by every room of every kind (zone, arena, dream, den): another room took the player, a ban, an admin's kick, a new password. The room closes the seat (nothing it still sends counts) and gives up a place kept for its reconnection.
+- **In turn.** One client's messages that read and change the save (`interact`, `engageSpawn`, `throwOrb`, `leadStrike`, `fieldPower`, `fish`, `camp`, `tower`, `fastTravel`, `raidJoin`, `raidCatch`, `tradeOffer`, `tradeConfirm`) run one after the other.
+- **Asking.** A challenge or a trade request that came to nothing (declined, taken back, expired) holds the same direction for 30 s, doubling up to 15 min; `error busy / askedJustNow`. A yes clears it. A block ends an open trade between the two.
+- **Messages.** Somebody who is not a friend may leave 3 messages before the other writes back (409 `waitForAnswer`). `GET /conversations` and the unread counts leave out whoever the player blocked. `GET /friends` shows place, battle and last visit for accepted friends only.
+- **Reports.** `POST /social/report { username, kind: 'chat' | 'messages' | 'name' | 'cheating' | 'other', note? ≤ 200 }` → 204; one open report per pair, a second renews it. The server stores what it knows with it: motto, guild, camp, nicknames, zone, the target's last ten lines of half an hour (kept in memory only) and the last 20 messages between the two. The target hears nothing.
+- **Admins.** `GET /admin/reports`, `POST /admin/reports/close { id, all }`, `POST /admin/mute { username, minutes ≤ 43 200, reason }` (0 ends it; chat, DMs and the guild message are refused, 403 `muted`), `POST /admin/clean { username, what[] }` (motto, nicknames, camp, guildMessage). A ban also frees the camp, hands the guild to its longest serving officer (else member) and writes "a trainer" where the name was written down; an unban writes it back.
+- **Trades.** `tradeUpdate.creatures` carries every offered creature as the server read it. On `tradeConfirm` and again in the completion transaction each must still look like that (species, name, level, ability, held item, moves, ribbons); if not, it is shown again, both confirmations are cleared, `error notAllowed / offerChanged`.
+- **Pay between trainers.** Of the battles of the same two trainers in a UTC day the first 3 pay trainer exp, and in a world challenge rating and faction points. Arena ranked always moves the rating.
+- **Villagers** give one player at most 1 500 money (beyond what the player gave them) and 3 Ewamon a UTC day, and ask 12 favours.
+- **Restart.** Battles between trainers end undecided; a tower run waits for the next visit; a dream or den is paid for the depths it reached.
 
 ---
 
