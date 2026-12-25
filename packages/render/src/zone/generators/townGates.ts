@@ -9,7 +9,7 @@ import type { Steps } from '../../steps.js';
 import { hash2 } from '../prng.js';
 import { beam, box, extrude, lathe, strip, trs, type V3 } from '../geo.js';
 import { hangingLantern } from './common.js';
-import { EMBER } from './props.js';
+import { EMBER, GRANITE } from './props.js';
 import type { BiomeSet } from './set.js';
 import { standard, type Tiers } from './townscape.js';
 
@@ -53,12 +53,13 @@ const cinder: Gate = (tiers, set, m, foot) => {
 const forge: Gate = (tiers, set, m, foot) => {
   for (const [k, parts] of tiers.entries()) {
     const W = 6.3;
-    for (const s of [-1, 1]) { box(parts, 'castle_granite', s * W, -foot, 0, 2.4, foot + 9.8, 3.2, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.18), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
-    box(parts, 'castle_granite', 0, 7.7, 0, 2 * W, 1.5, 2.6, 0, 0.06, m);
+    for (const s of [-1, 1]) { box(parts.paint(GRANITE), 'stone_wall', s * W, -foot, 0, 2.4, foot + 9.8, 3.2, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.18), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
+    box(parts.paint(GRANITE), 'stone_wall', 0, 7.7, 0, 2 * W, 1.5, 2.6, 0, 0.06, m); parts.paint(null);
     for (const z of [-1, 1]) {
       const f = m.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
       parts.paint('#625f5b'); box(parts, 'forge_steel_plate', 0, 7.85, 1.31, 2 * W - 2.6, 1.15, 0.1, 0, 0.02, f); parts.paint(null);
-      for (let x = -6.6; x <= 6.7; x += 1.65) box(parts, 'castle_granite', x, 9.2, 1.16, 0.95, 0.8, 0.5, 0, 0.05, f);
+      for (let x = -6.6; x <= 6.7; x += 1.65) box(parts.paint(GRANITE), 'stone_wall', x, 9.2, 1.16, 0.95, 0.8, 0.5, 0, 0.05, f);
+      parts.paint(null);
       if (k < 2) for (const x of [-4.2, -2.1, 0, 2.1, 4.2]) box(parts, 'rivet_iron', x, 7.75, 1.37, 0.16, 1.35, 0.1, 0, 0.02, f);
       const d = new Vector3(1, 0, 0).transformDirection(f); const n = new Vector3(0, 0, 1).transformDirection(f);
       for (const x of [-W, W]) { const p = at(f, x, 8.8, 1.72); standard(parts, 'banner_cloth', '#8e2a26', '#d9b45a', p, [d.x, 0, d.z], [n.x, 0, n.z], 1.3, 4.2); }

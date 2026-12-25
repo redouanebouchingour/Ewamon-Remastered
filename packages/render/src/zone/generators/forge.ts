@@ -11,7 +11,7 @@ import type { MoverSpec } from '../movers.js';
 import type { BuildingStyle } from './buildings.js';
 import { finish, spLights, tiers3 } from './common.js';
 import { TREE_SHAPES } from './nature.js';
-import { EMBER, type PropStyle } from './props.js';
+import { EMBER, GRANITE, type PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
 import { standard } from './townscape.js';
 import type { PropGeo } from '../types.js';
@@ -62,13 +62,13 @@ function greatGate(ctx: SetPieceContext): PropGeo {
         if (k < 2) { const q = (y: number): readonly [number, number] => { const u = (y - y0 - 0.3) / (G.under - y0 - 0.3); return [fx + (cx + dx * G.leg - fx) * u, fz + (dz * G.leg - fz) * u]; }; const [bx, bz] = q(3.35); beam(parts, 'rivet_iron', [bx, 3.35, bz], [cx + dx * 0.35, G.under, bz], 0.14, 0.14, 0.02); beam(parts, 'rivet_iron', [bx, 3.35, bz], [bx, G.under, dz * 0.35], 0.14, 0.14, 0.02); }
       }
       // the tower: a corbelled foot, granite, two belts of riveted plate, a wider head with merlons, a hat of red plate
-      lathe(parts, 'castle_granite', [[0.001, G.under - 0.32], [1.95, G.under - 0.3], [2.1, G.under], [2.6, G.under + 0.55], [2.6, G.under + 0.95], [G.tower, G.under + 1.05], [G.tower - 0.06, G.wall]], { segments: seg, smooth: false, phase: ph }, c);
+      lathe(parts.paint(GRANITE), 'stone_wall', [[0.001, G.under - 0.32], [1.95, G.under - 0.3], [2.1, G.under], [2.6, G.under + 0.55], [2.6, G.under + 0.95], [G.tower, G.under + 1.05], [G.tower - 0.06, G.wall]], { segments: seg, smooth: false, phase: ph }, c); parts.paint(null);
       parts.paint('#75716b');
       for (const y of [6.7, 9.3]) lathe(parts, 'forge_steel_plate', [[G.tower - 0.02, y - 0.38], [G.tower + 0.07, y - 0.34], [G.tower + 0.07, y + 0.34], [G.tower - 0.04, y + 0.38]], { segments: seg, smooth: false, phase: ph }, c);
       parts.paint(null);
       if (near) for (const y of [6.7, 9.3]) for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + ph / 3; const w = Math.cos(Math.PI / 8) / Math.cos(((((a - ph) % (TAU / 8)) + TAU / 8) % (TAU / 8)) - Math.PI / 8); for (const dy of [-0.24, 0.24]) box(parts, 'rivet_iron', cx + Math.cos(a) * (G.tower + 0.07) * w, y + dy - 0.04, Math.sin(a) * (G.tower + 0.07) * w, 0.09, 0.09, 0.09, -a, 0.02); }
-      lathe(parts, 'castle_granite', [[G.tower - 0.06, G.wall], [2.85, G.wall + 0.55], [2.85, G.wall + 0.95], [2.1, G.wall + 0.95]], { segments: seg, smooth: false, phase: ph }, c);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; box(parts, 'castle_granite', cx + Math.cos(a) * 2.44, G.wall + 0.9, Math.sin(a) * 2.44, 0.95, 0.72, 0.42, -a + Math.PI / 2, 0.05); }
+      lathe(parts.paint(GRANITE), 'stone_wall', [[G.tower - 0.06, G.wall], [2.85, G.wall + 0.55], [2.85, G.wall + 0.95], [2.1, G.wall + 0.95]], { segments: seg, smooth: false, phase: ph }, c); parts.paint(null);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; box(parts.paint(GRANITE), 'stone_wall', cx + Math.cos(a) * 2.44, G.wall + 0.9, Math.sin(a) * 2.44, 0.95, 0.72, 0.42, -a + Math.PI / 2, 0.05); parts.paint(null); }
       parts.paint('#7c2f2a'); lathe(parts, 'forge_steel_plate', [[2.05, G.wall + 0.95], [2.0, G.wall + 1.5], [1.15, G.wall + 3.1], [0.4, G.wall + 4.6], [0.001, G.wall + 5.1]], { segments: seg, smooth: false, phase: ph }, c); parts.paint(null);
       beam(parts, 'rivet_iron', [cx, G.wall + 4.9, 0], [cx, G.wall + 6.9, 0], 0.09, 0.09, 0.02);
       for (let i = 0; i < 8; i++) {
@@ -78,13 +78,13 @@ function greatGate(ctx: SetPieceContext): PropGeo {
     }
     // the gatehouse: granite, a face of steel on each side, teeth under it
     const [b0, b1] = G.bridge; const bw = 2 * (G.x - G.tower) + 0.9;
-    box(parts, 'castle_granite', 0, b0, 0, bw, b1 - b0, 2 * G.deep, 0, 0.06);
-    box(parts, 'castle_granite', 0, b1, 0, bw, 0.34, 2 * G.deep + 0.5, 0, 0.05);
+    box(parts.paint(GRANITE), 'stone_wall', 0, b0, 0, bw, b1 - b0, 2 * G.deep, 0, 0.06); parts.paint(null);
+    box(parts.paint(GRANITE), 'stone_wall', 0, b1, 0, bw, 0.34, 2 * G.deep + 0.5, 0, 0.05); parts.paint(null);
     for (const z of [-1, 1]) {
       const f = new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI);
       parts.paint('#625f5b'); box(parts, 'forge_steel_plate', 0, b0 + 0.35, G.deep + 0.01, bw - 0.5, b1 - b0 - 0.6, 0.1, 0, 0.02, f); parts.paint(null);
       if (k < 2) for (const x of [-3.55, -1.2, 1.2, 3.55]) box(parts, 'rivet_iron', x, b0 + 0.3, G.deep + 0.06, 0.16, b1 - b0 - 0.5, 0.1, 0, 0.02, f);
-      for (let x = -3.6; x <= 3.7; x += 1.2) box(parts, 'castle_granite', x, b1 + 0.3, G.deep + 0.02, 0.72, 0.7, 0.4, 0, 0.05, f);
+      for (let x = -3.6; x <= 3.7; x += 1.2) box(parts.paint(GRANITE), 'stone_wall', x, b1 + 0.3, G.deep + 0.02, 0.72, 0.7, 0.4, 0, 0.05, f); parts.paint(null);
       // the hours' lamps along the parapet: one for each, six a side
       if (k < 2) for (let i = 0; i < 6; i++) { const x = -3 + i * 1.2; box(parts, 'glass_warm', x, b1 + 0.36, G.deep + 0.12, 0.2, 0.32, 0.2, 0, 0.03, f); box(parts, 'rivet_iron', x, b1 + 0.68, G.deep + 0.12, 0.3, 0.08, 0.3, 0, 0.02, f); }
     }
@@ -109,7 +109,7 @@ function greatGate(ctx: SetPieceContext): PropGeo {
       if (k < 2) for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; beam(parts, 'rivet_iron', [l.x + Math.cos(a) * 0.55, l.y + 0.04, l.z + Math.sin(a) * 0.55], [l.x, G.under + 0.4, l.z - 0.1], 0.05, 0.05, 0.01); }
     }
   }
-  return finish(t, ['castle_granite', 'forge_steel_plate', 'rivet_iron', 'coal_glow', 'iron_grate', 'glass_warm', 'charred_timber']);
+  return finish(t, ['stone_wall', 'castle_granite', 'forge_steel_plate', 'rivet_iron', 'coal_glow', 'iron_grate', 'glass_warm', 'charred_timber']);
 }
 
 const TAU = Math.PI * 2;
@@ -205,7 +205,7 @@ export const FORGE_SET: BiomeSet = {
   density: { treeMargin: 0.018, treeInterior: 0.015, rock: 0.012, bush: 0, flower: 0, tuft: 0.14, tallGrass: 2.2 },
   boundary: 'wall',
   accent: 'coal_glow',
-  dress: ['banner_cloth', 'iron_grate'],
+  dress: ['banner_cloth', 'iron_grate', 'stone_wall'],
   movers: { forge_great_gate: gateWorks },
   setPieces: { forge_great_gate: greatGate, siege_trebuchet: trebuchet },
 };

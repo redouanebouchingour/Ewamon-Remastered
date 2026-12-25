@@ -39,6 +39,9 @@ export interface PropStyle {
 /** Coal as it is looked into: the light of `coal_glow` painted down to a deep orange (its own is nearly white in the sun). */
 export const EMBER = '#2a1608';
 
+/** Granite that stands upright and fills the picture: `stone_wall` painted to it. The ground's own is sampled along three axes. */
+export const GRANITE = '#8a867e';
+
 /** Three tiers from one builder callback `(parts, tier)`. */
 function tiered(build: (p: Parts, tier: number) => void, order?: readonly SurfaceId[]): PropGeo {
   const t = [new Parts(), new Parts(), new Parts()];
