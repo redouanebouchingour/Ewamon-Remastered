@@ -251,6 +251,7 @@ describe('arena PvP (live)', () => {
       expect(ev !== undefined || ofType(ar.msgs, 'battleEnd').length > 0).toBe(true);
       if (ofType(ar.msgs, 'battleEnd').length > 0) break;
       turn += 1;
+      await sleep(260); // the room takes four choices a second, and this fight is faster than that
       ar.room.send('battleAction', { battleId: start.battleId, turn, action: { kind: 'move', move } });
     }
     await waitFor(() => ofType(ar.msgs, 'battleEnd').length > 0, 8000);
