@@ -1,9 +1,170 @@
 /*
- * Phase D14 battle tower: the picker's order numbers, the run stats, the set reward, and the counter over a fight.
+ * The battle tower: the week's floors, the rule ahead and who says what, the board, the picker's order numbers, the climb's stats, a
+ * floor's reward, and the counter over a fight. Orange is the floor you are on and the order you picked in; your own name is only brighter.
  * Broadcast look (2026-10-11): the pick order is an orange chip (a selection), the stats are big condensed tabular
  * numbers under small labels, the set reward a black slab headed by a paper label, the counter a black strip with a
  * paper "Battle tower" label block and the streak as a big number. Hard edges, no glass, no motion.
  */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--s-6);
+  align-items: start;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-inline-size: 0;
+}
+
+.blockHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-block-end: var(--s-2);
+  border-block-end: 1px solid var(--line-1);
+}
+
+.blockName {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.left {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.floors,
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.floor {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'number rule pays'
+    'number keeper pays';
+  align-items: center;
+  column-gap: var(--s-4);
+  padding-inline-end: var(--s-3);
+  background: var(--bg-0);
+}
+
+.number {
+  grid-area: number;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  background: var(--bg-3);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.here .number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rule {
+  grid-area: rule;
+  padding-block-start: var(--s-2);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  font-weight: 700;
+}
+
+.keeper {
+  grid-area: keeper;
+  padding-block-end: var(--s-2);
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-caption);
+}
+
+.pays {
+  grid-area: pays;
+  max-inline-size: 150px;
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.floor[data-paid] .pays {
+  color: var(--text-2);
+}
+
+.says {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.line {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+}
+
+.place {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-0);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.own {
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+.rank {
+  color: var(--text-2);
+}
+
+.who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .option {
   position: relative;
 }
@@ -79,7 +240,8 @@
   line-height: var(--lh-body);
 }
 
-.rewardLabel {
+.rewardLabel,
+.speaker {
   padding: var(--s-1) var(--s-5) var(--s-1) var(--s-3);
   background: var(--text-hi);
   color: var(--bg-0);

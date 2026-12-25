@@ -2,7 +2,7 @@
  * A leader's hall rule as the player reads it (core `hall.ts`, content `data/halls.ts`): the gauge over the arena and the
  * lines of the battle log. Pure: from the battle state and its events; nothing here decides a number.
  */
-import { HALL_RULE_TEXT, leagueHall } from '@ewa/content';
+import { HALL_RULE_TEXT, leagueHall, towerFoe, towerRuleText } from '@ewa/content';
 import { chooseNpcAction, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, ContentIndex } from '@ewa/core';
 
@@ -41,6 +41,9 @@ export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): 
   const r = h.rule;
   const text = HALL_RULE_TEXT[r.kind];
   const far = (seat === 0 ? 1 : 0) as 0 | 1;
+  // the same rule on a floor of the battle tower: nobody there is Kirei
+  const tower = towerFoe(st.sides[far].trainerId ?? '') !== null;
+  const text = tower && r.kind !== 'hold' ? towerRuleText(r.kind) : HALL_RULE_TEXT[r.kind];
   const out = (pips: number, lit: number, now: string, hot = false): HallGaugeView => ({ name: text.name, rule: text.rule, pips, lit, now, hot });
   switch (r.kind) {
     case 'roots': {
@@ -89,7 +92,7 @@ export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): 
     case 'echo': {
       const next = readAloud(st, seat, content);
       const ring = h.last[0] === null ? 'Silent' : `Rings ${h.last[0]}`;
-      return out(0, 0, next === null ? ring : `${ring}. Her next: ${next}`);
+      return out(0, 0, next === null ? ring : `${ring}. ${tower ? 'Their' : 'Her'} next: ${next}`);
     }
     case 'hold':
       return out(0, 0, `${h.marks[seat] === 1 ? 'You have held' : 'You can still hold'}, ${h.marks[far] === 1 ? 'he has held' : 'so can he'}`, h.marks[seat] === 0);

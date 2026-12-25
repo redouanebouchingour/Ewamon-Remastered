@@ -69,7 +69,7 @@ import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
 import type { BattleController, BattleView } from '../battle/BattleController';
 import { setBattleActions } from '../battle/controllerRef';
-import { foeIdentity } from '../battle/foe';
+import { foeIdentity, isTowerFoe } from '../battle/foe';
 import { STEP_MS } from '../battle/constants';
 import { TIMELINE_SFX } from '../battle/timeline';
 import { MOVE_ANIMS } from '../battle/moveAnims';
@@ -3359,6 +3359,8 @@ class World implements World3D {
 
   // ---- battle view --------------------------------------------------------------------------------------------
 
+  /** the leaders whose chamber a tower fight has borrowed: they step aside for its length */
+  private lentBy: readonly string[] = [];
   /** the hall whose leader's set was last asked for (`prepareHallAhead`) */
   private hallAhead: string | null = null;
 
@@ -3407,6 +3409,8 @@ class World implements World3D {
         this.traceArena(`enterBattle ${s.format} inArena=${this.inArena}`);
         // from the battle state (the BattleSummary patch can arrive after battleStart)
         this.foe.begin(foeSpecOf(s.foeId, s.foeNpc, this.ws.selfId, (id) => foeIdentity(id)));
+        this.lentBy = isTowerFoe(s.foeNpc) ? (this.director.pocket?.def.rooms.flatMap((x) => (x.leader === null ? [] : [x.leader])) ?? []) : [];
+        for (const id of this.lentBy) r.actors.setHidden(id, true);
         // Phase C1: the den's boss steps aside while its arena copy fights
         if (s.format === 'raid') this.raidDen?.setHidden(true);
         // the legendary statics step aside too: a static's battle copy stands on the stage (in a hall, on the same spot)
@@ -3443,6 +3447,8 @@ class World implements World3D {
         this.traceArena('exitBattle');
         this.companions.setRaid(null);
         this.foe.end();
+        for (const id of this.lentBy) r.actors.setHidden(id, false);
+        this.lentBy = [];
         this.raidDen?.setHidden(false);
         this.legendaries?.setHidden(false);
         this.roamer?.setHidden(false);

@@ -4,7 +4,7 @@
  * trainer (gym leader, Warden, Champion), else a zone trainer (route trainers and the story trainers a beat fights,
  * e.g. Sable), else a gym-hall trainer. Nothing here decides game truth.
  */
-import { ARENA_DAILY, ARENA_TRAINING, LEAGUE, TOWER, allZones, campGuardOwner, foosballTrainers, ghostOwner, interiorNpcs, interiorTrainers, rivalNameOf } from '@ewa/content';
+import { ARENA_DAILY, ARENA_TRAINING, LEAGUE, allZones, campGuardOwner, foosballTrainers, ghostOwner, interiorNpcs, interiorTrainers, rivalNameOf, towerFoe } from '@ewa/content';
 import { villagerNpcId } from '@ewa/protocol';
 import type { LeagueTrainer } from '@ewa/content';
 import type { BattleState, TypeName } from '@ewa/core';
@@ -57,6 +57,11 @@ function trainerRows(): Map<string, TrainerRow> {
   return m;
 }
 
+/** A fight of the battle tower: whoever stands there came down from the stairs, not out of the hall it is fought in. */
+export function isTowerFoe(trainerId: string | null): boolean {
+  return trainerId !== null && towerFoe(trainerId) !== null;
+}
+
 export function leagueById(id: string | null): LeagueTrainer | null {
   if (id === null) return null;
   return LEAGUE.find((l) => l.id === id) ?? null;
@@ -67,8 +72,9 @@ export function foeIdentity(trainerId: string, leadSpecies: string | null = null
   const lead = leadSpecies === null ? null : (species(leadSpecies)?.types[0] ?? null);
   const lt = leagueById(trainerId);
   if (lt !== null) return { id: trainerId, name: lt.name, title: lt.title, type: lt.type, look: lt.look, league: lt };
-  // Phase D14: the battle tower's generated opponent
-  if (trainerId === TOWER.trainerId) return { id: trainerId, name: TOWER.trainerName, title: null, type: lead, look: null, league: null };
+  // the battle tower: a floor's keeper or a climber, read from the id alone (a replay shows the same person)
+  const up = towerFoe(trainerId);
+  if (up !== null) return { id: trainerId, name: up.name, title: up.title, type: lead, look: up.look, league: null };
   // arena PvP: the AI training partner (a stand-in look per difficulty; content gives the name)
   for (const [difficulty, t] of Object.entries(ARENA_TRAINING) as [keyof typeof ARENA_TRAINING, (typeof ARENA_TRAINING)[keyof typeof ARENA_TRAINING]][]) {
     if (t.trainerId === trainerId) return { id: trainerId, name: t.name, title: 'Arena training', type: lead, look: TRAINING_LOOKS[difficulty], league: null };

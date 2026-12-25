@@ -96,7 +96,7 @@ export function challengeResultText(m: Extract<ServerMessage, { type: 'challenge
   return 'That trainer is unavailable.';
 }
 
-export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'handover' | 'selfId'> & Partial<ArenaSession>): void {
+export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'handover' | 'selfId'> & Partial<ArenaSession & Pick<WorldSession, 'zoneId'>>): void {
   // the Dreamrift (app/dreamrift.ts): the run's snapshot, and its refusals in the dream's words
   if (routeDreamMessage(m)) return;
   // the Giant Den (app/giantDen.ts): the run's snapshot, and its refusals already toasted by the room
@@ -128,6 +128,7 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       return;
     }
     case 'error':
+      if (m.detail === 'noRun') useUiStore.getState().setTower(null); // the climb ended unseen: the picker again
       if (m.code === 'rateLimited') return; // one per window; the UI already disables repeat actions
       if (m.detail !== null && EXPLAINED_DETAILS.has(m.detail)) return; // found live: two toasts for one gym refusal
       if (m.detail !== null && m.code !== 'internal' && DETAIL_TEXT[m.detail] !== undefined) {
@@ -158,7 +159,8 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       }
       return;
     case 'handover':
-      void ws.handover(m);
+      // out of the zone, a climb is over (the server ends it without a word)
+      void ws.handover(m)?.then(() => { if (ws.zoneId === m.zoneId) useUiStore.getState().setTower(null); });
       return;
     case 'towerState': {
       // Phase D14: a fight starting closes the tower modal (the battle covers it); a win / loss / retirement opens it
