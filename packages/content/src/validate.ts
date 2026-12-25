@@ -3,6 +3,8 @@
  * §3.4 quest, §3.5 story, §3.6 live-ops and §3.12 body checks. Returns `{ ok, errors, stats }`; the CLI wrapper in
  * scripts/validate-cli.ts prints and exits non-zero. Nothing here touches disk.
  */
+import { LINE_FLAG_IDS } from './data/nightLine';
+import { RING_FLAG_IDS } from './data/ringForge';
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { lineProblems } from './nightLine';
 import { ringProblems } from './ringForge';
@@ -250,7 +252,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   setFlags.add('utopia:wishgranted');
   for (const c of UTOPIA_CAMPS) setFlags.add(utopiaCampFlag(c.id));
   // the bells of Skyrend: the room writes each step (quest q18)
-  for (const f of ROUND_FLAG_IDS) setFlags.add(f);
+  for (const f of [...ROUND_FLAG_IDS, ...RING_FLAG_IDS, ...LINE_FLAG_IDS]) setFlags.add(f);
   for (const p of roundProblems()) err(`skyrend bells: ${p}`);
   // the side stories: the room writes each step
   for (const f of TALE_FLAG_IDS) setFlags.add(f);
