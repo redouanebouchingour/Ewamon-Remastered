@@ -36,6 +36,14 @@ services:
       PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?}
       TRUST_PROXY: 172.16.0.0/12  # Caddy on the host reaches the container through the docker bridge
       NPC_TOOLS: ${NPC_TOOLS:-off}
+      # parts of the world that a line in .env turns off when one of them makes trouble (packages/server/src/env.ts says what each is)
+      DREAMRIFT: ${DREAMRIFT:-on}
+      GIANT_DEN: ${GIANT_DEN:-on}
+      CAMPS: ${CAMPS:-on}
+      BOUNTIES: ${BOUNTIES:-on}
+      RIVAL: ${RIVAL:-on}
+      NEMESES: ${NEMESES:-on}
+      ROAMING_ENCOUNTERS: ${ROAMING_ENCOUNTERS:-on}
       # players per room of a zone; the next one opens a second room. 200 in one square is 30 KB a second to each of
       # them and twice the traffic of two rooms of 100, for a crowd no screen can show
       ZONE_CAPACITY: ${ZONE_CAPACITY:-100}

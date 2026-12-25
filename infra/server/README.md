@@ -65,6 +65,8 @@ domain: edit the site blocks in `/etc/caddy/Caddyfile`, set `PUBLIC_ORIGINS` and
 
 - `NPC_TOOLS=on` in `.env` (since 2026-10-27): NPCs can give / take money and Ewamon through `/npc/act`, which any
   logged-in player can call directly (the route's own caps are the only limit). `off` is the server's production default.
+- One part of the world makes trouble: `DREAMRIFT`, `GIANT_DEN`, `CAMPS`, `BOUNTIES`, `RIVAL`, `NEMESES` or `ROAMING_ENCOUNTERS` `=off` in `.env`,
+  then `docker compose --env-file .env up -d server` (a restart: everybody comes back by themselves).
 - `/npc/llm`: the browser calls the model directly, so Caddy asks the game server first (`forward_auth` on
   `GET /npc/llm/gate`): only a signed-in player gets through, at most 30 calls a minute each, at most 6 at once in all.
   Who is refused reads a templated line. The model's container has `cpu_shares: 128` (the game's have 1024), so it only
