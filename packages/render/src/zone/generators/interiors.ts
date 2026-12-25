@@ -223,10 +223,11 @@ export interface InteriorBuildDeps {
 
 // ---- mesh helpers --------------------------------------------------------------------------------------------
 
-/** One Parts → one geometry (a group per surface) → a Mesh, or a Group of meshes split by alpha / shadow class. */
-function meshOf(parts: Parts, name: string, cast: boolean, d: InteriorBuildDeps): Object3D | null {
+/** One Parts → one geometry (a group per surface) → a Mesh, or a Group of meshes split by alpha / shadow class. In steps: a canopy is half a million vertices. */
+function* meshOf(parts: Parts, name: string, cast: boolean, d: InteriorBuildDeps): Steps<Object3D | null> {
   if (parts.isEmpty()) return null;
-  const b = parts.build();
+  const b = yield* parts.buildSteps();
+  parts.release();
   d.geometries.push(b.geometry);
   const mats = b.surfaces.map((s) => d.material(s));
   const split = splitByClass(b.geometry, mats);
@@ -944,6 +945,11 @@ function moundParts(P: Parts, surface: SurfaceId, fhw: number, fhd: number, step
   }
 }
 
+/** Vertices planted on a knoll (its three tiers together) before the step ends. */
+const PLANT_VERTS = 36864;
+
+function tierVerts(g: PropGeo, tier: 0 | 1 | 2): number { return (tier === 0 ? g.lod0 : tier === 1 ? g.lod1 : g.lod2).getAttribute('position').count; }
+
 // ---- the pocket -----------------------------------------------------------------------------------------------------
 
 /** Builds one pocket (`ewa:interior:<id>`): the hall (hidden), the canopy (shown) and the rim. */
@@ -979,19 +985,22 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   // F flat (no shadow), S casting statics (inner walls, tall props), P small dressing (no shadow), W water
   const F = new Parts(); const S = new Parts(); const P = new Parts(); const W: WaterAcc = { pos: [], dep: [] };
   floorAndBorder(F, spec, kit);
+  yield 'pocket:floor';
   const walls: WallRec[] = [];
   const wp = outerWalls(spec, kit);
+  yield 'pocket:walls';
   const normals: Record<WallSide, readonly [number, number]> = { back: [0, -1], front: [0, 1], left: [-1, 0], right: [1, 0] };
   // the League Hall goes on above its walls: hangings, the Champion's galleries, a vault open over his ring
   const upper = spec.template === 'league_hall' && spec.rooms.length > 0 ? leagueRoom(wp, spec, kit) : null;
-  if (upper !== null) hall.userData['ewaStands'] = upper.stands.map((s) => [...s]);
+  if (upper !== null) { hall.userData['ewaStands'] = upper.stands.map((s) => [...s]); yield 'pocket:upper'; }
   for (const side of ['back', 'front', 'left', 'right'] as const) {
-    const o = meshOf(wp[side], `ewa:interior:${id}:wall:${side}`, true, d);
+    const o = yield* meshOf(wp[side], `ewa:interior:${id}:wall:${side}`, true, d);
     if (!o) continue;
     hall.add(o);
     const [nx, nz] = normals[side];
     const wx = cs * nx + sn * nz; const wz = -sn * nx + cs * nz;
     walls.push({ side, object: o, nx: wx, nz: wz, at: spec.x * wx + spec.z * wz + (nx !== 0 ? spec.w : spec.d) / 2, h: upper !== null && side !== 'front' ? upper.h : INTERIOR.wallH });
+    yield 'pocket:walls';
   }
   rectW(0, -spec.d / 2 - T / 2, spec.w / 2 + T, T / 2);
   rectW(0, spec.d / 2 + T / 2, spec.w / 2 + T, T / 2);
@@ -1034,7 +1043,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
     const t = new Parts();
     gateGeometry(t, g.style, kit, L, Tk, seed + 503 * (k + 1));
     gateFrame(S, g.style, kit, L, Tk, trs(g.lx, top, g.lz, yawG));
-    const o = meshOf(t, `ewa:interior:${id}:gate:${g.id}:mesh`, false, d);   // transient: no shadow draws
+    const o = yield* meshOf(t, `ewa:interior:${id}:gate:${g.id}:mesh`, false, d);   // transient: no shadow draws
     if (!o) continue;
     const holder = new Group();
     holder.name = `ewa:interior:${id}:gate:${g.id}`;
@@ -1069,7 +1078,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
     holder.position.set(s.lx, top, s.lz);
     holder.rotation.y = yawS;
     let moving: Object3D | null = null;
-    const mv = meshOf(sp.moving, `ewa:interior:${id}:switch:${s.id}:moving`, false, d);
+    const mv = yield* meshOf(sp.moving, `ewa:interior:${id}:switch:${s.id}:moving`, false, d);
     if (mv) {
       const pivot = new Group();
       pivot.name = `ewa:interior:${id}:switch:${s.id}:pivot`;
@@ -1079,7 +1088,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
       holder.add(pivot);
       moving = pivot;
     }
-    const gl = meshOf(sp.glow, `ewa:interior:${id}:switch:${s.id}:glow`, false, d);
+    const gl = yield* meshOf(sp.glow, `ewa:interior:${id}:switch:${s.id}:glow`, false, d);
     if (gl) { gl.visible = false; holder.add(gl); }
     hall.add(holder);
     switches.push({ id: s.id, kind: s.kind, holder, moving, glow: gl, off: [sp.off[0], sp.pivot[1] + sp.off[1]], on: [sp.on[0], sp.pivot[1] + sp.on[1]] });
@@ -1087,13 +1096,13 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   }
 
   // merged statics ------------------------------------------------------------------------------------------------
-  const flatMesh = meshOf(F, `ewa:interior:${id}:floor`, false, d);
+  const flatMesh = yield* meshOf(F, `ewa:interior:${id}:floor`, false, d);
   if (flatMesh) hall.add(flatMesh);
   yield 'pocket:merge';
-  const stat = meshOf(S, `ewa:interior:${id}:static`, true, d);
+  const stat = yield* meshOf(S, `ewa:interior:${id}:static`, true, d);
   if (stat) hall.add(stat);
   yield 'pocket:merge';
-  const dress = meshOf(P, `ewa:interior:${id}:dressing`, false, d);
+  const dress = yield* meshOf(P, `ewa:interior:${id}:dressing`, false, d);
   if (dress) hall.add(dress);
   const water = waterMesh(W, kit.water, `ewa:interior:${id}:water`, d);
   if (water) hall.add(water);
@@ -1110,14 +1119,24 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   const mounds = [new Parts(), new Parts()];
   const salt = seed & 0xffff;
   const groundLayer = tree ? d.palette.terrainLayers[0] : d.zoneSet.rock;
-  mounds.forEach((M, k) => moundParts(M, groundLayer, fhw, fhd, k === 1 ? 2 : 1, ground, salt));
-  yield 'pocket:mounds';
+  for (const [k, M] of mounds.entries()) {
+    moundParts(M, groundLayer, fhw, fhd, k === 1 ? 2 : 1, ground, salt);
+    yield 'pocket:mounds';
+  }
   const ihw = spec.w / 2 + T + 0.6; const ihd = spec.d / 2 + T + 0.6;
   const spacing = tree ? INTERIOR.canopyTreeSpacing : 3.2;
-  const kinds: PropGeo[] = tree
-    ? [0, 1, 2].map((k) => buildTree(tree.bark, tree.leaf, tree.shape, (seed ^ 0x7ee5) + k * 977))
-    : [0, 1, 2].map((k) => buildRock(d.zoneSet.rock, (seed ^ 0x40c1) + k * 31, { size: 1.5, squash: 0.75, elongate: 1.3, cuts: [3, 5] }));
-  yield 'pocket:canopy-kinds';
+  const kinds: PropGeo[] = [];
+  for (let k = 0; k < 3; k++) {
+    kinds.push(tree
+      ? buildTree(tree.bark, tree.leaf, tree.shape, (seed ^ 0x7ee5) + k * 977)
+      : buildRock(d.zoneSet.rock, (seed ^ 0x40c1) + k * 31, { size: 1.5, squash: 0.75, elongate: 1.3, cuts: [3, 5] }));
+    yield 'pocket:canopy-kinds';
+  }
+  // what stands on the knoll is copied in by the thousand: a step ends after so many vertices, not after a row
+  let planted = 0;
+  const plant = (g: PropGeo, m: Matrix4, from: readonly Parts[]): void => {
+    from.forEach((Tp, k) => { addPropTier(Tp, g, k as 0 | 1 | 2, m); planted += tierVerts(g, k as 0 | 1 | 2); });
+  };
   const nxT = Math.max(1, Math.round((2 * ihw) / spacing)); const nzT = Math.max(1, Math.round((2 * ihd) / spacing));
   for (let j = 0; j < nzT; j++) for (let i = 0; i < nxT; i++) {
     const h1 = hash2(i, j, seed); const h2 = hash2(i, j, seed + 1);
@@ -1125,8 +1144,8 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
     const y = knoll(lx, lz, fhw, fhd, ground(lx, lz), salt) - (tree ? 0.5 : 0.6);
     const m = trs(lx, y, lz, h1 * TAU, tree ? 0.85 + h2 * 0.25 : 0.9 + h1 * 0.8);
     const g = kinds[(i * 7 + j) % 3]!;
-    tiers.forEach((Tp, k) => addPropTier(Tp, g, k as 0 | 1 | 2, m));
-    if (i === nxT - 1) yield 'pocket:canopy';
+    plant(g, m, tiers);
+    if (planted >= PLANT_VERTS) { planted = 0; yield 'pocket:canopy'; }
   }
   for (const g of kinds) disposeProp(g);
   yield 'pocket:canopy';
@@ -1134,24 +1153,28 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   const under = foliageOf(d.zoneSet);
   if (tree && under) {
     const bushes = [0, 1, 2].map((k) => buildBush(under, (seed ^ 0xb0b) + k, 1.5, d.zoneSet.biome === 'sky'));
+    yield 'pocket:undergrowth';
+    const near = tiers.slice(0, 2);
     const bs = 1.9;
     const nxB = Math.max(1, Math.round((2 * ihw) / bs)); const nzB = Math.max(1, Math.round((2 * ihd) / bs));
     for (let j = 0; j < nzB; j++) for (let i = 0; i < nxB; i++) {
       const h1 = hash2(i, j, seed + 5); const h2 = hash2(i, j, seed + 6);
       const lx = -ihw + ((i + 0.15 + h1 * 0.7) * 2 * ihw) / nxB; const lz = -ihd + ((j + 0.15 + h2 * 0.7) * 2 * ihd) / nzB;
       const m = trs(lx, knoll(lx, lz, fhw, fhd, ground(lx, lz), salt) - 0.35, lz, h2 * TAU, 0.85 + h1 * 0.5);
-      tiers.forEach((Tp, k) => { if (k < 2 || (i + j) % 2 === 0) addPropTier(Tp, bushes[(i + 2 * j) % 3]!, k as 0 | 1 | 2, m); });
+      plant(bushes[(i + 2 * j) % 3]!, m, (i + j) % 2 === 0 ? tiers : near);
+      if (planted >= PLANT_VERTS) { planted = 0; yield 'pocket:undergrowth'; }
     }
     for (const g of bushes) disposeProp(g);
     yield 'pocket:undergrowth';
   }
   let canopyLod: LOD | null = null;
   // each level: the knoll (no shadow; lod2 a coarser grid) + the crowns (casting at lod0 only)
-  const moundMeshes = mounds.map((M, k) => meshOf(M, `ewa:interior:${id}:canopy:mound${k}`, false, d));
+  const moundMeshes: (Object3D | null)[] = [];
+  for (const [k, M] of mounds.entries()) moundMeshes.push(yield* meshOf(M, `ewa:interior:${id}:canopy:mound${k}`, false, d));
   yield 'pocket:canopy-merge';
   const levels: (Group | null)[] = [];
   for (let k = 0; k < tiers.length; k++) {
-    const crowns = meshOf(tiers[k]!, `ewa:interior:${id}:canopy:lod${k}`, k === 0, d);
+    const crowns = yield* meshOf(tiers[k]!, `ewa:interior:${id}:canopy:lod${k}`, k === 0, d);
     const mound = moundMeshes[k === 2 ? 1 : 0] ?? null;
     let lv: Group | null = null;
     if (crowns && mound) {
@@ -1186,12 +1209,14 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   const rx = spec.w / 2 + off; const rz = spec.d / 2 + off;
   run(-rx, -rz, rx, -rz); run(rx, -rz + INTERIOR.rimSpacing, rx, rz); run(-rx, -rz + INTERIOR.rimSpacing, -rx, rz);
   run(-rx + INTERIOR.rimSpacing, rz, -1.8, rz); run(1.8, rz, rx - INTERIOR.rimSpacing, rz);
-  ring.forEach(([lx, lz], k) => {
+  yield 'pocket:rim';
+  for (const [k, [lx, lz]] of ring.entries()) {
     const h = hash2(k, 3, seed);
-    addPropTier(R, rimGeo[k % 2]!, 0, trs(lx + (h - 0.5) * 0.4, ground(lx, lz) - 0.06, lz + (hash2(k, 4, seed) - 0.5) * 0.4, h * TAU, 0.85 + h * 0.4));
-  });
+    plant(rimGeo[k % 2]!, trs(lx + (h - 0.5) * 0.4, ground(lx, lz) - 0.06, lz + (hash2(k, 4, seed) - 0.5) * 0.4, h * TAU, 0.85 + h * 0.4), [R]);
+    if (planted >= PLANT_VERTS) { planted = 0; yield 'pocket:rim'; }
+  }
   for (const g of rimGeo) disposeProp(g);
-  const rim = meshOf(R, `ewa:interior:${id}:rim`, false, d);
+  const rim = yield* meshOf(R, `ewa:interior:${id}:rim`, false, d);
   if (rim) root.add(rim);
 
   root.userData.ewaInterior = { id, template: spec.template, theme: spec.theme, innerWalls, gates: gates.length, switches: switches.length, props };

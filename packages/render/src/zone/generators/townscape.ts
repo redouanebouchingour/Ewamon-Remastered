@@ -11,6 +11,7 @@ import type { Biome, BuildingSpec } from '../../contracts.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
 import { beam, box, lathe, strip, trs, trsEuler, type Parts, type V3 } from '../geo.js';
 import { hash2, valueNoise } from '../prng.js';
+import type { Steps } from '../../steps.js';
 import type { BiomeSet } from './set.js';
 import { hangingLantern } from './common.js';
 import { wallTopOf } from './buildings.js';
@@ -368,7 +369,7 @@ function limb(parts: Parts, surface: SurfaceId, pts: readonly V3[], r0: number, 
 }
 
 /** Giant ribs, their spine and a skull that looks at the town (see `HorizonPiece`), local x along the spine. */
-function bones(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'bones' }>, ground: (x: number, z: number) => number, seed: number): void {
+function* bones(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'bones' }>, ground: (x: number, z: number) => number, seed: number): Steps<void> {
   const c = Math.cos(q.yaw); const s = Math.sin(q.yaw);
   const w = (lx: number, y: number, lz: number): V3 => [q.x + c * lx + s * lz, y, q.z - s * lx + c * lz];
   const B: SurfaceId = 'plaster';      // painted: the chalk of the square is a ground surface, three samples for one, and shows its flags
@@ -398,6 +399,7 @@ function bones(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'bones' }>, ground
         limb(parts, B, [w(x, y, 0), w(x - 0.5, y + thick * 2.6, 0)], thick * 0.7, thick * 0.12, 5);
       }
     }
+    yield 'townscape:horizon';
     if (!q.skull) { parts.paint(null); continue; }
     // at the head of the spine, chin in the sand, turned to the square: a brow, two holes that were eyes, horns
     const K = q.h * 0.36; const [sx, , sz] = w(((q.n - 1) / 2) * q.step + K * 2.1, 0, K * 1.3);
@@ -419,10 +421,11 @@ function bones(tiers: Tiers, q: Extract<HorizonPiece, { kind: 'bones' }>, ground
 }
 
 /** Pylons over the hills, the wires between them hanging: each carries a lamp of lightning on its head. */
-function pylons(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: Extract<HorizonPiece, { kind: 'pylons' }>, ground: (x: number, z: number) => number): void {
+function* pylons(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: Extract<HorizonPiece, { kind: 'pylons' }>, ground: (x: number, z: number) => number): Steps<void> {
   const feet = q.at.map(([x, z]) => [x, ground(x, z), z] as const);
   const arm = q.h * 0.2;
   for (const [i, f] of feet.entries()) {
+    if (i > 0) yield 'townscape:horizon';
     const n = feet[Math.min(i + 1, feet.length - 1)]!; const p = feet[Math.max(i - 1, 0)]!;
     const yaw = Math.atan2(-(n[2] - p[2]), n[0] - p[0]); const m = trs(f[0], f[1], f[2], yaw);
     for (const parts of tiersAt(f[0], f[2])) {
@@ -449,9 +452,9 @@ function pylons(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: Extr
   }
 }
 
-/** One piece of a town's horizon, in world space. */
-export function buildHorizon(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: HorizonPiece, ground: (x: number, z: number) => number, seed: number): void {
+/** One piece of a town's horizon, in world space, as resumable steps (steps.ts): a yield between pylons, and in every tier of bones. */
+export function* horizonSteps(tiersAt: (x: number, z: number) => Tiers, set: BiomeSet, q: HorizonPiece, ground: (x: number, z: number) => number, seed: number): Steps<void> {
   if (q.kind === 'peak') peak(tiersAt(q.x, q.z), q, ground(q.x, q.z), seed);
-  else if (q.kind === 'bones') bones(tiersAt(q.x, q.z), q, ground, seed);
-  else pylons(tiersAt, set, q, ground);
+  else if (q.kind === 'bones') yield* bones(tiersAt(q.x, q.z), q, ground, seed);
+  else yield* pylons(tiersAt, set, q, ground);
 }

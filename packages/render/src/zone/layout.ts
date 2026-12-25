@@ -80,6 +80,11 @@ export function roadDistance(roads: readonly Road[], x: number, z: number): numb
   return best;
 }
 
+/** `Math.hypot(dx, dz) < r`, most of the time without the root: what lies r away along one axis is no nearer. */
+export function within(dx: number, dz: number, r: number): boolean {
+  return dx < r && dx > -r && dz < r && dz > -r && Math.hypot(dx, dz) < r;
+}
+
 /** World → building-local (inverse yaw about +Y). */
 function toLocal(b: { readonly x: number; readonly z: number; readonly yaw: number }, x: number, z: number): Vec2 {
   const dx = x - b.x; const dz = z - b.z;
@@ -551,15 +556,19 @@ export interface SplatContext {
   readonly pockets: readonly PocketRect[];
 }
 
+/** A water sample at (x, z) or `d` m from it along ±x / ±z: `wetNear` (terrain/field.ts), the same five reads without a list of them per call. */
+export function wetAround(f: HeightfieldData, x: number, z: number, d: number): boolean {
+  return wetAt(f, x, z) || wetAt(f, x + d, z) || wetAt(f, x - d, z) || wetAt(f, x, z + d) || wetAt(f, x, z - d);
+}
+
+function wetAt(f: HeightfieldData, x: number, z: number): boolean {
+  const col = Math.round((x - f.originX) / f.step); const row = Math.round((z - f.originZ) / f.step);
+  return col >= 0 && row >= 0 && col < f.res && row < f.res && f.water[row * f.res + col] === 1;
+}
+
 export function createSplatContext(plan: ZoneLayoutPlan, buildings: readonly BuildingSpec[], seed: number, interiors?: readonly InteriorSpec[]): SplatContext {
   const field = plan.field;
-  // the sample and its four `d` m neighbours (in that order), without allocating the offset list per call
-  const wetAt = (f: HeightfieldData, x: number, z: number, ox: number, oz: number): boolean => {
-    const col = Math.round((x + ox - f.originX) / f.step); const row = Math.round((z + oz - f.originZ) / f.step);
-    return col >= 0 && row >= 0 && col < f.res && row < f.res && f.water[row * f.res + col] === 1;
-  };
-  const wet = field === undefined || !plan.water.some((w) => !roundBody(w)) ? null : (x: number, z: number, d: number): boolean =>
-    wetAt(field, x, z, 0, 0) || wetAt(field, x, z, d, 0) || wetAt(field, x, z, -d, 0) || wetAt(field, x, z, 0, d) || wetAt(field, x, z, 0, -d);
+  const wet = field === undefined || !plan.water.some((w) => !roundBody(w)) ? null : (x: number, z: number, d: number): boolean => wetAround(field, x, z, d);
   return { plan, roads: [...plan.roads, ...plan.doorPaths], buildings, salt: seed & 0xffff, pockets: pocketRects(interiors), wet };
 }
 
@@ -574,11 +583,20 @@ export function createSplatContext(plan: ZoneLayoutPlan, buildings: readonly Bui
  * a building whose centre distance exceeds `3 + h` can never pass `fd < 3`. Both tests carry a 1e-3 m slack (far above
  * float error), so the skipped terms provably never decide a min / max; the terms kept run the same float expressions
  * in the same order, and the result is bit-identical to the full loops. Points outside the grid take the full loops.
+ *
+ * The cells are filled from coarser ones (`SPLAT_COARSE`² cells each) by the same argument: a segment the coarse cell leaves
+ * out is above the best by more than any cell inside it keeps. `roadEdge` and `scatterClear` read the same cells.
  */
-interface SplatCell { readonly segs: Int32Array; readonly blds: Int32Array }
+interface SplatCell {
+  readonly segs: Int32Array; readonly blds: Int32Array;
+  /** grass patches that come within `PATCH_PAD` of the cell, round ponds that wear its ground */
+  readonly pats: Int32Array; readonly ponds: Int32Array;
+}
 interface SplatIndex {
   readonly x0: number; readonly z0: number; readonly n: number;
   readonly cells: (SplatCell | undefined)[];
+  /** per coarse cell: the segments its cells choose from */
+  readonly coarse: (Int32Array | undefined)[];
   /** flat road segments (road order, then point order) */
   readonly ax: Float64Array; readonly az: Float64Array; readonly bx: Float64Array; readonly bz: Float64Array;
   readonly segRoad: Int32Array;
@@ -591,7 +609,9 @@ interface SplatIndex {
 }
 
 const SPLAT_CELL = 4;
+const SPLAT_COARSE = 4;
 const SPLAT_SLACK = 1e-3;
+const PATCH_PAD = 3;
 /** The grid reaches this far past the field half (skirt samples of a neighbour's splat land a little outside). */
 const SPLAT_GRID_PAD = 72;
 const splatIndexes = new WeakMap<SplatContext, SplatIndex>();
@@ -617,9 +637,31 @@ function splatIndexOf(c: SplatContext): SplatIndex {
   const [bCos, bSin] = yaws(c.buildings); const [pCos, pSin] = yaws(c.pockets); const [eCos, eSin] = yaws(c.plan.grassPatches);
   const ext = c.plan.half + SPLAT_GRID_PAD;
   const n = Math.ceil((2 * ext) / SPLAT_CELL);
-  ix = { x0: -ext, z0: -ext, n, cells: new Array<SplatCell | undefined>(n * n), ax, az, bx, bz, segRoad, roadHalfW, roadPath, bCos, bSin, pCos, pSin, eCos, eSin };
+  ix = { x0: -ext, z0: -ext, n, cells: new Array<SplatCell | undefined>(n * n), coarse: [], ax, az, bx, bz, segRoad, roadHalfW, roadPath, bCos, bSin, pCos, pSin, eCos, eSin };
   splatIndexes.set(c, ix);
   return ix;
+}
+
+/** The segments of `from` (null = all) that can be the nearest road or the nearest path within `h` of (cx, cz). */
+function nearestSegs(ix: SplatIndex, from: Int32Array | null, cx: number, cz: number, h: number): Int32Array {
+  const m = from === null ? ix.segRoad.length : from.length;
+  const v = new Float64Array(m);
+  let bestRoad = Infinity; let bestPath = Infinity;
+  for (let k = 0; k < m; k++) {
+    const s = from === null ? k : from[k]!;
+    const r = ix.segRoad[s]!;
+    const d = distToSegment(cx, cz, ix.ax[s]!, ix.az[s]!, ix.bx[s]!, ix.bz[s]!) - ix.roadHalfW[r]!;
+    v[k] = d;
+    if (ix.roadPath[r] === 1) { if (d < bestPath) bestPath = d; } else if (d < bestRoad) bestRoad = d;
+  }
+  const segs: number[] = [];
+  for (let k = 0; k < m; k++) {
+    const s = from === null ? k : from[k]!;
+    const best = ix.roadPath[ix.segRoad[s]!] === 1 ? bestPath : bestRoad;
+    // keep unless provably above the group's minimum everywhere in the cell (NaN fails the skip test: kept)
+    if (!(v[k]! - h > best + h + SPLAT_SLACK)) segs.push(s);
+  }
+  return Int32Array.from(segs);
 }
 
 function splatCell(c: SplatContext, ix: SplatIndex, col: number, row: number): SplatCell {
@@ -628,26 +670,67 @@ function splatCell(c: SplatContext, ix: SplatIndex, col: number, row: number): S
   if (hit !== undefined) return hit;
   const cx = ix.x0 + (col + 0.5) * SPLAT_CELL; const cz = ix.z0 + (row + 0.5) * SPLAT_CELL;
   const h = SPLAT_CELL * Math.SQRT1_2 + SPLAT_SLACK;          // half-diagonal, padded for points floored into the cell
-  const m = ix.segRoad.length;
-  const v = new Float64Array(m);
-  let bestRoad = Infinity; let bestPath = Infinity;
-  for (let s = 0; s < m; s++) {
-    const r = ix.segRoad[s]!;
-    const d = distToSegment(cx, cz, ix.ax[s]!, ix.az[s]!, ix.bx[s]!, ix.bz[s]!) - ix.roadHalfW[r]!;
-    v[s] = d;
-    if (ix.roadPath[r] === 1) { if (d < bestPath) bestPath = d; } else if (d < bestRoad) bestRoad = d;
-  }
-  const segs: number[] = [];
-  for (let s = 0; s < m; s++) {
-    const best = ix.roadPath[ix.segRoad[s]!] === 1 ? bestPath : bestRoad;
-    // keep unless provably above the group's minimum everywhere in the cell (NaN fails the skip test: kept)
-    if (!(v[s]! - h > best + h + SPLAT_SLACK)) segs.push(s);
-  }
+  const ccol = Math.floor(col / SPLAT_COARSE); const crow = Math.floor(row / SPLAT_COARSE);
+  const ckey = crow * ix.n + ccol; const side = SPLAT_COARSE * SPLAT_CELL;
+  const near = ix.coarse[ckey] ??= nearestSegs(ix, null, ix.x0 + (ccol + 0.5) * side, ix.z0 + (crow + 0.5) * side, SPLAT_COARSE * h);
   const blds: number[] = [];
   c.buildings.forEach((b, bi) => { if (!(footprintDistance(b, cx, cz) - h >= 3 + SPLAT_SLACK)) blds.push(bi); });
-  const cell = { segs: Int32Array.from(segs), blds: Int32Array.from(blds) };
+  // a patch reaches no further than its longer half axis, a pond's bank 3 m past its radius
+  const pats: number[] = []; const ponds: number[] = [];
+  c.plan.grassPatches.forEach((e, i) => { if (Math.hypot(cx - e.x, cz - e.z) <= Math.max(e.rx, e.rz) + PATCH_PAD + h + SPLAT_SLACK) pats.push(i); });
+  c.plan.water.forEach((w, i) => { if (roundBody(w) && Math.hypot(cx - w.cx, cz - w.cz) <= w.r + 3 + h + SPLAT_SLACK) ponds.push(i); });
+  const cell = { segs: nearestSegs(ix, near, cx, cz, h), blds: Int32Array.from(blds), pats: Int32Array.from(pats), ponds: Int32Array.from(ponds) };
   ix.cells[key] = cell;
   return cell;
+}
+
+/** The cell (x, z) lies in; null outside the grid. */
+function cellAt(c: SplatContext, ix: SplatIndex, x: number, z: number): SplatCell | null {
+  const col = Math.floor((x - ix.x0) / SPLAT_CELL); const row = Math.floor((z - ix.z0) / SPLAT_CELL);
+  return col >= 0 && row >= 0 && col < ix.n && row < ix.n ? splatCell(c, ix, col, row) : null;
+}
+
+/** `roadDistance` to the roads and paths of `c`, from its cells: the same number (a road's half width taken off each segment, not off their minimum, rounds alike). */
+export function roadEdge(c: SplatContext, x: number, z: number): number {
+  const ix = splatIndexOf(c);
+  return edgeIn(c, ix, cellAt(c, ix, x, z), x, z);
+}
+
+function edgeIn(c: SplatContext, ix: SplatIndex, cell: SplatCell | null, x: number, z: number): number {
+  if (cell === null) return roadDistance(c.roads, x, z);
+  const segs = cell.segs;
+  let best = Infinity;
+  for (let k = 0; k < segs.length; k++) {
+    const s = segs[k]!;
+    const d = distToSegment(x, z, ix.ax[s]!, ix.az[s]!, ix.bx[s]!, ix.bz[s]!) - ix.roadHalfW[ix.segRoad[s]!]!;
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Whether (x, z) lies in a grass patch grown by `pad` (`inEllipse`, its yaw's cos / sin at hand); `cell` only for a pad up to `PATCH_PAD`. */
+function inPatch(patches: ZoneLayoutPlan['grassPatches'], ix: SplatIndex, cell: SplatCell | null, x: number, z: number, pad: number): boolean {
+  const n = cell === null ? patches.length : cell.pats.length;
+  for (let k = 0; k < n; k++) {
+    const i = cell === null ? k : cell.pats[k]!;
+    const e = patches[i]!;
+    const dx = x - e.x; const dz = z - e.z;
+    const cs = ix.eCos[i]!; const sn = ix.eSin[i]!;
+    const lx = cs * dx - sn * dz; const lz = sn * dx + cs * dz;
+    const rx = e.rx + pad; const rz = e.rz + pad;
+    if ((lx * lx) / (rx * rx) + (lz * lz) / (rz * rz) <= 1) return true;
+  }
+  return false;
+}
+
+/** `footprintDistance` to building `bi` of `c`, with its yaw's cos / sin at hand. */
+function buildingEdge(c: SplatContext, ix: SplatIndex, bi: number, x: number, z: number): number {
+  const b = c.buildings[bi]!;
+  const dx = x - b.x; const dz = z - b.z;
+  const cs = ix.bCos[bi]!; const sn = ix.bSin[bi]!;
+  const lx = cs * dx - sn * dz; const lz = sn * dx + cs * dz;
+  const qx = Math.max(0, Math.abs(lx) - b.w / 2); const qz = Math.max(0, Math.abs(lz) - b.d / 2);
+  return Math.sqrt(qx * qx + qz * qz);
 }
 
 /**
@@ -673,8 +756,7 @@ export function splatAt(c: SplatContext, x: number, z: number, out: SplatFields)
     if (inside > out.plaza) out.plaza = inside;
   }
   let rd = Infinity; let pathRd = Infinity;
-  const col = Math.floor((x - ix.x0) / SPLAT_CELL); const row = Math.floor((z - ix.z0) / SPLAT_CELL);
-  const cell = col >= 0 && row >= 0 && col < ix.n && row < ix.n ? splatCell(c, ix, col, row) : null;
+  const cell = cellAt(c, ix, x, z);
   if (cell === null) {
     for (const r of c.roads) {
       const d = distToPolyline(r.points, x, z) - r.width / 2;
@@ -702,34 +784,21 @@ export function splatAt(c: SplatContext, x: number, z: number, out: SplatFields)
   const n3 = valueNoise(x * 0.35, z * 0.35, c.salt + 13);
   let detail = -rd + 0.02 + n1 * 0.22 + n3 * 0.6;                          // road fringe: broken, irregular
   detail = Math.max(detail, -pathRd + 0.35 + n1 * 0.2);
-  const buildings = c.buildings;
-  const nb = cell === null ? buildings.length : cell.blds.length;
+  const nb = cell === null ? c.buildings.length : cell.blds.length;
   for (let k = 0; k < nb; k++) {
-    const bi = cell === null ? k : cell.blds[k]!;
-    const b = buildings[bi]!;
-    const dx = x - b.x; const dz = z - b.z;                                // footprintDistance, cos / sin precomputed
-    const cs = ix.bCos[bi]!; const sn = ix.bSin[bi]!;
-    const lx = cs * dx - sn * dz; const lz = sn * dx + cs * dz;
-    const qx = Math.max(0, Math.abs(lx) - b.w / 2); const qz = Math.max(0, Math.abs(lz) - b.d / 2);
-    const fd = Math.sqrt(qx * qx + qz * qz);
+    const fd = buildingEdge(c, ix, cell === null ? k : cell.blds[k]!, x, z);
     if (fd < 3) detail = Math.max(detail, 0.3 - fd + n1 * 0.25 + n3 * 0.45);
   }
-  for (const w of plan.water) {
-    if (!roundBody(w)) continue;
+  const nw = cell === null ? plan.water.length : cell.ponds.length;
+  for (let k = 0; k < nw; k++) {
+    const w = plan.water[cell === null ? k : cell.ponds[k]!]!;
+    if (cell === null && !roundBody(w)) continue;
     const d = Math.hypot(x - w.cx, z - w.cz);
     if (d < w.r + 3) detail = Math.max(detail, w.r + 0.7 - d + n1 * 0.35 + n3 * 0.3);
   }
   // rivers, lakes and seas: a broken shore band from the water mask (wet within 1 m / 2 m)
   if (c.wet !== null && c.wet(x, z, 2.2)) detail = Math.max(detail, (c.wet(x, z, 1.1) ? 0.55 : 0.12) + n1 * 0.35 + n3 * 0.3);
-  const patches = plan.grassPatches;
-  for (let i = 0; i < patches.length; i++) {                               // inEllipse(e, x, z, 1.2), cos / sin precomputed
-    const e = patches[i]!;
-    const dx = x - e.x; const dz = z - e.z;
-    const cs = ix.eCos[i]!; const sn = ix.eSin[i]!;
-    const lx = cs * dx - sn * dz; const lz = sn * dx + cs * dz;
-    const rx = e.rx + 1.2; const rz = e.rz + 1.2;
-    if ((lx * lx) / (rx * rx) + (lz * lz) / (rz * rz) <= 1) detail = Math.max(detail, -0.2);   // keep patches green
-  }
+  if (inPatch(plan.grassPatches, ix, cell, x, z, 1.2)) detail = Math.max(detail, -0.2);        // keep patches green
   detail = Math.max(detail, (n2 - 0.86) * 3 + n1 * 0.2);                    // rare worn patches
   const edge = Math.max(Math.abs(x), Math.abs(z)) - (plan.half - FIELD_MARGIN);
   if (edge > 2) detail = Math.max(detail, (edge - 6) * 0.25 + n2 * 0.8);   // the margin's rougher ground
@@ -745,12 +814,14 @@ export function roundBody(w: Pick<WaterBody, 'r' | 'x0' | 'x1' | 'z0' | 'z1'>): 
 
 export function scatterClear(c: SplatContext, x: number, z: number, r: number, allowPatches: boolean): boolean {
   const plan = c.plan;
-  if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + r + 0.8) return false;
-  if (roadDistance(c.roads, x, z) < r + 0.4) return false;
-  for (const b of c.buildings) if (footprintDistance(b, x, z) < r + 1.0) return false;
-  for (const [px, pz] of plan.points) if (Math.hypot(px - x, pz - z) < r + 1.5) return false;
-  for (const w of plan.water) if (roundBody(w) && Math.hypot(w.cx - x, w.cz - z) < w.r * 1.05 + r + 0.6) return false;
+  if (plan.plaza && within(x - plan.plaza.x, z - plan.plaza.z, plan.plaza.r + r + 0.8)) return false;
+  const ix = splatIndexOf(c);
+  const cell = cellAt(c, ix, x, z);
+  if (edgeIn(c, ix, cell, x, z) < r + 0.4) return false;
+  const near = cell !== null && r + 1.0 <= 3 ? cell.blds : null;           // a cell knows the buildings within 3 m
+  for (let k = 0; k < (near === null ? c.buildings.length : near.length); k++) if (buildingEdge(c, ix, near === null ? k : near[k]!, x, z) < r + 1.0) return false;
+  for (const p of plan.points) if (within(p[0] - x, p[1] - z, r + 1.5)) return false;
+  for (const w of plan.water) if (within(w.cx - x, w.cz - z, w.r * 1.05 + r + 0.6) && roundBody(w)) return false;
   if (inSetPiece(plan, x, z, r)) return false;
-  if (!allowPatches) for (const e of plan.grassPatches) if (inEllipse(e, x, z, r + 0.5)) return false;
-  return true;
+  return allowPatches || !inPatch(plan.grassPatches, ix, r + 0.5 <= PATCH_PAD ? cell : null, x, z, r + 0.5);
 }

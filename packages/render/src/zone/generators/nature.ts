@@ -4,7 +4,6 @@
  * cuts, fBm, unwelded), tall-grass tufts, ground tufts, bushes, flower heads, stumps and logs.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { BufferAttribute, BufferGeometry } from 'three/webgpu';
 import type { SurfaceId } from '../../materials/surfaces.js';
 import { Parts, card, lathe, propGeo, trs } from '../geo.js';
 import { createPrng, valueNoise, type Prng } from '../prng.js';
@@ -265,28 +264,30 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
     cuts.push([nx, ny, nz, R * (0.5 + p.next() * 0.3)]);
   }
   const salt = seed & 0xffff;
+  const c = Math.cos(rot); const sn = Math.sin(rot);
   const tier = (seg: number, doCuts: boolean): Parts => {
     const rows = prof.length; const cols = seg + 1;
     const pos = new Float32Array(rows * cols * 3);
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const a = ((i % seg) / seg) * TAU;
-        const [r, y] = prof[j]!;
-        let x = Math.cos(a) * r * elong; let z = Math.sin(a) * r; let yy = y;
-        const c = Math.cos(rot); const sn = Math.sin(rot);
-        [x, z] = [c * x - sn * z, sn * x + c * z];
+    const y0 = R * squash * 0.3;
+    for (let i = 0; i < cols; i++) {
+      const a = ((i % seg) / seg) * TAU; const ca = Math.cos(a); const sa = Math.sin(a);
+      for (let j = 0; j < rows; j++) {
+        const r = prof[j]![0]; const y = prof[j]![1];
+        const x1 = ca * r * elong; const z1 = sa * r;
+        let x = c * x1 - sn * z1; let z = sn * x1 + c * z1; let yy = y;
         const n = valueNoise(x * 2.1 + 3, z * 2.1 + yy * 1.7, salt) * 0.6 + valueNoise(x * 4.3, z * 4.3 + yy * 3.1, salt + 5) * 0.4;
-        const len = Math.hypot(x, yy - R * squash * 0.3, z) || 1;
+        const len = Math.hypot(x, yy - y0, z) || 1;
         const d = n * 0.06 * R * 1.6;
-        x += (x / len) * d; yy += ((yy - R * squash * 0.3) / len) * d; z += (z / len) * d;
+        x += (x / len) * d; yy += ((yy - y0) / len) * d; z += (z / len) * d;
         if (doCuts) {
-          for (const [nx, ny, nz, dd] of cuts) {
-            const q = x * nx + (yy - R * squash * 0.3) * ny + z * nz - dd;
-            if (q > 0) { x -= nx * q; yy -= ny * q; z -= nz * q; }
+          for (let k = 0; k < cuts.length; k++) {
+            const cut = cuts[k]!;
+            const q = x * cut[0] + (yy - y0) * cut[1] + z * cut[2] - cut[3];
+            if (q > 0) { x -= cut[0] * q; yy -= cut[1] * q; z -= cut[2] * q; }
           }
         }
-        const k = j * cols + i;
-        pos[k * 3] = x; pos[k * 3 + 1] = yy - R * squash * 0.18; pos[k * 3 + 2] = z;
+        const k = (j * cols + i) * 3;
+        pos[k] = x; pos[k + 1] = yy - R * squash * 0.18; pos[k + 2] = z;
       }
     }
     const index: number[] = [];
@@ -294,17 +295,9 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
       const a = j * cols + i; const b = a + 1; const c = a + cols; const d = c + 1;
       index.push(a, c, b, b, c, d);
     }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos, 3));
     const uv = new Float32Array(rows * cols * 2);
     for (let k = 0; k < rows * cols; k++) { uv[k * 2] = pos[k * 3]! + pos[k * 3 + 2]! * 0.5; uv[k * 2 + 1] = pos[k * 3 + 1]!; }
-    g.setAttribute('uv', new BufferAttribute(uv, 2));
-    g.setIndex(index);
-    const flat = g.toNonIndexed();
-    flat.computeVertexNormals();
-    const parts = new Parts().add(surface, flat);
-    g.dispose(); flat.dispose();
-    return parts;
+    return new Parts().addMesh(surface, pos, uv, index, null);
   };
   return propGeo(tier(16, true), tier(8, true), tier(6, false), null, [surface]);
 }

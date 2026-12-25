@@ -501,6 +501,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     wallSolid(L0, wd, true);
     wallSolid(L1, { ...wd, openings: [] }, false);
     frameWall(L0, L1, st, wd, p, wd.height > 2.4);
+    yield 'building:wall';
     dressOpenings(L0, st, wd, p, spec.seed, wi * PANES_PER_WALL + 1);
     // lod1: flush panes and a door slab on the solid wall
     for (const [k, op] of wd.openings.entries()) {
@@ -553,6 +554,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     for (const sz of [-1, 1]) for (let x = -hw + 0.35; x < hw - 0.2; x += 0.7) box(L0, st.metal, x, wallTop - 0.35, sz * (roofDepth / 2 + 0.09), 0.14, 0.14, 0.05, 0, 0.02);
     for (const sx of [-1, 1]) for (let z = -roofDepth / 2 + 0.35; z < roofDepth / 2 - 0.2; z += 0.7) box(L0, st.metal, sx * (hw + 0.09), wallTop - 0.35, z, 0.05, 0.14, 0.14, 0, 0.02);
   }
+  yield 'building:roof';
   roof(L1, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
   roof(L2, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
   // gable infill for lod1/lod2 (solid walls have no gable in lod2)
@@ -619,6 +621,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   }
 
   if (grand && !crypt && st.banner !== undefined && doorOp) banners([L0, L1], st.banner, st.metal, walls.filter((q) => q.m.elements[10]! > 0.99), doorOp, hw, wallTop, jetty + hd + 0.1);
+  yield 'building:dressing';
   // a tall plinth is a wall of its own: buttresses, and a moulding where the house begins
   if (drop > STAIR_DROP) {
     for (const [side, len] of [['front', w], ['back', w], ['left', d], ['right', d]] as const) {
@@ -635,6 +638,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
           for (const v of [-0.06, 0.98]) box(parts, st.door, wx, y + v, 0.2, 0.62, 0.08, 0.5, 0, 0.02, m);
         }
       }
+      yield 'building:dressing';
     }
     for (const parts of [L0, L1]) box(parts, st.trim, 0, P - 0.16, 0, w + 0.5, 0.14, d + 0.5, 0, 0.03);
   }

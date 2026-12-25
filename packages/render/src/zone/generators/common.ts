@@ -9,7 +9,7 @@ import type { BuildingSpec, SetPieceId, WaterSpec } from '../../contracts.js';
 import { WATER_DEPTH_ATTRIBUTE } from '../../materials/graph.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
 import { HOUSING_LOCAL, SET_PIECE_LIGHTS } from '../layout.js';
-import { Parts, beam, box, lathe, propGeo } from '../geo.js';
+import { Parts, beam, box, disposeTiers, lathe, propGeo } from '../geo.js';
 import { createPrng } from '../prng.js';
 import type { BiomeGenerators, PropGeo, TreeKind } from '../types.js';
 import { buildHouse } from './buildings.js';
@@ -22,30 +22,11 @@ const TAU = Math.PI * 2;
 /** Adds the geometry of a PropGeo tier to `parts` (one surface per group), transformed. */
 export function addPropTier(parts: Parts, g: PropGeo, tier: 0 | 1 | 2, m?: Matrix4): void {
   const geo = tier === 0 ? g.lod0 : tier === 1 ? g.lod1 : g.lod2;
-  const groups = geo.groups;
   const surfaces = g.surfaces;
-  if (groups.length === 0) return;
-  for (const gr of groups) {
-    const s = surfaces[gr.materialIndex ?? 0] ?? surfaces[0]!;
-    const sub = sliceGeometry(geo, gr.start, gr.count);
-    parts.add(s, sub, m);
-    sub.dispose();
-  }
+  for (const gr of geo.groups) parts.addRange(surfaces[gr.materialIndex ?? 0] ?? surfaces[0]!, geo, gr.start, gr.count, m);
 }
 
-/** A non-indexed geometry's vertex range as its own geometry (temporary). */
-function sliceGeometry(g: BufferGeometry, start: number, count: number): BufferGeometry {
-  const out = new BufferGeometry();
-  for (const name of ['position', 'normal', 'uv', 'color'] as const) {
-    const a = g.getAttribute(name);
-    if (!a) continue;
-    const arr = (a.array as Float32Array).subarray(start * a.itemSize, (start + count) * a.itemSize);
-    out.setAttribute(name, new BufferAttribute(arr, a.itemSize));
-  }
-  return out;
-}
-
-export function disposeProp(g: PropGeo): void { g.lod0.dispose(); g.lod1.dispose(); g.lod2.dispose(); }
+export function disposeProp(g: PropGeo): void { disposeTiers(g); }
 
 /**
  * A lantern whose housing centre is exactly at set-piece-local (x, y, z); the post stands on `groundY`

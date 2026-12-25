@@ -4092,6 +4092,18 @@ tenths of the GPU's frame was the one scene pass, and four fifths of that the ar
 - **A clock for the GPU** (`gpuClock.ts`): one frame in six, timestamps on its passes, in buffers made once. The client's governor steers by it.
 - **Auto quality** (`recommendedQuality`): weak and old families start `low`, families that hold weak and strong cards alike (AMD RDNA, NVIDIA Pascal,
   Apple) start `medium` instead of `high`; the client corrects it from its own measurements.
+- **No long step in a zone build** (`zone/builder.ts`, `steps.ts`: a step is never split, so a long one is a frozen frame). What was slow was mostly
+  waste. `Parts` pushed every number into growing arrays through temporary geometries and vectors; it writes blocks of doubles now that never move and
+  are used again (`Parts.release`). Boxes and beams went through `ExtrudeGeometry` (`bevelledBox` is that geometry to the bit). A prop's
+  tiers are merged when somebody asks for one, and halls only ask for lod0. Every scatter point measured its distance to every road; it reads the
+  splat's cells (`roadEdge`, `scatterClear`). The geometry digest is worked out for who reads it, which is the tests. Then the yields: a hall's
+  thicket and its merges by vertices, water by grid points, scatter points inside a row, verges road by road, neighbours, obstacles and house walls one by one.
+  Longest step in ms, before and after (node, minimum of 18 builds on a busy machine): skyrend 314, 9.6; ewa_utopia 132, 9.6; saltmourn 77, 6.0; stormrook 76, 8.8;
+  solenne 61, 18; forgewall 60, 4.5; cinderhold 54, 21; mirevale 44, 8.8; marrowdig 42, 19; vesperveil 35, 5.4; mire_route 30, 16; ash_route 25, 11;
+  hollow_route 22, 21; deepcut_route 20, 13; tide_route 16, 10; eclipse_shrine 15, 9.1; the_rift 13, 6.5; celestial_spire 13, 4.3; galvan_route 11, 7.1;
+  siege_route 6.8, 4.6; umbral_observatory 4.6, 3.4; ascent_route 7.6, 9.6. All but the landmark is under 8 now: the set-piece builders (`cinder.ts`,
+  `capital.ts`, `marrow.ts`, ...) are plain functions, one step each, and so is the later `leagueRoom` in Solenne (13). Not counted: `terrain:chunk` (`terrain/mesh.ts`), 5 to 20 before and after.
+  `zone-steps.test` counts vertices and points between two yields, and holds the shortcuts to three and to the plain loops.
 
 ## Companions (2026-12-24, SPEC §10.7.9)
 

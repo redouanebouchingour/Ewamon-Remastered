@@ -649,22 +649,22 @@ export function jitteredPoints(x0: number, x1: number, z0: number, z1: number, d
   return drain(jitteredPointSteps(x0, x1, z0, z1, density, salt, accept));
 }
 
+/** Candidates `jitteredPointSteps` tries in one step. */
+export const POINTS_PER_STEP = 512;
+
 /**
- * `jitteredPoints` as resumable steps (Handover II, steps.ts): a yield every 256 candidates — in practice every row
- * (the same points). Hitch round (2026-12-10): every 4 096 was 12–28 ms per step with a road / cover `accept` (a
+ * `jitteredPoints` as resumable steps (Handover II, steps.ts): a yield every `POINTS_PER_STEP` candidates, inside a row
+ * too (the same points). Hitch round (2026-12-10): every 4 096 was 12–28 ms per step with a road / cover `accept` (a
  * prepare slice past its 8 ms budget, a 33 ms frame each, measured arriving in Forgewall).
  */
 export function* jitteredPointSteps(x0: number, x1: number, z0: number, z1: number, density: number, salt: number, accept: (x: number, z: number, h: number) => number): Steps<{ x: number; z: number; h: number }[]> {
   const out: { x: number; z: number; h: number }[] = [];
-  let tried = 0;
   if (density <= 0) return out;
   const cell = 1 / Math.sqrt(density);
   const i0 = Math.floor(x0 / cell); const i1 = Math.ceil(x1 / cell);
   const j0 = Math.floor(z0 / cell); const j1 = Math.ceil(z1 / cell);
-  for (let j = j0; j < j1; j++) {
-    if (tried >= 256) { tried = 0; yield 'scatter:points'; }
-    tried += i1 - i0;
-    for (let i = i0; i < i1; i++) {
+  const run = (j: number, from: number, to: number): void => {
+    for (let i = from; i < to; i++) {
       const x = (i + hash2(i, j, salt)) * cell;
       const z = (j + hash2(i, j, salt + 1)) * cell;
       if (x < x0 || x >= x1 || z < z0 || z >= z1) continue;
@@ -672,6 +672,15 @@ export function* jitteredPointSteps(x0: number, x1: number, z0: number, z1: numb
       const a = accept(x, z, h);
       if (a <= 0 || h >= a) continue;
       out.push({ x, z, h: hash2(i, j, salt + 3) });
+    }
+  };
+  let room = POINTS_PER_STEP;
+  for (let j = j0; j < j1; j++) {
+    for (let i = i0; i < i1;) {
+      if (room === 0) { room = POINTS_PER_STEP; yield 'scatter:points'; }
+      const to = Math.min(i1, i + room);
+      run(j, i, to);
+      room -= to - i; i = to;
     }
   }
   return out;

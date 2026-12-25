@@ -22,25 +22,25 @@ import { SURFACES, type SurfaceId } from '../materials/surfaces.js';
 import type { PunctualHandle } from '../lighting/rig.js';
 import { HOUSINGS_KEY, createRenderStats, type HousingTag } from '../stats.js';
 import { TerrainCollider } from '../terrain/collider.js';
-import { SCATTER_MAX_SLOPE, heightClamped, slopeAt, wetNear } from '../terrain/field.js';
+import { SCATTER_MAX_SLOPE, heightClamped, slopeAt } from '../terrain/field.js';
 import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainFields, type TerrainLayers } from '../terrain/mesh.js';
 import { createSliceStats, drain, runSliced, type SliceStats, type Steps } from '../steps.js';
 import type { Parts} from './geo.js';
-import { Digest, box, beam, card, lathe, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
+import { Digest, box, beam, card, keepBlocks, lathe, propGeoSteps, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
 import { LAMP_GLASS, LAMP_U, LANDMARK_GLASS, WINDOW_CELL } from '../materials/windows.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
-import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
+import { addPropTier, disposeProp, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
-import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildHorizon, buildTownLine, townLines } from './generators/townscape.js';
+import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, horizonSteps, townLines } from './generators/townscape.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
 import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet, type ScatterTree } from './generators/set.js';
 import { REGION_LOOKS, lookSurfaces } from './generators/looks.js';
 import { buildCloudSea } from './cloudSea.js';
 import {
-  FIELD_SIZE, HOUSING_LOCAL, createSplatContext, footprintDistance, inEllipse, inPocket, inSetPiece, layoutOf, roadDistance, scatterClear, splatAt, toWorld,
+  FIELD_SIZE, HOUSING_LOCAL, createSplatContext, footprintDistance, inEllipse, inPocket, inSetPiece, layoutOf, roadEdge, scatterClear, splatAt, toWorld, wetAround, within,
   type PocketRect, type SplatContext, type SplatFields, type ZoneLayoutPlan,
 } from './layout.js';
 import { BUILDING_LOD_LEVELS, CHUNK_SIZE, chunkGrid, type ChunkGrid } from './lod.js';
@@ -48,10 +48,10 @@ import { detailState } from './detail.js';
 import { MEADOW_STYLES, meadowSteps, meadowStyleOf, type MeadowMap } from './meadow.js';
 import { paletteFor } from './palettes.js';
 import { createPrng, fbm2, hash2, valueNoise } from './prng.js';
-import { ChunkSet, ScatterField, jitteredPointSteps, jitteredPoints, type ChunkRec, type Instance, type ScatterKind } from './scatter.js';
+import { ChunkSet, POINTS_PER_STEP, ScatterField, jitteredPointSteps, type ChunkRec, type Instance, type ScatterKind } from './scatter.js';
 import { isScatterMesh, scatterHarvest, type ScatterMesh } from './instancing.js';
 import type { Palette, PropGeo } from './types.js';
-import { buildWaterMesh } from './water.js';
+import { waterMeshSteps } from './water.js';
 import { CARD_RENDER_ORDER, splitByClass } from './split.js';
 import { stillRoot } from '../matrices.js';
 
@@ -248,13 +248,16 @@ export function buildZoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: re
 /** Runs every step of `g` with one shape cache of its own (geo.ts `swapShapeCache`): interleaved builds never share boxes. */
 function* withOwnShapeCache<T>(g: Steps<T>): Steps<T> {
   const cache = new Map<string, BufferGeometry>();
-  for (;;) {
-    const prev = swapShapeCache(cache);
-    let r: IteratorResult<string, T>;
-    try { r = g.next(); } finally { swapShapeCache(prev); }
-    if (r.done === true) return r.value;
-    yield r.value;
-  }
+  keepBlocks(true);
+  try {
+    for (;;) {
+      const prev = swapShapeCache(cache);
+      let r: IteratorResult<string, T>;
+      try { r = g.next(); } finally { swapShapeCache(prev); }
+      if (r.done === true) return r.value;
+      yield r.value;
+    }
+  } finally { keepBlocks(false); }
 }
 
 function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly SurfaceId[]): Steps<ZoneHandleImpl> {
@@ -269,7 +272,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const scatterRng = prng.fork('scatter');
   const propsRng = prng.fork('props');
   prng.fork('lights');
+  yield 'layout';
   const plan = layoutOf(spec);                           // content's zone plan (spec.plan): the builder plans no layout of its own
+  yield 'layout';
   // a crypt (content data/hideouts.ts) stands outside the zone plan: the scatter content stamps never made way for it, so
   // neither does the drawn scatter (else a rock would vanish and leave its collider)
   const splat = createSplatContext(plan, spec.buildings.filter((b) => b.kind !== 'crypt'), spec.seed, spec.interiors);
@@ -308,7 +313,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       else if (Math.abs(end[1]) >= half - 1) exits.push({ dir: end[1] > 0 ? 's' : 'n', offset: end[0] });
     }
   }
-  const neighbours = neighbourFields(spec);
+  yield 'terrain';
+  const neighbours = yield* neighbourFieldSteps(spec);
   const skirtOpts: SkirtOpts = { reach: 60, rise: spec.layout === 'route' ? 11 : 14, salt: spec.seed & 0xffff, exits, ...(neighbours.length > 0 ? { neighbours } : {}) };
   const skirtY = skirtHeightFn(h, skirtOpts);
   const skirtClear = skirtClearFn(h, skirtOpts);
@@ -321,7 +327,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     const ri = spec.regions === undefined ? -1 : spec.regions.at(body.cx, body.cz);
     const r = ri < 0 ? null : spec.regions!.list[ri]!;
     const surface = r === null ? waterSurface : regionWaterSurface(r, regionSetOf(r));
-    const w = buildWaterMesh(h, body, surface, mat(surface));
+    const w = yield* waterMeshSteps(h, body, surface, mat(surface));
     if (w) { root.add(w); record(w.geometry); }
     yield 'water';
   }
@@ -445,7 +451,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       const P = plan.plaza;
       const clear = (x: number, z: number, r: number): boolean => {
         if (!near(x, z)) return false;
-        if (roadDistance(splat.roads, x, z) < r + 0.25) return false;
+        if (roadEdge(splat, x, z) < r + 0.25) return false;
         if (inSetPiece(plan, x, z, r + 0.3)) return false;
         for (const b of spec.buildings) if (footprintDistance(b, x, z) < r + 0.3) return false;
         return true;
@@ -499,17 +505,19 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   }
   const interiorSystem = pockets.length > 0 ? new InteriorSystem(pockets) : null;
   // 6c. Phase D10 obstacles: one object each (never merged), so a cleared one can be swapped per player
-  const obstacles = buildObstacles(spec, set, mat, views, record, root);
+  const obstacles = yield* buildObstacleSteps(spec, set, mat, views, record, root);
+  yield 'obstacles';
   // 6d. camp bases: each camp's banner and one object per trophy kind per slot, all hidden until `camps.set`
   const camps = yield* buildCampSteps(spec, set, mat, views, record, root);
   // 6e. traces: other trainers' fires and flowers, hidden until `traces.set`
   const traces = buildTraces(spec, set, mat, views, record, root);
   releaseShapeCache();
-  yield 'obstacles';
+  yield 'traces';
   const chunkKeys = [...staticParts.keys()].sort((a, b) => a - b);
   for (const key of chunkKeys) {
     const tiers = staticParts.get(key)!;
-    const geo = finish(tiers);
+    const geo = yield* propGeoSteps(tiers[0], tiers[1], tiers[2]);
+    for (const t of tiers) t.release();
     shiftSurfaceU(geo, LAMP_GLASS, LAMP_U, WINDOW_CELL);          // and so do the street's; the halls' own keep burning
     const k = key >> 1; const cast = (key & 1) === 1;
     const rec = chunks.get(k);
@@ -563,8 +571,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     yield 'scatter:field';
   }
   chunks.initVisibility();
-  for (const f of fields) f.sync(chunks);
-  yield 'scatter:sync';
+  for (const f of fields) { f.sync(chunks); yield 'scatter:sync'; }
 
   // 7b. what grows where (the grass carpet and its flowers are drawn from this map, worldfx/meadow.ts)
   const zoneStyle = meadowStyleOf(spec.biome, spec.palette);
@@ -580,15 +587,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   let punctuals: PunctualHandle[] = [];
   if (deps.lighting) punctuals = deps.lighting.createPunctuals(spec.lights, root);
 
-  // digest: every builder geometry's position bytes in build order, then the instance matrices
-  const digest = new Digest();
-  for (let i = 0; i < built.geometries.length; i++) {
-    digest.add(built.geometries[i]!.getAttribute('position').array as Float32Array);
-    if ((i & 7) === 7) yield 'digest';   // every 8 geometries (hitch round: 32 took up to ~18 ms)
-  }
   let instances = 0;
-  for (const f of fields) { digest.add(f.instanceData()); instances += f.total; }
-  yield 'digest';
+  for (const f of fields) instances += f.total;
 
   root.userData[HOUSINGS_KEY] = housingTags;
   root.traverse((o) => { if ((o as Mesh).isMesh === true) ZONE_MESHES.add(o); });
@@ -599,12 +599,23 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   let lastStepMs = -1;
   let lodScale = 1;
   const geometries = built.geometries;
+  let digest: string | null = null;
   const handle: ZoneHandleImpl = {
     id: spec.id,
     group: root,
     collider,
     bounds: collider.bounds,
-    geometryDigest: digest.hex(),
+    // every builder geometry's position bytes in build order, then the instance matrices; worked out for who asks (the tests:
+    // a prepare used to hash 5 to 60 MB for nobody). Neither is written to after the build.
+    get geometryDigest() {
+      if (digest === null) {
+        const d = new Digest();
+        for (const g of geometries) d.add(g.getAttribute('position').array as Float32Array);
+        for (const f of fields) d.add(f.instanceData());
+        digest = d.hex();
+      }
+      return digest;
+    },
     palette,
     surfaces,
     spec,
@@ -738,11 +749,11 @@ function idSeed(id: string): number {
 /**
  * Phase D10: each obstacle as its own object under the zone root (a tree: the biome's first scatter tree at
  * OBSTACLE_TREE_SCALE plus a hidden stump; a boulder: a large rock), and the handle that swaps them per player. Library
- * materials only; every geometry is recorded for the digest and disposal. null when the spec has none.
+ * materials only; every geometry is recorded for the digest and disposal. null when the spec has none. A yield after each.
  */
-function buildObstacles(
+function* buildObstacleSteps(
   spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) => Material, views: BufferGeometry[], record: (g: BufferGeometry) => void, root: Group,
-): ObstaclesHandle | null {
+): Steps<ObstaclesHandle | null> {
   const list = spec.obstacles ?? [];
   if (list.length === 0) return null;
   const h = spec.heightfield;
@@ -791,6 +802,7 @@ function buildObstacles(
     standing.userData = { ...standing.userData, ewaObstacle: o.id };
     root.add(standing);
     objs.set(o.id, { standing, cleared, done: false });
+    yield 'obstacle';
   }
   return {
     ids: list.map((o) => o.id),
@@ -840,6 +852,7 @@ function* buildCampSteps(
   };
   for (const c of list) {
     const banner = place([{ geo: buildCampBanner(st, (spec.seed ^ idSeed(`${c.id}:banner`)) >>> 0), x: 0, z: 0, yaw: 0, scale: 1 }], `ewa:camp:${c.id}:banner`, c.banner.x, c.banner.z, c.banner.yaw);
+    yield 'camp:banner';
     const slots: ReadonlyMap<CampTrophyKind, Object3D>[] = [];
     for (let i = 0; i < c.slots.length; i++) {
       const s = c.slots[i]!;
@@ -1370,7 +1383,7 @@ function* townscapeSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, pa
   }
   for (const [k, q] of (HORIZON[spec.id] ?? []).entries()) {
     const there = partsAt(q.x, q.z, false);
-    buildHorizon(() => there, set, q, skirtY, k);
+    yield* horizonSteps(() => there, set, q, skirtY, k);
     yield 'townscape:horizon';
   }
   if (spec.biome === 'storm' && plan.plaza !== null) yield* circuitSteps(h, plan.plaza, plan.setPiece.hw + 0.7, at);
@@ -1431,7 +1444,10 @@ function kindFrom(name: string, geo: PropGeo, material: (id: SurfaceId) => Mater
  * meet; its layout plan gives the road / plaza layers that continue into the skirt. Only sides that have both an edge
  * and a neighbour take part.
  */
-export function neighbourFields(spec: Pick<ZoneSpec, 'edges' | 'heightfield' | 'neighbours'>): NeighbourField[] {
+export function neighbourFields(spec: Pick<ZoneSpec, 'edges' | 'heightfield' | 'neighbours'>): NeighbourField[] { return drain(neighbourFieldSteps(spec)); }
+
+/** `neighbourFields` as resumable steps (steps.ts): a yield after each neighbour, whose water is looked up in its whole field. */
+function* neighbourFieldSteps(spec: Pick<ZoneSpec, 'edges' | 'heightfield' | 'neighbours'>): Steps<NeighbourField[]> {
   const out: NeighbourField[] = [];
   for (const dir of ['n', 'e', 's', 'w'] as const) {
     const nb = spec.neighbours?.[dir];
@@ -1441,6 +1457,7 @@ export function neighbourFields(spec: Pick<ZoneSpec, 'edges' | 'heightfield' | '
     const dy = heightClamped(spec.heightfield, edge.x, edge.z) - heightClamped(nb.heightfield, nb.edge.x, nb.edge.z);
     const nbPlan = layoutOf({ layout: nb.layout, heightfield: nb.heightfield, plan: nb.plan });
     out.push({ dir, h: nb.heightfield, dx, dz, dy: Number.isFinite(dy) ? dy : 0, splat: createSplatContext(nbPlan, nb.buildings, nb.seed, nb.interiors) });
+    yield 'terrain:neighbour';
   }
   return out;
 }
@@ -1494,6 +1511,8 @@ function regionWaterSurface(r: ZoneRegion, rs: BiomeSet): SurfaceId {
 /** A flower patch of the meadow map: where, and how far it reaches (m). */
 interface FlowerPatch { readonly x: number; readonly z: number; readonly r: number }
 const FLOWER_PATCH_M = 1.25;
+/** Road points whose verges are planted in one step. */
+const VERGE_POINTS = 96;
 /** A meadow that covers this share of the ground needs no loose tufts. */
 const CLOSED_CARPET = 0.8;
 
@@ -1519,10 +1538,6 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     const [a, b, c, e] = clip(x0, x1, z0, z1);
     return jitteredPointSteps(a, b, c, e, d, sl, masked(acc));
   };
-  const jp = (x0: number, x1: number, z0: number, z1: number, d: number, sl: number, acc: Accept) => {
-    const [a, b, c, e] = clip(x0, x1, z0, z1);
-    return jitteredPoints(a, b, c, e, d, sl, masked(acc));
-  };
   const out: ScatterOut[] = [];
   const h = spec.heightfield;
   const half = h.size / 2;
@@ -1541,20 +1556,32 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   // the rocks) clusters round the big rocks. Kept clear of everything the scatter keeps clear of, plus the hand-placed
   // props, the light posts, the Cut / Strength obstacles and the inside of the plaza curb.
   const bushLeaf = set.bushLeaf ?? dressing.bush;
-  const obstacles = spec.obstacles ?? [];
+  const stands: readonly { readonly x: number; readonly z: number; readonly r: number; readonly pad: number }[] = [
+    ...spec.props.map((pp) => ({ x: pp.x, z: pp.z, r: PROP_BLOCKER[pp.kind] ?? 0.3, pad: 0.5 })),
+    ...spec.lights.map((l) => ({ x: l.position[0], z: l.position[2], r: 0.6, pad: 0 })),
+    ...(spec.obstacles ?? []).map((o) => ({ x: o.x, z: o.z, r: 1.4, pad: 0 })),
+  ];
   const coverClear = (x: number, z: number, r: number): boolean => {
     if (Math.max(Math.abs(x), Math.abs(z)) > half - 1.5) return false;
     if (!mine(x, z)) return false;
-    if (!scatterClear(splat, x, z, r, false) || !free(x, z) || wetNear(h, x, z, r + 0.4)) return false;
-    for (const pp of spec.props) if (Math.hypot(pp.x - x, pp.z - z) < r + (PROP_BLOCKER[pp.kind] ?? 0.3) + 0.5) return false;
-    for (const l of spec.lights) if (Math.hypot(l.position[0] - x, l.position[2] - z) < r + 0.6) return false;
-    for (const o of obstacles) if (Math.hypot(o.x - x, o.z - z) < r + 1.4) return false;
+    if (!scatterClear(splat, x, z, r, false) || !free(x, z) || wetAround(h, x, z, r + 0.4)) return false;
+    for (const o of stands) if (within(o.x - x, o.z - z, r + o.r + o.pad)) return false;
     return true;
   };
-  // hitch round (2026-12-10): the verges and the scree are two steps (together one step of up to ~50 ms)
-  const verge = vergeClusters(splat.roads, dressing, { bush: bushLeaf !== null, flower: set.flower !== null }, salt, coverClear);
+  // hitch round (2026-12-10): the verges and the scree are two steps (together one step of up to ~50 ms); the verges go
+  // road by road (each keeps its place in the list, which seeds it), the scree and the shards one after the other
+  const cover: CoverPoint[] = [];
+  let walked = 0;
+  for (let k = 0; k < splat.roads.length; k++) {
+    const road = splat.roads[k]!;
+    cover.push(...vergeClusters(splat.roads.map((r) => (r === road ? r : { ...r, points: [] })), dressing, { bush: bushLeaf !== null, flower: set.flower !== null }, salt, coverClear));
+    walked += road.points.length;
+    if (walked >= VERGE_POINTS) { walked = 0; yield 'scatter:verge'; }
+  }
   yield 'scatter:verge';
-  const cover: CoverPoint[] = [...verge, ...screeClusters(half - 1.5, dressing, salt, coverClear)];
+  cover.push(...screeClusters(half - 1.5, { ...dressing, shardDensity: 0 }, salt, coverClear));
+  yield 'scatter:scree';
+  cover.push(...screeClusters(half - 1.5, { ...dressing, screeDensity: 0 }, salt, coverClear));
   const coverOf = (k: CoverPoint['kind']): CoverPoint[] => cover.filter((c) => c.kind === k);
   yield 'scatter:cover';
   const grassTint = (hh: number): number => flower0 + flowerN + (Math.floor(hh * 131) % 4);
@@ -1563,8 +1590,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   // trees ---------------------------------------------------------------------------------------------------
   const treeKinds = set.trees.filter((t) => t.weight > 0);
   const wsum = treeKinds.reduce((a, t) => a + t.weight, 0);
-  const treeGeos = treeKinds.map((t, k) => treeGeoOf(t, (spec.seed ^ 0x7ee5) + k * 977));
-  yield 'scatter:tree-geometry';
+  const treeGeos: PropGeo[] = [];
+  for (const [k, t] of treeKinds.entries()) { treeGeos.push(treeGeoOf(t, (spec.seed ^ 0x7ee5) + k * 977)); yield 'scatter:tree-geometry'; }
   const treeInst: Instance[][] = treeKinds.map(() => []);
   const routeLike = spec.layout === 'route' || spec.layout === 'wild';
   const interiorDensity = routeLike ? set.density.treeInterior : spec.layout === 'town' ? 0.009 : 0.012;
@@ -1579,13 +1606,13 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     // the treeline on the skirt (E3: off a neighbour's road): a closed first rank, then the forest behind it, thinner and taller
     if (d > half) return skirtClear(x, z) ? 0.9 + (TREELINE.back - 0.9) * Math.min(1, Math.max(0, (d - half - TREELINE.rankM) / (reachTrees - TREELINE.rankM))) : 0;
     if (!inPlay(x, z)) {
-      if (roadDistance(splat.roads, x, z) < 3.5 || wetNear(h, x, z, 2.0)) return 0;
+      if (roadEdge(splat, x, z) < 3.5 || wetAround(h, x, z, 2.0)) return 0;
       return 1;                                                                   // the margin forest
     }
-    if (!scatterClear(splat, x, z, 1.4, false) || wetNear(h, x, z, 2.0)) return 0;
-    if (roadDistance(splat.roads, x, z) < 3.2) return 0;
+    if (!scatterClear(splat, x, z, 1.4, false) || wetAround(h, x, z, 2.0)) return 0;
+    if (roadEdge(splat, x, z) < 3.2) return 0;
     if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) return 0;
-    for (const c of plan.clearings) if (Math.hypot(c.x - x, c.z - z) < c.r) return 0;
+    for (const c of plan.clearings) if (within(c.x - x, c.z - z, c.r)) return 0;
     if (spec.layout === 'wild') return clumpy(x, z, 11) > 0.05 ? 1 : 0.18;   // content `wildSolids`: no corridor
     if (spec.layout === 'route') {
       if (plan.corridor(x, z) < 9) return 0.08;
@@ -1621,7 +1648,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
         if (body.boardwalk && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) continue;
         const rr = body.r * 1.25 + 2.2 + hash2(k, body.id, salt + 42) * 2.5;
         const x = body.cx + Math.cos(a) * rr; const z = body.cz + Math.sin(a) * rr;
-        if (!scatterClear(splat, x, z, 1.2, true) || wetNear(h, x, z, 1.8) || roadDistance(splat.roads, x, z) < 2.5) continue;
+        if (!scatterClear(splat, x, z, 1.2, true) || wetAround(h, x, z, 1.8) || roadEdge(splat, x, z) < 2.5) continue;
         if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) continue;
         if (!free(x, z)) continue;
         wInst.push({ x, y: yAt(x, z) - 0.12, z, yaw: a * 3.1, scale: 0.9 + hash2(k, body.id, salt + 43) * 0.25, tint: 0 });
@@ -1648,8 +1675,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const aInst: Instance[] = []; const bInst: Instance[] = [];
   for (const p of yield* jps(-half - 20, half + 20, -half - 20, half + 20, set.density.rock * 1.6, salt + 201, (x, z) => {
     if (Math.max(Math.abs(x), Math.abs(z)) > half + 20) return 0;
-    if (inPlay(x, z)) return scatterClear(splat, x, z, 1.2, false) && !wetNear(h, x, z, 1.8) && roadDistance(splat.roads, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
-    if (wetNear(h, x, z, 1.5)) return 0;
+    if (inPlay(x, z)) return scatterClear(splat, x, z, 1.2, false) && !wetAround(h, x, z, 1.8) && roadEdge(splat, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
+    if (wetAround(h, x, z, 1.5)) return 0;
     return Math.max(Math.abs(x), Math.abs(z)) <= half || skirtClear(x, z) ? 1 : 0;
   })) {
     if (!free(p.x, p.z)) continue;
@@ -1658,6 +1685,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     (big ? aInst : bInst).push({ x: p.x, y: yAt(p.x, p.z) - 0.05, z: p.z, yaw: p.h * 131, scale: s, tint: 0 });
     if (big && inPlay(p.x, p.z) && s > 0.8) collider.addFootprint({ kind: 'circle', x: p.x, z: p.z, r: 0.75 * s + MOVER_R * 0.6 });
   }
+  yield 'scatter:rock-points';
   // pebbles along road edges
   for (const r of splat.roads) {
     if (r.kind === 'path') continue;
@@ -1684,6 +1712,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   }
   cover.push(...rockClusters(aInst.filter((r) => r.scale > 0.8), dressing, set.tuft !== null, salt, coverClear));
   for (const c of coverOf('stone')) bInst.push({ x: c.x, y: yAt(c.x, c.z) - 0.04, z: c.z, yaw: c.h * 113, scale: c.scale, tint: 0 });
+  yield 'scatter:rock-clusters';
   if (aInst.length) out.push({ ...kindFrom('rock_a', rockA, mat, views, true, 3, rockA.lod2, 2), instances: aInst });
   // cliff faces (the sculpt's scarps, ravine walls, crater rims): faceted boulders bedded into every steep slope so a
   // cliff reads as rock from the play camera, not as stretched ground. Walk-through: they stand on unwalkable samples.
@@ -1692,14 +1721,16 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     const crystals = set.rockGeo !== undefined;   // a look's crystals grow upright out of the face: only their foot is seated
     const cliffR = crystals ? 0.3 : rockRadius(cliffRock.lod0);
     const cInst: Instance[] = [];
+    let seats = 0;
     for (const p of yield* jps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
       const sl = slopeAt(h, x, z);
       if (sl < CLIFF_ROCK_SLOPE) return 0;
       if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 1) return 0;
-      if (roadDistance(splat.roads, x, z) < 0.6) return 0;
+      if (roadEdge(splat, x, z) < 0.6) return 0;
       return sl > CLIFF_ROCK_SLOPE * 1.5 ? 0.9 : 0.55;
     })) {
       if (!free(p.x, p.z)) continue;
+      if (++seats % POINTS_PER_STEP === 0) yield 'scatter:cliffs';
       const scale = 0.75 + p.h * 0.9;
       const at = seatOnSlope(yAt, p.x, p.z, cliffR * scale);
       if (at !== null && free(at.x, at.z)) cInst.push({ x: at.x, y: at.y, z: at.z, yaw: p.h * 151, scale, tint: 0, ...(crystals ? {} : { up: at.up }) });
@@ -1717,8 +1748,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     for (const p of yield* jps(-half - 6, half + 6, -half - 6, half + 6, bushDensity * 1.4, salt + 401, (x, z) => {
       const d = Math.max(Math.abs(x), Math.abs(z));
       if (d > half + 6) return 0;
-      if (d > ih && d < ih + 3.5) return roadDistance(splat.roads, x, z) < 3 ? 0 : spec.layout === 'town' ? 0.9 : 1;   // the hedge line
-      if (wetNear(h, x, z, 1.2)) return 0;
+      if (d > ih && d < ih + 3.5) return roadEdge(splat, x, z) < 3 ? 0 : spec.layout === 'town' ? 0.9 : 1;   // the hedge line
+      if (wetAround(h, x, z, 1.2)) return 0;
       if (!inPlay(x, z)) return 0.5;
       if (!scatterClear(splat, x, z, 0.9, false)) return 0;
       splatAt(splat, x, z, f);
@@ -1738,7 +1769,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   if (set.flower) {
     // where flowers stand; the meadow draws them (stems and nodding heads, `worldfx/meadow.ts`), so no instances here
     for (const p of yield* jps(-ih, ih, -ih, ih, set.density.flower * 3, salt + 501, (x, z) => {
-      if (!scatterClear(splat, x, z, 0.7, false) || wetNear(h, x, z, 1.0)) return 0;
+      if (!scatterClear(splat, x, z, 0.7, false) || wetAround(h, x, z, 1.0)) return 0;
       splatAt(splat, x, z, f);
       if (f.path > -0.3 || f.detail > 0.1) return 0;
       const nearHouse = spec.buildings.some((b) => { const fd = footprintDistance(b, x, z); return fd > 0.6 && fd < 2.2; });
@@ -1761,10 +1792,10 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
       splatAt(splat, x, z, f);
       if (f.path > -0.15 || f.plaza > -0.2) return 0;
       if (f.detail > 0.35) return 0;
-      for (const w of plan.water) if (Math.hypot(w.cx - x, w.cz - z) < w.r * 1.05) return 0;
-      if (wetNear(h, x, z, 0.6)) return 0;
+      for (const w of plan.water) if (within(w.cx - x, w.cz - z, w.r * 1.05)) return 0;
+      if (wetAround(h, x, z, 0.6)) return 0;
       for (const b of spec.buildings) if (footprintDistance(b, x, z) < 0.4) return 0;
-      const edge = roadDistance(splat.roads, x, z);
+      const edge = roadEdge(splat, x, z);
       if (edge > 0.1 && edge < 1.4) return 0.85;                                 // grass fringes the paths
       if (f.detail > -0.25) return 0.55;
       return clumpy(x, z, 41) > 0.12 ? 0.8 : 0.12;
@@ -1785,7 +1816,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     for (const e of plan.grassPatches) {
       if (!mine(e.x, e.z)) continue;
       const R = Math.max(e.rx, e.rz) + 1;
-      for (const p of jp(e.x - R, e.x + R, e.z - R, e.z + R, set.density.tallGrass, salt + 701 + Math.round(e.x), (x, z) => {
+      for (const p of yield* jps(e.x - R, e.x + R, e.z - R, e.z + R, set.density.tallGrass, salt + 701 + Math.round(e.x), (x, z) => {
         if (!inEllipse(e, x, z)) return inEllipse(e, x, z, 0.9) ? 0.35 : 0;
         const dx = x - e.x; const dz = z - e.z;
         const edge = Math.hypot(dx / e.rx, dz / e.rz);
@@ -1803,9 +1834,9 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const stump = buildStump(set.trees[0]?.bark ?? set.props.wood, set.props.wood, spec.seed ^ 0x5709);
   const log = buildLog(set.trees[0]?.bark ?? set.props.wood, set.props.wood, spec.seed ^ 0x1066);
   const sInst: Instance[] = []; const lInst: Instance[] = [];
-  for (const p of jp(-half, half, -half, half, 0.0016, salt + 801, (x, z) => {
-    if (wetNear(h, x, z, 1.5)) return 0;
-    if (inPlay(x, z)) return spec.layout === 'town' ? 0 : scatterClear(splat, x, z, 1.5, false) && roadDistance(splat.roads, x, z) > 3 ? 0.5 : 0;
+  for (const p of yield* jps(-half, half, -half, half, 0.0016, salt + 801, (x, z) => {
+    if (wetAround(h, x, z, 1.5)) return 0;
+    if (inPlay(x, z)) return spec.layout === 'town' ? 0 : scatterClear(splat, x, z, 1.5, false) && roadEdge(splat, x, z) > 3 ? 0.5 : 0;
     return 1;
   })) {
     if (!free(p.x, p.z)) continue;
