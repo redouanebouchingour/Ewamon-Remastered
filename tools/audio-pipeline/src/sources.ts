@@ -59,7 +59,8 @@ export interface SourceEntry {
   readonly note?: string;
   /**
    * A premix (`mix/…`, several CC0 files mixed into one by a tool) credits its parts instead of itself: one credit
-   * row per part. Attribution only — like author/url/title it never changes the job's salt.
+   * row per part. Attribution only: like author/url/title it never changes the job's salt. An empty list says that
+   * the file holds nothing of anybody else's (synthesised by the tool), so there is nobody to credit.
    */
   readonly parts?: readonly SourcePart[];
 }
@@ -99,7 +100,6 @@ export const SourceEntrySchema: z.ZodType<SourceEntry> = z.strictObject({
   note: z.string().optional(),
   parts: z
     .array(z.strictObject({ file: RelPath, author: z.string().min(1), url: z.string().url(), title: z.string().min(1).optional(), licenceFile: RelPath.optional() }))
-    .min(1)
     .optional(),
 });
 

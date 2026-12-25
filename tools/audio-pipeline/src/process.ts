@@ -8,7 +8,8 @@
  *   3. layers must agree on L within 5 ms; the base layer's (start, L) becomes the theme's loop
  *   4. nudge threat/biome/night towards base (`alignLag`, ± ⅛ beat) — independently generated layers do not
  *      share a downbeat — then bake a 10 ms seam cross-fade at loopEnd on every layer
- * Ambience: baked 2 s equal-power cross-fade loop. Sfx: lead-in trim, cap at the requested length, fade-out.
+ * Ambience: baked 2 s equal-power cross-fade loop. Sfx: lead-in trim, cap at the requested length, fade-out; an sfx
+ * with `loop: true` gets a baked 1 s cross-fade loop instead, and the file is exactly that loop.
  * Loudness (§40.4.3): integrated LUFS by loudnorm's measuring pass, static gain to −16 (stems/ambience) or −20
  * (sfx/ui), true peak by ebur128 — a clip whose post-gain peak would exceed −1 / −3 dBTP is rejected and re-rolled
  * (seed + 1000) up to twice; after that (and always for placeholders) the gain is clamped to the ceiling and the
@@ -19,6 +20,9 @@
  * derived from its theme's base track is already sample-aligned (no `alignLag`) and takes the base layer's static
  * gain, so the level relations the ingest set between the layers survive; the theme lists such layers in the output
  * manifest's optional `derived` field.
+ *
+ * `only` (`--only prefix,prefix`) processes just the sfx/ui jobs whose id starts with a prefix: it writes those files,
+ * deletes nothing, and merges the entries into the manifest and the report that are there (`mergeSfx`).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -31,11 +35,11 @@ import { MAX_REROLLS, expandJobs, isCached, readCacheIndex, readRerolls, writeRe
 import { sha256Bytes, writeJson } from './json.js';
 import { alignLag, bakeCrossfadeLoop, bakeSeamCrossfade, findLoop, shiftChannels, trimSfx } from './loop.js';
 import type { AudioManifest, ProcessedClip } from './output-manifest.js';
-import { assembleManifest, writeManifest } from './output-manifest.js';
+import { assembleManifest, mergeSfx, writeManifest } from './output-manifest.js';
 import type { PipelinePaths } from './paths.js';
 import { synthesizePlaceholder } from './placeholder.js';
 import type { AudioSourceManifest, StemLayer, ThemeSpec } from './schema.js';
-import { STEM_LAYERS } from './schema.js';
+import { SFX_LOOP_FADE_SEC, STEM_LAYERS } from './schema.js';
 import type { PcmAudio } from './wav.js';
 import { encodeWav, frames, mixdown } from './wav.js';
 
@@ -73,6 +77,8 @@ export interface ProcessOptions {
   readonly urlBase?: string;
   /** Phase E4: per-job source salts (provider 'cc0', from `resolveCc0`) so the salted cache hashes match */
   readonly salts?: JobSalts;
+  /** only the sfx/ui jobs whose id starts with one of these, merged into the output that is already there */
+  readonly only?: readonly string[];
 }
 
 /** Where `public/audio/` is served from (`packages/client/src/audio/manifest.ts` AUDIO_MANIFEST_URL = '/audio/manifest.json'). */
@@ -187,6 +193,15 @@ function cleanOutputs(outDir: string): void {
   }
 }
 
+/** The jobs `--only` selects. Themes and beds are refused: their layers and loops are made together, by a full run. */
+function selectJobs(jobs: readonly PlannedJob[], only: readonly string[]): PlannedJob[] {
+  const picked = jobs.filter((j) => only.some((p) => j.id.startsWith(p)));
+  if (picked.length === 0) throw new Error(`audio-pipeline: no job id starts with ${only.map((p) => `'${p}'`).join(' or ')}`);
+  const other = picked.find((j) => j.kind !== 'sfx' && j.kind !== 'ui');
+  if (other !== undefined) throw new Error(`audio-pipeline: process --only takes sfx/ui jobs; '${other.id}' needs a full process run`);
+  return picked;
+}
+
 export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   const log = opts.log ?? ((l: string) => console.log(l));
   const ff = checkFfmpeg();
@@ -194,7 +209,11 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   const { manifest, paths } = opts;
   const urlBase = opts.urlBase ?? DEFAULT_URL_BASE;
   const rerolls: Record<string, number> = { ...readRerolls(paths.cache) };
-  const jobs = expandJobs(manifest, opts.providerName, paths.cache, rerolls as Rerolls, opts.salts);
+  const allJobs = expandJobs(manifest, opts.providerName, paths.cache, rerolls as Rerolls, opts.salts);
+  const partial = opts.only !== undefined && opts.only.length > 0;
+  const jobs = partial ? selectJobs(allJobs, opts.only!) : allJobs;
+  const manifestFile = path.join(paths.out, 'manifest.json');
+  if (partial && !existsSync(manifestFile)) throw new Error(`audio-pipeline: process --only merges into ${manifestFile}, which does not exist; run a full process first`);
   const index = readCacheIndex(paths.cache);
 
   // ── resolve a WAV per job ──
@@ -217,10 +236,10 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
     throw new Error(`audio-pipeline: ${missing.length} job(s) have no generated WAV (first: ${missing.slice(0, 5).join(', ')}); run generate, or process --placeholders`);
   }
 
-  const work = path.join(paths.cache, 'work');
+  const work = path.join(paths.cache, partial ? 'work-only' : 'work');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
-  cleanOutputs(paths.out);
+  if (!partial) cleanOutputs(paths.out);
   const limit = opts.jobs ?? Math.max(1, Math.min(8, availableParallelism() - 1));
   const clips = new Map<string, ProcessedClip>();
   const rejected: Rejection[] = [];
@@ -239,7 +258,7 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   const safe = (id: string): string => id.replace(/[^a-z0-9_]/gi, '_');
 
   // ── themes ──
-  await mapPool(manifest.themes, Math.max(1, Math.floor(limit / 2)), async (t: ThemeSpec) => {
+  await mapPool(partial ? [] : manifest.themes, Math.max(1, Math.floor(limit / 2)), async (t: ThemeSpec) => {
     const srcs = STEM_LAYERS.map((layer) => sources.get(`themes/${t.id}/${layer}`)!);
     const decoded = await Promise.all(srcs.map((s) => decodeToPcm(s.wav, SAMPLE_RATE, 2)));
     const monos = decoded.map((chs) => mixdown({ sampleRate: SAMPLE_RATE, channels: chs }));
@@ -337,7 +356,7 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   });
 
   // ── ambience ──
-  await mapPool(manifest.ambience, limit, async (a) => {
+  await mapPool(partial ? [] : manifest.ambience, limit, async (a) => {
     const src = sources.get(`ambience/${a.biome}`)!;
     const chs = await decodeToPcm(src.wav, SAMPLE_RATE, 2);
     const looped = bakeCrossfadeLoop(chs, Math.round(AMBIENCE_FADE_SEC * SAMPLE_RATE));
@@ -365,7 +384,8 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   await mapPool(sfxJobs, limit, async (job) => {
     const src = sources.get(job.id)!;
     const chs = await decodeToPcm(src.wav, SAMPLE_RATE, 1);
-    const audio: PcmAudio = { sampleRate: SAMPLE_RATE, channels: trimSfx(chs, SAMPLE_RATE, job.prompt.durationSec) };
+    const channels = job.meta.loop ? bakeCrossfadeLoop(chs, Math.round(SFX_LOOP_FADE_SEC * SAMPLE_RATE)) : trimSfx(chs, SAMPLE_RATE, job.prompt.durationSec);
+    const audio: PcmAudio = { sampleRate: SAMPLE_RATE, channels };
     const kind = job.kind === 'ui' ? 'ui' : 'sfx';
     const w = path.join(work, `${safe(job.id)}.pre.wav`);
     const f = path.join(work, `${safe(job.id)}.wav`);
@@ -388,8 +408,9 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
   let manifestOut: AudioManifest | null = null;
   const complete = sortedRejected.length === 0 && clips.size === jobs.length;
   if (complete) {
-    manifestOut = assembleManifest(manifest, clips, opts.builtAt ?? new Date().toISOString(), themeDerived);
-    writeManifest(path.join(paths.out, 'manifest.json'), manifestOut);
+    const builtAt = opts.builtAt ?? new Date().toISOString();
+    manifestOut = partial ? mergeSfx(JSON.parse(readFileSync(manifestFile, 'utf8')) as AudioManifest, manifest, clips, builtAt) : assembleManifest(manifest, clips, builtAt, themeDerived);
+    writeManifest(manifestFile, manifestOut);
   }
   const report: ProcessReport = {
     ok: complete && bytes.total <= AUDIO_BUDGET_BYTES,
@@ -400,13 +421,29 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
     themes: sortRecord(themeReport),
     bytes: { webm: bytes.webm, m4a: bytes.m4a, total: bytes.total, budget: AUDIO_BUDGET_BYTES },
   };
-  writeJson(path.join(paths.qa, 'process-report.json'), report);
+  const reportFile = path.join(paths.qa, 'process-report.json');
+  writeJson(reportFile, partial && existsSync(reportFile) ? mergeReport(JSON.parse(readFileSync(reportFile, 'utf8')) as ProcessReport, report, new Set(jobs.map((j) => j.id)), allJobs.length) : report);
   log(
     `audio-pipeline: processed ${clips.size}/${jobs.length} clips (${placeholders.length} placeholder), ${sortedRejected.length} rejected for re-roll, ${sortedFlagged.length} flagged; ` +
       `${(bytes.total / 1048576).toFixed(2)} MiB of ${(AUDIO_BUDGET_BYTES / 1048576).toFixed(0)} MiB`,
   );
   if (!complete) log(`audio-pipeline: manifest not written — ${sortedRejected.length} clip(s) await re-roll; run generate then process again`);
   return { report, manifest: manifestOut };
+}
+
+/** The report of a full run with the rows of the jobs a partial run processed replaced. `clips` counts what the source manifest holds. */
+function mergeReport(old: ProcessReport, now: ProcessReport, ran: ReadonlySet<string>, total: number): ProcessReport {
+  const keep = <T extends { readonly id: string }>(a: readonly T[], b: readonly T[]): T[] => [...a.filter((x) => !ran.has(x.id)), ...b].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  const rejected = keep(old.rejected, now.rejected);
+  return {
+    ok: rejected.length === 0 && now.ok,
+    clips: total - rejected.length,
+    placeholders: [...old.placeholders.filter((id) => !ran.has(id)), ...now.placeholders].sort(),
+    rejected,
+    flagged: keep(old.flagged, now.flagged),
+    themes: old.themes,
+    bytes: now.bytes,
+  };
 }
 
 function sortRecord<T>(r: Readonly<Record<string, T>>): Record<string, T> {

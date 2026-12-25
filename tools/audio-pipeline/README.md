@@ -21,9 +21,27 @@ pnpm --filter @ewa/audio-pipeline cc0            # plan → ingest → process -
 ```
 
 Flags (after `--`): `--manifest FILE`, `--cache DIR`, `--qa DIR`, `--out DIR`, `--provider NAME` (or
-`EWA_AUDIO_PROVIDER`), `--only prefix,prefix` (generate; job-id prefixes such as `themes/grove,sfx/hit_`),
+`EWA_AUDIO_PROVIDER`), `--only prefix,prefix` (generate, ingest, process; job-id prefixes such as `themes/grove,sfx/hit_`),
 `--limit N`, `--concurrency N` (generate, default 2), `--jobs N` (process parallelism), `--verbose` (plan),
 `--placeholders` (process/all), `--url-base PREFIX` (process/all; clip urls are `/audio/…?v=<hash8>` by default).
+
+### One sound at a time
+
+A full `process` deletes `public/audio/{themes,ambience,sfx}` and encodes everything again (minutes, and every running
+client is without sound meanwhile). For a new or changed sound effect run it with `--only`: it processes just the sfx/ui
+jobs whose id starts with a prefix, writes those files, deletes nothing, and merges their entries into the
+`public/audio/manifest.json` that is there (all other entries stay as they were, `builtAt` moves):
+
+```
+python assets-src/audio/cc0/_tools/mix.py hit_body_1        # the recipe -> assets-src/audio/cc0/mix/hit_body_1.wav
+node assets-src/audio/cc0/_tools/gen-sources.mjs            # .design/audio/sources.json
+pnpm --filter @ewa/audio-pipeline ingest --only sfx/hit_body_
+pnpm --filter @ewa/audio-pipeline process --provider cc0 --only sfx/hit_body_
+```
+
+An sfx entry of the source manifest with `loop: true` (one variant, up to 20 s) becomes a seamless loop: the job is one
+second longer than `durationSec`, `process` folds that second into the head with an equal-power cross-fade, and the file
+decodes to exactly the loop, so a player repeats the whole buffer. The output entry carries `loop: true`.
 
 ## The key
 

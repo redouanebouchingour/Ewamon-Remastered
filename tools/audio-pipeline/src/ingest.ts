@@ -18,7 +18,8 @@
  *     to base so those relative levels survive normalisation.
  *   - ambience: trimmed, cut to the bed's `durationSec` (process bakes the 2 s loop cross-fade).
  *   - sfx / ui: mono, trimmed, faded to fit the id's `durationSec`; a missing variant is a sibling's clip
- *     pitch-shifted (`asetrate` + `aresample`, `VARIANT_PITCH`).
+ *     pitch-shifted (`asetrate` + `aresample`, `VARIANT_PITCH`). A loop (`loop: true`) is only cut, to its length plus
+ *     the cross-fade `process` bakes: no silence search and no fade, or the fade would be heard at every turn.
  * Missing files are reported (qa/ingest-report.json + the log), never thrown.
  */
 import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -32,6 +33,7 @@ import { bakeSeamCrossfade } from './loop.js';
 import type { IngestPaths, PipelinePaths } from './paths.js';
 import { FfmpegMissingError } from './process.js';
 import type { AudioSourceManifest, StemLayer } from './schema.js';
+import { SFX_LOOP_FADE_SEC } from './schema.js';
 import type { Cc0Resolution, Coverage, LoadedSources, SourceEntry } from './sources.js';
 import { CC0_PROVIDER, loadSources, resolveCc0, themeTarget } from './sources.js';
 import { encodeWav } from './wav.js';
@@ -145,6 +147,14 @@ export function fitSfx(chs: readonly Float32Array[], sr: number, maxSec: number)
     }
     return out;
   });
+}
+
+/** A loop's raw clip: exactly `sec` (the loop + the cross-fade), nothing faded. A shorter source cannot be looped. */
+export function cutLoop(chs: readonly Float32Array[], sr: number, sec: number): Chans {
+  const need = Math.round(sec * sr);
+  const n = chs[0]?.length ?? 0;
+  if (n < need) throw new Error(`loop source is ${(n / sr).toFixed(3)} s; needs ${sec} s (the loop and its ${SFX_LOOP_FADE_SEC} s cross-fade)`);
+  return chs.map((c) => c.slice(0, need));
 }
 
 // ─── ffmpeg-backed steps ────────────────────────────────────────────────────
@@ -374,7 +384,8 @@ export async function runIngest(opts: IngestOptions): Promise<IngestResult> {
     const hit = sfxAudio.get(id);
     if (hit !== undefined) return hit;
     const job = byId.get(id)!;
-    const chs = fitSfx(await decode(sourceOf(id), 1), INGEST_RATE, job.prompt.durationSec);
+    const src = await decode(sourceOf(id), 1);
+    const chs = job.meta.loop ? cutLoop(src, INGEST_RATE, job.prompt.durationSec) : fitSfx(src, INGEST_RATE, job.prompt.durationSec);
     sfxAudio.set(id, chs);
     return chs;
   };

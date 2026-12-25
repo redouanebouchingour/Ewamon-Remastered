@@ -20,8 +20,8 @@ export interface AudioManifest {
   readonly builtAt: string;
   /** theme ids: one per biome (11) + battle, gym, elite, champion, raid, victory */
   readonly themes: Readonly<Record<string, { readonly stems: { readonly base: StemRef; readonly threat: StemRef; readonly biome: StemRef; readonly night: StemRef }; readonly bpm: number; readonly derived?: readonly DerivedStem[] }>>;
-  /** clips.length 1..4 round-robin variants */
-  readonly sfx: Readonly<Record<string, { readonly clips: readonly AudioClipRef[]; readonly gainDb: number; readonly bus: 'sfx' | 'ui'; readonly maxConcurrent: number }>>;
+  /** clips.length 1..6 round-robin variants; `loop` (absent for one-shots): one clip that is a seamless loop, repeat the whole buffer */
+  readonly sfx: Readonly<Record<string, { readonly clips: readonly AudioClipRef[]; readonly gainDb: number; readonly bus: 'sfx' | 'ui'; readonly maxConcurrent: number; readonly loop?: true }>>;
   /** per-biome bed, looped on the music bus at −12 dB */
   readonly ambience: Readonly<Record<string, StemRef>>;
   /** ZoneId -> theme id; all 21 present (validated at client boot in dev) */

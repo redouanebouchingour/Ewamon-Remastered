@@ -15,7 +15,7 @@ import path from 'node:path';
 import { canonicalJson, sha256Hex, writeJson } from './json.js';
 import type { GenerationJob } from './provider.js';
 import type { AudioKind, AudioPrompt, AudioSourceManifest, StemLayer } from './schema.js';
-import { STEM_LAYERS } from './schema.js';
+import { SFX_LOOP_FADE_SEC, STEM_LAYERS } from './schema.js';
 
 /** Re-roll step for a rejected clip (§40.4.3 true peak, §40.4.4 loop): seed + 1000 × attempt. */
 export const REROLL_SEED_STEP = 1000;
@@ -30,6 +30,8 @@ export interface JobMeta {
   readonly attempt: number;
   /** stems: the theme's loop length in bars (placeholders and the loop finder need it) */
   readonly bars: number | null;
+  /** sfx with `loop: true`: the job is generated `SFX_LOOP_FADE_SEC` longer than the loop `process` bakes from it */
+  readonly loop: boolean;
 }
 
 export interface PlannedJob extends GenerationJob {
@@ -57,12 +59,12 @@ export function rawWavPath(cacheDir: string, hash: string): string {
 /** Every job the manifest implies, sorted by id. `rerolls[jobId] = attempt` bumps that job's seed. */
 export function expandJobs(m: AudioSourceManifest, providerName: string, cacheDir: string, rerolls: Rerolls = {}, salts: JobSalts = {}): PlannedJob[] {
   const jobs: PlannedJob[] = [];
-  const push = (id: string, kind: AudioKind, base: AudioPrompt, meta: Omit<JobMeta, 'attempt'>, variantDelta: number): void => {
+  const push = (id: string, kind: AudioKind, base: AudioPrompt, meta: Omit<JobMeta, 'attempt' | 'loop'>, variantDelta: number, loop = false): void => {
     const salt = salts[id];
     const attempt = salt !== undefined ? 0 : Math.min(MAX_REROLLS, rerolls[id] ?? 0);
     const prompt = reseed(base, variantDelta + attempt * REROLL_SEED_STEP);
     const hash = requestHash(providerName, kind, prompt, salt);
-    jobs.push({ id, kind, prompt, outWav: rawWavPath(cacheDir, hash), requestHash: hash, meta: { ...meta, attempt } });
+    jobs.push({ id, kind, prompt, outWav: rawWavPath(cacheDir, hash), requestHash: hash, meta: { ...meta, attempt, loop } });
   };
   for (const t of m.themes) {
     for (const layer of STEM_LAYERS) push(`themes/${t.id}/${layer}`, 'stem', t.stems[layer], { group: t.id, layer, variant: null, bars: t.bars }, 0);
@@ -70,7 +72,9 @@ export function expandJobs(m: AudioSourceManifest, providerName: string, cacheDi
   for (const a of m.ambience) push(`ambience/${a.biome}`, 'ambience', a.prompt, { group: a.biome, layer: null, variant: null, bars: null }, 0);
   for (const s of m.sfx) {
     const kind: AudioKind = s.bus === 'ui' ? 'ui' : 'sfx';
-    for (let i = 0; i < s.variants; i++) push(`sfx/${s.id}_${i + 1}`, kind, s.prompt, { group: s.id, layer: null, variant: i + 1, bars: null }, i);
+    // a loop is asked for one cross-fade longer than it plays: the tail `process` folds into the head
+    const prompt = s.loop === true ? { ...s.prompt, durationSec: s.prompt.durationSec + SFX_LOOP_FADE_SEC } : s.prompt;
+    for (let i = 0; i < s.variants; i++) push(`sfx/${s.id}_${i + 1}`, kind, prompt, { group: s.id, layer: null, variant: i + 1, bars: null }, i, s.loop === true);
   }
   return jobs.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

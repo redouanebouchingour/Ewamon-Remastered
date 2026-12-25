@@ -14,7 +14,8 @@
  * declares); EWA_AUDIO_PROVIDER=cc0 does the same.
  *
  * Flags: --manifest FILE  --cache DIR  --qa DIR  --out DIR  --provider NAME  --placeholders (process: synthesize
- *        stand-ins for jobs with no WAV)  --only prefix,prefix  --limit N  --concurrency N  --jobs N  --verbose
+ *        stand-ins for jobs with no WAV)  --only prefix,prefix (generate/ingest: job-id prefixes; process: only these
+ *        sfx/ui jobs, merged into the output that is there, nothing deleted)  --limit N  --concurrency N  --jobs N  --verbose
  *        --url-base PREFIX (process: clip url prefix, default /audio/)
  *        --sources FILE  --cc0-dir DIR  --licences DIR  --credits FILE (ingest/credits locations)
  */
@@ -93,7 +94,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   };
   const processCmd = async (): Promise<Awaited<ReturnType<typeof runProcess>>> => {
     const p = prepare(loadSourceManifest(paths.manifest));
-    return runProcess({ manifest: p.manifest, salts: p.salts, providerName, paths, placeholders: flags.placeholders === true, jobs: int('jobs'), urlBase: str(flags, 'url-base') });
+    return runProcess({ manifest: p.manifest, salts: p.salts, providerName, paths, placeholders: flags.placeholders === true, jobs: int('jobs'), urlBase: str(flags, 'url-base'), only });
   };
   try {
     if (command === 'plan') {

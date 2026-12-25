@@ -10,7 +10,7 @@ import type { ProcessedClip } from '../src/output-manifest.js';
 import { CLIP_REF_KEYS, MANIFEST_KEYS, STEM_REF_KEYS, assembleManifest, withoutBuiltAt } from '../src/output-manifest.js';
 import { DEFAULT_PATHS, REPO_ROOT } from '../src/paths.js';
 import { loadSourceManifest } from '../src/plan.js';
-import { BIOME_IDS, CUE_THEME_IDS, SFX_MAX_SEC, requiredSfxIds, stemDurationSec } from '../src/schema.js';
+import { BIOME_IDS, CUE_THEME_IDS, SFX_LOOP_MAX_SEC, SFX_MAX_SEC, requiredSfxIds, stemDurationSec } from '../src/schema.js';
 import { TINY_VALIDATE, tinyManifest } from './helpers.js';
 
 const raw = readFileSync(DEFAULT_PATHS.manifest, 'utf8');
@@ -38,7 +38,7 @@ describe('.design/audio/manifest.json as a file', () => {
     for (const id of requiredSfxIds()) expect(ids.has(id), id).toBe(true);
   });
 
-  it('every stem prompt is whole bars + 2 s at its theme\'s bpm and key; sfx ≤ 4 s; seeds are uint32', () => {
+  it('every stem prompt is whole bars + 2 s at its theme\'s bpm and key; sfx ≤ 4 s, loops ≤ 20 s; seeds are uint32', () => {
     for (const t of m.themes) {
       const keys = new Set(Object.values(t.stems).map((p) => p.key));
       expect(keys.size, t.id).toBe(1);
@@ -48,7 +48,7 @@ describe('.design/audio/manifest.json as a file', () => {
       }
     }
     for (const s of m.sfx) {
-      expect(s.prompt.durationSec).toBeLessThanOrEqual(SFX_MAX_SEC);
+      expect(s.prompt.durationSec).toBeLessThanOrEqual(s.loop === true ? SFX_LOOP_MAX_SEC : SFX_MAX_SEC);
       expect(Number.isInteger(s.prompt.seed) && s.prompt.seed >= 0 && s.prompt.seed <= 0xffffffff).toBe(true);
     }
   });

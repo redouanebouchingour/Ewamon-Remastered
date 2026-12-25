@@ -32,10 +32,11 @@ export interface ThemeSpec {
 export interface SfxSpec {
   readonly id: string; // hit_normal, hit_super, faint, switch, orb_throw, … ui_click, ui_confirm
   readonly bus: 'sfx' | 'ui';
-  readonly variants: 1 | 2 | 3 | 4; // round-robin clips; each variant re-rolls the seed (seed + i)
-  readonly prompt: AudioPrompt; // durationSec ≤ 4
+  readonly variants: 1 | 2 | 3 | 4 | 5 | 6; // round-robin clips; each variant re-rolls the seed (seed + i)
+  readonly prompt: AudioPrompt; // durationSec ≤ 4; a loop: the length of the loop, ≤ 20
   readonly gainDb: number;
   readonly maxConcurrent: number; // copied to the output manifest
+  readonly loop?: true; // `process` bakes a seamless loop: the player repeats the whole buffer (one variant, sfx bus)
 }
 export interface AmbienceSpec {
   readonly id: string;
@@ -64,6 +65,9 @@ export const REQUIRED_BARS: Readonly<Record<string, 8 | 16 | 32>> = { battle: 32
 
 /** SfxSpec prompt ceiling (§40.4.1 "durationSec ≤ 4"). */
 export const SFX_MAX_SEC = 4;
+/** Ceiling of an sfx loop (`loop: true`), and the tail → head cross-fade `process` bakes into it. */
+export const SFX_LOOP_MAX_SEC = 20;
+export const SFX_LOOP_FADE_SEC = 1;
 /** §20.7.2 polyphony: per-id concurrency ≤ 4. */
 export const SFX_MAX_CONCURRENT = 4;
 
@@ -134,10 +138,11 @@ export const ThemeSpecSchema: z.ZodType<ThemeSpec> = z.strictObject({
 export const SfxSpecSchema: z.ZodType<SfxSpec> = z.strictObject({
   id: Id,
   bus: z.enum(['sfx', 'ui']),
-  variants: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  variants: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
   prompt: AudioPromptSchema,
   gainDb: z.number().min(-40).max(6),
   maxConcurrent: z.number().int().min(1).max(SFX_MAX_CONCURRENT),
+  loop: z.literal(true).optional(),
 });
 
 export const AmbienceSpecSchema: z.ZodType<AmbienceSpec> = z.strictObject({
@@ -237,7 +242,11 @@ export function validateSourceManifest(json: unknown, opts: ValidateOptions = {}
   for (const s of m.sfx) {
     if (seenSfx.has(s.id)) problems.push(`sfx: duplicate id '${s.id}'`);
     seenSfx.add(s.id);
-    if (s.prompt.durationSec > SFX_MAX_SEC) problems.push(`sfx.${s.id}: durationSec ${s.prompt.durationSec} > ${SFX_MAX_SEC}`);
+    const maxSec = s.loop === true ? SFX_LOOP_MAX_SEC : SFX_MAX_SEC;
+    if (s.prompt.durationSec > maxSec) problems.push(`sfx.${s.id}: durationSec ${s.prompt.durationSec} > ${maxSec}`);
+    if (s.loop === true && s.variants !== 1) problems.push(`sfx.${s.id}: a loop has one variant, not ${s.variants}`);
+    if (s.loop === true && s.bus !== 'sfx') problems.push(`sfx.${s.id}: a loop plays on the sfx bus`);
+    if (s.loop === true && s.prompt.durationSec < 2 * SFX_LOOP_FADE_SEC) problems.push(`sfx.${s.id}: a loop needs ≥ ${2 * SFX_LOOP_FADE_SEC} s for its ${SFX_LOOP_FADE_SEC} s cross-fade`);
     const uiPrefix = s.id.startsWith('ui_');
     if (uiPrefix !== (s.bus === 'ui')) problems.push(`sfx.${s.id}: bus '${s.bus}' disagrees with the id prefix rule (ui bus ⇔ 'ui_'; §20.7.3 play())`);
     if (s.prompt.bpm !== undefined && !s.id.startsWith('ui_stinger_')) problems.push(`sfx.${s.id}: bpm is for stems/ambience/stingers only`);

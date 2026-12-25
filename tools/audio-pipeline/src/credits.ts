@@ -22,9 +22,9 @@ export interface CreditRow {
   readonly derived: readonly string[];
 }
 
-/** The files an entry credits: its own file, or each part of a premix (with the part's attribution). */
+/** The files an entry credits: its own file, or each part of a premix (with the part's attribution); none for a synthesised one. */
 function credited(e: SourceEntry): { file: string; e: SourceEntry }[] {
-  if (e.parts === undefined || e.parts.length === 0) return [{ file: e.file, e }];
+  if (e.parts === undefined) return [{ file: e.file, e }];
   return e.parts.map((p) => ({
     file: p.file,
     e: { file: p.file, licence: e.licence, author: p.author, url: p.url, ...(p.title !== undefined ? { title: p.title } : {}), ...(p.licenceFile !== undefined ? { licenceFile: p.licenceFile } : {}) },

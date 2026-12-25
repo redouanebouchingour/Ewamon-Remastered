@@ -6,7 +6,7 @@
  * `plan.test.ts` pins the key sets so a drift fails a test rather than a boot.
  */
 import { writeJson } from './json.js';
-import type { AudioSourceManifest, StemLayer } from './schema.js';
+import type { AudioSourceManifest, SfxSpec, StemLayer } from './schema.js';
 
 export interface AudioClipRef {
   readonly url: string;
@@ -24,9 +24,18 @@ export interface AudioManifest {
   readonly version: 1;
   readonly builtAt: string; // ISO-8601
   readonly themes: Readonly<Record<string, ThemeEntry>>;
-  readonly sfx: Readonly<Record<string, { readonly clips: readonly AudioClipRef[]; readonly gainDb: number; readonly bus: 'sfx' | 'ui'; readonly maxConcurrent: number }>>;
+  readonly sfx: Readonly<Record<string, SfxEntry>>;
   readonly ambience: Readonly<Record<string, StemRef>>;
   readonly zoneThemes: Readonly<Record<string, string>>;
+}
+
+/** One sound. `loop` (optional, absent for one-shots): the clip is a seamless loop, the player repeats the whole buffer. */
+export interface SfxEntry {
+  readonly clips: readonly AudioClipRef[];
+  readonly gainDb: number;
+  readonly bus: 'sfx' | 'ui';
+  readonly maxConcurrent: number;
+  readonly loop?: true;
 }
 
 /**
@@ -78,13 +87,33 @@ export function assembleManifest(src: AudioSourceManifest, clips: ReadonlyMap<st
   }
   const ambience: Record<string, StemRef> = {};
   for (const a of src.ambience) ambience[a.biome] = stem(`ambience/${a.biome}`);
-  const sfx: Record<string, { clips: AudioClipRef[]; gainDb: number; bus: 'sfx' | 'ui'; maxConcurrent: number }> = {};
-  for (const s of src.sfx) {
-    const refs: AudioClipRef[] = [];
-    for (let i = 1; i <= s.variants; i++) refs.push(need(`sfx/${s.id}_${i}`).ref);
-    sfx[s.id] = { clips: refs, gainDb: s.gainDb, bus: s.bus, maxConcurrent: s.maxConcurrent };
-  }
+  const sfx: Record<string, SfxEntry> = {};
+  for (const s of src.sfx) sfx[s.id] = sfxEntry(s, Array.from({ length: s.variants }, (_, i) => need(`sfx/${s.id}_${i + 1}`).ref));
   return { version: 1, builtAt, themes, sfx, ambience, zoneThemes: { ...src.zoneThemes } };
+}
+
+function sfxEntry(s: SfxSpec, clips: readonly AudioClipRef[]): SfxEntry {
+  return { clips, gainDb: s.gainDb, bus: s.bus, maxConcurrent: s.maxConcurrent, ...(s.loop === true ? { loop: true as const } : {}) };
+}
+
+/**
+ * `process --only`: the existing output manifest with the sounds that were processed put in, and nothing else touched
+ * (an entry the source manifest does not know, such as a clip added by hand, stays as it is). A variant that was not
+ * processed keeps the clip it has; one that was never processed is an error.
+ */
+export function mergeSfx(existing: AudioManifest, src: AudioSourceManifest, clips: ReadonlyMap<string, ProcessedClip>, builtAt: string): AudioManifest {
+  const sfx: Record<string, SfxEntry> = { ...existing.sfx };
+  for (const s of src.sfx) {
+    const ids = Array.from({ length: s.variants }, (_, i) => `sfx/${s.id}_${i + 1}`);
+    if (!ids.some((id) => clips.has(id))) continue;
+    const refs = ids.map((id, i) => {
+      const ref = clips.get(id)?.ref ?? existing.sfx[s.id]?.clips[i];
+      if (ref === undefined) throw new Error(`audio-pipeline: '${id}' was never processed; add it to --only`);
+      return ref;
+    });
+    sfx[s.id] = sfxEntry(s, refs);
+  }
+  return { ...existing, builtAt, sfx };
 }
 
 export function writeManifest(file: string, m: AudioManifest): void {
