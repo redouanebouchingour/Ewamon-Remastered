@@ -30,7 +30,7 @@ import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
 import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_SWAP_MS, BOND_TOTAL_MS } from './bond';
 import { FACEOFF_CLASH_MS, FACEOFF_LAND_MS, FACEOFF_OWN_MS, FACEOFF_THROW_MS, SEND_OUT_MS, SEND_OUT_RELEASE_MS } from './faceoff';
 import { leadMs as sigLead, signatureOf } from './signatures';
-import { BOSS_TURN, bossMs } from './boss';
+import { bossMs } from './boss';
 import type { BossBeat } from './boss';
 import { HALL_LEADS, HALL_MS, HALL_SFX, hallLine, hallSfx } from './hallRule';
 
@@ -460,7 +460,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     const ms = e.cue === 'hit' && e.rule === 'wall' && e.n > 0 ? 0 : e.cue === 'open' && ctx.faceoff === true ? 0 : HALL_MS[e.cue];
     push({ at: t, k: 'hall', rule: e.rule, cue: e.cue, n: e.n, side: e.side, who: e.who, ms, type: moveType });
     const id = hallSfx(e);
-    if (id !== null) push({ at: t, k: 'sfx', id, at3d: e.who });
+    // a coil hums higher with each one that is full
+    if (id !== null) push({ at: t, k: 'sfx', id, at3d: e.who, ...(e.rule === 'coils' && e.cue !== 'hit' ? { force: Math.min(1, e.n / 3) } : {}) });
     const line = hallLine(e, e.who === null ? '' : cap(name(e.who)), e.side === seat);
     if (line !== null) log(line, e.side === null ? 'neutral' : e.side === seat ? 'good' : 'bad');
     if (ms > 0 && (e.cue === 'on' || e.cue === 'off') && !(e.rule === 'roots')) push({ at: t, k: 'camera', shot: 'wide', ms });
@@ -518,7 +519,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         if (!turned && !reduced && lastReserve(e.who)) {
           turned = true;
           push({ at: t, k: 'boss', beat: 'turn', ms: bossMs('turn') });
-          push({ at: t + BOSS_TURN.hallMs, k: 'sfx', id: 'raid_phase', at3d: null });
+          // it rises until the hall turns, and breaks there
+          push({ at: t, k: 'sfx', id: 'hall_turn', at3d: null });
           advance(bossMs('turn'), 'fixed');
         }
         active[e.who.side] = e.who.slot;

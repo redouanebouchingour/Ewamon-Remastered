@@ -140,20 +140,23 @@ export function hallLine(e: HallEvent, who: string, mine: boolean): string | nul
 export function hallSfx(e: Pick<HallEvent, 'rule' | 'cue' | 'n'>): string | null {
   const on = (id: string | null, off: string | null, hit: string | null, step: string | null = null): string | null => (e.cue === 'on' ? id : e.cue === 'off' ? off : e.cue === 'hit' ? hit : e.cue === 'step' ? step : null);
   switch (e.rule) {
-    case 'roots': return on('move_grass', 'move_fire', null);
-    case 'forge': return on('impact_fire', 'splash', null, e.n > 0 ? 'move_fire' : null);
-    case 'tide': return on('move_water', 'splash', null);
-    case 'coils': return on('thunder', null, 'impact_electric', e.n > 0 ? 'pylon_crackle' : null);
-    case 'wall': return on(null, null, e.n === 0 ? 'impact_ground' : 'impact_rock');
-    case 'dark': return on('bell_toll', 'move_fire', null);
-    case 'anvil': return on(null, null, 'anvil_strike');
-    case 'wind': return on('wind_gust', null, null);
-    case 'ledger': return on(null, null, 'stage_down');
-    case 'count': return null;       // the mending has its own
-    case 'echo': return on(null, null, 'bell_toll');
-    case 'hold': return on(null, null, 'bell_toll');
+    case 'roots': return on('hall_roots', 'move_fire', null);
+    case 'forge': return on('hall_forge', 'hall_quench', null, e.n > 0 ? 'move_fire' : null);
+    case 'tide': return on('hall_tide_in', 'hall_tide_out', null, e.n === 1 ? 'splash' : null);
+    case 'coils': return on('hall_charge', null, 'hall_discharge', e.n > 0 ? 'hall_charge' : null);
+    case 'wall': return on(null, null, e.n === 0 ? 'hall_wall_fall' : 'hall_wall_hit');
+    case 'dark': return on('hall_dark', 'hall_candles', null);
+    case 'anvil': return on(null, null, 'hall_anvil');
+    case 'wind': return on('hall_wind', null, null);
+    case 'ledger': return on(null, null, 'hall_ledger');
+    case 'count': return on(null, null, 'hall_count');
+    case 'echo': return on(null, null, 'hall_echo');
+    case 'hold': return on(null, null, 'hall_hold');
   }
 }
 
 /** Every sound a hall can ask for (the boot check against the audio manifest). */
-export const HALL_SFX: readonly string[] = ['move_grass', 'move_fire', 'impact_fire', 'splash', 'move_water', 'thunder', 'impact_electric', 'pylon_crackle', 'impact_ground', 'impact_rock', 'bell_toll', 'anvil_strike', 'wind_gust', 'stage_down', 'raid_phase'];
+export const HALL_SFX: readonly string[] = [
+  'hall_roots', 'hall_forge', 'hall_quench', 'hall_tide_in', 'hall_tide_out', 'hall_charge', 'hall_discharge', 'hall_wall_hit', 'hall_wall_fall', 'hall_dark', 'hall_candles', 'hall_anvil', 'hall_wind',
+  'hall_ledger', 'hall_count', 'hall_echo', 'hall_hold', 'hall_turn', 'move_fire', 'splash',
+];

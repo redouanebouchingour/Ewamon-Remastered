@@ -471,6 +471,32 @@ Amended 2026-12-10: the legendary trio of Body, Mind and Soul replaced Galaxion,
 | `orb_pull` | sfx | 1 | 1.1 | -6 | 1 | P1 | S | A creature is drawn into a small orb: air sucked in with a rising shimmer, then a soft closing clack at 0.95 s. | the catch, as the creature goes in |
 | `wing_flap` | sfx | 3 | 0.5 | -7 | 3 | P1 | S | One stroke of big wings: a soft low whoomp of air with feathers on the way back. | a wing beat of a large flier |
 | `wings_burst` | sfx | 2 | 1 | -9 | 2 | P1 | S | A few small birds burst out of the grass: a rustle, many quick soft wing beats, thinning out as they go. | wild birds take off |
+| `bird_call` | sfx | 6 | 1.2 | -14 | 2 | P1 | V | One short call of a small songbird, each variant another bird: a falling finch phrase, a two-tone tit, a wren trill, a blackbird flute, two needle calls, a rising warbler. | now and then by day |
+| `chew` | sfx | 2 | 0.8 | -9 | 2 | P1 | V | A small animal eats something crisp: three or four soft crunches, no smacking. | a creature eats |
+| `frog` | sfx | 3 | 0.5 | -15 | 2 | P1 | V | A small frog croaks once by the water, dry and rattling, close to the ground. | near still water in the evening |
+| `gull` | sfx | 2 | 1.2 | -13 | 1 | P1 | V | A gull calls far away over the water: a few falling cries, no close wind. | near the sea |
+| `hall_anvil` | sfx | 1 | 1.2 | -4.5 | 1 | P1 | S | A great glowing anvil is struck once: a dull heavy blow and a long soft ring. | the anvil hall: the hammer falls |
+| `hall_candles` | sfx | 1 | 1.2 | -5 | 1 | P1 | S | Six candles catch again one after another: small soft flares and a warm quiet flame. | the candle hall: the lights come back; flares at 0, 0.11, 0.21, 0.32, 0.43, 0.56 s |
+| `hall_charge` | sfx | 2 | 0.9 | -5 | 1 | P1 | S | A coil fills with electricity: a rising hum with small cracks, full at half a second. | the coil hall: a coil charges; peak at 0.46 s |
+| `hall_count` | sfx | 1 | 1.1 | -7 | 1 | P1 | S | Three beads of a wooden counting frame click over, then one soft chime. | the counting hall: the count moves; clicks at 0, 0.16, 0.33 s, chime at 0.5 s |
+| `hall_dark` | sfx | 1 | 1.6 | -5.5 | 1 | P1 | S | A row of six candles goes out one after another, soft puffs, then a low breath in the dark. | the candle hall: the lights go out; puffs at 0, 0.13, 0.25, 0.36, 0.49, 0.62 s |
+| `hall_discharge` | sfx | 1 | 1.4 | -4.5 | 1 | P1 | S | A charged coil lets go all at once: a dull thunderclap, a torn arc, a few last cracks. | the coil hall: the coils discharge |
+| `hall_echo` | sfx | 1 | 1.6 | -3.5 | 1 | P1 | S | A blow in a stone room comes back three times, softer and duller each time. | the echo hall: a hit returns; echoes at 0.33, 0.68, 1.05 s |
+| `hall_forge` | sfx | 1 | 1.6 | -5 | 1 | P1 | S | A forge wakes: one breath of the bellows, then the flame roars up and settles. | the forge hall: the fire flares; peak at 0.43 s |
+| `hall_hold` | sfx | 1 | 1.6 | -5 | 1 | P1 | S | Many low voices hold one open vowel: breathed in, held, let go, no words and no melody. | the hall that holds its breath |
+| `hall_ledger` | sfx | 1 | 0.9 | -8.5 | 1 | P1 | S | A heavy pen strokes through paper once, hard enough to tear it. | the ledger hall: an entry is struck out |
+| `hall_quench` | sfx | 1 | 1.2 | -5 | 1 | P1 | S | Hot metal goes into water: a dull knock, a thick hiss and a short boil. | the forge hall: the fire is quenched |
+| `hall_roots` | sfx | 1 | 1.5 | -5.5 | 1 | P1 | S | Thick roots grow through a floor: heavy wood creaks under strain, then leaves rustle open. | the root hall: roots rise |
+| `hall_tide_in` | sfx | 1 | 2.2 | -5 | 1 | P1 | S | A wave rushes in over a stone floor: it builds, breaks at 0.8 s and runs out between the stones. | the tide hall: the water comes in; peak at 0.8 s |
+| `hall_tide_out` | sfx | 1 | 1.8 | -5 | 1 | P1 | S | Water drains away from a stone floor: a rush that sinks, then a few low gurgles. | the tide hall: the water goes |
+| `hall_turn` | sfx | 1 | 2.6 | -2 | 1 | P1 | S | The turning point of a fight: something deep climbs for 1.4 s, one great boom, dust falls. | the turn of a leader fight; the boom at 1.4 s |
+| `hall_wall_fall` | sfx | 1 | 1.8 | -5 | 1 | P1 | S | A masonry wall comes down course by course: heavy stones, rubble, dust. | the wall hall: the wall falls |
+| `hall_wall_hit` | sfx | 2 | 0.7 | -3 | 2 | P1 | S | A masonry wall takes a heavy blow: a deep dull knock, grit falls. | the wall hall: the wall takes a hit |
+| `hall_wind` | sfx | 1 | 1.8 | -5.5 | 1 | P1 | S | The wind in a high hall swings round: one swell passes, a smaller one follows from the other side. | the wind hall: the wind turns; peak at 0.35 s |
+| `owl` | sfx | 2 | 1.6 | -13 | 1 | P1 | V | An owl far away at night: two soft round hoots with a short echo from the trees. | now and then at night |
+| `pet_stroke` | sfx | 3 | 0.7 | -12 | 2 | P1 | S | A hand through thick fur: one soft slow brush, single hairs in it, no voice. | petting a creature |
+| `purr` | sfx | 1 | 2.6 | -11 | 1 | P1 | V | A warm content purr: a slow roll of 24 beats a second over a low voice, it swells and lets go. | a creature that likes the petting |
+| `raven` | sfx | 2 | 0.7 | -13 | 1 | P1 | V | A raven calls from a distance: one or two hoarse low croaks. | bare and high places |
 | `raid_roar` | sfx | 1 | 2.5 | 0 | 1 | P2 | S | An enormous monster roar, deep and long, with a ground-shaking low end. | raid boss appears / phase change |
 | `raid_phase` | sfx | 1 | 2 | -4 | 1 | P2 | S | A massive impact boom with a shattering crack and a rising rumble, signalling a boss growing stronger. | raid phase ≥ 1 begins |
 | `sig_bankai_sever` | sfx | 1 | 2 | 6 | 1 | P2 | S | A low pressure drone, a blade drawn, a glint, a whoosh, a beat of silence, two razor cuts and an eerie ring. | bankaiser's signature (Bankai Sever), from the charge |
