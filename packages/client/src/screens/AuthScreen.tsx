@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Form, Link, useActionData, useNavigation, useSearchParams } from 'react-router';
 import type { AuthActionData } from '../app/actions';
-import { prefetchGame } from '../app/gamePrefetch';
+import { warmGame } from '../app/warmGame';
 import { useFarewellStore } from '../state/farewellStore';
 import { touchView } from '../touch/device';
 import { Button } from '../ui/Button';
@@ -32,7 +32,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   const errors = result?.fieldErrors ?? {};
   const register = mode === 'register';
   const next = params.get('next');
-  useEffect(prefetchGame, []);
+  useEffect(() => warmGame(register), [register]);
   // after "Log out": where the team camps, and what waits (state/farewell.ts)
   const farewell = useFarewellStore((st) => st.lines);
   const switchTo = register ? `/login${next !== null ? `?next=${encodeURIComponent(next)}` : ''}` : '/register';

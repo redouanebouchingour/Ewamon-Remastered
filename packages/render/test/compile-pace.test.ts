@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, WGSLNodeBuilder, WebGPURenderer } from 'three/webgpu';
 import { positionWorld, sin, vec4 } from 'three/tsl';
-import { CompilePace, PACE_SLICE_MS, installCompilePace, pacedBuildAsync } from '../src/compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace, pacedBuildAsync } from '../src/compilePace.js';
+import { createCloudTexture, prepareClouds } from '../src/lighting/skyClouds.js';
 import { pullWanted, type CompileItem } from '../src/renderer.js';
 
 type Builder = Parameters<typeof pacedBuildAsync>[0] & { scene: Scene; camera: PerspectiveCamera; vertexShader: string; fragmentShader: string; build(): unknown };
@@ -64,5 +65,23 @@ describe('shader builds beside the game', () => {
     expect(pullWanted(items, 2, hidden)).toBe(true);
     expect(items.slice(2)).toEqual([floor, b, c]);
     expect(pullWanted(items, 3, hidden)).toBe(false);
+  });
+});
+
+describe('work beside a page that is not the game yet', () => {
+  it('a longer slice then, asked for at every pause', () => {
+    let clock = 0; let beside = true;
+    const p = new CompilePace(() => clock, () => Promise.resolve(), () => (beside ? BESIDE_SLICE_MS : PACE_SLICE_MS));
+    clock = BESIDE_SLICE_MS - 1; expect(p.pause()).toBeNull();
+    beside = false; expect(p.pause()).not.toBeNull();
+  });
+
+  it('the clouds worked out in pieces are the same clouds, and used once', async () => {
+    let waits = 0;
+    await prepareClouds(() => { waits++; return Promise.resolve(); });
+    expect(waits).toBeGreaterThan(6);
+    const early = createCloudTexture(); const plain = createCloudTexture();
+    expect(early.image.data).not.toBe(plain.image.data);
+    expect(Buffer.from(early.image.data as Uint8Array).equals(Buffer.from(plain.image.data as Uint8Array))).toBe(true);
   });
 });

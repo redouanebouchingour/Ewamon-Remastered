@@ -96,7 +96,7 @@ export class ZoneSystem implements FrameHook {
    * the slice counts. `opts.eager` (load time, 2026-10-25): `PREPARE_EAGER_SLICE_MS` slices, each followed by a task
    * instead of a frame (the boot compile's prepare).
    */
-  async prepare(spec: ZoneSpec, opts: { readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void } = {}): Promise<PreparedZone> {
+  async prepare(spec: ZoneSpec, opts: { readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly wait?: () => Promise<void>; readonly growing?: (root: Group) => void } = {}): Promise<PreparedZone> {
     const ctx = this.ctx;
     const lights = deferredLights(ctx.lighting);
     let openHero!: () => void;
@@ -124,7 +124,7 @@ export class ZoneSystem implements FrameHook {
         heroGate,
         ...(opts.sliced !== false
           ? opts.eager === true
-            ? { sliceMs: PREPARE_EAGER_SLICE_MS, sliceWait: () => { if (root !== null) opts.growing?.(root); return nextSlice(); }, onRoot: (g: Group) => { root = g; }, sliceStats: opts.stats ?? createSliceStats() }
+            ? { sliceMs: PREPARE_EAGER_SLICE_MS, sliceWait: () => { if (root !== null) opts.growing?.(root); return (opts.wait ?? nextSlice)(); }, onRoot: (g: Group) => { root = g; }, sliceStats: opts.stats ?? createSliceStats() }
             : { sliceMs: PREPARE_SLICE_MS, sliceWait: () => nextFrame(), sliceStats: opts.stats ?? createSliceStats() }
           : {}),
         ...(opts.cancelled ? { cancelled: opts.cancelled } : {}),

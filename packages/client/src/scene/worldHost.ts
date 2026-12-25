@@ -11,6 +11,8 @@
  * bare and the shell works without it.
  */
 
+import { dropWorldCanvases, parkWorldCanvases } from './worldCanvas';
+
 /** What part 2's World3D exposes to the host. `start()` begins the rAF loop; `dispose()` tears everything down. */
 export interface WorldInstance {
   start(): void;
@@ -20,6 +22,9 @@ export interface WorldInstance {
   guideEye?(x: number, z: number): { readonly turn: number; readonly page: { readonly x: number; readonly y: number } | null } | null;
 }
 
+/** What is known of the player while the world warms: `opening`, a new account, whose first place is always the opening's. */
+export interface WorldHint { readonly opening: boolean }
+
 export type WorldFactory = (canvas: HTMLCanvasElement) => WorldInstance | Promise<WorldInstance>;
 
 let factory: WorldFactory | null = null;
@@ -28,6 +33,8 @@ let pending: Promise<WorldInstance> | null = null;
 let boundCanvas: HTMLCanvasElement | null = null;
 let refs = 0;
 let disposeTimer: ReturnType<typeof setTimeout> | null = null;
+/** a world is starting or waiting for its page (`prewarmWorld`), and what for */
+let warm: WorldHint | null = null;
 let capabilityOverride: boolean | null = null;
 let capabilityProbed: boolean | null = null;
 
@@ -99,6 +106,49 @@ export function watchPageCache(win: PageLike): void {
   });
 }
 
+/** How long a warmed world waits for the page after its form has gone. */
+const WARM_GRACE_MS = 5000;
+
+/**
+ * Starts the world before there is a page for it: the renderer, its shaders and, for a new account, the first zone, while somebody
+ * fills in the form. `acquireWorld` takes it over; without that `endPrewarm` lets it go. It draws nothing until then.
+ */
+export function prewarmWorld(hint: WorldHint): void {
+  if (disposeTimer !== null && refs === 0 && warm !== null) {   // from log in to sign up: the same world
+    clearTimeout(disposeTimer);
+    disposeTimer = null;
+  }
+  if (factory === null || !worldCapability() || refs > 0 || world !== null || pending !== null) return;
+  if (typeof window !== 'undefined') watchPageCache(window);
+  warm = hint;
+  begin(parkWorldCanvases().world);
+}
+
+/** The form is gone. When no page has taken the world by the end of the grace, it goes too. */
+export function endPrewarm(): void {
+  if (warm === null || refs > 0) return;
+  scheduleDispose(WARM_GRACE_MS);
+}
+
+/** What the world being warmed is for; null once a page holds it. */
+export function worldHint(): WorldHint | null {
+  return warm;
+}
+
+function scheduleDispose(ms: number): void {
+  if (disposeTimer !== null) clearTimeout(disposeTimer);
+  disposeTimer = setTimeout(() => {
+    disposeTimer = null;
+    if (refs > 0) return;
+    warm = null;
+    world?.stop();
+    world?.dispose();
+    world = null;
+    boundCanvas = null;
+    dropWorldCanvases();
+  }, ms);
+}
+
 export function acquireWorld(canvas: HTMLCanvasElement): void {
   if (typeof window !== 'undefined') watchPageCache(window);
   refs += 1;
@@ -106,20 +156,29 @@ export function acquireWorld(canvas: HTMLCanvasElement): void {
     clearTimeout(disposeTimer);
     disposeTimer = null;
   }
+  warm = null;
   if (factory === null || !worldCapability()) return;
-  if ((world !== null || pending !== null) && boundCanvas === canvas) return;
+  if ((world !== null || pending !== null) && boundCanvas === canvas) {
+    world?.start();   // warmed: it starts drawing now (a running one stays as it is)
+    return;
+  }
+  begin(canvas);
+}
+
+function begin(canvas: HTMLCanvasElement): void {
+  if (factory === null) return;
   boundCanvas = canvas;
   const made = factory(canvas);
   pending = Promise.resolve(made);
   void pending.then(
     (w) => {
       pending = null;
-      if (refs === 0 || boundCanvas !== canvas) {
+      if ((refs === 0 && warm === null) || boundCanvas !== canvas) {
         w.dispose();
         return;
       }
       world = w;
-      w.start();
+      if (refs > 0) w.start();
     },
     (e: unknown) => {
       pending = null;
@@ -131,15 +190,7 @@ export function acquireWorld(canvas: HTMLCanvasElement): void {
 export function releaseWorld(): void {
   refs = Math.max(0, refs - 1);
   if (refs > 0) return;
-  if (disposeTimer !== null) clearTimeout(disposeTimer);
-  disposeTimer = setTimeout(() => {
-    disposeTimer = null;
-    if (refs > 0) return;
-    world?.stop();
-    world?.dispose();
-    world = null;
-    boundCanvas = null;
-  }, 0);
+  scheduleDispose(0);
 }
 
 export function currentWorld(): WorldInstance | null {

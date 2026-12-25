@@ -90,6 +90,7 @@ import { useRealWeatherStore } from '../state/realWeather';
 import { factionSkyFor } from './factionSky';
 import { FRAME_CAP_UNLIMITED, useSettingsStore } from '../state/settings';
 import { QualityJudge, chosenQuality, keepQuality } from './autoQuality';
+import { surfacesOf, warmSurfaces } from './surfaceWarm';
 import { FrameGovernor, slowRefreshes } from './frameGovernor';
 import { FramePacer } from './framePacer';
 import { setFishingActions, useFishingStore } from '../state/fishing';
@@ -209,6 +210,7 @@ import type { PrefetchToken } from './prefetch';
 import type { SpriteCatalog } from './spriteCatalog';
 import { BattleSprites, CreatureTextures, NO_LEASE, creatureBudget } from './creatureTextures';
 import type { AtlasHold, CreatureSide, SpriteLease } from './creatureTextures';
+import { worldHint } from './worldHost';
 import type { WorldInstance } from './worldHost';
 
 /** NPC talk's kick: a short run away from the NPC (~1.5 m at run speed), through the real prediction and wire. */
@@ -600,7 +602,7 @@ class World implements World3D {
         this.devOn = !this.devOn;
         if (!this.devOn) this.hudWriter.setDev(null);
       },
-      blocked: () => this.worldBlocked(),
+      blocked: () => !this.running || this.worldBlocked(),
     });
     this.fishSpot.enabled = false;
     this.fishing = new FishingController({
@@ -688,7 +690,9 @@ class World implements World3D {
     await nextFrame();
     await nextFrame();
     try {
-      if (!(await this.bootRenderer(manifestP, true))) return;
+      // behind a form nobody waits: the ground is laid out a few ms at a time, not inside the renderer's first task
+      if (worldHint()?.opening === true) await warmSurfaces(surfacesOf(OPENING_EXIT.zoneId), () => this.disposed || worldHint() === null);
+      if (this.disposed || !(await this.bootRenderer(manifestP, true))) return;
       performance.mark('ewa:renderer-ready');
     } catch (e) {
       setWorldBoot({ error: e instanceof Error ? e.message : String(e) });
@@ -708,7 +712,22 @@ class World implements World3D {
     if (this.inArena) this.enterArenaScene();
     else if (this.room !== null && this.roomZone !== null) void this.enterZone(this.room, this.roomZone);
     else if (needsOpening(useSessionStore.getState())) void this.runOpening();
-    else setWorldBoot({ label: 'Joining the world' });
+    else {
+      setWorldBoot({ label: 'Joining the world' });
+      if (useSessionStore.getState().progression === null) this.awaitSession();
+    }
+  }
+
+  /** Warmed behind the sign-up form, the renderer stands before there is an account: its opening, or the zone it is in, follows here. */
+  private awaitSession(): void {
+    const off = useSessionStore.subscribe((s) => s.progression, (p) => {
+      if (p === null) return;
+      off();
+      if (this.disposed || this.room !== null || this.inArena) return;
+      if (needsOpening(useSessionStore.getState())) void this.runOpening();
+      else this.prepareBootZone(this.renderer);
+    });
+    this.offs.push(off);
   }
 
   /**
@@ -728,6 +747,7 @@ class World implements World3D {
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
+      beside: () => worldHint() !== null,
       // first frame: step 8 compiles only what a first view draws; the rest follows the first zone's phase 1
       deferWarmUp: true,
       // the finer textures wait for the first view (`startPhase5`)
@@ -1710,6 +1730,14 @@ class World implements World3D {
     // the Dreamrift: the floor is known once the room's first snapshot names it (the session's zone is the world's)
     if (this.ws.kind === 'dream' && this.roomZone === null) return;
     const s = useSessionStore.getState();
+    if (needsOpening(s) || (s.progression === null && worldHint()?.opening === true)) {   // a new account: no flags to read, and the opening's own place
+      const m = zoneDef(OPENING_EXIT.zoneId);
+      performance.mark('ewa:boot-prepare');
+      this.faceArrival(r, OPENING_EXIT.zoneId, OPENING_EXIT);
+      this.prepareBodies(r);
+      void r.prepareZone?.(withNeighbours(zoneSpecFor(m, 'intact'), m), { focus: { x: OPENING_EXIT.x, z: OPENING_EXIT.z }, eager: true });
+      return;
+    }
     if (s.progression === null) return;   // the harvest state needs the story flags
     const zoneId = this.roomZone ?? s.zoneId;
     if (zoneId === null) return;

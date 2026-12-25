@@ -3414,7 +3414,8 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   decoded recording, not of the output: mouths move with the voice slider at 0. Decoded clips over 96 MB are dropped at `stopScene`.
   Deviation from §20.7.1: the AudioContext may exist before the director (`audio/unlock.ts`).
 - Known: `setTheme` does not stop the old theme's sources, which run out under the new one.
-- A new account waits for the zone behind the boot overlay before its opening starts (18 to 26 s on the dev iGPU).
+- A new account waited for the zone behind the boot overlay before its opening started (18 to 26 s on the dev iGPU). It is built behind the sign-up form now
+  ("The world starts behind the form").
 
 ## Three camera views (2026-12-24)
 
@@ -3694,6 +3695,23 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   (`readAloud`). Copying the stream is the point: reading must not draw from it.
 - `gym`, `elite` and `champion` were already composed and played in the entrances; the fight then cut to the general battle theme. Now the
   music they are met with goes on, held back a little until the turning point.
+
+## The world starts behind the form (2026-12-25, not in the SPEC)
+
+Between "Create account" and the opening lay 13 to 19 seconds on a laptop, and nothing in the first 15 of them needed the account: the renderer, its
+shaders, and Mirevale, where every new account begins. They happen while the form is filled in (`app/warmGame.ts`, `scene/worldHost.ts` `prewarmWorld`).
+
+- One world, one canvas. `scene/worldCanvas.ts` makes the two canvases outside React and parks them under the form at the page's size, unseen;
+  `GameCanvas` puts them into the page. The world draws nothing until `acquireWorld` starts it. Leave the form and it goes after 5 s.
+- `worldHint()` says what it is for: `opening` prepares Mirevale at `OPENING_EXIT`; at the log-in form only the renderer starts, for the zone is not
+  known. `World3D.awaitSession` picks up the account once `GET /me` has come.
+- **The form stays usable**: `RendererOptions.beside` (render) works in slices of 16 ms with a frame between them for as long as the page is the form, and
+  at full speed from the click on. The ground (`warmSurfaces`) and the clouds (`prepareClouds`) are worked out before the renderer is made. A 2D canvas meets the
+  GPU process at its first drawing; the HUD does that at once now, for in the middle of the boot's shaders it waited a whole second.
+- Not on a phone or in a narrow window, not with a data saver, not on the WebGL 2 fallback, not under 4 GB, and not in the dev server.
+- Measured with `scripts/measure-load.mjs --journey new --form 20` (production builds of one commit, machine busy, mains), click to the opening's first
+  picture: cold 15.7 to 3.6 s, warm 13.5 to 1.2 s, and most of what is left is the server making the account. The world stood 10 s after the form did. The longest
+  task while typing: 515 and 199 ms before, 427 and 472 after.
 
 ## An even frame rate (2026-12-24, not in the SPEC)
 

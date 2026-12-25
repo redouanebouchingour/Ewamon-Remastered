@@ -304,6 +304,8 @@ export class CanvasHudLayer implements HudLayer {
     this.anchors = o.anchors ?? null;
     this.thumbsUrl = o.thumbsUrl ?? '/creatures/thumbs/';
     this.surface = this.makeSurface(1, 1);
+    // a 2D canvas meets the GPU process at its first drawing: now, not while that process is busy with the boot's shaders (up to a second)
+    this.surface.ctx.clearRect(0, 0, 1, 1);
     this.tex = this.makeTexture();
     this.texNode = textureNode(this.tex) as TextureNode;
     const m = new MeshBasicNodeMaterial();

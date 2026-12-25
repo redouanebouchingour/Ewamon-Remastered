@@ -3,8 +3,10 @@
 // pipelines and shader modules that were made, the long tasks, and the hitches of the minute after.
 //   node scripts/measure-load.mjs --base http://localhost:5176 --user <name> --password <pw> [--after 20] [--out <dir>] [--only cold] [--profile]
 // --profile: with --out, a CPU profile of the main thread up to the first frame (<kind>.cpuprofile, opens in DevTools; build with --minify false for names).
+// --journey new: a stranger's way instead: /register, --form seconds of filling in (20), "Create account" with an account of its own, and the
+//   opening's first picture; the times count from that click. --journey back: /login the same way with --user. Only against a local server.
 // --out writes the raw records and a picture of the first frame and of `--after` seconds later. The account must have a partner.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -13,7 +15,9 @@ import { takeGpu } from './gpu-lock.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const base = arg('base', 'http://localhost:5176'); const user = arg('user'); const password = arg('password');
 const after = Number(arg('after', '20')); const out = arg('out', null); const port = 9471;
-if (!user || !password) { console.error('--user and --password of a dev account'); process.exit(2); }
+const journey = arg('journey', null); const form = Number(arg('form', '20'));
+if (journey !== null && !['localhost', '127.0.0.1'].includes(new URL(base).hostname)) { console.error('--journey makes accounts: a local server only'); process.exit(2); }
+if ((!user && journey !== 'new') || !password) { console.error('--user and --password of a dev account'); process.exit(2); }
 if (out !== null) mkdirSync(resolve(out), { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,6 +36,9 @@ const PROBE = `(() => {
   const a = P.createRenderPipelineAsync; P.createRenderPipelineAsync = function (d) { const r = [d.label ?? '', Math.round(performance.now()), -1, 0, d.vertex.module.label, d.fragment?.module.label]; R.pipes.push(r); return a.call(this, d).then((x) => { r[2] = Math.round(performance.now() - r[1]); return x; }); };
   const s = P.createRenderPipeline; P.createRenderPipeline = function (d) { const t = performance.now(); const x = s.call(this, d); R.pipes.push([d.label ?? '', Math.round(t), Math.round(performance.now() - t), 1, d.vertex.module.label, d.fragment?.module.label]); return x; };
 })();`;
+
+// on battery this laptop's GPU is slower: never compare the two
+const power = () => { try { return execFileSync('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_Battery).BatteryStatus'], { encoding: 'utf8' }).trim() === '1' ? 'ON BATTERY' : 'mains'; } catch { return 'power unknown'; } };
 
 const gpu = await takeGpu();
 const profile = mkdtempSync(join(tmpdir(), 'ewa-load-'));
@@ -52,13 +59,29 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   // sign in on a page of the same origin that loads none of the game
   await send('Page.navigate', { url: `${base}/icons/site.webmanifest` }); await sleep(800);
-  const login = await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: user, password }))} }); const j = await r.json(); if (!r.ok) return { error: JSON.stringify(j) }; localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); return 'ok';`);
+  const login = journey !== null ? await ev(`localStorage.setItem('ewa.disclaimer.v1', '1'); return 'ok';`) : await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: user, password }))} }); const j = await r.json(); if (!r.ok) return { error: JSON.stringify(j) }; localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); return 'ok';`);
   if (login !== 'ok') throw new Error(`login: ${JSON.stringify(login)}`);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });
   for (const kind of arg('only', 'cold,warm').split(',')) {
     errors.length = 0;
     if (process.argv.includes('--profile')) { await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 500 }); await send('Profiler.start'); }
-    await send('Page.navigate', { url: `${base}/play?dev=1` });
+    if (journey === null) await send('Page.navigate', { url: `${base}/play?dev=1` });
+    else {
+      await ev(`localStorage.removeItem('ewa.refresh.v1'); return 1;`);
+      await send('Page.navigate', { url: `${base}/${journey === 'new' ? 'register' : 'login'}?dev=1` });
+      const name = journey === 'new' ? `ld${Date.now().toString(36)}` : user;
+      for (let i = 0; i < 200 && (await ev(`return document.querySelector('input[name=password]') !== null`)) !== true; i++) await sleep(100);
+      await sleep(form * 1000);
+      const said = await ev(`for (const [n, v] of ${JSON.stringify([['username', name], ['email', `${name}@example.test`], ['password', password]])}) { const i = document.querySelector('input[name=' + n + ']'); if (i) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })); } }
+        performance.mark('ewa:click'); document.querySelector('button[type=submit]').click(); return 'ok';`);
+      if (said !== 'ok') throw new Error(`the form: ${JSON.stringify(said)}`);
+      // a server too busy to answer in ten seconds: the button once more, and the clock starts there
+      for (let tries = 0; tries < 6; tries++) {
+        let state = ''; for (let i = 0; i < 130 && state !== 'in' && state !== 'refused'; i++) { await sleep(100); state = await ev(`return location.pathname.startsWith('/play') ? 'in' : document.querySelector('[role=alert]') !== null && !document.querySelector('button[type=submit]').disabled ? 'refused' : 'busy'`); }
+        if (state === 'in') break;
+        console.log('  the server did not answer, once more'); await ev(`performance.clearMarks('ewa:click'); performance.mark('ewa:click'); document.querySelector('button[type=submit]').click(); return 1;`);
+      }
+    }
     let at = null;
     for (let i = 0; i < 1200 && at === null; i++) { await sleep(100); at = (await ev(`return performance.getEntriesByName('ewa:first-frame')[0]?.startTime ?? null`)) ?? null; if (typeof at !== 'number') at = null; }
     if (process.argv.includes('--profile')) { const p = await send('Profiler.stop'); if (out !== null) writeFileSync(join(resolve(out), `${kind}.cpuprofile`), JSON.stringify(p.result.profile)); }
@@ -70,9 +93,9 @@ try {
       return { marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('ewa:')).map((m) => [m.name.slice(4), Math.round(m.startTime)]), kinds, pipes: L.pipes, mods: L.mods, modKB: Math.round(L.modBytes / 1024), long: L.long, gaps: L.gaps, programs: window.__ewaWorld?.renderer?.renderer?.info?.memory?.programs ?? null, quality: window.__ewaWorld?.renderer?.quality ?? null }`);
     if (r?.error) throw new Error(r.error);
     if (out !== null) { const p = await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); writeFileSync(join(resolve(out), `${kind}-after.jpg`), Buffer.from(p.result.data, 'base64')); writeFileSync(join(resolve(out), `${kind}.json`), JSON.stringify(r)); }
-    const first = at ?? 1e9; const before = r.pipes.filter((p) => p[1] < first);
-    console.log(`\n== ${kind}: walk at ${at === null ? 'never' : (at / 1000).toFixed(1)} s (quality ${r.quality}, ${r.programs} programs)`);
-    let prev = 0; for (const [n, t] of r.marks.sort((a, b) => a[1] - b[1])) { if (t <= first + 1) console.log(`  ${String(t).padStart(6)} +${String(t - prev).padStart(5)}  ${n}`); prev = t; }
+    const t0 = r.marks.find((m) => m[0] === 'click')?.[1] ?? 0; const first = at ?? 1e9; const before = r.pipes.filter((p) => p[1] < first);
+    console.log(`\n== ${kind}: ${journey === 'new' ? 'opening' : 'walk'} at ${at === null ? 'never' : ((at - t0) / 1000).toFixed(1)} s${t0 > 0 ? ' after the click' : ''} (quality ${r.quality}, ${r.programs} programs)`);
+    let prev = 0; for (const [n, t] of r.marks.sort((a, b) => a[1] - b[1])) { if (t <= first + 1) console.log(`  ${String(t - t0).padStart(6)} +${String(t - prev).padStart(5)}  ${n}`); prev = t; }
     for (const [k, o] of Object.entries(r.kinds).sort((a, b) => b[1].kb - a[1].kb).slice(0, 9)) console.log(`  ${k.padEnd(16)} ${String(o.n).padStart(4)} files ${String(o.kb).padStart(6)} KB  ${o.from} to ${o.to}`);
     const sum = (a) => a.reduce((x, p) => x + Math.max(0, p[2]), 0);
     console.log(`  pipelines before: ${before.length} (${before.filter((p) => p[3]).length} sync), ${(sum(before) / 1000).toFixed(1)} s summed; after: ${r.pipes.length - before.length}; last one at ${Math.max(0, ...r.pipes.map((p) => p[1] + Math.max(0, p[2])))} ms; modules ${r.mods}, ${r.modKB} KB`);
@@ -80,6 +103,7 @@ try {
     const lb = r.long.filter((l) => l[0] < first); const la = r.long.filter((l) => l[0] >= first);
     console.log(`  long tasks before: ${lb.length}, ${(lb.reduce((x, l) => x + l[1], 0) / 1000).toFixed(1)} s, longest ${lb.sort((a, b) => b[1] - a[1]).slice(0, 6).map((l) => `${l[1]} at ${l[0]}`).join(', ')}`);
     console.log(`  after: long tasks over 50 ms ${la.length} (longest ${Math.max(0, ...la.map((l) => l[1]))}), frame gaps over 50 ms ${r.gaps.filter((g) => g[0] > first + 1000).length}, longest ${Math.max(0, ...r.gaps.filter((g) => g[0] > first + 1000).map((g) => g[1]))}`);
+    console.log(`  form: long tasks before the click ${r.long.filter((l) => l[0] < t0).length}, longest ${Math.max(0, ...r.long.filter((l) => l[0] < t0).map((l) => l[1]))} ms; ${power()}`);
     if (errors.length > 0) console.log(`  errors: ${errors.slice(0, 3).join(' | ')}`);
     await send('Page.navigate', { url: 'about:blank' }); await sleep(1500);
   }

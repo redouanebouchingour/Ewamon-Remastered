@@ -12,14 +12,16 @@ import { nextFrame, nextSlice } from './steps.js';
 
 /** Build work between two frames of a background run (ms); a stage that is under way is finished. */
 export const PACE_SLICE_MS = 8;
+/** The same while the page is a form and the world warms behind it (`RendererOptions.beside`): nothing moves there, a key may wait a frame. */
+export const BESIDE_SLICE_MS = 16;
 
 /** The one budget all background builds and units draw on: `pause` is null while the slice since the last frame has room. */
 export class CompilePace {
   private t0: number;
-  constructor(private readonly now: () => number = () => performance.now(), private readonly wait: () => Promise<void> = nextFrame) { this.t0 = now(); }
+  constructor(private readonly now: () => number = () => performance.now(), private readonly wait: () => Promise<void> = nextFrame, private readonly slice: () => number = () => PACE_SLICE_MS) { this.t0 = now(); }
 
   pause(): Promise<void> | null {
-    if (this.now() - this.t0 < PACE_SLICE_MS) return null;
+    if (this.now() - this.t0 < this.slice()) return null;
     return this.wait().then(() => { this.t0 = this.now(); });
   }
 

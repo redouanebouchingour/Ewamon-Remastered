@@ -7,6 +7,7 @@
  * Deterministic: a seeded integer hash, no Math.random (§10.0.3 rule 2).
  */
 import { DataTexture, LinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType } from 'three/webgpu';
+import { nextFrame } from '../steps.js';
 
 export const CLOUD_TEX = Object.freeze({ size: 512, seed: 0x5c1d });
 
@@ -63,11 +64,17 @@ function equalise(f: Float32Array): void {
 
 /** The texture's bytes. Pure. */
 export function cloudTexels(n: number = CLOUD_TEX.size, seed: number = CLOUD_TEX.seed): Uint8Array {
+  const g = cloudTexelSteps(n, seed);
+  for (;;) { const r = g.next(); if (r.done === true) return r.value; }
+}
+
+/** The same, a pause after every octave. */
+export function* cloudTexelSteps(n: number, seed: number): Generator<void, Uint8Array, void> {
   const heap = new Float32Array(n * n); const high = new Float32Array(n * n);
-  valueOctave(heap, n, 3, 3, 1.1, seed); valueOctave(heap, n, 7, 7, 0.55, seed + 1);
-  bumpOctave(heap, n, 7, 0.75, seed + 2); bumpOctave(heap, n, 15, 0.42, seed + 4); bumpOctave(heap, n, 31, 0.2, seed + 6);
+  valueOctave(heap, n, 3, 3, 1.1, seed); valueOctave(heap, n, 7, 7, 0.55, seed + 1); yield;
+  bumpOctave(heap, n, 7, 0.75, seed + 2); yield; bumpOctave(heap, n, 15, 0.42, seed + 4); yield; bumpOctave(heap, n, 31, 0.2, seed + 6); yield;
   valueOctave(heap, n, 64, 64, 0.06, seed + 8);
-  for (let o = 0, cx = 2, cy = 7, a = 1; o < 6; o++, cx *= 2, cy *= 2, a *= 0.55) valueOctave(high, n, cx, cy, a, seed + 20 + o);
+  for (let o = 0, cx = 2, cy = 7, a = 1; o < 6; o++, cx *= 2, cy *= 2, a *= 0.55) { valueOctave(high, n, cx, cy, a, seed + 20 + o); if (o % 2 === 1) yield; }
   // the heap's slope, over a wide step so it shades whole puffs, before the equalisation bends it
   const bx = new Float32Array(n * n); const by = new Float32Array(n * n);
   const s = Math.max(1, Math.round(n / 85));
@@ -76,7 +83,9 @@ export function cloudTexels(n: number = CLOUD_TEX.size, seed: number = CLOUD_TEX
     bx[i] = heap[y * n + ((x + s) % n)]! - heap[y * n + ((x - s + n) % n)]!;
     by[i] = heap[((y + s) % n) * n + x]! - heap[((y - s + n) % n) * n + x]!;
   }
+  yield;
   equalise(heap); equalise(high);
+  yield;
   const out = new Uint8Array(n * n * 4);
   const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let i = 0; i < n * n; i++) {
@@ -86,9 +95,21 @@ export function cloudTexels(n: number = CLOUD_TEX.size, seed: number = CLOUD_TEX
   return out;
 }
 
+let ready: Uint8Array | null = null;
+
+/** Works the texture out ahead of `createCloudTexture`, an octave per frame. */
+export async function prepareClouds(wait: () => Promise<void> = nextFrame): Promise<void> {
+  const g = cloudTexelSteps(CLOUD_TEX.size, CLOUD_TEX.seed);
+  for (let r = g.next(); ; r = g.next()) {
+    if (r.done === true) { ready = r.value; return; }
+    await wait();
+  }
+}
+
 export function createCloudTexture(): DataTexture {
   const n = CLOUD_TEX.size;
-  const t = new DataTexture(cloudTexels(), n, n, RGBAFormat, UnsignedByteType);
+  const t = new DataTexture(ready ?? cloudTexels(), n, n, RGBAFormat, UnsignedByteType);
+  ready = null;   // the texture's own now
   t.name = 'ewa:sky-clouds';
   t.wrapS = t.wrapT = RepeatWrapping;
   t.minFilter = t.magFilter = LinearFilter;

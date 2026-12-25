@@ -12,6 +12,19 @@
   touch-action: none;
 }
 
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* warmed behind the sign-up form: at the page's size, unseen */
+.parked {
+  position: fixed;
+  z-index: -1;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .hud {
   position: absolute;
   inset: 0;

@@ -34,7 +34,7 @@ import type {
 } from './contracts.js';
 import type { ZoneLoader } from './defaults.js';
 import { zoneSystemFor, type PreparedZone } from './zone/system.js';
-import { createSliceStats, STEPS_CANCELLED, type SliceStats } from './steps.js';
+import { createSliceStats, nextFrame, nextSlice, STEPS_CANCELLED, type SliceStats } from './steps.js';
 import { isZoneMesh } from './zone/builder.js';
 import { installDynamicCacheKey } from './renderObjectKeys.js';
 import { PART3_SUBSYSTEMS } from './stage/wiring.js';
@@ -60,7 +60,8 @@ import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMea
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
 import { GpuClock } from './gpuClock.js';
-import { CompilePace, installCompilePace } from './compilePace.js';
+import { BESIDE_SLICE_MS, CompilePace, PACE_SLICE_MS, installCompilePace } from './compilePace.js';
+import { prepareClouds } from './lighting/skyClouds.js';
 import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
 import type { NpcModels } from './stage/npcModels.js';
@@ -142,6 +143,11 @@ export interface RendererOptions {
    * dropped there). A throw is logged (dev builds) and swallowed: the boot goes on.
    */
   readonly beforeWarmUp?: (r: Renderer) => void;
+  /**
+   * Whether the page belongs to something else for now (a form is filled in while the world warms behind it): the boot and an eager
+   * `prepareZone` then work in short slices with a frame between them. Asked before every slice; false = as fast as it goes.
+   */
+  readonly beside?: () => boolean;
 }
 
 /** Phase E6: what `GPUDevice.lost` resolved with (`GPUDeviceLostInfo.reason` / `.message`). */
@@ -469,6 +475,7 @@ function readDeviceCaps(gpu: WebGPURenderer, backend: Backend): { maxTextureSize
  * 7 lighting, sky + PMREM, fog, post, HUD, stage, actors · 8 warm-up compile (baseline after it).
  */
 export async function createRenderer(o: RendererOptions, subsystems: RendererSubsystems = DEFAULT_SUBSYSTEMS): Promise<Renderer> {
+  if (o.beside?.() === true) await prepareClouds();
   // 1.
   const gpu = new WebGPURenderer({
     canvas: o.canvas, antialias: false, alpha: false, depth: true, stencil: false, forceWebGL: o.forceWebGL ?? false,
@@ -582,7 +589,7 @@ type CreateObjectPipeline = (
 const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObjectPipeline?: CreateObjectPipeline })._createObjectPipeline;
 
 /** What `ZoneSystem.prepare` takes from the renderer (Handover II: the sliced build's controls). */
-interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void }
+interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void; /** between an eager build's slices (default `nextSlice`) */ readonly wait?: () => Promise<void> }
 
 /** A zone being prepared off-scene (handover (b)): its build, its compile run and when that run ends. */
 interface PreparedRecord { readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void>; /** the compiles that began while it was being built */ readonly early: EarlyCompiles }
@@ -707,7 +714,8 @@ class RendererHost implements Renderer, HostContext {
   private readonly gpuClock: GpuClock | null;
   /** Background compile runs under way, and the queues somebody waits for (`compilePace.ts`). */
   private readonly pacedRuns = new Set<CompileRun>();
-  private readonly pace = new CompilePace();
+  private beside: () => boolean = () => false;
+  private readonly pace = new CompilePace(undefined, undefined, () => (this.beside() ? BESIDE_SLICE_MS : PACE_SLICE_MS));
   /** A unit the player is looking for (`wantedUnit`) compiles now: it does not take its time. */
   private wanted = false;
   private blockingQueues = 0;
@@ -762,6 +770,7 @@ class RendererHost implements Renderer, HostContext {
     // measurement renderers (`trackTimestamp`: the budget / shot harness) compile a zone fully before `loadZone`
     // resolves unless they ask otherwise, so a capture never runs while far units are still gated (T4)
     this.backgroundEnabled = o.backgroundCompile ?? o.trackTimestamp !== true;
+    if (o.beside !== undefined) this.beside = o.beside;
     this.deferWarm = o.deferWarmUp === true && this.backgroundEnabled && this.precompileEnabled;
 
     // 6.
@@ -1599,7 +1608,7 @@ class RendererHost implements Renderer, HostContext {
     this.prepareStats = stats;
     const eager = opts.eager === true;
     const early: EarlyCompiles = { seen: new Set(), keys: new Set(), units: [], jobs: [] };
-    const ready = zones.prepare(next, { eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats }).then((z) => {
+    const ready = zones.prepare(next, { eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats, wait: () => (this.beside() ? nextFrame() : nextSlice()) }).then((z) => {
       if (run.cancelled || this.disposed) { z.drop(); return null; }
       return z;
     }, (e: unknown) => {
@@ -1858,6 +1867,7 @@ class RendererHost implements Renderer, HostContext {
 
   /** Whether shader builds may spread over the frames: only background runs are under way, and nobody waits for one of them. */
   private mayTakeTime(): boolean {
+    if (this.beside()) return true;
     if (this.wanted || this.blockingQueues > 0 || this.pacedRuns.size === 0) return false;
     for (const r of this.pacedRuns) if (r.urgent === true) return false;
     return true;
