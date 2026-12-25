@@ -34,4 +34,11 @@ describe('the walk home', () => {
     f.set([], null); expect(f.root.visible).toBe(false); expect(f.counts().lanterns).toBe(0);
     f.dispose();
   });
+
+  it('does not lay its glow over everybody when it hangs right before the lens', () => {
+    const f = fx(); f.set([], { x: 0, y: 0, z: 0 }); const eye = new PerspectiveCamera();
+    const card = (d: number): number => { f.own({ x: 0, y: 0, z: 0, lit: true }); eye.position.set(0, HOMEWARD_LOOK.handM, d); f.update(0.05, eye, 0); return (f.root.getObjectByName('ewa:homeward:glow') as Mesh).geometry.getAttribute('aTint').getW(0); };
+    expect(card(1)).toBeLessThan(card(6) * 0.3); expect(card(1)).toBeGreaterThan(0); expect(card(3)).toBeCloseTo(card(6), 5);
+    f.dispose();
+  });
 });

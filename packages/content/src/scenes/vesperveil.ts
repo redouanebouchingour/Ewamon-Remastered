@@ -43,9 +43,9 @@ export const VESPERVEIL_SCENES: readonly SceneDef[] = [
           ],
         },
         {
-          // the cord, close: the old slip
+          // the cord, close, and down over the fence: the old slip hangs lowest (0.86 m), with the bird on it
           ms: 5200, lead: 700,
-          cam: { from: { pos: [-0.75, 1.42, 1.5], look: [0, 1.32, 0], fov: 27 }, to: { pos: [-0.62, 1.4, 1.25], look: [0, 1.32, 0], fov: 25 }, ease: 'inOut' },
+          cam: { from: { pos: [-0.55, 1.5, 1.15], look: [-0.02, 0.92, 0.1], fov: 27 }, to: { pos: [-0.42, 1.38, 0.95], look: [-0.02, 0.89, 0.1], fov: 25 }, ease: 'inOut' },
           say: [{ who: 'maker', over: true, text: "Linnet. That slip's older than the thatch. We always thought it was about the bird.", mood: 'neutral', gap: 900 }],
         },
         {

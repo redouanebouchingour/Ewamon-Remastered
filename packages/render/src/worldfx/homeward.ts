@@ -18,6 +18,8 @@ export interface LanternAt { readonly x: number; readonly y: number; readonly z:
 export const HOMEWARD_LOOK = Object.freeze({
   /** a carried lantern's middle over the ground, and over the foot of a post (m) */
   handM: 0.92, hungM: 1.62, armM: 0.42,
+  /** nearer to the lens than this and 0.8 (m) the glow round it gives way, down to this much of it */
+  nearM: 2, nearK: 0.2,
   /** its candle comes and goes in this long (s) */
   warmS: 0.35,
   /** other people's lanterns drawn at once */
@@ -164,10 +166,12 @@ export class HomewardFx {
       if (!l.on || l.k <= 0) { p.fill(0, q * 12, q * 12 + 24); c.fill(0, q * 16, q * 16 + 32); continue; }
       const y = l.mesh.position.y; const f = l.k * (1 + 0.05 * Math.sin(this.t * 9 + i * 3) + 0.03 * Math.sin(this.t * 23 + i));
       const dx = cx - l.x; const dz = cz - l.z; const h = Math.hypot(dx, dz) || 1; const rx = dz / h; const rz = -dx / h; const r = 0.42 + 0.3 * dark + Math.hypot(h, cy - y) * 0.012 * dark; const w = 2.6; const gy = l.ground + 0.05;
+      // close before the lens the card would lie over the whole picture and everybody in it
+      const near = Math.min(1, Math.max(HOMEWARD_LOOK.nearK, (Math.hypot(h, cy - y) - 0.8) / HOMEWARD_LOOK.nearM));
       const o = q * 12;
       p[o] = l.x - rx * r; p[o + 1] = y - r; p[o + 2] = l.z - rz * r; p[o + 3] = l.x + rx * r; p[o + 4] = y - r; p[o + 5] = l.z + rz * r; p[o + 6] = l.x - rx * r; p[o + 7] = y + r; p[o + 8] = l.z - rz * r; p[o + 9] = l.x + rx * r; p[o + 10] = y + r; p[o + 11] = l.z + rz * r;
       p[o + 12] = l.x - w; p[o + 13] = gy; p[o + 14] = l.z - w; p[o + 15] = l.x + w; p[o + 16] = gy; p[o + 17] = l.z - w; p[o + 18] = l.x - w; p[o + 19] = gy; p[o + 20] = l.z + w; p[o + 21] = l.x + w; p[o + 22] = gy; p[o + 23] = l.z + w;
-      for (let k = 0; k < 8; k++) { const j = q * 16 + k * 4; const low = k >= 4; c[j] = (low ? 1.1 : 2) * f; c[j + 1] = (low ? 0.68 : 1.3) * f; c[j + 2] = (low ? 0.32 : 0.66) * f; c[j + 3] = (low ? 0.36 * dark : 0.1 + 0.55 * dark) * l.k; }
+      for (let k = 0; k < 8; k++) { const j = q * 16 + k * 4; const low = k >= 4; c[j] = (low ? 1.1 : 2) * f; c[j + 1] = (low ? 0.68 : 1.3) * f; c[j + 2] = (low ? 0.32 : 0.66) * f; c[j + 3] = (low ? 0.36 * dark : (0.1 + 0.55 * dark) * near) * l.k; }
     }
     this.gPos.needsUpdate = true; this.gCol.needsUpdate = true;
   }
