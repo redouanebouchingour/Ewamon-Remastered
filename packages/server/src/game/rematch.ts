@@ -8,7 +8,7 @@
  * - Who comes in: fully evolved, never a legendary, of the trainer's own type, else sharing a type with somebody of their team; about as
  *   strong as the one who goes (`STRENGTH`); with a move at that level that hits the threat hard, and nothing to fear from its types.
  *   Of those a seeded choice from (player, trainer, wins): losing and coming back finds the same team, winning again a new one.
- * - Who goes: the one the threat has the easiest time with. Never the ace (the last) and never a legendary.
+ * - Who goes: the one the threat has the easiest time with. Never the ace (the last), never a legendary, never one of `KEEPS`.
  */
 import { SPECIES, leagueHall, leagueRematch } from '@ewa/content';
 import type { LeagueRematch } from '@ewa/content';
@@ -23,6 +23,11 @@ import { replayOpts } from './replay';
 export const STUDIED_MAX = 2;
 /** The new one's base stats add up to at most so much more or less than the old one's: the answer is help enough (scripts/rematch-sim.ts). */
 export const STRENGTH = { over: 10, under: 60 };
+/**
+ * Whom a trainer never takes off the team. Karn's two of stone are doubly weak to Water, which is what nearly everybody beats him with: with one
+ * of them gone he had no weak spot left and cost a careful player 23 fights in a hundred. He may know your team, not have an answer to all of it.
+ */
+export const KEEPS: Readonly<Record<string, readonly string[]>> = { blaze_gym: ['caldermole', 'magmolith'] };
 /** Below this share of the damage nobody is worth an answer. */
 const SHARE = 0.15;
 
@@ -94,6 +99,7 @@ export function studiedTeam(base: LeagueRematch, own: TypeName, threats: readonl
   const team = [...base.team];
   const studied: number[] = [];
   const rng = createRng(seed);
+  const keeps = KEEPS[base.leagueId] ?? [];
   const theirs = new Set(base.team.flatMap((m) => [...content.species(m.species).types]));
   for (const t of threats.slice(0, STUDIED_MAX)) {
     const foe = content.species(t.speciesId);
@@ -102,7 +108,7 @@ export function studiedTeam(base: LeagueRematch, own: TypeName, threats: readonl
     if (studied.some((i) => answers(content.species(team[i]!.species), team[i]!.level))) continue;
     const goes = team
       .map((m, i) => ({ i, s: content.species(m.species), level: m.level }))
-      .filter((x) => x.i < team.length - 1 && !x.s.legendary && !studied.includes(x.i))
+      .filter((x) => x.i < team.length - 1 && !x.s.legendary && !studied.includes(x.i) && !keeps.includes(x.s.id))
       .map((x) => ({ ...x, trouble: fears(content, x.s, foe.types) - hits(content, x.s, x.level, foe.types) }))
       .sort((a, b) => b.trouble - a.trouble || a.i - b.i);
     for (const out of goes) {

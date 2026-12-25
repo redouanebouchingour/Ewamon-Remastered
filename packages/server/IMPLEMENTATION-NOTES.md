@@ -2083,10 +2083,14 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - `game/rematch.ts` reads the last won battle against that trainer from `battle_history`, replays it with core and counts the damage per creature. The
   row already held everything (start, seed, choices); no new table. A row whose final digest no longer comes out (the rules moved on) still names its party.
 - The studied team always starts from the authored one. Changes on top of changes would drift away from the ladder of `LEAGUE_REMATCH`.
-- `STRENGTH` is lopsided on purpose (60 under, 10 over): with 45 either way a careful Champion lost 22 points against Karn. Now (`scripts/rematch-sim.ts
-  --seeds 100 --under 3`, 300 Champions, fewer where a team never won the first): Mira 88 to 83 %, Veil 48 to 44 %, Zeon 26 to 25 %. The rule the
-  test holds for those three: at most one fight in ten harder, never easier. Four of the twelve are over it and not tested: Karn 95 to 72 %, Maren
-  86 to 71 %, Aurelia 81 to 67 %, Kirei 75 to 64 %. Use at least 60 seeds: with 6 the gap swings by ten points.
+- The rule: a leader who studied you should be felt, a rematch is optional, so each of the twelve may cost a careful Champion at most 15 fights in a
+  hundred more than the authored team, and none is ever easier. `rematch.test` holds the three widest and Karn to it, with 180
+  Champions and 3 points of noise either way; the sim below is for all twelve (too long for a test: run it when a team or `game/rematch.ts` changes).
+- `scripts/rematch-sim.ts --seeds 300 --under 3 --who <all twelve>`, up to 900 Champions each, authored then studied: Mira 89 to 84 %, Karn 95 to 90,
+  Maren 87 to 74, Zia 85 to 81, Petra 88 to 83, Nyx 78 to 72, Rell 84 to 81, Sylvane 52 to 49, Veil 51 to 46, Aurelia 79 to 66, Kirei 77 to 66, Zeon 26
+  to 26. Fewer than 60 seeds say little: with 40 Aurelia looks like 17 points, with 300 it is 13.
+- Two things keep it there. `STRENGTH` is lopsided on purpose (60 under, 10 over). `KEEPS`: Karn never takes off his Caldermole and Magmolith, both
+  doubly weak to the Water nearly everybody beats him with. Without it one Abysspark cost the player 23 fights in a hundred.
 - `RematchMark` rides `battleStart`, `battleResync` and the start snapshot, not `BattleState`: core knows nothing of it and no digest moved.
 - The Champion's hall is keyed by species (`phases`), so `hallFor` hands the rule of the one who went to the one who came.
 

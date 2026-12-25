@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.4.4 `league` · A studied Karn keeps his two of stone
+Why: nearly everybody beats him with one Water creature, and studying took away the one it hits hardest: 95 to 72 fights won in a hundred. The limit is 15 for each of the twelve.
+Evidence: server `rematch.test` for Karn and the three widest; all twelve in `scripts/rematch-sim.ts` with 300 seeds, numbers in server `IMPLEMENTATION-NOTES.md`.
+Affects: `packages/server/src/game/rematch.ts`, `.design/after-the-title.md`.
+
 ## 2026-12-25 · `10-render.md` §10.2.4 · Three things step aside at once, a lantern goes whole, and a room keeps its lens
 Why: under Forgewall's Great Gate the second leg in the line dissolved in its middle; in rooms behind a town's wall the camera climbed the ridge the wall stands on and looked down past a bank of mud; a lantern on its line was a ball of dots before the lens. Seen walking the four towns in the real client.
 Evidence: render `landmark-aside.test` (three in one line, one that keeps its place), `camera-adventure.test` (a ridge behind the door).

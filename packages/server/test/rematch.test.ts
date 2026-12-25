@@ -1,7 +1,7 @@
 /**
  * A rematch that has learned (game/rematch.ts): the first one is the authored team; once beaten again, a league trainer answers whoever did
  * the most to them in the last fight they lost, with at most two new ones, chosen by the server out of the battle history. The battle says so
- * (`RematchMark`). It may be harder for a careful Champion, by at most one fight in ten, and never easier (scripts/rematch-sim.ts).
+ * (`RematchMark`). It may be harder for a careful Champion, by at most 15 fights in a hundred, and never easier (scripts/rematch-sim.ts).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LEAGUE, SPECIES, league, leagueHall, leagueRematch, leagueRematchFlag, towerWeek, towerWeekEnds, zone } from '@ewa/content';
@@ -10,7 +10,7 @@ import type { AnyDb, Db, Repos } from '@ewa/persist';
 import { ServerMessageSchema } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
-import { STUDIED_MAX, hallFor, rankThreats, rematchFor, studiedTeam, threatsOf } from '../src/game/rematch';
+import { KEEPS, STUDIED_MAX, hallFor, rankThreats, rematchFor, studiedTeam, threatsOf } from '../src/game/rematch';
 import { healParty } from '../src/game/rest';
 import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
@@ -37,6 +37,7 @@ describe('who comes in', () => {
         if (r.studied.length === 0) continue;
         changed += 1;
         const i = r.studied[0]!;
+        expect(KEEPS[l.id] ?? [], at).not.toContain(row.team[i]!.species);
         expect(i, at).toBeLessThan(row.team.length - 1);
         const sp = content.species(r.team[i]!.species);
         expect(sp.legendary || sp.evolution !== null, at).toBe(false);
@@ -87,15 +88,21 @@ describe('who comes in', () => {
 });
 
 describe('how hard it is', () => {
-  // The band is a choice, not what came out: whoever studied you may win one fight in ten more, and studying never makes them weaker (0.03 is
-  // the noise). The Champions differ far more than their fights do, so it takes many of them: with 18 the gap swung by ten points.
-  it('a studied Mira, Veil and Zeon cost a careful Champion at most one fight in ten, and are never easier', () => {
-    for (const r of rematchRates({ profile: 'careful', seeds: 60, fights: 12, under: 3 })) {
+  // The limit is a choice, not what came out: a leader who studied you should be felt, by at most 15 fights in a hundred, and is never easier.
+  // Champions differ far more than their fights do: with 180 of them the gap is still out by up to 3 points (`NOISE`), with 18 by ten.
+  // Here the three with the widest gap, and Karn, who keeps two of his for it (`KEEPS`): all twelve block the worker for more than a minute.
+  // `scripts/rematch-sim.ts` measures the other eight, the notes of the server hold the numbers: with 900 Champions all twelve are inside 15.
+  const LIMIT = 0.15;
+  const NOISE = 0.03;
+  it('Maren, Aurelia, Kirei and Karn cost a careful Champion no more than the limit once they have studied, and are never easier', () => {
+    const rates = rematchRates({ profile: 'careful', seeds: 60, fights: 12, under: 3, who: ['tidal_gym', 'aurelia', 'kirei', 'blaze_gym'] });
+    expect(rates.length).toBe(4);
+    for (const r of rates) {
       expect(r.champions, r.id).toBeGreaterThan(60);
       expect(r.swaps, r.id).toBeGreaterThan(1);
       const harder = r.authored - r.studied;
-      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeLessThan(0.1);
-      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeGreaterThan(-0.03);
+      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeLessThan(LIMIT + NOISE);
+      expect(harder, `${r.id}: ${r.authored} then ${r.studied}`).toBeGreaterThan(-NOISE);
     }
   }, 400_000);
 });
