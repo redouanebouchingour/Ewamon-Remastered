@@ -27,6 +27,8 @@ const DRAG_RAD = 0.0052;
 const KEY = { orbit: 1.15, dolly: 1.1, pan: 0.6, roll: 32 } as const;
 /** An emote is started again when this share of it is left, so the pose never drops. */
 const AGAIN = 0.05;
+/** What grows on the ground a lens looks over (m). */
+const GRASS_M = 0.35;
 /** The head turns this far to the lens (rad); past it the whole trainer turns. */
 const NECK = 0.9;
 
@@ -226,12 +228,30 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     if (cast.length === 0) return;
     const screen = canvas.clientWidth > 0 && canvas.clientHeight > 0 ? canvas.clientWidth / canvas.clientHeight : canvas.width / Math.max(1, canvas.height); const c = studio.camera;
     const from = info?.fire === true && !framed ? at.angle : c.yaw;
-    for (const off of info?.fire === true && !framed ? [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 3.1] : [0]) {
-      c.frameCast(cast, from + off, 0.16, ASPECTS[s.aspect] ?? screen, screen, s.frame === 'title' || s.frame === 'broadcast' ? 0.24 : 0.08);
-      if (d.clearLine(c.position.x, c.position.z, c.target.x, c.target.z)) break;
+    const put = (off: number, pitch: number): void => c.frameCast(cast, from + off, pitch, ASPECTS[s.aspect] ?? screen, screen, s.frame === 'title' || s.frame === 'broadcast' ? 0.24 : 0.08);
+    // the lowest look that has everybody in sight, from this side or another; where there is none, the best there is
+    let best = -1; let at0 = 0; let at1 = 0;
+    search: for (const pitch of [0.16, 0.3, 0.45, 0.65]) for (const off of info?.fire === true && !framed ? [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 3.1] : [0]) {
+      put(off, pitch);
+      const seen = cast.filter((b) => inSight(c.position, b)).length + (d.clearLine(c.position.x, c.position.z, c.target.x, c.target.z) ? 0.5 : 0);
+      if (seen > best) { best = seen; at0 = off; at1 = pitch; }
+      if (seen > cast.length) break search;
     }
+    put(at0, at1);
     usePhotoStore.getState().set({ roll: 0 });
     framed = true; shape = `${s.aspect}:${s.frame}:${s.fov}`;
+  }
+
+  /** No hill, and no grass on it, between the lens and somebody (their knees, or they are a head in the green). */
+  function inSight(from: Vector3, b: CastBox): boolean {
+    const y = b.y + Math.min(0.6, b.h * 0.5);
+    // what grows right at their feet is theirs
+    for (let k = 1; k < 16; k++) {
+      const u = (k / 16) * 0.88;
+      const g = ground(from.x + (b.x - from.x) * u, from.z + (b.z - from.z) * u);
+      if (g !== null && g + GRASS_M > from.y + (y - from.y) * u) return false;
+    }
+    return true;
   }
 
   function applyLight(): void {

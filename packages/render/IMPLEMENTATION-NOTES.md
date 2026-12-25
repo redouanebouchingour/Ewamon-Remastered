@@ -3651,6 +3651,8 @@ the scene mode, the blur pass.
   the screen's it draws 16 frames of 0 ms first, because TRAA starts over, and is back at the old size with a frame on it.
   Double size on WebGPU with `medium` or `high` only, at most 3840 px wide and 9.2 MP. Given a size instead of a scale (2026-12-25) it goes through
   `Renderer.resize`, so the aspect, the shadow cascades and the vignette are that picture's, with `photoFov` for the lens, and back again.
+- **Trees step aside** (`CineShot.clear`, 2026-12-25): the free lens of photo mode keeps the diorama's fade, which a cutscene's free shot turns off. A tree on the very edge of the lane is
+  half there, and shows as a ghost in a still picture.
 - `FollowerPool.setPosed` holds a follower in place (facing the camera or not, or left out). `CharacterPool.setHidden(id, true, true)`
   takes the contact shadow away too. `setEmote(id, 0)` during a clip emote lets the clip fade out; it used to drop the action with
   its weight still in the mixer.

@@ -3452,6 +3452,8 @@ controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the wo
 - **The team** (`scene/PhotoTeam.ts`, rules `photo/lineup.ts`): bodies of its own round the trainer, or the camp's (`CompanionViews.rest` holds the camp's life still). The one
   that walks along is placed by `FollowerPool.setPosed`; its pose is ours, because the pool never writes `setRest` or the tender. The places are worked out again once the 3D
   bodies are there: the cards that stand in for them have other sizes.
+- **Framing**: `photoHost.frameCast` hands the cast's boxes to render's `PhotoCamera.frameCast`; it frames again on a new shape, frame or lens until the player touches the camera (`framed`).
+- The page for a friend encodes with `toDataURL`: `toBlob` waits for idle time, and a world behind a panel leaves none (it hung for good on a weak GPU).
 - **An offer** (`state/pictures.ts`, `world/PictureLine.tsx`) takes the last place among the cards. While it is up, `wishFor` makes the photo key open that picture.
 - **Kept** = saved, copied or shared, once per picture: `interact { kind: 'picture' }` for the book, a small copy in IndexedDB for this browser. Another computer has the line only.
 - Fingers: one turns, two move and pinch. The key hints go when `useTouchView().touch`.

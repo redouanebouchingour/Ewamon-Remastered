@@ -83,6 +83,8 @@ Photo mode is where people take it home. It stays a file on the player's own mac
 - **The team in it**: the one that walks with you, or everybody, called out round you for where the lens stands (the small ones in front, the big ones behind), or as they lie
   at the fire. Each stands, sits, sleeps, is happy or shows off, and looks at the camera, at you, at its neighbour or straight ahead; all at once or one by one.
 - **The frame "Name and place"**: who is in it, where, and the day. An offered picture says what it is of instead of the day.
+- **The lens takes everybody in** by itself when the team comes out, when it is asked ("Everybody in") and when the shape changes, until the player moves it. At a fire it looks over the flames and
+  keeps the tent out of the way. Trees between it and the trainer step aside, as while playing; a switch keeps them.
 - **Shapes** as the places people post them ask for: a story 1080 x 1920, a post 1080 x 1080 or 1080 x 1350, a wide one 1920 x 1080, each drawn at that size (not cut out of the
   screen), or twice that where the machine can. On a story nothing is written where the buttons of the app lie.
 - **The game's name** small in the corner. A switch takes it off, and it stays off.
@@ -101,17 +103,19 @@ Photo mode is where people take it home. It stays a file on the player's own mac
 
 ## What a camp costs
 
-Mire Route, 1280 x 800 at full resolution, this laptop, six creatures, medians of about 45 readings of the GPU clock per case, the cases in turn:
+Measured on 2026-12-25 in Mire Route, 1280 x 800, this laptop, all six of the team against the same place without them, medians of 37 to 87 readings of the GPU clock a case, the
+cases in turn. The machine was full of other work: two runs of one case differ by up to half a millisecond.
 
-| | GPU, ms more than the same place without a camp |
+| quality | GPU, ms more |
 |---|---|
-| five more bodies (their shadows: under 0.1) | 1.35 |
-| the fire's light, at night only | 1.45 |
-| the flame | 0.0 |
+| low, by day | 0.7 |
+| medium, by day | 0.4 |
+| medium, at night: the bodies | 1.1 |
+| medium, at night: the fire's light on top | 0.85 |
 
-The main thread: 0.84 ms, 0.05 of it the camp's own thinking. **Over the 1 ms this was meant to cost.** The bodies are what six creatures on one screen cost anywhere. The light is dear because
-`LocalLightsNode` shades every lit pixel for every light in the picture, also beyond its reach (9 m and 14 m cost the same); a pixel that left the loop early would make every lamp of
-every town at night cheaper too.
+By day it is inside the 1 ms it was meant to cost (it was 1.35 for five the day before: the renderer's lamps and depth twins did most of that). **At night it is about 2 ms, over it**: six
+bodies near a lamp and a fire are lit pixel by pixel. A body is 20 to 29 thousand triangles whatever its size on the screen, so what is left is mostly their shape, not their skin: a second,
+lighter model for a camp's distance is the next thing to win. Whoever is lower than 0.6 m throws no cast shadow, and one that sleeps is posed every third frame (the main thread).
 
 ## Left out, on purpose
 

@@ -38,11 +38,11 @@ function make() {
   };
   const followers = { setPosed: vi.fn(), positionOf: () => null };
   const team = { gather: vi.fn(), dismiss: vi.fn(), frame: vi.fn(), frameLead: vi.fn(), arrived: true, cast: vi.fn(() => [{ x: 4, y: 0, z: 2, r: 0.5, h: 1 }]) };
-  const w = { refusal: null as string | null, zone: 'mirevale' as string | null, hud: true, riding: false, fire: false };
+  const w = { refusal: null as string | null, zone: 'mirevale' as string | null, hud: true, riding: false, fire: false, hill: null as null | ((x: number, z: number) => number) };
   const renderer = { renderer: { domElement: source }, actors, setTimeOfDay: vi.fn((t: number) => void log.push(`time ${t}`)), setWeather: vi.fn((k: string) => void log.push(`weather ${k}`)) };
   const deps = {
     renderer, part3: { actors, followers },
-    director: { hold: (on: boolean) => void log.push(`hold ${on}`), handle: null, pocket: null, get currentZone() { return w.zone; } },
+    director: { hold: (on: boolean) => void log.push(`hold ${on}`), get handle() { const h = w.hill; return h === null ? null : { collider: { sample: h } }; }, pocket: null, get currentZone() { return w.zone; } },
     selfId: () => 'me', selfPose: () => ({ x: 2, z: 2, angle: 0 }), refusal: () => w.refusal, zoneName: () => 'Mirevale', trainerName: () => 'Noor',
     hasFollower: () => true, members: () => [{ id: 'a', name: 'Mossling', speciesId: 'mossling', form: null, shiny: false }], team, clearLine: () => true, atFire: () => w.fire, riding: () => w.riding, firstPerson: () => false, setHudVisible: (on: boolean) => void log.push(`hud ${on}`), hudVisible: () => w.hud, click: vi.fn(), kept: vi.fn(),
   };
@@ -113,6 +113,14 @@ describe('while it is open', () => {
     photoStage()!.orbit(40, 0); const own = t.camera.distance;
     store().set({ aspect: 'free' }); t.host.frame(16); expect(t.camera.distance).toBe(own);
     photoStage()!.frameAll(); t.host.frame(16); expect(t.camera.distance).toBeLessThan(tall);
+  });
+
+  it('looks over a hill, or round it at a fire, until everybody is in sight', () => {
+    // a ridge on the side the trainer faces, two metres high
+    t.w.hill = (_x, z) => (z > 4 && z < 7 ? 2 : 0); t.w.fire = true;
+    opened(); t.host.frame(16); t.host.frame(16);
+    const at = t.camera.position; const y = (z: number): number => at.y + (0.8 - at.y) * ((z - at.z) / (2 - at.z));
+    expect(at.z < 4 || (y(4.1) > 2 && y(6.9) > 2)).toBe(true);
   });
 
   it('calls the one that walks along to the trainer\'s side, alone', () => {
