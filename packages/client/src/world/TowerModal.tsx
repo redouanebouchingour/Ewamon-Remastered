@@ -209,7 +209,7 @@ export function TowerModal() {
                   {there.length} of {TOWER.teamSize} chosen
                 </span>
               </header>
-              <div className={m.pick} role="list" aria-label="Your party">
+              <div className={cx(m.pick, s.three)} role="list" aria-label="Your party">
                 {party.map((c) => (
                   <div key={c.id} role="listitem" className={s.option}>
                     <CreatureCard creature={c} variant="row" selected={there.includes(c.id)} onClick={() => setPicked(togglePick(there, c.id))} />

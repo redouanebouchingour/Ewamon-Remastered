@@ -165,14 +165,20 @@
   white-space: nowrap;
 }
 
+/* one below the other: beside each other a name of nine letters broke in the middle */
+div.three {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* the number has a place of its own, so it covers neither the level nor a badge */
 .option {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--s-3);
 }
 
 .order {
-  position: absolute;
-  inset-block-start: var(--s-2);
-  inset-inline-end: var(--s-2);
   display: grid;
   place-items: center;
   inline-size: 24px;
