@@ -299,7 +299,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   }
   // M2-spawn-noon-9: everything above the ground can be dithered out between the diorama camera and the player
   if (u.occlusion !== undefined && !def.triplanar) {
-    m.maskNode = occlusionKeep(u.occlusion, st.kind === 'card' ? 'leaf' : st.trunkWind ? 'bark' : false);
+    m.maskNode = occlusionKeep(u.occlusion, st.kind === 'card' ? 'leaf' : st.trunkWind ? 'bark' : def.cls === 'emissive' ? 'glow' : false);
     // the shadow pass uses `maskShadowNode || maskNode`: shadows never fade, so solids get a constant mask there and
     // their shadow programs stay independent of the fade graph (cards keep their alpha mask)
     if (m.maskShadowNode === null) m.maskShadowNode = bool(true);

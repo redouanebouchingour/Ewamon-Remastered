@@ -4311,7 +4311,8 @@ A walk through the four towns in the real client, and a look at the set-pieces n
   and a band of basalt stayed in the air, and Solenne's tower was a ghost over the player. The builder notes what the landmark is (`root.userData.ewaLandmark`: reach, solid, top),
   the frame hook asks once per frame whether it is in the way (`markInWay`), and one flag takes all of it above its foot. The same for the stall or lamp post nearest to the line
   (`userData.ewaAside`, five numbers each: x, z, radius, reach, height). No attribute, no program more: a box test in the vertex stage. The legs of a landmark
-  one walks under are on that list as well (`LANDMARK_LEGS`), each up to the height of what it carries. One thing at a time: of two legs in one line the second still fades by the pixel, and so do the walls of houses.
+  one walks under are on that list as well (`LANDMARK_LEGS`), each up to the height of what it carries. Three things at a time (`ASIDE_SLOTS`; one until the afternoon:
+  under the Great Gate the line runs past two or three legs, and the second stood there with a stump and a top and nothing between). The walls of houses still fade by the pixel.
 - **Ground surfaces on things** (`terrainEdge.ts`): only the terrain mesh carries `ewaEdge`; what wears the same surface without it (plinths, bands, boulders) now has the mask of any other prop.
 - **The rule for what stands on the ground** is a test over all zones now (`landmark-aside.test.ts`): between 0.45 and 1.7 m, on ground content lets one walk on, less than ten square metres
   of anything. Before: 105 m² at the Eclipse Engine, 76 at the lava bridge, 56 at Skyrend's shrine, 45 at the spire, 41 at the ascent, 38 at the Rift, 32 at Deepcut's arch.
@@ -4324,6 +4325,15 @@ A walk through the four towns in the real client, and a look at the set-pieces n
 - **To compare two versions fairly**: both in one page. The old commit's `loadZone` is bundled beside the new one, the page shows one zone or the other for thirteen frames at a time, and each is compared with
   its neighbours. Two pages one after the other differed by three milliseconds from themselves on this machine; this way the median of forty pairs is good to a tenth.
 - **Not looked at**: Mirevale's heart tree, Saltmourn, Stormrook and Marrowdig beyond the ground test; Ewa Utopia's wreck, which is the same as Tide Route's. No walk along the routes in the real client, only the sandbox.
+
+### In at the door (2026-12-25, the walk with the shops in it)
+
+- **A room behind a town's wall**: the wall stands on a ridge of the ground itself. In Forgewall's shop, its healer and two houses (and in three rooms of Stormrook) the lens stood in that ridge,
+  so it climbed over it (`clearGround`) and looked down past a slope of mud and through a half dissolved wall. In a room the lens now comes nearer instead: before the first ground that stands
+  1.2 m over the floor, never under 4.5 m from the trainer (`ADVENTURE_ROOM`, `DioramaRig.setIndoors`); one step into the room and it is back at its own distance.
+- **A lantern before the lens** was a ball of glowing dots: a wall keeps an eighth of its pixels, and an eighth of what shines is not nothing. What glows goes wholly now where a wall fades
+  (`occlusionKeep` `'glow'`; those surfaces had a program of their own already).
+- **The foot of Forgewall's gate**: the end of the wall's earth stood in teeth against the ashlar. There is a footing over it now, as far out as nobody walks.
 
 ## The ring anvil (2026-12-25)
 

@@ -188,7 +188,7 @@ function build(ctx: HostContext): Part3 {
   // a worn battler shows it: the bars' own HP, per frame
   const vitality = (who: Ref, frac: number): void => stage.setVitality(who, frac);
   const hook: FrameHook & { onZone(z: ZoneHandle | null): void } = {
-    beforeCamera: (dt) => scenes.update(dt),
+    beforeCamera: (dt) => { rig.setIndoors((zoneRef?.interiors?.active ?? null) !== null); scenes.update(dt); },
     update(dtScaledMs: number, dtRealMs?: number): void {
       const real = dtRealMs ?? dtScaledMs;
       sprites.update(dtScaledMs);

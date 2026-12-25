@@ -36,13 +36,13 @@
  * stands (`treeInWay`), the great tree of a town's square by the one flag the host eases (`stepStand`).
  *
  * 2026-12-25 (a walk through four towns: brick faded round a band of stone that did not, half a stall's roof was left in the air): so
- * does the landmark of a square (`stepMark`), whole or not at all, and so does the market stall or the lamp post next to the line (`stepAside`). And
+ * does the landmark of a square (`stepMark`), whole or not at all, and so do the market stalls, lamp posts and gate legs next to the line (`stepAside`). And
  * what wears one of the ground's own surfaces fades like any other wall (terrainEdge.ts): it never did, so a boulder hid whoever
  * stood behind it.
  */
 import { Vector3, Vector4 } from 'three/webgpu';
 import type { Camera, Node, NodeBuilder, UniformNode } from 'three/webgpu';
-import { Fn, attribute, bool, clamp, dot, float, fract, length, max, mix, positionWorld, renderGroup, screenCoordinate, smoothstep, step, uniform, varying, vec2 } from 'three/tsl';
+import { Fn, attribute, bool, clamp, dot, float, fract, length, max, mix, positionWorld, renderGroup, screenCoordinate, smoothstep, step, uniform, varying, vec2, vec4 } from 'three/tsl';
 import { passUniform } from '../perPass.js';
 
 export const OCCLUSION = Object.freeze({
@@ -108,13 +108,16 @@ export interface OcclusionUniforms {
   readonly markAt: UniformNode<'vec4', Vector4>;
   /** … its reach (half extents, m), the height from which it goes (m), and how far it is gone, 0..1 (`stepMark`; −1 = never whole). */
   readonly markBox: UniformNode<'vec4', Vector4>;
-  /** The market stall or lamp post nearest to the line: x, z, its reach (m), and how far it is gone, 0..1 (`stepAside`). */
-  readonly aside: UniformNode<'vec4', Vector4>;
-  /** How high it stands over the player's feet, with what is on it (m): a gate's leg goes, the tower on it stays. */
-  readonly asideTop: UniformNode<'float', number>;
+  /** The stalls, lamp posts and gate legs nearest to the line, `ASIDE_SLOTS` of them: x, z, its reach (m), and how far it is gone, 0..1 (`stepAside`). */
+  readonly aside: readonly UniformNode<'vec4', Vector4>[];
+  /** How high each stands over the player's feet, with what is on it (m): a gate's leg goes, the tower on it stays. */
+  readonly asideTop: UniformNode<'vec3', Vector3>;
   /** 1 while the scene camera renders, 0 in every other render call (shadow maps, probes). */
   readonly pass: UniformNode<'float', number>;
 }
+
+/** How many stalls, posts and legs can be gone at once: under the Great Gate the line to the player runs past two or three of its legs. */
+export const ASIDE_SLOTS = 3;
 
 /** Host-side state of the fade: which camera's render calls apply it. */
 export interface OcclusionState extends OcclusionUniforms { camera: Camera | null }
@@ -131,8 +134,8 @@ export function createOcclusionUniforms(): OcclusionState {
     stand: passUniform(new Vector4(NOWHERE, 0, NOWHERE, 0)).setName('ewaOccStand'),
     markAt: passUniform(new Vector4(NOWHERE, NOWHERE, 1, 0)).setName('ewaOccMarkAt'),
     markBox: passUniform(new Vector4(0, 0, 0, -1)).setName('ewaOccMarkBox'),
-    aside: passUniform(new Vector4(NOWHERE, NOWHERE, 0, 0)).setName('ewaOccAside'),
-    asideTop: passUniform(0).setName('ewaOccAsideTop'),
+    aside: Array.from({ length: ASIDE_SLOTS }, (_, k) => passUniform(new Vector4(NOWHERE, NOWHERE, 0, 0)).setName(`ewaOccAside${k}`)),
+    asideTop: passUniform(new Vector3()).setName('ewaOccAsideTop'),
     pass: (pass as UniformNode<'float', number>).setName('ewaOccPass'),
   });
   return state;
@@ -204,11 +207,16 @@ function inStand(u: OcclusionUniforms, foliage: 'leaf' | 'bark'): Node<'float'> 
   return varying(foliage === 'bark' ? own : own.mul(step(float(O.standFromM), positionWorld.y.sub(s.y))), 'vInStand') as unknown as Node<'float'>;
 }
 
-/** In the vertex stage, 0..1 each: this belongs to the zone's landmark (what hangs from the great tree counts as such), to the stall by the line. */
-function inMark(u: OcclusionUniforms): Node<'vec2'> {
+/** In the vertex stage: this belongs to the zone's landmark (0..1; what hangs from the great tree counts as such), to a stall by the line (0..1), how far that is gone (0..1) and how high it stands (m). */
+function inMark(u: OcclusionUniforms): Node<'vec4'> {
   const a = u.markAt; const dx = positionWorld.x.sub(a.x); const dz = positionWorld.z.sub(a.y);
   const mark = step(dx.mul(a.z).sub(dz.mul(a.w)).abs(), u.markBox.x).mul(step(dx.mul(a.w).add(dz.mul(a.z)).abs(), u.markBox.y));
-  return varying(vec2(mark, step(length(positionWorld.xz.sub(u.aside.xy)), u.aside.z)), 'vInMark') as unknown as Node<'vec2'>;
+  const tops = [u.asideTop.x, u.asideTop.y, u.asideTop.z] as const; let [by, gone, top]: Node<'float'>[] = [float(0), float(0), float(0)] as unknown as Node<'float'>[];
+  for (const [k, a1] of u.aside.entries()) {
+    const own = step(length(positionWorld.xz.sub(a1.xy)), a1.z);
+    by = max(by!, own) as unknown as Node<'float'>; gone = max(gone!, own.mul(a1.w)) as unknown as Node<'float'>; top = max(top!, own.mul(tops[k]!)) as unknown as Node<'float'>;
+  }
+  return varying(vec4(mark, by!, gone!, top!), 'vInMark') as unknown as Node<'vec4'>;
 }
 
 /** Where the great tree of a zone without one stands (m): past every zone. */
@@ -271,20 +279,37 @@ export function stepMark(u: OcclusionUniforms, m: Landmark | null, dtMs: number)
   b.set(m.reach[0], m.reach[1], m.y + O.markFootM, m.solid === null ? -1 : eased(gone, u.strength.value > 0.5 && markInWay({ from: u.from.value, to: u.to.value }, m, gone > 0.5 ? 0.35 : 0), dtMs, O.asideMs));
 }
 
-/** Per frame: of the zone's stalls, lamp posts and gates' legs (x, z, radius, reach, height; five numbers each) the one nearest to the line, and whether it goes. One at a time: the next waits until it is back. */
+/** `stepAside`'s own notes: the nearest to the line (index in the list, metres off it). */
+const NEAREST = { at: new Array<number>(ASIDE_SLOTS).fill(-1), off: new Array<number>(ASIDE_SLOTS).fill(Infinity) };
+
+/**
+ * Per frame: of the zone's stalls, lamp posts and gates' legs (x, z, radius, reach, height; five numbers each) the `ASIDE_SLOTS` nearest to the
+ * line, and which of them go. One that is gone keeps its place until it is back.
+ */
 export function stepAside(u: OcclusionUniforms, list: readonly number[], dtMs: number): void {
-  const v = u.aside.value; const f = u.from.value; const t = u.to.value; const O = OCCLUSION;
+  const f = u.from.value; const t = u.to.value; const O = OCCLUSION; const N = NEAREST; const on = u.strength.value > 0.5;
   const len2 = Math.max(1e-6, (f.x - t.x) ** 2 + (f.z - t.z) ** 2); const near = Math.min(1, O.asideNearM / Math.sqrt(len2));
-  let best = -1; let off = Infinity; let own = Infinity; let over = 0; let ownOver = 0;
-  for (let i = 0; i + 4 < list.length; i += 5) {
+  // how far (m) the line passes the thing by (below 0: through it); 100 more when it passes over it, for that hides nobody
+  const by = (i: number): number => {
     const k = Math.min(1, Math.max(near, ((list[i]! - t.x) * (f.x - t.x) + (list[i + 1]! - t.z) * (f.z - t.z)) / len2));
-    const d = Math.hypot(t.x + (f.x - t.x) * k - list[i]!, t.z + (f.z - t.z) * k - list[i + 1]!) - list[i + 2]!; const y = (f.y - t.y) * k + O.chestM - list[i + 4]!;   // how far the line passes over it
-    if (list[i] === v.x && list[i + 1] === v.y) { own = d; ownOver = y; }
-    const rank = d + (y < 0 ? 0 : 100);   // what the line passes over hides nobody
-    if (rank < off) { off = rank; best = i; over = y; }
+    return Math.hypot(t.x + (f.x - t.x) * k - list[i]!, t.z + (f.z - t.z) * k - list[i + 1]!) - list[i + 2]! + ((f.y - t.y) * k + O.chestM < list[i + 4]! ? 0 : 100);
+  };
+  N.at.fill(-1); N.off.fill(Infinity);
+  for (let i = 0; i + 4 < list.length; i += 5) {
+    let d = by(i); let n = i;
+    for (let k = 0; k < ASIDE_SLOTS; k++) if (d < N.off[k]!) { const [d1, n1] = [N.off[k]!, N.at[k]!]; N.off[k] = d; N.at[k] = n; d = d1; n = n1; }
   }
-  if (v.w <= 0) { if (best < 0) { v.set(NOWHERE, NOWHERE, 0, 0); return; } v.set(list[best]!, list[best + 1]!, list[best + 3]!, 0); u.asideTop.value = list[best + 4]! + O.stallOverM; own = off; ownOver = over; }
-  v.w = eased(v.w, u.strength.value > 0.5 && own < (v.w > 0.5 ? 0.3 : 0) && ownOver < 0, dtMs, O.asideMs);
+  const holds = (v: Vector4, i: number): boolean => i >= 0 && list[i] === v.x && list[i + 1] === v.y;
+  for (const [k, slot] of u.aside.entries()) {
+    const v = slot.value; let own = Infinity;
+    if (v.w <= 0 && !N.at.some((i) => holds(v, i))) {                 // free: the nearest that has no place yet
+      const i = N.at.find((q) => q >= 0 && !u.aside.some((o) => holds(o.value, q)));
+      if (i === undefined) { v.set(NOWHERE, NOWHERE, 0, 0); continue; }
+      v.set(list[i]!, list[i + 1]!, list[i + 3]!, 0); u.asideTop.value.setComponent(k, list[i + 4]! + O.stallOverM);
+    }
+    for (let i = 0; i + 4 < list.length; i += 5) if (holds(v, i)) { own = by(i); break; }
+    v.w = eased(v.w, on && own < (v.w > 0.5 ? 0.3 : 0), dtMs, O.asideMs);
+  }
 }
 
 /**
@@ -308,13 +333,17 @@ function treeAtLens(u: OcclusionUniforms, bark: boolean): Node<'float'> {
  * its fade is squeezed into a narrow band and nothing is kept past it. Near the lens a scattered tree goes as a whole: its
  * instance says where it stands, so no slice of a crown is left hanging where the cut runs (`treeM`; what stands lower than
  * `treeFromM` over its foot, a bush or grass, only goes right before the lens, `lensM`).
+ * `glow` (2026-12-25): a lantern on its line, a lit pane. It fades where a wall fades, but nothing of it is kept: an eighth of what shines is a ball of dots in the air.
  */
-export function occlusionKeep(u: OcclusionUniforms, foliage: false | 'leaf' | 'bark' = false): Node<'bool'> {
-  return Fn((_i: unknown, b: NodeBuilder) => keepFor(u, foliage, b), 'bool')() as unknown as Node<'bool'>;
+export function occlusionKeep(u: OcclusionUniforms, what: false | 'leaf' | 'bark' | 'glow' = false): Node<'bool'> {
+  return Fn((_i: unknown, b: NodeBuilder) => keepFor(u, what, b), 'bool')() as unknown as Node<'bool'>;
 }
 
 /** The same inside another `Fn`, for the geometry `b` builds. */
-export function keepFor(u: OcclusionUniforms, foliage: false | 'leaf' | 'bark', b: NodeBuilder): Node<'bool'> {
+export function keepFor(u: OcclusionUniforms, what: false | 'leaf' | 'bark' | 'glow', b: NodeBuilder): Node<'bool'> {
+  const foliage = what === 'glow' ? false : what;
+  /** The fade of what is no leaf and no bark. */
+  const partly = (k: Node<'float'>): Node<'float'> => (what === 'glow' ? smoothstep(OCCLUSION.leafFrom, OCCLUSION.leafTo, k) : k.mul(1 - OCCLUSION.keep)) as unknown as Node<'float'>;
   const tree = hasAttribute(b, TREE);   // a trunk of iron or char is a trunk
   const ign = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
   const on = u.strength.mul(u.pass);
@@ -352,16 +381,16 @@ export function keepFor(u: OcclusionUniforms, foliage: false | 'leaf' | 'bark', 
   const atLens = max(bubble, treeAtLens(u, foliage === 'bark'));
   const merged = !hasAttribute(b, SCATTER_FOOT);
   // the landmark and the stall by the line go whole or stay whole (host flags), with the leaves and the cloth on them
-  const own = merged ? inMark(u) : vec2(0, 0); const mark = own.x.greaterThan(0.5).and(positionWorld.y.greaterThan(u.markBox.z)); const solid = mark.and(u.markBox.w.greaterThanEqual(0));
-  const stall = own.y.greaterThan(0.5).and(height.greaterThan(OCCLUSION.stallFootM)).and(height.lessThan(u.asideTop));
-  const whole = max(solid.select(u.markBox.w, float(0)), stall.select(u.aside.w, float(0)));
+  const own = merged ? inMark(u) : vec4(0, 0, 0, 0); const mark = own.x.greaterThan(0.5).and(positionWorld.y.greaterThan(u.markBox.z)); const solid = mark.and(u.markBox.w.greaterThanEqual(0));
+  const stall = own.y.greaterThan(0.5).and(height.greaterThan(OCCLUSION.stallFootM)).and(height.lessThan(own.w));
+  const whole = max(solid.select(u.markBox.w, float(0)), stall.select(own.z, float(0)));
   if (foliage === false && merged) {
-    const line = max(onLine, mark.select(float(0), fg)).mul(1 - OCCLUSION.keep);   // of a landmark one walks under, only the legs are asked
+    const line = partly(max(onLine, mark.select(float(0), fg)) as unknown as Node<'float'>);   // of a landmark one walks under, only the legs are asked
     return through(t.lessThan(1).or(whole.greaterThan(0)) as unknown as Node<'bool'>, max(solid.or(stall).select(float(0), line), whole) as unknown as Node<'float'>);
   }
   const inTheWay = max(onLine, fg);
   // foliage goes entirely; anything else keeps its eighth, except a scattered log at the lens
-  const cut = foliage !== false ? max(smoothstep(OCCLUSION.leafFrom, OCCLUSION.leafTo, inTheWay), atLens) : max(inTheWay.mul(1 - OCCLUSION.keep), treeAtLens(u, true));
+  const cut = foliage !== false ? max(smoothstep(OCCLUSION.leafFrom, OCCLUSION.leafTo, inTheWay), atLens) : max(partly(inTheWay as unknown as Node<'float'>), treeAtLens(u, true));
   // Most of a picture lies behind the player, and nothing there is ever in the way: `t` is 1 past the end of the line, where the
   // capsule and the foreground volume both end (the volume stands above and before the feet, so its `t` is below 1), and only
   // what is right by the lens is left to ask about. One look at `t` spares those pixels all of the above.

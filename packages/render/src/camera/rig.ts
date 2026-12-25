@@ -138,6 +138,12 @@ export const VIEW_EASE_MS = 700;
 export const ADVENTURE_CLEAR_M = 0.7;
 export const ADVENTURE_RISE_RATE = 14;
 export const ADVENTURE_SINK_RATE = 2.5;
+/**
+ * In a room (a town's pocket) the lens comes nearer instead of climbing whatever stands higher than `bank` over the floor behind the
+ * door: a town's wall stands on a ridge of the ground itself, and from its crest one looked down past a slope of mud into the shop. It
+ * stays `gap` before the ridge, never nearer to the trainer than `near` (m along the line), and looks for it every `step`.
+ */
+export const ADVENTURE_ROOM = Object.freeze({ bank: 1.2, gap: 0.9, near: 4.5, step: 0.25 });
 /** A lift smaller than this (m) is not applied. */
 const LIFT_EPS_M = 1e-3;
 /** The view turns after the trainer as they walk: at most this fast (rad/s, walking straight across the picture), after a drag it waits (ms). */
@@ -399,6 +405,9 @@ export class DioramaRig implements CameraRig {
   private adventureK = 0;
   private adventurePitch: number = ADVENTURE_PITCH * DEG;
   private groundLift = 0;
+  // a room: whether the trainer stands in one, and the share of the distance the ridge behind its door leaves
+  private indoors = false;
+  private roomK: number | null = 1;
   private sinceTurn: number = ADVENTURE_TURN_HOLD_MS;
   private frameDtS = 0;
   // blended pose (exposed for tests / HUD)
@@ -492,6 +501,24 @@ export class DioramaRig implements CameraRig {
 
   /** The overworld lens now (degrees): the diorama's, or on its way to the adventure view's. */
   private worldFov(): number { return FOV_V + (ADVENTURE_FOV_V - FOV_V) * smooth(this.adventureK); }
+
+  /** Whether the trainer stands in a town's room now (`ADVENTURE_ROOM`); the first frame in or out is a door, and jumps. */
+  setIndoors(on: boolean): void {
+    if (on === this.indoors) return;
+    this.indoors = on; this.roomK = null;
+  }
+
+  /** The share (0..1) of the way from the orbit's centre to the camera that lies before the first ridge. Zero allocation. */
+  private roomLeaves(): number {
+    const ground = this.o.ground; const c = this.pose.center; const p = this.camera.position; const R = ADVENTURE_ROOM;
+    const dx = p.x - c.x; const dz = p.z - c.z; const len = Math.hypot(dx, dz); const floor = ground?.(c.x, c.z) ?? null;
+    if (ground === undefined || floor === null || !(len > R.near)) return 1;
+    for (let m = R.near; m < len + R.gap; m += R.step) {
+      const g = ground(c.x + (dx * m) / len, c.z + (dz * m) / len);
+      if (g !== null && g > floor + R.bank) return Math.min(1, Math.max(R.near, m - R.gap) / len);
+    }
+    return 1;
+  }
 
   /** The low camera stays above the ground it stands on and looks over: raised at once, lowered slowly. */
   private clearGround(k: number, ray: readonly number[], over: number): void {
@@ -928,6 +955,13 @@ export class DioramaRig implements CameraRig {
       this.pose.distance = Math.max(1, this.pose.distance - push * b);
     }
     orbitPosition(this.pose, this.camera.position);
+    if (this.indoors && v > 0 && b < 1) {
+      const want = this.roomLeaves();
+      const now = this.roomK ?? want;                       // null: through the door this frame
+      this.roomK = now + (want - now) * (1 - Math.exp(-this.frameDtS * (want < now ? ADVENTURE_RISE_RATE : ADVENTURE_SINK_RATE)));
+      const k = 1 + (this.roomK - 1) * v * (1 - b);
+      if (k < 1) this.camera.position.lerpVectors(this.pose.center, this.camera.position, k);
+    }
     const low = v * (1 - b) + (this.shotTurned ? b : 0);
     if (low > 0) this.clearGround(low, b > 0 ? BATTLE_RAY : ADVENTURE_RAY, b > 0 ? BATTLE_CLEAR_M : ADVENTURE_CLEAR_M);
     if (b > 0) this.avoidCrowns(b);

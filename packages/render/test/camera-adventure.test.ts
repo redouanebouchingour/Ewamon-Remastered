@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_FOV_V } from '../src/camera/battle.js';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
-import { ADVENTURE_CLEAR_M, ADVENTURE_DISTANCE, ADVENTURE_FOV_V, ADVENTURE_LIFT_M, ADVENTURE_PITCH_MAX, ADVENTURE_PITCH_MIN, DISTANCE, DioramaRig, FOV_V, PITCH, SHOULDER_FOV_V } from '../src/camera/rig.js';
+import { ADVENTURE_CLEAR_M, ADVENTURE_DISTANCE, ADVENTURE_FOV_V, ADVENTURE_LIFT_M, ADVENTURE_PITCH_MAX, ADVENTURE_PITCH_MIN, ADVENTURE_ROOM, DISTANCE, DioramaRig, FOV_V, PITCH, SHOULDER_FOV_V } from '../src/camera/rig.js';
 import type { EffectsFlags } from '../src/descriptors.js';
 
 const effects = { shake: true, slowmo: true } as unknown as EffectsFlags;
@@ -52,6 +52,17 @@ describe('the adventure view', () => {
     rig.setAdventure(true, 0);
     rig.tiltBy(9); rig.update(16); expect(rig.orbit.pitch).toBeCloseTo(ADVENTURE_PITCH_MAX * DEG, 9);
     rig.tiltBy(-9); rig.update(16); expect(rig.orbit.pitch).toBeCloseTo(ADVENTURE_PITCH_MIN * DEG, 9);
+  });
+
+  it('in a room it comes nearer instead of climbing the ridge behind the door, and walks back out as the trainer walks in', () => {
+    const ridge = (_x: number, z: number): number => (z > 4.5 ? 7 : 1);            // 6.5 m behind the trainer, 6 m high: Forgewall's wall
+    const { camera, feet, rig, run } = make(ridge); const back = (): number => camera.position.z - feet.z;
+    rig.setAdventure(true, 0); rig.orbitBy(-rig.dioramaYaw); run(3000); expect(camera.position.y).toBeGreaterThan(6);
+    rig.setIndoors(true); rig.update(16);
+    expect(back()).toBeLessThan(6.5 - ADVENTURE_ROOM.gap + ADVENTURE_ROOM.step + 0.01); expect(back()).toBeGreaterThan(ADVENTURE_ROOM.near);
+    run(3000); expect(camera.position.y).toBeLessThan(5); expect(camera.position.z).toBeLessThan(4.5);
+    feet.z -= 4; run(3000); expect(back()).toBeGreaterThan(ADVENTURE_DISTANCE[1] * Math.cos(rig.orbit.pitch) - 0.1);
+    feet.z += 4; rig.setIndoors(false); run(3000); expect(camera.position.y).toBeGreaterThan(6);
   });
 
   it('rises over a hill behind the trainer instead of standing in it', () => {

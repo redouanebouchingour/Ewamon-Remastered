@@ -265,6 +265,8 @@ export interface InteriorSpec {
 
 /** Live control of the zone's pockets (ZoneHandle.interiors). Every call only changes transforms / visibility / uniforms. */
 export interface InteriorsHandle {
+  /** The pocket the local player stands in, as `setActive` was told last (fakes may leave it out). */
+  readonly active?: string | null;
   /** The pocket the local player stands in (its hall shows, its outside canopy hides), or null (every pocket reads as a thicket from outside). */
   setActive(id: string | null): void;
   /**

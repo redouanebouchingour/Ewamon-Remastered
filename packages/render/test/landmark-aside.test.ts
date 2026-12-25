@@ -74,7 +74,9 @@ describe('a landmark goes whole or stays whole', () => {
 describe('a stall or a lamp post by the line', () => {
   // x, z, radius, reach, height
   const LIST = [3, 0, 1.35, 1.95, 3, 0.2, 2, 0.35, 0.7, 3, 0, -3, 0.35, 0.7, 1.4];
-  const run = (from: Vector3, feet: Vector3, list = LIST): number[] => { const u = createOcclusionUniforms(); setOcclusion(u, from, feet, 1, 1); for (let i = 0; i < 30; i++) stepAside(u, list, 16); return u.aside.value.toArray(); };
+  /** What the slots hold, the thing that is furthest gone first. */
+  const slots = (u: OcclusionState): number[][] => u.aside.map((s) => s.value.toArray()).sort((a, b) => b[3]! - a[3]!);
+  const run = (from: Vector3, feet: Vector3, list = LIST): number[] => { const u = createOcclusionUniforms(); setOcclusion(u, from, feet, 1, 1); for (let i = 0; i < 30; i++) stepAside(u, list, 16); return slots(u)[0]!; };
   it('the one the line runs through goes, whole', () => {
     expect(run(v(3, 4, 6), v(3, 0, -4))).toEqual([3, 0, 1.95, 1]);
     expect(run(v(0, 4, 8), v(0, 0, -1))).toEqual([0.2, 2, 0.7, 1]);
@@ -83,14 +85,20 @@ describe('a stall or a lamp post by the line', () => {
     expect(run(v(-3, 4, 8), v(-3, 0, -4))[3]).toBe(0);
     expect(run(v(0, 6, 1.4), v(0, 2, -8), LIST.slice(10))[3]).toBe(0);
   });
-  it('one at a time: the next waits until the last is back', () => {
-    const u = createOcclusionUniforms(); setOcclusion(u, v(3, 4, 6), v(3, 0, -4), 1, 1); for (let i = 0; i < 30; i++) stepAside(u, LIST, 16);
-    setOcclusion(u, v(0, 4, 8), v(0, 0, -1), 1, 1); stepAside(u, LIST, 16); expect(u.aside.value.x).toBe(3); expect(u.aside.value.w).toBeLessThan(1);
-    for (let i = 0; i < 40; i++) stepAside(u, LIST, 16);
-    expect(u.aside.value.x).toBe(0.2); expect(u.aside.value.w).toBe(1);
+  it('three at a time: the legs of a gate stand one behind the other', () => {
+    const legs = [0, 0, 0.5, 0.9, 5, 0, 3, 0.5, 0.9, 5, 0.1, 6, 0.5, 0.9, 5, 6, 0, 0.5, 0.9, 5];
+    const u = createOcclusionUniforms(); setOcclusion(u, v(0, 4, 8), v(0, 0, -2), 1, 1); for (let i = 0; i < 30; i++) stepAside(u, legs, 16);
+    expect(u.aside.map((s) => s.value.y).sort()).toEqual([0, 3, 6]); expect(u.aside.map((s) => s.value.w)).toEqual([1, 1, 1]);
+  });
+  it('one that is gone keeps its place until it is back, however many are nearer', () => {
+    const list = [3, 0, 1.35, 1.95, 3, -3, 0, 0.35, 0.7, 3, -3, 2, 0.35, 0.7, 3, -3, 4, 0.35, 0.7, 3];
+    const u = createOcclusionUniforms(); setOcclusion(u, v(3, 4, 6), v(3, 0, -4), 1, 1); for (let i = 0; i < 30; i++) stepAside(u, list, 16);
+    setOcclusion(u, v(-3, 4, 8), v(-3, 0, -2), 1, 1); stepAside(u, list, 16); const held = u.aside.find((s) => s.value.x === 3)!; expect(held.value.w).toBeGreaterThan(0.8); expect(held.value.w).toBeLessThan(1);
+    for (let i = 0; i < 40; i++) stepAside(u, list, 16);
+    expect(u.aside.map((s) => s.value.x)).toEqual([-3, -3, -3]); expect(u.aside.map((s) => s.value.w)).toEqual([1, 1, 1]);
   });
   it('goes up to what it carries: the leg of a gate, not the tower on it', () => {
-    const u = createOcclusionUniforms(); setOcclusion(u, v(3, 4, 6), v(3, 0, -4), 1, 1); stepAside(u, LIST, 16); expect(u.asideTop.value).toBeCloseTo(3 + OCCLUSION.stallOverM, 6);
+    const u = createOcclusionUniforms(); setOcclusion(u, v(3, 4, 6), v(3, 0, -4), 1, 1); stepAside(u, LIST, 16); expect(u.asideTop.value.getComponent(u.aside.findIndex((s) => s.value.x === 3))).toBeCloseTo(3 + OCCLUSION.stallOverM, 6);
   });
-  it('a zone without any', () => { const u = createOcclusionUniforms(); stepAside(u, [], 16); expect(u.aside.value.w).toBe(0); });
+  it('a zone without any', () => { const u = createOcclusionUniforms(); stepAside(u, [], 16); expect(u.aside.map((s) => s.value.w)).toEqual([0, 0, 0]); });
 });

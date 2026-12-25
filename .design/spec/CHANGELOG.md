@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.2.4 · Three things step aside at once, a lantern goes whole, and a room keeps its lens
+Why: under Forgewall's Great Gate the second leg in the line dissolved in its middle; in rooms behind a town's wall the camera climbed the ridge the wall stands on and looked down past a bank of mud; a lantern on its line was a ball of dots before the lens. Seen walking the four towns in the real client.
+Evidence: render `landmark-aside.test` (three in one line, one that keeps its place), `camera-adventure.test` (a ridge behind the door).
+Affects: `packages/render/src/{materials/{occlusion,graph},camera/rig,stage/wiring,contracts,zone/generators/townGates}.ts`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.3.14, §30.3.15, §30.3.17 · A connection gone for a moment keeps the iron, the wire and the lantern
 Why: one tick without a socket threw the work away without a word, and the screen went on showing it: nothing could be tied, asked or left. And the walk home was written before its step of the story, which was skipped when the client was away: the day was closed without it.
 Evidence: server `town-work-drop.test` (a socket cut for two seconds), `homeward-room.test`.

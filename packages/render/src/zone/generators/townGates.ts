@@ -54,7 +54,10 @@ const forge: Gate = (tiers, set, m, foot) => {
   for (const [k, parts] of tiers.entries()) {
     // each leg runs from the edge of the opening into the wall's round tower and covers the stub of earth content left between them
     const W = 5.9;
-    for (const s of [-1, 1]) { box(parts.paint(GRANITE), 'stone_wall', s * 4.5, -foot, 0, 1.2, foot + 9.7, 3.2, 0, 0.08, m); box(parts, 'stone_wall', s * 6.0, -foot, 0, 2.1, foot + 9.8, 4.3, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.98), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
+    for (const s of [-1, 1]) { box(parts.paint(GRANITE), 'stone_wall', s * 4.5, -foot, 0, 1.2, foot + 9.7, 3.2, 0, 0.08, m); box(parts, 'stone_wall', s * 6.0, -foot, 0, 2.1, foot + 9.8, 4.3, 0, 0.08, m);
+      // a footing over the end of the wall's earth, and one in the corner with the round tower: it stood in teeth against the ashlar (as far out as nobody walks)
+      for (const [z, w, tall, deep] of [[4.02, 0.56, 1.3, 3.42], [4.75, 0.9, 1.55, 3.9], [6.62, 1.36, 1.55, 4.7], [6.9, 0.9, 1.45, 4.9]] as const) box(parts, 'stone_wall', s * z, -foot, 0, w, foot + tall, deep, 0, 0.06, m);
+      parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.98), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
     box(parts.paint(GRANITE), 'stone_wall', 0, 7.7, 0, 2 * W, 1.5, 2.6, 0, 0.06, m); parts.paint(null);
     for (const z of [-1, 1]) {
       const f = m.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
