@@ -74,3 +74,29 @@
     justify-self: start;
   }
 }
+
+/* a phone: a row is one row again, and its button is a finger high */
+:global(:root[data-phone]) .row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--s-3);
+  padding: var(--s-2);
+}
+
+:global(:root[data-phone]) .title {
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+:global(:root[data-phone]) .line {
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+:global(:root[data-phone]) .go {
+  grid-column: auto;
+  justify-self: end;
+}
+
+:global(:root[data-touch]) .go {
+  min-block-size: 44px;
+}
