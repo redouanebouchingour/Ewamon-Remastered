@@ -1,6 +1,6 @@
 """Periwick, Glowhelk and Beaconch: a sea snail that builds itself into a lighthouse. Drawn in code (cel.py).
 
-    python periwick_line.py <out dir> [id ...]        # <id>-front.png and <id>-back.png, 128 x 128, plus a preview sheet
+    python periwick_line.py <out dir> [id ...]        # <id>-front.png and <id>-back.png, 128 x 128
 """
 import sys
 from pathlib import Path

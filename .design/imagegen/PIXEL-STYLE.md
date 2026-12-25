@@ -158,6 +158,34 @@ keeps palette, scale and design the same across a line, which separate calls str
 - `python pixel-tools/clean_fringe.py <out> <name>=30,26,58 ...` repaints the magenta-tinted outline rim in one
   outline colour and the thin sparks, which JPEG had turned pink, in yellow.
 
+## Pixel art drawn in code
+
+The lighthouse line (Periwick, Glowhelk, Beaconch, 2026-12-25) was drawn without an image model: the key had expired. A creature is
+a list of simple solid shapes, looked at on its own 128 px art grid. The tools are in `pixel-tools/draw/`; the header comments of
+`cel.py` (the drawing) and `periwick_line.py` (the three creatures) say how to write one.
+
+    python periwick_line.py <out dir> [id ...]      # from pixel-tools/draw; needs numpy and Pillow
+
+**What `cel.py` does:**
+
+- A `Part` is a shape (`ell`, `cone`, `cyl`, a swept `Tube`, joined with `union`, cut with `cut`) and a `paint` that says which colour
+  a point has. Z is up and the creature faces -Y, the frame of the model tools.
+- Every art pixel takes one flat tone: the one most of its samples hit. Nothing is blended and no smooth picture is made smaller.
+- Every colour has a line shade and three hard tones, chosen by one light from the upper left; a hollow between parts is a tone darker.
+- A one-pixel line in the darkest shade runs where one part passes in front of another. Parts with the same `line` name have none
+  between them (head, foot and eye stalks are one skin). One dark outline runs round the whole silhouette.
+- Flames and lamps (`lit`) choose their own tone and take no shade. `stamp` sets pixels by hand at a point of the body.
+- The back is the same shapes turned 180 degrees, so stripe, lamp and colours cannot differ between front and back.
+
+**When to use it:** there is no key or no budget, and the creature is built of clear solid shapes: shells, armour, machines, towers,
+round bodies. Fur, feathers, loose cloth and thin folded limbs are better drawn by a model.
+
+**What it costs:** about 10 seconds a sprite and no money; drawing it again gives the same pixels. The work is in the shapes: look at front and
+back at 4x after every change, and at the whole line side by side. `px` (art pixels per unit) sets the size, and the script stops when a sprite
+is over 126 px. The silhouette and the eyes decide whether it reads at 128 px, so do those first.
+
+In the encoding test these sprites come out cleaner than the pixel art from sheets (whole-cell edge share 0.01, where Joeyjab has 0.5).
+
 ## Animated sprites (legendaries and mythicals)
 
 Kelvyre (2026-11-06) is the first pixel sprite animated this way; scripts in `pixel-tools/anim/`, prompts in

@@ -1341,3 +1341,22 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - The seven places were searched, not drawn: of 12,000 sets of seven natural spots, with a wind that turns every 6, 7 or 8 s, the ones where the nearest bell first is a fifth slower than the best order. Move one and
   run `wind-round.test.ts` (server).
 - Ottla is a redress of house 2 (`withSpinner`), so no hall moves. The server knows her by `ROUND_SPINNER`, like the four of Team Ewamon HQ.
+
+## The lighthouse line #188 to #190 (2026-12-25)
+
+- `periwick` (66 / 62 / 74 / 30, 0.4 m) evolves at 23 into `glowhelk` (88 / 88 / 100 / 38, 1.4 m) and at 38 into `beaconch`
+  (120 / 116 / 130 / 34, 3.2 m, a Tank of 400): the first Water/Fire family, a sea snail that builds itself into a lighthouse. Existing
+  moves only, no battle form, no signature move. Dex 172 to 174 (after the ink-brush line), so the legendaries and mythicals moved up
+  three (the legendaries start at 175, the Elemutt line is 187 to 189, kelvyre 190).
+- **Long Watch**, the line's first ability (`.design/additions/abilities.js`; the other is Solid Rock): `statusImmunity` for sleep and
+  confuse, `modifyAccuracy` x 1.2 on its own moves. Both hook kinds existed, so core and the fuzz digests do not move. ABILITIES goes
+  32 → 33.
+- `periwick` spawns on tide_route (`uncommon 5`, any time, L11 to 15, land). tide_route now has 14 species, the cap. In Ewa Utopia the
+  Mirrorlake has periwick (uncommon), glowhelk (rare) and beaconch (fine, at night).
+- tide_route already bound 8 atlases, its cap, so the sprite planner paired four atlases again to give `periwick` a place. No duplicate,
+  and every ecosystem migration route still draws (client `ecosystem-sprites.test`).
+- 190 species, 93 families, 103 directly placed, 79 of the families complete by level; 201 moves as before. The "all species" achievement
+  target is 190.
+- Shiny: `SHINY_TUNING` periwick (hue 162, saturation 1.3, lightness 1.1), a coral snail with a turquoise stripe and an ice-blue lamp. The
+  derived shift (-100) gave a green snail. Violet (hue 30 to 45) was the other candidate: good in the world, but the DOM's
+  `hue-rotate` made its lamp lime and left its body close to the plain blue. Re-deriving `shinyDerived.ts` moved no other family.

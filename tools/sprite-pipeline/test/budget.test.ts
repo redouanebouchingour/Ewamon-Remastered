@@ -18,10 +18,10 @@ import { LEGACY_DIR, REAL_OUT_DIR, REAL_QA_DIR } from './helpers.js';
 
 const MANIFEST_PATH = path.join(REAL_OUT_DIR, MANIFEST_FILE);
 const REPORT_PATH = path.join(REAL_QA_DIR, 'qa-report.json');
-// sprite entries: the 130 species of ewamon.js + the post-legacy additions (.design/additions/species.js, 60 today: hollowmane, dustcub, badlander, veilpup, hollowolf, castlemaw, lawlander, hyoryu,
+// sprite entries: the 130 species of ewamon.js minus the 3 retired ones (.design/additions/retired.js) + the post-legacy additions (.design/additions/species.js, 63 today: hollowmane, dustcub, badlander, veilpup, hollowolf, castlemaw, lawlander, hyoryu,
 // cryptorb, ultraze, vysion, elemutt, katamute, ravatar, kykaiser, the 34 type-gap species #146 to #179, astaroth, kelvyre and the
-// thunder-drum oni line dondon, thundrum, raikoni, the ink-brush weasel line blotkit, sumistoat, calligrave, and the lighthouse line
-// periwick, glowhelk, beaconch)
+// thunder-drum oni line dondon, thundrum, raikoni, the ink-brush weasel line blotkit, sumistoat, calligrave, the legendary
+// trio titanox, vespera, necrion, and the lighthouse line periwick, glowhelk, beaconch)
 // + their battle forms under `<species>_<form>` (hollowmane_rage, castlemaw_rage, badlander_majin, lawlander_tenjin, hyoryu_majin, kykaiser_tenjin, raikoni_majin, calligrave_majin,
 // kelvyre_majin, kelvyre_tenjin;
 // ravatar_water, ravatar_earth, ravatar_fire, ravatar_air, ravatar_avatar)
