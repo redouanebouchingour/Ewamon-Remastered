@@ -6,7 +6,10 @@
  * The rules, kept legible:
  * - **Who can breed:** two creatures of the same family, or sharing a type. Never a legendary or a mythical. (Battle
  *   tower and arena teams are healed copies that are never persisted, so they can never be left here.)
- * - **What hatches:** the first stage of the family of the creature left FIRST, at level `HATCH_LEVEL`.
+ * - **What hatches:** the first stage of the family of the creature left FIRST, at the level its trainer's
+ *   road allows (`hatchLevel`): 5 per badge, 30 for a Champion.
+ * - **Lessons:** whoever stays with the keeper learns there, one guest or two (`daycareLesson`, `DAYCARE_LESSONS`): a level every
+ *   half hour of real time, for money, never as good as the best the trainer raised themselves.
  * - **Moves:** its level moves, with the egg moves (moves either parent knows that the hatchling's species learns by
  *   level-up or by TM) in place of the oldest, at most four.
  * - **Inheritance:** Ewamon has no IVs (stats are base and level, spine §2.7), so the hatchling inherits what a creature
@@ -39,7 +42,45 @@ export const EGG_STEPS: Readonly<Record<'common' | 'uncommon' | 'rare', number>>
 export const EGG_CARRY_MAX = 3;
 /** Eggs one trainer may hold in all (the keeper keeps the next one until there is room). */
 export const EGG_MAX = 12;
-export const HATCH_LEVEL = 1;
+/** A hatchling's level: `perBadge` for every badge and at least 1; what a Champion's egg hatches at is the most any does. */
+export const HATCH = Object.freeze({ perBadge: 5, champion: 30 });
+
+/** The level an egg hatches at, decided as it hatches. */
+export function hatchLevel(badges: number, champion: boolean): number {
+  return champion ? HATCH.champion : Math.min(HATCH.champion, Math.max(1, HATCH.perBadge * badges));
+}
+
+/**
+ * What a guest learns with the keeper: a level every `everyMs` of real time, at most `levels` a stay, never past `under` levels below the
+ * best other creature of its trainer at the moment it is taken back, and never past Lv `top`. Each level costs `price` x (the guest's level
+ * / 10, rounded up). So the box catches up, and the front is still raised on the road.
+ */
+export const DAYCARE_LESSONS = Object.freeze({ everyMs: 30 * 60_000, levels: 8, under: 5, top: 60, price: 150 });
+
+export interface DaycareLesson {
+  /** levels it has learned by now */
+  readonly learned: number;
+  /** what those levels cost when it is taken back with them */
+  readonly price: number;
+  /** when it learns the next one (ms), or null when it has learned what it can here */
+  readonly nextAt: number | null;
+  /** why there is no next one: the stay is full, it is as close to the trainer's best as it gets here, or it is past what the keeper can teach */
+  readonly done: 'stay' | 'best' | 'top' | null;
+}
+
+/** Money for `levels` learned by a guest who came at `level`. */
+export function daycarePrice(level: number, levels: number): number {
+  return DAYCARE_LESSONS.price * levels * Math.ceil(level / 10);
+}
+
+/** A guest who came at `level` at `leftAt`; `best` is the level of the trainer's best other creature. The server charges and teaches by it, the client previews with it. */
+export function daycareLesson(leftAt: number, now: number, level: number, best: number): DaycareLesson {
+  const { everyMs, levels, under, top } = DAYCARE_LESSONS;
+  const room = Math.max(0, Math.min(levels, top - level, best - under - level));
+  const learned = Math.min(room, Math.max(0, Math.floor((now - leftAt) / everyMs)));
+  const done = learned < room ? null : room === levels ? 'stay' : top <= best - under ? 'top' : 'best';
+  return { learned, price: daycarePrice(level, learned), nextAt: done === null ? leftAt + (learned + 1) * everyMs : null, done };
+}
 /** One egg in EGG_SHINY_ODDS hatches shiny; one in EGG_SHINY_ODDS_SHINY_PARENT when either parent is shiny. */
 export const EGG_SHINY_ODDS = 512;
 export const EGG_SHINY_ODDS_SHINY_PARENT = 256;
@@ -118,7 +159,8 @@ export function eggSteps(hatch: SpeciesDef): number {
 /** The keeper's lines (the interior NPC's dialogue before the Daycare screen opens). */
 export const DAYCARE_LINES: readonly string[] = Object.freeze([
   "I'm Nan Hob. I mind other people's Ewamon, and some of them mind each other.",
-  'Leave two with me. Two of one family, or two that share a type, and now and then I find an egg.',
+  'Leave one and it learns a level every half hour, eight at most. You pay when you fetch it.',
+  'Leave two of one family, or two that share a type, and now and then I find an egg.',
 ]);
 
 /** The interiors layer: Mirevale's house 1 becomes the Daycare (same hall, same footprint; its resident is the keeper). */

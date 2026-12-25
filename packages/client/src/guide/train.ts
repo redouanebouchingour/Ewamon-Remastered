@@ -3,7 +3,7 @@
  * fight ahead: which of the player's own answers that team, or which wild one near by would, and where it grows. The same answer the lesson
  * after two losses gives (`lesson.ts`), before the first one. Pure; at most two sentences.
  */
-import { ENCOUNTER_TABLES, leagueHall } from '@ewa/content';
+import { DAYCARE, DAYCARE_LESSONS, ENCOUNTER_TABLES, daycareLesson, leagueHall } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { CreatureInstance, TypeName } from '@ewa/core';
 import { displayName, speciesName, zoneName } from '../data/content';
@@ -17,6 +17,8 @@ export interface Advice {
   readonly wild: string | null;
   /** where to go for it: the grass to grow in, or where the wild one lives; null when nothing has to happen first */
   readonly zoneId: ZoneId | null;
+  /** it learns with the Daycare's keeper, while its trainer does something else */
+  readonly daycare?: boolean;
 }
 
 /** The levels of what commonly steps out of a zone's grass. */
@@ -99,8 +101,22 @@ export interface Fight {
   /** the levels the team's best still needs */
   readonly missing: number;
   readonly champion: boolean;
+  readonly money: number;
+  /** how many are with the Daycare's keeper now */
+  readonly guests: number;
   /** where somebody of a level learns something */
   grow(level: number): ZoneId | null;
+}
+
+/** After the title the keeper of the Daycare is the shorter way for somebody far behind: at least this many levels from one stay. */
+const WORTH_A_STAY = 6;
+
+/** How high one stay takes this one, when the keeper has room and the player the money; null when the grass is the better place. */
+function stayTo(f: Fight, c: CreatureInstance): number | null {
+  if (!f.champion || f.guests >= 2) return null;
+  const best = Math.max(0, ...[...f.party, ...f.box].filter((o) => o.id !== c.id).map((o) => o.level));
+  const l = daycareLesson(0, DAYCARE_LESSONS.everyMs * DAYCARE_LESSONS.levels, c.level, best);
+  return l.learned >= WORTH_A_STAY && l.price <= f.money ? c.level + l.learned : null;
 }
 
 /** The advice for a fight. Null when there is nothing worth saying: no party, or nobody has an answer and no wild one of a useful level has either. */
@@ -113,6 +129,11 @@ export function adviceFor(f: Fight): Advice | null {
   if (l.own === null) {
     const wild = wildLine(l, more);
     return { line: `None of yours has an answer to ${who}'s team. ${wild}`, wild, zoneId: l.wild!.zoneId };
+  }
+  const stay = grown(l) ? null : stayTo(f, l.own.creature);
+  if (stay !== null) {
+    const line = `${ownLine(l, who, more, null, 0).replace(/ Take it along\.$/, '')} ${DAYCARE.keeper} in ${zoneName(DAYCARE.zoneId)} takes it up to Lv ${stay} while you do something else.`;
+    return { line, wild: null, zoneId: DAYCARE.zoneId, daycare: true };
   }
   const zoneId = !grown(l) || f.missing > 0 ? f.grow(l.own.creature.level) : null;
   return { line: ownLine(l, who, more, zoneId, f.missing), wild: null, zoneId };

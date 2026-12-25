@@ -52,6 +52,20 @@ describe('near here', () => {
     expect(nextRaid(2, 5, NOON, 86_400_000)).toBeNull();
   });
 
+  it('Nan Hob, while somebody has learned enough there or an egg waits, and only in her town', () => {
+    const guest = { ...creature('dustcub', { level: 20, nickname: 'Pip' }), id: 'g' };
+    const daycare = (hours: number, over: object = {}): SideInput['daycare'] =>
+      ({ zoneId: 'mirevale', pair: [guest], refusal: null, hatches: null, bandborn: false, eggAt: null, eggReady: false, eggs: [], carryMax: 3, eggMax: 12, guests: [{ id: 'g', leftAt: new Date(NOON - hours * 3_600_000).toISOString(), best: 50 }], ...over }) as SideInput['daycare'];
+    const at = (zoneId: ZoneId, d: SideInput['daycare']) => sidesFor({ zoneId, now: NOON, daycare: d, progression: { badges: ['bloom'], flags: [], quests: {}, questsClaimed: [] }, inventory: { party: [creature('mufflo')], items: {} } });
+    expect(ids(at('mirevale', daycare(2)))).not.toContain('daycare');
+    const side = at('mirevale', daycare(5)).find((s) => s.id === 'daycare')!;
+    expect(side.title).toBe('Pip has learned enough with Nan Hob');
+    const spawn = zone('mirevale').spawn;
+    expect(new PathField('mirevale', side.x, side.z).distance(spawn.x, spawn.z)).not.toBeNull();
+    expect(at('mirevale', daycare(1, { eggAt: new Date(NOON - 1).toISOString() })).find((s) => s.id === 'daycare')!.title).toBe('Nan Hob has an egg for you');
+    expect(ids(at('cinderhold', daycare(5)))).not.toContain('daycare');
+  });
+
   it('a newcomer hears of a raid once the team is up to it', () => {
     const mire = RAID_HOTSPOTS.find((r) => r.zoneId === 'mire_route')!;
     const at = (level: number, badges: string[]) => ids(sidesFor({ zoneId: 'mire_route', now: raidWindowAt(mire.window, NOON).from, progression: { badges: badges as SideInput['progression']['badges'], flags: [], quests: {}, questsClaimed: [] }, inventory: { party: [creature('mufflo', { level })], items: {} } }));

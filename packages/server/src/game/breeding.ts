@@ -7,7 +7,6 @@ import {
   EGG_MAX,
   EGG_SHINY_ODDS,
   EGG_SHINY_ODDS_SHINY_PARENT,
-  HATCH_LEVEL,
   NIGHT_EGG,
   breedRefusal,
   eggAbility,
@@ -17,12 +16,13 @@ import {
   eggSteps,
   hatchMoves,
   isBandbornPair,
+  isFallen,
   isNightEgg,
 } from '@ewa/content';
 import type { BreedRefusal } from '@ewa/content';
-import { createRng } from '@ewa/core';
+import { applyExp, createRng, expToLevel } from '@ewa/core';
 import type { ContentIndex, CreatureInstance } from '@ewa/core';
-import type { Egg, NewEgg } from '@ewa/persist';
+import type { CreatureRecord, Egg, NewEgg } from '@ewa/persist';
 import type { DaycareView, EggView } from '@ewa/protocol';
 import { movesAtLevel, newCreature } from './creatures';
 import type { NewCreature } from './creatures';
@@ -72,16 +72,16 @@ export function layEgg(content: ContentIndex, ownerId: string, pair: readonly [P
   };
 }
 
-/** The creature an egg hatches into (level HATCH_LEVEL, full hp, its level moves with the egg moves). */
-export function hatchling(content: ContentIndex, egg: Egg): NewCreature {
+/** The creature an egg hatches into at `level` (content `hatchLevel`): full hp, its level moves with the egg moves. */
+export function hatchling(content: ContentIndex, egg: Egg, level: number): NewCreature {
   const sp = content.species(egg.speciesId);
-  const base = newCreature(content, egg.speciesId, HATCH_LEVEL, {
+  const base = newCreature(content, egg.speciesId, level, {
     ownerId: egg.ownerId,
     ability: egg.ability,
     ...(egg.isShiny ? { isShiny: true } : {}),
   });
   const ids = hatchMoves(
-    movesAtLevel(content, sp, HATCH_LEVEL).map((m) => m.id),
+    movesAtLevel(content, sp, level).map((m) => m.id),
     egg.moves.filter((m) => {
       try {
         content.move(m);
@@ -123,8 +123,34 @@ export function eggView(content: ContentIndex, egg: Egg): EggView {
   };
 }
 
+/** The level of the best of a trainer's creatures beside `id`: with them, in the box or with the keeper too; never a fallen one, nor one that is up for sale. */
+export function bestOther(mine: readonly CreatureRecord[], id: string): number {
+  return Math.max(0, ...mine.filter((c) => c.id !== id && (c.slotKind === 'party' || c.slotKind === 'box' || c.slotKind === 'daycare') && !isFallen(c)).map((c) => c.level));
+}
+
+/**
+ * A guest with `levels` more (content `daycareLesson` says how many): the exp of that level and the hp that grew with it (one that was down
+ * stays down). A move of those levels goes into a free slot; `offered` are the ones without room. It never evolves here.
+ */
+export function taught(content: ContentIndex, c: CreatureInstance, levels: number): { readonly creature: CreatureInstance; readonly learned: string[]; readonly offered: string[] } {
+  const r = applyExp(c, expToLevel(c.level + levels) - c.exp, content);
+  const moves = [...r.creature.moves];
+  const learned: string[] = [];
+  const offered: string[] = [];
+  for (const { move } of r.learnable) {
+    if (moves.length >= 4) {
+      offered.push(move);
+      continue;
+    }
+    const pp = content.move(move).pp;
+    moves.push({ id: move, pp, ppMax: pp });
+    learned.push(move);
+  }
+  return { creature: { ...r.creature, moves, hp: c.hp <= 0 ? c.hp : r.creature.hp }, learned, offered };
+}
+
 /** The Daycare as the client sees it. */
-export function daycareView(content: ContentIndex, zoneId: string, pair: readonly CreatureInstance[], eggAt: Date | null, eggs: readonly Egg[], nowMs: number): DaycareView {
+export function daycareView(content: ContentIndex, zoneId: string, pair: readonly CreatureInstance[], eggAt: Date | null, eggs: readonly Egg[], nowMs: number, guests: DaycareView['guests'] = []): DaycareView {
   const refusal = pairRefusal(content, pair);
   const breeds = canBreed(content, pair);
   return {
@@ -138,5 +164,6 @@ export function daycareView(content: ContentIndex, zoneId: string, pair: readonl
     eggs: eggs.slice(0, 64).map((e) => eggView(content, e)),
     carryMax: EGG_CARRY_MAX,
     eggMax: EGG_MAX,
+    guests,
   };
 }

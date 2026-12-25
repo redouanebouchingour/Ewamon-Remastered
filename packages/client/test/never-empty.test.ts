@@ -13,7 +13,7 @@ import type { ZoneState } from '@ewa/protocol';
 
 const NOW = new Date(2026, 11, 24, 22, 10).getTime();
 const egg = (readyAt: number | null): EggView => ({ id: '00000000-0000-4000-8000-000000000001', place: 'box', stepsTotal: 1, stepsWalked: 0, bandborn: false, parents: ['The fire', 'The fire'], zoneId: 'mire_route', laidAt: new Date(NOW).toISOString(), ...(readyAt !== null ? { readyAt: new Date(readyAt).toISOString() } : {}) });
-const view = (eggs: EggView[]): DaycareView => ({ zoneId: 'mirevale', pair: [], refusal: null, hatches: null, bandborn: false, eggAt: null, eggReady: false, eggs, carryMax: 3, eggMax: 12 });
+const view = (eggs: EggView[]): DaycareView => ({ zoneId: 'mirevale', pair: [], refusal: null, hatches: null, bandborn: false, eggAt: null, eggReady: false, eggs, carryMax: 3, eggMax: 12, guests: [] });
 
 describe('the egg by the fire', () => {
   it('is told by the clock of the player, and is not a bred egg', () => {

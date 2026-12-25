@@ -66,6 +66,10 @@
   text-transform: uppercase;
 }
 
+.lesson {
+  color: var(--text-1);
+}
+
 .verdict {
   display: grid;
   grid-template-columns: auto 1fr auto;

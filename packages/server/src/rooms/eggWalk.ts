@@ -8,7 +8,7 @@
  * While a challenge run is active the eggs count nothing (daycare routes). Only players who carry eggs have an entry,
  * so everyone else costs one map lookup per move.
  */
-import { challengeActive } from '@ewa/content';
+import { POSTGAME_FLAG, challengeActive, hatchLevel } from '@ewa/content';
 import type { ContentIndex } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
 import type { ServerMessage } from '@ewa/protocol';
@@ -108,7 +108,8 @@ export class EggWalker {
       let free = -1;
       for (let i = 0; i < 6 && free === -1; i++) if (!used.has(i)) free = i;
       const parents = eggParents(content, egg);
-      const born = await repos.creatures.insert(tx, hatchling(content, egg), free === -1 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: free }, {
+      const level = hatchLevel((await repos.progress.badges(tx, playerId)).length, (await repos.progress.flags(tx, playerId)).includes(POSTGAME_FLAG));
+      const born = await repos.creatures.insert(tx, hatchling(content, egg, level), free === -1 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: free }, {
         kind: 'hatched',
         speciesId: egg.speciesId,
         zoneId: egg.zoneId,

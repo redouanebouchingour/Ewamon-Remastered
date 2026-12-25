@@ -6,6 +6,9 @@
  * - `POST /daycare/leave` / `POST /daycare/take` (in the Daycare's zone): a party or box creature goes in (at most two;
  *   the party keeps one), or comes back (to the party while it has room, else the box). A pair that can breed starts
  *   the egg timer (`EGG_READY_MS`); taking one back stops it.
+ * - Whoever stays there learns (content `daycareLesson`: a level every half hour, for money). The view says since when each guest is there and the
+ *   best of its trainer's others; `take` with `levels` teaches at most that many and takes the price, in one transaction. A
+ *   guest from before stays were written down begins with the first look.
  * - `POST /daycare/collect` (in the Daycare's zone): the ready egg, carried while fewer than `EGG_CARRY_MAX` are,
  *   else into the box; the timer starts over.
  * - `POST /eggs/:id/hatch` (anywhere): the egg by the fire, once it has rested (content nightEgg.ts).
@@ -15,16 +18,19 @@
  * creatures are the first encounter of each route), and carried eggs count no steps (the zone room); taking a
  * creature back is always allowed. Every write publishes `ewa:eggs` so the room holding the player reloads its eggs.
  */
-import { DAYCARE, EGG_CARRY_MAX, EGG_MAX, EGG_READY_MS, challengeActive, isFallen, isNightEgg } from '@ewa/content';
-import type { Tx } from '@ewa/persist';
-import { CreatureIdReq, DaycareActionRes, DaycareRes, EggHatchRes, EggMoveReq, EggParams } from '@ewa/protocol';
+import { DAYCARE, EGG_CARRY_MAX, EGG_MAX, EGG_READY_MS, challengeActive, daycareLesson, daycarePrice, isFallen, isNightEgg } from '@ewa/content';
+import type { CreatureRecord, Tx } from '@ewa/persist';
+import { CreatureIdReq, DaycareActionRes, DaycareRes, DaycareTakeReq, DaycareTakeRes, EggHatchRes, EggMoveReq, EggParams } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
-import { canBreed, daycareView, layEgg } from '../../game/breeding';
+import type { z } from 'zod';
+import { bestOther, canBreed, daycareView, layEgg, taught } from '../../game/breeding';
 import { refuseFallen } from '../../game/challenge';
 import { hatchNightEgg } from '../../game/nightEgg';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
 import type { RestDeps } from '../http';
+
+type Lessons = z.infer<typeof DaycareTakeRes>['lessons'];
 
 /** The room channel that tells the zone holding the player to reload its carried eggs. */
 export const EGGS_TOPIC = 'ewa:eggs';
@@ -33,9 +39,27 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
   const { repos, content, clock } = deps;
   const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
 
+  /** Since when each guest learns, and the best of the others. During a challenge run nobody learns: there is no best to follow then. */
+  async function guests(tx: Tx, id: string, pair: readonly CreatureRecord[], nowMs: number) {
+    if (pair.length === 0) return [];
+    const stays = await repos.champion.stays(tx, pair.map((c) => c.id));
+    const run = challengeActive(await repos.progress.flags(tx, id)) !== null;
+    const mine = run ? [] : await repos.creatures.byOwner(tx, id);
+    const list = [];
+    for (const c of pair) {
+      let leftAt = stays.get(c.id);
+      if (leftAt === undefined) {
+        leftAt = new Date(nowMs);
+        await repos.champion.stayBegins(tx, c.id, leftAt);
+      }
+      list.push({ id: c.id, leftAt: leftAt.toISOString(), best: bestOther(mine, c.id) });
+    }
+    return list;
+  }
+
   async function view(tx: Tx, id: string, nowMs: number) {
     const pair = await repos.breeding.pair(tx, id);
-    return daycareView(content, DAYCARE.zoneId, pair, await repos.breeding.eggAt(tx, id), await repos.breeding.eggs(tx, id), nowMs);
+    return daycareView(content, DAYCARE.zoneId, pair, await repos.breeding.eggAt(tx, id), await repos.breeding.eggs(tx, id), nowMs, await guests(tx, id, pair, nowMs));
   }
 
   async function action(tx: Tx, id: string, nowMs: number) {
@@ -74,6 +98,7 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
       if (rec.slotKind !== 'party' && rec.slotKind !== 'box') throw new HttpError(409, 'InvalidSlot');
       if ((await repos.breeding.pair(tx, id)).length >= 2) throw new HttpError(409, 'daycareFull');
       await repos.creatures.moveToSlot(tx, body.id, 'daycare', 'nextBox');
+      await repos.champion.stayBegins(tx, body.id, new Date(now));
       const pair = await repos.breeding.pair(tx, id);
       await repos.breeding.setEggAt(tx, id, canBreed(content, pair) ? new Date(now + EGG_READY_MS) : null);
       return action(tx, id, now);
@@ -82,7 +107,7 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
   });
 
   app.post('/daycare/take', bearer, async (req) => {
-    const body = CreatureIdReq.parse(req.body);
+    const body = DaycareTakeReq.parse(req.body);
     const id = req.user.sub;
     refuseInBattle(deps, id);
     atDaycare(id);
@@ -92,6 +117,20 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
       const rec = await repos.creatures.recordById(tx, body.id);
       if (rec === null || rec.ownerId !== id) throw new HttpError(404, 'NotFound');
       if (rec.slotKind !== 'daycare') throw new HttpError(409, 'InvalidSlot');
+      // the lessons, before it moves: what it has learned by now, and never more than the player agreed to pay for
+      let lessons: Lessons = null;
+      if (body.levels !== undefined && body.levels > 0 && !isFallen(rec)) {
+        const g = (await guests(tx, id, [rec], now))[0]!;
+        const levels = Math.min(body.levels, daycareLesson(Date.parse(g.leftAt), now, rec.level, g.best).learned);
+        if (levels > 0) {
+          const paid = daycarePrice(rec.level, levels);
+          await repos.players.addMoney(tx, id, -paid);
+          const t = taught(content, toInstance(rec), levels);
+          await repos.creatures.update(tx, t.creature);
+          lessons = { id: rec.id, from: rec.level, to: t.creature.level, paid, learned: t.learned, offered: t.offered };
+        }
+      }
+      await repos.champion.stayEnds(tx, body.id);
       const used = new Set((await repos.creatures.byOwner(tx, id)).filter((r) => r.slotKind === 'party').map((r) => r.slotIndex));
       let free = -1;
       for (let i = 0; i < 6 && free === -1; i++) if (!used.has(i)) free = i;
@@ -99,9 +138,9 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
       if (free === -1 || isFallen(rec)) await repos.creatures.moveToSlot(tx, body.id, 'box', 'nextBox');
       else await repos.creatures.moveToSlot(tx, body.id, 'party', free);
       await repos.breeding.setEggAt(tx, id, null);
-      return action(tx, id, now);
+      return { ...(await action(tx, id, now)), lessons, money: (await repos.players.byId(tx, id))!.money };
     });
-    return out(deps, DaycareActionRes, res);
+    return out(deps, DaycareTakeRes, res);
   });
 
   app.post('/daycare/collect', bearer, async (req) => {

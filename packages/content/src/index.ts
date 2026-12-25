@@ -730,18 +730,22 @@ export {
   EGG_SHINY_ODDS,
   EGG_SHINY_ODDS_SHINY_PARENT,
   EGG_STEPS,
-  HATCH_LEVEL,
+  DAYCARE_LESSONS,
+  HATCH,
   breedRefusal,
   canInheritMove,
+  daycareLesson,
+  daycarePrice,
   eggAbility,
   eggHonor,
   eggMoves,
   eggSpecies,
   eggSteps,
+  hatchLevel,
   hatchMoves,
   isBandbornPair,
 } from './data/daycare';
-export type { BreedRefusal } from './data/daycare';
+export type { BreedRefusal, DaycareLesson } from './data/daycare';
 export {
   NEMESIS_AMBUSH_CHANCE,
   NEMESIS_GAIN,

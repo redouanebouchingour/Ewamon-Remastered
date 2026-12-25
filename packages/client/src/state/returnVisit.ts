@@ -73,7 +73,7 @@ const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 
 const RAID_AHEAD_MS = 8 * HOUR_MS;
 
 /** What waits for the player, best first, four at most. */
-export function readyRows(p: Progression, x: { readonly passClaims: number; readonly unread: number; readonly requests: number; readonly eggs: number; readonly newDay: boolean; readonly facts: UnlockFacts | null; readonly best?: number; readonly now?: number }): readonly ReadyRow[] {
+export function readyRows(p: Progression, x: { readonly passClaims: number; readonly unread: number; readonly requests: number; readonly eggs: number; readonly daycare?: string | null; readonly newDay: boolean; readonly facts: UnlockFacts | null; readonly best?: number; readonly now?: number }): readonly ReadyRow[] {
   const out: ReadyRow[] = [];
   const day = questById(FIRST_DAY_ID);
   const quests = readyCount(p);
@@ -82,6 +82,7 @@ export function readyRows(p: Progression, x: { readonly passClaims: number; read
   const missions = p.missions.filter((m) => !m.claimed && (p.quests[m.questId]?.[m.id]?.done ?? false)).length;
   if (x.passClaims + missions > 0) out.push({ icon: 'pass', text: `${s(x.passClaims + missions, 'pass reward')} to collect`, to: '/play/pass' });
   if (x.eggs > 0) out.push({ icon: 'heart', text: x.eggs === 1 ? 'Your egg is moving' : `${x.eggs} eggs are moving`, to: '/play/party' });
+  if (x.daycare != null) out.push({ icon: 'heart', text: x.daycare, to: '/play/daycare' });
   if (x.unread + x.requests > 0) out.push({ icon: 'social', text: x.requests > 0 ? `${s(x.requests, 'friend request')}` : `${s(x.unread, 'new message')}`, to: '/play/social' });
   if (x.newDay && (x.facts?.badges ?? 0) >= 1) out.push({ icon: 'moon', text: 'A new dream has opened in the Dreamrift', to: '/play/dreamrift' });
   const raid = x.now === undefined || (x.facts?.badges ?? 0) < 1 ? null : nextRaid(x.facts!.badges, x.best ?? 0, x.now, RAID_AHEAD_MS, p.flags);

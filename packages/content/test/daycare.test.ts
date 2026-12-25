@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { SpeciesDef } from '@ewa/core';
-import { DAYCARE, EGG_STEPS, SPECIES, breedRefusal, canInheritMove, eggAbility, eggHonor, eggMoves, eggSpecies, eggSteps, hatchMoves, interiorNpcs, interiorsFor, isBandbornPair } from '../src/index';
+import { DAYCARE, DAYCARE_LESSONS, EGG_STEPS, SPECIES, breedRefusal, canInheritMove, daycareLesson, daycarePrice, eggAbility, eggHonor, eggMoves, eggSpecies, eggSteps, hatchLevel, hatchMoves, interiorNpcs, interiorsFor, isBandbornPair } from '../src/index';
 import { houseHall } from '../src/data/interiors';
 
 const sp = (id: string): SpeciesDef => SPECIES.find((s) => s.id === id)!;
@@ -70,5 +70,42 @@ describe('the Daycare', () => {
     expect(interiorNpcs(DAYCARE.zoneId).some((n) => n.id === DAYCARE.keeperId && n.role === 'daycare')).toBe(true);
     // the only one
     for (const z of ['cinderhold', 'saltmourn', 'solenne'] as const) expect(interiorNpcs(z).some((n) => n.role === 'daycare')).toBe(false);
+  });
+});
+
+describe('lessons with the keeper', () => {
+  const T0 = 1_000_000;
+  const after = (halfHours: number, level = 20, best = 50) => daycareLesson(T0, T0 + halfHours * DAYCARE_LESSONS.everyMs, level, best);
+
+  it('a level every half hour, eight at most', () => {
+    expect(after(0)).toEqual({ learned: 0, price: 0, nextAt: T0 + DAYCARE_LESSONS.everyMs, done: null });
+    expect(after(0.99).learned).toBe(0);
+    expect(after(3.5)).toEqual({ learned: 3, price: 900, nextAt: T0 + 4 * DAYCARE_LESSONS.everyMs, done: null });
+    expect(after(8)).toEqual({ learned: 8, price: 2400, nextAt: null, done: 'stay' });
+    expect(after(5000)).toEqual(after(8));
+    // a clock that ran back
+    expect(after(-3).learned).toBe(0);
+  });
+
+  it('never closer than five levels to the trainer\'s best, never past Lv 60', () => {
+    expect(after(100, 20, 28)).toMatchObject({ learned: 3, nextAt: null, done: 'best' });
+    expect(after(100, 20, 25)).toMatchObject({ learned: 0, price: 0, done: 'best' });
+    expect(after(100, 40, 20)).toMatchObject({ learned: 0, done: 'best' });
+    expect(after(100, 57, 80)).toMatchObject({ learned: 3, done: 'top' });
+    expect(after(100, 70, 90)).toMatchObject({ learned: 0, done: 'top' });
+    for (let level = 1; level <= 100; level++) for (let best = 1; best <= 100; best++) {
+      const l = after(100, level, best);
+      expect(l.learned).toBeGreaterThanOrEqual(0);
+      if (l.learned > 0) expect(level + l.learned).toBeLessThanOrEqual(Math.min(60, best - 5));
+    }
+  });
+
+  it('costs more the higher the guest', () => {
+    expect([daycarePrice(1, 1), daycarePrice(10, 1), daycarePrice(11, 1), daycarePrice(52, 8)]).toEqual([150, 150, 300, 7200]);
+  });
+
+  it('an egg hatches as high as the road allows, a Champion\'s at 30', () => {
+    expect([0, 1, 2, 5, 6, 8].map((b) => hatchLevel(b, false))).toEqual([1, 5, 10, 25, 30, 30]);
+    expect(hatchLevel(8, true)).toBe(30);
   });
 });

@@ -64,6 +64,8 @@ import {
   EcosystemRes,
   DaycareRes,
   DaycareActionRes,
+  DaycareTakeReq,
+  DaycareTakeRes,
   EggMoveReq,
   WeatherCitiesQuery,
   WeatherCityReq,
@@ -659,7 +661,7 @@ describe('ghost trainers', () => {
 
 describe('breeding', () => {
   const eggView = { id: U1, place: 'party', stepsTotal: 900, stepsWalked: 12, bandborn: true, parents: ['Badlander', 'Rex'], zoneId: 'mirevale', laidAt: ISO };
-  const view = { zoneId: 'mirevale', pair: [creature(), creature({ id: U2 })], refusal: null, hatches: 'dustcub', bandborn: true, eggAt: ISO, eggReady: false, eggs: [eggView], carryMax: 3, eggMax: 12 };
+  const view = { zoneId: 'mirevale', pair: [creature(), creature({ id: U2 })], refusal: null, hatches: 'dustcub', bandborn: true, eggAt: ISO, eggReady: false, eggs: [eggView], carryMax: 3, eggMax: 12, guests: [{ id: U1, leftAt: ISO, best: 40 }] };
   it('the Daycare: at most two left, a refusal or what hatches, the eggs', () => {
     ok(DaycareRes, view);
     ok(DaycareRes, { ...view, pair: [], refusal: null, hatches: null, bandborn: false, eggAt: null, eggs: [] });
@@ -668,6 +670,12 @@ describe('breeding', () => {
     bad(DaycareRes, { ...view, refusal: 'shy' });
     bad(DaycareRes, { ...view, eggs: [{ ...eggView, place: 'pocket' }] });
     ok(DaycareActionRes, { daycare: view, party: [creature()], box: [] });
+    ok(DaycareTakeReq, { id: U1 });
+    ok(DaycareTakeReq, { id: U1, levels: 8 });
+    bad(DaycareTakeReq, { id: U1, levels: -1 });
+    const taken = { daycare: view, party: [creature()], box: [], money: 40 };
+    ok(DaycareTakeRes, { ...taken, lessons: null });
+    ok(DaycareTakeRes, { ...taken, lessons: { id: U1, from: 20, to: 28, paid: 2400, learned: ['Dig'], offered: [] } });
     ok(EggMoveReq, { place: 'box' });
     bad(EggMoveReq, { place: 'daycare' });
   });

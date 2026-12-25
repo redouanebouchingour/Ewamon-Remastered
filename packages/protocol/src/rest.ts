@@ -1151,9 +1151,18 @@ export const DaycareRes = z.object({
   eggs: z.array(EggSchema).max(64),
   carryMax: z.number().int().min(1),
   eggMax: z.number().int().min(1),
+  /** beside `pair`, in its order: since when a guest learns there, and the best of its trainer's others (content `daycareLesson` says the rest) */
+  guests: z.array(z.object({ id: Uuid, leftAt: IsoDate, best: z.number().int().min(0).max(100) })).max(2),
 });
 export type DaycareView = z.infer<typeof DaycareRes>;
 export const DaycareActionRes = z.object({ daycare: DaycareRes, party: Party, box: Box });
+/** `levels`: the lessons the player agreed to pay for, at most what it has learned; absent or 0 = it comes back as it was, for nothing. */
+export const DaycareTakeReq = z.object({ id: Uuid, levels: z.number().int().min(0).max(20).optional() });
+/** `lessons`: what it came back with and what that cost; `offered`: moves of those levels it had no room for. Null when it learned nothing. */
+export const DaycareTakeRes = DaycareActionRes.extend({
+  money: z.number().int().min(0),
+  lessons: z.object({ id: Uuid, from: z.number().int().min(1), to: z.number().int().max(100), paid: z.number().int().min(0), learned: z.array(z.string().max(32)), offered: z.array(z.string().max(32)) }).nullable(),
+});
 /** `POST /eggs/:id/hatch`: the egg by the fire, once it has rested. */
 export const EggHatchRes = z.object({ creature: CreatureInstanceSchema, placement: z.enum(['party', 'box']), zoneId: z.string().max(32), daycare: DaycareRes, party: Party, box: Box });
 export const EggParams = z.object({ id: Uuid });
@@ -1802,7 +1811,7 @@ export const ROUTES = {
   // breeding: the Daycare (leave / take back a creature, collect the egg) and moving an egg between the party and the box
   daycare: route({ method: 'GET', path: '/daycare', auth: 'bearer', response: DaycareRes }),
   daycareLeave: route({ method: 'POST', path: '/daycare/leave', auth: 'bearer', request: CreatureIdReq, response: DaycareActionRes }),
-  daycareTake: route({ method: 'POST', path: '/daycare/take', auth: 'bearer', request: CreatureIdReq, response: DaycareActionRes }),
+  daycareTake: route({ method: 'POST', path: '/daycare/take', auth: 'bearer', request: DaycareTakeReq, response: DaycareTakeRes }),
   daycareCollect: route({ method: 'POST', path: '/daycare/collect', auth: 'bearer', request: Nothing, response: DaycareActionRes }),
   eggHatch: route({ method: 'POST', path: '/eggs/:id/hatch', auth: 'bearer', params: EggParams, response: EggHatchRes }),
   eggMove: route({ method: 'POST', path: '/eggs/:id/move', auth: 'bearer', params: EggParams, request: EggMoveReq, response: DaycareActionRes }),

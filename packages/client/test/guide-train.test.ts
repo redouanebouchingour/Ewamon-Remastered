@@ -85,6 +85,16 @@ describe('the hall and the Champion\'s road', () => {
     expect(fit.why).toContain(`six up to Lv ${veil.level}. Hollowolf's Dark moves`);
   });
 
+  it('after the title somebody far behind is taken to Nan Hob, when she has room and there is money for it', () => {
+    const party = [mon('glimfin', 60), mon('hollowolf', 42, ['Crunch'])];
+    const ask = (money: number, guests: number): Objective =>
+      objectiveFor({ progression: { badges: [...BADGE_ORDER], flags: road('leader:veil'), quests: {}, questsClaimed: [] } as unknown as Progression, inventory: { party, box: [], money }, tracked: null, zoneId: 'mirevale', step: null, guests })!;
+    expect(ask(9000, 0)).toMatchObject({ id: 'road:train:leader:veil', place: { zoneId: 'mirevale', interior: 'mirevale.house1', label: 'Nan Hob' } });
+    expect(ask(9000, 0).why).toMatch(/^Hollowolf's Dark moves hit \d of Veil's 6 hard, but it is only Lv 42\. Nan Hob in Mirevale takes it up to Lv 50 while you do something else\.$/);
+    expect(ask(9000, 2).why).toContain('is the place to grow');
+    expect(ask(500, 0).why).toContain('is the place to grow');
+  });
+
   it('is never silent and never long, whoever comes next', () => {
     const teams = [[mon('glimfin', 1)], [mon('glimfin', 50)], [mon('glimfin', 80)], [mon('hollowolf', 60, ['Crunch']), mon('mudbub', 60, ['Mud Shot'])]];
     for (const party of teams) {

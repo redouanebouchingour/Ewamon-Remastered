@@ -10,6 +10,7 @@ import type { BadgeId, ZoneId } from '@ewa/content';
 import { getWorldSession } from '../net/WorldSession';
 import { storyFlagSet } from '../scene/dialogue';
 import { isDreamZone } from '../data/dreamrift';
+import { useDaycareStore } from '../state/daycare';
 import { lossesOf } from '../state/losses';
 import { useQuestTracking } from '../state/questTracking';
 import { useTrailStore } from '../state/roamerTrail';
@@ -143,15 +144,16 @@ export const isNight = (timeOfDay: number): boolean => timeOfDay < 0.25 || timeO
 function sideTick(zoneId: ZoneId, x: number, z: number, now: number, timeOfDay: number, goal: Place | null): Pick<GuideState, 'side' | 'wanted'> {
   const { progression, inventory, profile } = useSessionStore.getState();
   const { trail } = useTrailStore.getState();
+  const daycare = useDaycareStore.getState().view;
   const night = isNight(timeOfDay);
-  const key = [zoneId, progression, inventory, trail, night, Math.floor(now / SIDES_MS)];
+  const key = [zoneId, progression, inventory, trail, daycare, night, Math.floor(now / SIDES_MS)];
   if (key.some((v, i) => v !== sidesMemo[i])) {
     if (sidesMemo[0] !== zoneId) {
       cutOff.clear();
       sideWay = null;
     }
     sidesMemo = key;
-    sides = progression === null ? [] : sidesFor({ progression, inventory, zoneId, now, trail, playerId: profile?.id ?? '' });
+    sides = progression === null ? [] : sidesFor({ progression, inventory, zoneId, now, trail, playerId: profile?.id ?? '', daycare });
     const fishes = ((inventory?.items['old_rod'] ?? 0) + (inventory?.items['HM Surf'] ?? 0)) > 0;
     wanted = progression === null ? null : questSpeciesHere(progression, zoneId, night, fishes);
   }
@@ -195,10 +197,11 @@ export function guideTick(): void {
   const step = tutorialStepOf(useTutorialStore.getState(), s.profile?.id ?? null, s.progression);
   const tracked = useQuestTracking.getState().tracked;
   const losses = lossesOf(s.profile?.id ?? null);
-  const key = [s.progression, s.inventory, tracked, zoneId, step, losses];
+  const guests = useDaycareStore.getState().view?.pair.length ?? 0;
+  const key = [s.progression, s.inventory, tracked, zoneId, step, losses, guests];
   if (key.some((v, i) => v !== memo[i])) {
     memo = key;
-    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step, losses });
+    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step, losses, guests });
   }
   if (zoneId !== lastZone) {
     lastZone = zoneId;

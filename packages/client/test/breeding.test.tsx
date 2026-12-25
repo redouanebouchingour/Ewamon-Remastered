@@ -21,9 +21,12 @@ import { apiFetch } from '../src/net/api';
 import { transformOffer } from '../src/battle/transform';
 import { routeServerMessage } from '../src/net/messageRouter';
 import { eventLine } from '../src/screens/CreatureHistory';
-import { DaycareScreen, eggEta, verdictLine } from '../src/screens/DaycareScreen';
+import { DaycareScreen, eggEta, priceLine, verdictLine } from '../src/screens/DaycareScreen';
 import { EggShelf } from '../src/screens/EggShelf';
 import { useDaycareStore } from '../src/state/daycare';
+import { daycareNews, greetFromDaycare, guestsOf, learnsUpTo, lessonLine } from '../src/state/daycareLessons';
+import { useMomentsStore } from '../src/state/moments';
+import { useReturnStore } from '../src/state/returnVisit';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { setWorldBoot } from '../src/app/bootProgress';
@@ -55,6 +58,7 @@ const view = (over: Partial<DaycareView> = {}): DaycareView => ({
   eggs: [egg],
   carryMax: 3,
   eggMax: 12,
+  guests: [],
   ...over,
 });
 
@@ -65,6 +69,7 @@ beforeEach(() => {
   useDaycareStore.getState().reset();
   useUiStore.getState().reset();
   useSessionStore.getState().hydrateFromMe(meFixture({ party: [creature('bramblecub', { id: 'c-lead' }), creature('dustcub', { id: 'c-cub' })] }));
+  useSessionStore.setState({ zoneId: 'mirevale' });
 });
 afterEach(cleanup);
 
@@ -106,6 +111,80 @@ describe('the Daycare screen', () => {
     fireEvent.click(leave[1]!);
     await waitFor(() => expect(api).toHaveBeenCalledWith('daycareLeave', { body: { id: 'c-cub' } }));
     await waitFor(() => expect(screen.getByTestId('daycare-verdict').textContent).toContain('One is here'));
+  });
+});
+
+describe('lessons with the keeper', () => {
+  const HALF_HOUR = 30 * 60_000;
+  const cub = creature('dustcub', { id: 'c-cub', level: 20, nickname: 'Pip' });
+  /** Pip, `h` half hours with the keeper, beside a best of `best` */
+  const stay = (h: number, best = 50, over: Partial<DaycareView> = {}): DaycareView =>
+    view({ pair: [cub] as DaycareView['pair'], hatches: null, bandborn: false, eggAt: null, eggs: [], guests: [{ id: 'c-cub', leftAt: new Date(Date.now() - h * HALF_HOUR - 1000).toISOString(), best }], ...over });
+  const line = (v: DaycareView): string => lessonLine(guestsOf(v, Date.now())[0]!, Date.now());
+
+  it('says what it learned, when the next level comes, why none does, and what it costs before anything is pressed', () => {
+    expect(line(stay(0))).toBe('Learns its first level in about 30 min.');
+    expect(line(stay(2.5))).toBe('2 levels learned. The next one in about 15 min.');
+    expect(line(stay(9))).toBe('8 levels learned. That is all for one stay.');
+    expect(line(stay(9, 26))).toBe('1 level learned. She stops 5 under your best.');
+    expect(line(stay(9, 22))).toBe('Too close to your best to learn here.');
+    const g = guestsOf(stay(3), Date.now())[0]!;
+    expect(priceLine(g, 5000)).toBe('Take it back at Lv 23 for 900.');
+    expect(priceLine(g, 100)).toBe('The lessons cost 900 and you have 100. Taken back now, it is still Lv 20.');
+    expect(priceLine(guestsOf(stay(0), Date.now())[0]!, 0)).toBeNull();
+    expect(learnsUpTo(cub, [cub, creature('moblaze', { id: 'b', level: 30 })])).toBe(25);
+    expect(learnsUpTo(cub, [cub, creature('moblaze', { id: 'b', level: 22 })])).toBe(20);
+  });
+
+  it('one button: with the money it brings the lessons on the screen, without it the creature as it was', async () => {
+    const grown = { ...cub, level: 23 };
+    const res = { daycare: view({ pair: [], hatches: null, bandborn: false, eggAt: null, eggs: [] }), party: [creature('bramblecub', { id: 'c-lead' }), grown], box: [], money: 100, lessons: { id: 'c-cub', from: 20, to: 23, paid: 900, learned: [], offered: ['Bulldoze'] } };
+    useSessionStore.setState((st) => ({ inventory: { ...st.inventory!, money: 1000 } }));
+    api.mockResolvedValue(stay(3));
+    const { unmount } = render(<DaycareScreen />);
+    await screen.findByText('Take it back at Lv 23 for 900.');
+    api.mockResolvedValue(res);
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    await waitFor(() => expect(useSessionStore.getState().inventory?.money).toBe(100));
+    expect(api).toHaveBeenCalledWith('daycareTake', { body: { id: 'c-cub', levels: 3 } });
+    // no room for the move: said later, the way the bench says it
+    expect(useUiStore.getState().prompts).toEqual([{ kind: 'learnMove', creatureId: 'c-cub', move: 'Bulldoze', bench: true }]);
+    unmount();
+    api.mockResolvedValue(stay(3));
+    render(<DaycareScreen />);
+    await screen.findByText(/still Lv 20/);
+    api.mockResolvedValue({ ...res, lessons: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    await waitFor(() => expect(api).toHaveBeenLastCalledWith('daycareTake', { body: { id: 'c-cub' } }));
+  });
+
+  it('from another town you can look and not touch', async () => {
+    useSessionStore.setState({ zoneId: 'solenne' });
+    api.mockResolvedValue(stay(3));
+    render(<DaycareScreen />);
+    expect((await screen.findByRole('button', { name: 'Take back' })).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(/go to Nan Hob in Mirevale/)).toBeTruthy();
+  });
+
+  it('is told once on coming back, not again for the same guest, and not beside the welcome-back card', () => {
+    localStorage.clear();
+    const now = Date.now();
+    const titles = (): string[] => useMomentsStore.getState().queue.map((m) => m.title);
+    useMomentsStore.setState({ queue: [], shown: null, announced: [] });
+    greetFromDaycare(stay(3), now);
+    expect(titles()).toEqual([]);
+    const done = stay(9);
+    expect(daycareNews(done, now)).toBe('Pip has learned enough with Nan Hob');
+    greetFromDaycare(done, now);
+    expect(useMomentsStore.getState().queue).toMatchObject([{ title: 'School is out', line: 'Pip is up 8 levels. Nan Hob has it ready for you at the Daycare.', to: '/play/daycare' }]);
+    useMomentsStore.setState({ queue: [], announced: [] });
+    greetFromDaycare(done, now);
+    expect(titles()).toEqual([]);
+    useReturnStore.setState({ away: 9 * 3_600_000 });
+    greetFromDaycare(stay(0, 50, { eggAt: new Date(now - 1000).toISOString() }), now);
+    expect(titles()).toEqual([]);
+    useReturnStore.setState({ away: null });
+    expect(daycareNews(stay(9, 50, { eggAt: new Date(now - 1000).toISOString() }), now)).toBe('Pip has learned enough with Nan Hob, and there is an egg');
   });
 });
 

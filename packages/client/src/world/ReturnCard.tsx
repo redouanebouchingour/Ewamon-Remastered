@@ -12,6 +12,7 @@ import { noteVisit } from '../cutscene/welcomeBack';
 import { unlockFacts } from '../data/unlocks';
 import { useCardTurn } from '../state/cards';
 import { useDaycareStore } from '../state/daycare';
+import { daycareNews } from '../state/daycareLessons';
 import { useNotificationsStore } from '../state/notifications';
 import { eggReady, restingEgg } from '../state/nightEgg';
 import { toast } from '../state/notifications';
@@ -45,6 +46,7 @@ export function ReturnCard() {
     const egg = restingEgg(st.view);
     return egg !== null && eggReady(egg, Date.now()) ? 1 : 0;
   });
+  const daycare = useDaycareStore((st) => daycareNews(st.view, Date.now()));
   const objective = useGuideStore((st) => st.objective);
   const fighting = useUiStore((st) => st.battle !== null);
   const covered = useUiStore((st) => st.dialogue !== null || st.evolution !== null || !st.hudVisible);
@@ -88,7 +90,7 @@ export function ReturnCard() {
   }, [passing, heard]);
 
   if (away === null || progression === null || !turn) return null;
-  const rows = readyRows(progression, { passClaims, unread, requests, eggs, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
+  const rows = readyRows(progression, { passClaims, unread, requests, eggs, daycare, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
   return (
     <aside className={s.card} aria-label="Welcome back" data-testid="return-card">
       <header className={s.head}>

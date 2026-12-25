@@ -19,6 +19,7 @@ import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
 import { CHALLENGES, RIFT_ORB, championProgress, challengeFoe, nextChallenge } from './champion';
 import type { Challenge } from './champion';
+import { DAYCARE } from '@ewa/content';
 import { adviceFor, growZone } from './train';
 import type { Advice } from './train';
 import { GRASS_ZONES, hopsBetween, nearestBeat, openTo, travelHops } from './zones';
@@ -46,13 +47,15 @@ export interface Objective {
 
 export interface GuideInput {
   readonly progression: Progression | null;
-  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'box' | 'items'>>) | null;
+  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'box' | 'items' | 'money'>>) | null;
   readonly tracked: string | null;
   readonly zoneId: ZoneId | null;
   /** the tutorial step that is up (`state/tutorial.ts` ids), or null */
   readonly step: string | null;
   /** losses in a row per trainer (`state/losses.ts`) */
   readonly losses?: Readonly<Record<string, number>>;
+  /** how many are with the Daycare's keeper now */
+  readonly guests?: number;
 }
 
 /** Below this share of its total hp a party standing in a town with a healer is sent there first. */
@@ -297,7 +300,7 @@ function skyWord(flags: ReadonlySet<string>): string {
   return flags.has(ROUND_FLAGS.bells) ? 'The wind in his hall is the one you flew in: behind you first, then behind him.' : 'The wind in his hall is the one over the town. Ring the bells first, and you have felt it.';
 }
 
-type Team = { readonly party: Inventory['party']; readonly box: NonNullable<Inventory['box']> };
+type Team = { readonly party: Inventory['party']; readonly box: NonNullable<Inventory['box']>; readonly money: number; readonly guests: number };
 
 function gymObjective(p: Progression, team: Team, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const l = GYMS.find((g) => !p.badges.includes(g.badge!));
@@ -326,7 +329,7 @@ function trainObjective(id: string, name: string, top: number, best: number, adv
     id,
     title: `Train for ${name}`,
     why: advice?.line ?? `Their strongest is Lv ${top}, yours is Lv ${best}. ${zoneId === null ? 'Wild battles and trainers on the road close the gap.' : `${zoneName(zoneId)} is the place to grow.`}`,
-    place: grassPlace(from, zoneId === null ? GRASS_ZONES : [zoneId], badges),
+    place: advice?.daycare === true ? npcPlace(DAYCARE.keeperId, from) : grassPlace(from, zoneId === null ? GRASS_ZONES : [zoneId], badges),
     count: { value: best, target: top - TRAIN_GAP },
   };
 }
@@ -491,7 +494,7 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const next = GYMS.find((l) => !p.badges.includes(l.badge!)) ?? hallNext(flags) ?? undefined;
   const lesson = next === undefined ? null : lessonObjective(next.id, g, p, leaguePlace(next, here, flags));
   if (lesson !== null) return lesson;
-  const team: Team = { party, box: g.inventory?.box ?? [] };
+  const team: Team = { party, box: g.inventory?.box ?? [], money: g.inventory?.money ?? 0, guests: g.guests ?? 0 };
   const gym = gymObjective(p, team, here, flags) ?? hallObjective(p, team, here, flags) ?? championObjective(p, team, here, flags);
   // under-levelled for the next gym with a quest open: the quest is the better way to spend the levels
   if (gym === null || gym.id.startsWith('train:')) {

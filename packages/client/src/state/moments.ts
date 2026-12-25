@@ -181,7 +181,8 @@ export const useMomentsStore = create<MomentsState>()(
         const dayReady = day !== undefined && questStatus(day, p) === 'ready';
         const visited = (zoneId: string): boolean => p.flags.includes(visitedFlag(zoneId as Parameters<typeof visitedFlag>[0]));
         const { money, items } = s.inventory;
-        const road = POINTERS.filter((u) => u.when({ badges: p.badges.length, money, items, visited, flag: (x) => p.flags.includes(x) }));
+        const behind = s.inventory.box.length === 0 ? 0 : Math.max(0, ...s.inventory.party.map((c) => c.level)) - Math.min(...s.inventory.box.map((c) => c.level));
+        const road = POINTERS.filter((u) => u.when({ badges: p.badges.length, money, items, behind, visited, flag: (x) => p.flags.includes(x) }));
         const quests = storyQuests().filter((q) => questStatus(q, p) === 'ready');
         const now = [...open.map((u) => `open:${u.to}`), ...ready, ...(dayReady ? [FIRST_DAY_ID] : []), ...road.map((u) => `road:${u.id}`)];
         const id = s.profile.id;

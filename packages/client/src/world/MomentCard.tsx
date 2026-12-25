@@ -17,6 +17,7 @@ import { PHOTO } from '../data/unlocks';
 import { openPhotoMode } from '../photo/state';
 import { useMomentsStore } from '../state/moments';
 import { useCardTurn, useCardTurns } from '../state/cards';
+import { watchDaycare } from '../state/daycareLessons';
 import { hatchEgg, watchEgg } from '../state/nightEgg';
 import { toast } from '../state/notifications';
 import { describeError } from '../net/errors';
@@ -106,6 +107,7 @@ export function MomentCard() {
   const banner = useCardTurns((st) => st.banner);
   useMoments(quiet && !banner);
   const turn = useCardTurn('moment', moment !== null && quiet);
+  useEffect(() => (up ? watchDaycare() : undefined), [up]);
   useEffect(() => (up ? watchEgg() : undefined), [up]);
   const paid = useSessionStore((st) => moment?.questId != null && st.progression?.questsClaimed.includes(moment.questId) === true);
 

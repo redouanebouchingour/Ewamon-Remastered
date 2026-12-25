@@ -61,7 +61,8 @@ export interface Pointer {
   readonly id: string;
   readonly label: string;
   readonly icon: IconName;
-  readonly when: (f: { readonly badges: number; readonly money: number; readonly items: Readonly<Record<string, number>>; readonly visited: (zoneId: ZoneId) => boolean; readonly flag: (id: string) => boolean }) => boolean;
+  /** `behind`: levels between the best of the party and the last of the box */
+  readonly when: (f: { readonly badges: number; readonly money: number; readonly items: Readonly<Record<string, number>>; readonly behind: number; readonly visited: (zoneId: ZoneId) => boolean; readonly flag: (id: string) => boolean }) => boolean;
   readonly until: number;
   readonly line: string;
   /** where its button goes: a panel, photo mode, or nowhere */
@@ -76,6 +77,7 @@ export const POINTERS: readonly Pointer[] = [
   { id: 'photo', label: 'Photo mode', icon: 'camera', when: (f) => f.visited('tide_route'), until: 5, line: 'The marsh is worth a picture. Pick the hour, the weather and a pose, and keep it.', to: PHOTO },
   { id: 'fires', label: 'Other trainers\' fires', icon: 'heart', when: (f) => f.badges >= 1, until: 3, line: 'Whoever stops on the road makes camp there. Rest at their fire and your team is healed, and they will hear you came by.', to: null },
   { id: 'raids', label: 'Raids', icon: 'orb', when: (f) => f.badges >= 3, until: 6, line: 'A giant stands on every route for half an hour, every two hours. You never face it alone. Beat it and you may catch it.', to: null },
+  { id: 'daycare', label: 'The Daycare', icon: 'heart', when: (f) => f.badges >= 3 && f.behind >= 10, until: 8, line: 'Nan Hob in Mirevale minds two of yours at a time. Each learns a level every half hour, eight at most, and you pay when you fetch it.', to: '/play/daycare' },
   { id: 'tms', label: 'New moves', icon: 'shop', when: (f) => f.visited('stormrook'), until: 5, line: 'Shops from the harbour on sell TMs. One TM teaches as many Ewamon as you like, for ever.', to: '/play/shop' },
   // the second half (.design/third-hour.md): a new thing on every stretch, and three as the credits end
   { id: 'tutors', label: 'Lessons', icon: 'shop', when: (f) => f.visited('vesperveil'), until: 7, line: 'The lantern-maker in Vesperveil teaches moves nobody learns alone. The roost-keeper in Skyrend knows four more.', to: null },

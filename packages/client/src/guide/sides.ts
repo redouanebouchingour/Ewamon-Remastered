@@ -17,6 +17,9 @@ import type { RoamerTrailView } from '../state/roamerTrail';
 import type { Inventory, Progression } from '../state/session';
 import { minimapIcons } from '../world/minimapDraw';
 import type { IconName } from '../ui/Icon';
+import { DAYCARE } from '@ewa/content';
+import { daycareNews } from '../state/daycareLessons';
+import type { DaycareView } from '@ewa/protocol';
 
 export interface Side {
   readonly id: string;
@@ -35,6 +38,8 @@ export interface SideInput {
   readonly progression: Pick<Progression, 'badges' | 'flags' | 'quests' | 'questsClaimed'>;
   readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items'>>) | null;
   readonly zoneId: ZoneId;
+  /** the Daycare as the server last answered: a guest who has learned enough, or an egg, is worth a few steps in its town */
+  readonly daycare?: DaycareView | null;
   readonly now: number;
   /** the trainer's own trail of the season's roamer */
   readonly trail?: RoamerTrailView | null;
@@ -46,6 +51,8 @@ const MINUTE = 60_000;
 export const RAID_SOON_MS = 15 * MINUTE;
 const TRAINER_WITHIN_M = 70;
 const ITEM_WITHIN_M = 45;
+/** The next track is only named once the player has gone the right way for a while. */
+const TRAIL_WITHIN_M = 24;
 const TALE_WITHIN_M = 50;
 
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
@@ -137,6 +144,9 @@ export function sidesFor(g: SideInput): readonly Side[] {
     if (flags.has(obstacleFlag(zoneId, o.id)) || obstacleRefusal(o.kind, items, party.map((c) => typesOf(c.speciesId))) !== null) continue;
     out.push({ id: `clear:${o.id}`, icon: 'leaf', title: o.kind === 'tree' ? 'A small tree you can cut' : 'A boulder you can move', note: `${itemInfo(OBSTACLE_HM[o.kind]).name}. Something is behind it`, x: o.x, z: o.z, rank: 3, within: null });
   }
+  const news = zoneId === DAYCARE.zoneId ? daycareNews(g.daycare ?? null, now) : null;
+  const keeper = news === null ? undefined : zonePlan(zoneId).doors.find((d) => d.building === DAYCARE.building)?.approach;
+  if (news !== null && keeper !== undefined) out.push({ id: 'daycare', icon: 'heart', title: news, note: null, x: keeper.x, z: keeper.z, rank: 2, within: null });
   const lead = fieldLead(party);
   const lights = (id: string): boolean => fieldPowersOf(typesOf(id)).includes('light');
   const fire = party.find((c) => c.hp > 0 && lights(c.speciesId));
