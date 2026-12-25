@@ -19,7 +19,9 @@ export type CompanionMemoryDetail =
   /** it fought in the raid that brought down the giant `species`; `ref` the species */
   | { readonly kind: 'raid'; readonly species: string; readonly zoneId: string }
   | { readonly kind: 'road'; readonly km: number; readonly zoneId: string }
-  | { readonly kind: 'summit'; readonly zoneId: string };
+  | { readonly kind: 'summit'; readonly zoneId: string }
+  /** the player kept a picture of it: `of` content `CompanionPicture` (also the `ref`), `species` what it was then */
+  | { readonly kind: 'picture'; readonly of: 'first' | 'evolved' | 'shiny' | 'team'; readonly species: string; readonly zoneId: string };
 
 export interface CompanionMemory {
   readonly creatureId: string;

@@ -8,7 +8,7 @@ import DepthOfFieldNode from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { FOV_V, DioramaRig } from '../src/camera/rig.js';
 import { ALL_EFFECTS, type EffectsFlags } from '../src/descriptors.js';
 import { PHOTO_CAMERA, PhotoCamera } from '../src/photo/camera.js';
-import { PHOTO_MAX_PIXELS, photoRatio } from '../src/photo/studio.js';
+import { PHOTO_MAX_PIXELS, photoFov, photoRatio } from '../src/photo/studio.js';
 import { PHOTO_LOOKS, PHOTO_LOOK_IDS, createLookUniforms, lookColor, setLook } from '../src/post/look.js';
 import { PostStack, collectOwnedNodes, planPostGraph, withLensDof } from '../src/post/pipeline.js';
 
@@ -172,6 +172,16 @@ describe('the size of the picture', () => {
     expect(photoRatio({ ...s, now: 0.6 }, 1)).toBe(1);                         // the dynamic resolution had lowered it
     expect(photoRatio(s, 2)).toBe(2);
     expect(photoRatio({ ...s, canDouble: false }, 2)).toBeNull();
+  });
+
+  it('a picture in another shape shows what the middle of the screen showed in it', () => {
+    const css = { width: 1280, height: 800 };
+    expect(photoFov(38, css, { width: 1080, height: 1920 })).toBeCloseTo(38, 9);      // narrower than the screen: its whole height
+    expect(photoFov(38, css, { width: 1080, height: 1080 })).toBeCloseTo(38, 9);
+    const wide = photoFov(38, css, { width: 1920, height: 1080 });                    // wider: 720 of the 800 rows
+    expect(Math.tan((wide * Math.PI) / 360) / Math.tan((38 * Math.PI) / 360)).toBeCloseTo(0.9, 9);
+    // and a wide picture off a tall phone is a slice of it
+    expect(photoFov(38, { width: 390, height: 844 }, { width: 1920, height: 1080 })).toBeLessThan(11);
   });
 
   it('stays under the caps, and offers no second size that is hardly one', () => {

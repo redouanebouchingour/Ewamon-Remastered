@@ -17,7 +17,7 @@ vi.mock('@ewa/render', async (load) => {
 import { PhotoCamera } from '@ewa/render';
 import { createPhotoHost } from '../src/scene/photoHost';
 import type { PhotoHostDeps } from '../src/scene/photoHost';
-import { closePhotoMode, openPhotoMode, photoStage, usePhotoStore } from '../src/photo/state';
+import { closePhotoMode, openPhotoMode, openPhotoWith, photoStage, usePhotoStore } from '../src/photo/state';
 import { useNotificationsStore } from '../src/state/notifications';
 
 function make() {
@@ -29,7 +29,7 @@ function make() {
     camera, get active() { return active; },
     begin: vi.fn((feet: Vector3, angle: number | null) => { active = true; camera.reset(feet, angle ?? 0); log.push('begin'); }),
     frame: vi.fn(), setLook: vi.fn(), focusNow: () => 3, size: (k: number) => ({ width: 1440 * k, height: 900 * k }),
-    capture: vi.fn((_k: number, read: (c: HTMLCanvasElement) => unknown) => read(source)),
+    capture: vi.fn((_k: unknown, read: (c: HTMLCanvasElement) => unknown) => read(source)),
     end: vi.fn(() => { active = false; log.push('end'); }),
   };
   const actors = {
@@ -37,16 +37,17 @@ function make() {
     emoteOf: vi.fn(() => ({ n: 0, left: 0 })),
   };
   const followers = { setPosed: vi.fn() };
-  const w = { refusal: null as string | null, zone: 'mirevale' as string | null, hud: true, riding: false };
+  const team = { gather: vi.fn(), dismiss: vi.fn(), frame: vi.fn(), frameLead: vi.fn(), arrived: true };
+  const w = { refusal: null as string | null, zone: 'mirevale' as string | null, hud: true, riding: false, fire: false };
   const renderer = { renderer: { domElement: source }, actors, setTimeOfDay: vi.fn((t: number) => void log.push(`time ${t}`)), setWeather: vi.fn((k: string) => void log.push(`weather ${k}`)) };
   const deps = {
     renderer, part3: { actors, followers },
     director: { hold: (on: boolean) => void log.push(`hold ${on}`), handle: null, pocket: null, get currentZone() { return w.zone; } },
     selfId: () => 'me', selfPose: () => ({ x: 2, z: 2, angle: 0 }), refusal: () => w.refusal, zoneName: () => 'Mirevale', trainerName: () => 'Noor',
-    hasFollower: () => true, riding: () => w.riding, firstPerson: () => false, setHudVisible: (on: boolean) => void log.push(`hud ${on}`), hudVisible: () => w.hud, click: vi.fn(),
+    hasFollower: () => true, members: () => [{ id: 'a', name: 'Mossling', speciesId: 'mossling', form: null, shiny: false }], team, atFire: () => w.fire, riding: () => w.riding, firstPerson: () => false, setHudVisible: (on: boolean) => void log.push(`hud ${on}`), hudVisible: () => w.hud, click: vi.fn(), kept: vi.fn(),
   };
   const host = createPhotoHost(deps as unknown as PhotoHostDeps)!;
-  return { host, log, w, actors, followers, renderer, deps, camera, studio: studio.made as Record<string, ReturnType<typeof vi.fn>> };
+  return { host, log, w, actors, followers, team, renderer, deps, camera, studio: studio.made as Record<string, ReturnType<typeof vi.fn>> };
 }
 let t: ReturnType<typeof make>;
 const store = () => usePhotoStore.getState();
@@ -62,7 +63,7 @@ describe('opening', () => {
     opened();
     expect(t.log).toEqual(['hold true', 'hud false', 'begin']);
     expect(store().open).toBe(true);
-    expect(store().info).toMatchObject({ zone: 'Mirevale', trainer: 'Noor', hour: 0.4, ewamon: true, two: { width: 2880, height: 1800 } });
+    expect(store().info).toMatchObject({ zone: 'Mirevale', trainer: 'Noor', hour: 0.4, lead: true, gather: true, fire: false, about: null, two: { width: 2880, height: 1800 } });
   });
 
   it('waits for the menu to close, not for a battle: that it says at once', () => {
@@ -93,6 +94,23 @@ describe('while it is open', () => {
     t.actors.emoteOf.mockReturnValue({ n: 1, left: 0.02 }); t.host.frame(16); expect(t.actors.setEmote).toHaveBeenCalledTimes(2);
     store().set({ trainer: false }); t.host.frame(16);
     expect(t.actors.setEmote).toHaveBeenLastCalledWith('me', 0); expect(t.actors.setHidden).toHaveBeenLastCalledWith('me', true, true);
+  });
+
+  it('calls the team out once, for where the lens is, poses it every frame and sends it back', () => {
+    opened(); expect(t.team.frameLead).toHaveBeenCalled(); expect(t.team.gather).not.toHaveBeenCalled();
+    store().set({ who: 'team' }); t.host.frame(16); t.host.frame(16);
+    expect(t.team.gather.mock.calls).toEqual([[2, 2, t.camera.yaw]]); expect(t.team.frame).toHaveBeenCalledTimes(2);
+    expect(t.followers.setPosed).toHaveBeenLastCalledWith('me', true, false);
+    t.camera.orbit(1, 0); photoStage()!.gather(); expect(t.team.gather).toHaveBeenLastCalledWith(2, 2, t.camera.yaw);
+    store().set({ who: 'none' }); t.host.frame(16); expect(t.team.dismiss).toHaveBeenCalledTimes(1);
+    closePhotoMode(); expect(t.team.dismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it('at a fire the whole team is in it from the start; an offer of the world brings its words', () => {
+    t.w.fire = true; opened(); expect(store().setup.who).toBe('team'); closePhotoMode(); t.w.fire = false;
+    openPhotoWith({ about: 'The day it became Rambull', who: 'lead', moment: 'evolved', creatureId: 'a' }); t.host.frame(16);
+    expect(store().info!.about).toBe('The day it became Rambull'); expect(store().setup.frame).toBe('title');
+    closePhotoMode(); opened(); expect(store().info!.about).toBeNull();
   });
 
   it('looks into the lens with the head, and turns the body only when the neck would not do', () => {
@@ -131,7 +149,7 @@ describe('leaving', () => {
     expect(t.followers.setPosed).toHaveBeenLastCalledWith(null);
     expect(store().open).toBe(false); expect(t.host.active).toBe(false);
   };
-  const busy = (): void => { opened(); store().set({ weather: 'hail', time: 0.9, pose: 7, trainerLooks: true, ewamon: false }); t.host.frame(16); };
+  const busy = (): void => { opened(); store().set({ weather: 'hail', time: 0.9, pose: 7, trainerLooks: true, who: 'none' }); t.host.frame(16); };
 
   it('gives everything back in one step, whoever closes it', () => { busy(); closePhotoMode(); back(); });
   it('a battle, a challenge, a lost connection: whatever stands in the way ends it by the next frame', () => { busy(); t.w.refusal = 'Not right now.'; t.host.frame(16); back(); });
@@ -149,18 +167,18 @@ describe('leaving', () => {
 describe('taking it', () => {
   it('reads the frame in the task that drew it, crops it and hands over a named PNG', async () => {
     const drawn = vi.fn();
-    const make2d = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: drawn, fillRect: vi.fn() } as never);
+    const make2d = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: drawn, fillRect: vi.fn(), fillText: vi.fn(), measureText: () => ({ width: 10 }), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn() } as never);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => void setTimeout(() => cb(new Blob(['x'], { type: 'image/png' })), 0));
     URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = vi.fn();
     opened(); store().set({ aspect: '1:1', scale: 2 });
     const p = photoStage()!.take();
     expect(drawn).toHaveBeenCalledTimes(1);                                          // before anything is awaited
-    expect(t.studio['capture']!.mock.calls[0]![0]).toBe(2);
+    expect(t.studio['capture']!.mock.calls[0]![0]).toEqual({ width: 2160, height: 2160 });
     expect(t.host.developing).toBe(true);                                            // no frames while the PNG is written
     const shot = (await p)!;
     expect(t.host.developing).toBe(false);
     expect([shot.width, shot.height]).toEqual([900, 900]); expect(shot.name).toMatch(/^ewamon-mirevale-\d{8}-\d{6}\.png$/);
-    expect(store().shot).toBe(shot); expect(t.deps.click).toHaveBeenCalledTimes(1);
+    expect(store().shot).toBe(shot); expect(shot).toMatchObject({ who: ['a'], moment: null, about: null }); expect(t.deps.click).toHaveBeenCalledTimes(1);
     make2d.mockRestore(); vi.restoreAllMocks();
   });
 });

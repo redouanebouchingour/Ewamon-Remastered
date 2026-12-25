@@ -64,8 +64,18 @@ export function companionStage(points: number): CompanionStage {
   return s as CompanionStage;
 }
 
-export const COMPANION_MEMORY_KINDS = ['firstWin', 'leader', 'closeCall', 'firstCamp', 'shared', 'raid', 'road', 'summit'] as const;
+export const COMPANION_MEMORY_KINDS = ['firstWin', 'leader', 'closeCall', 'firstCamp', 'shared', 'raid', 'road', 'summit', 'picture'] as const;
 export type CompanionMemoryKind = (typeof COMPANION_MEMORY_KINDS)[number];
+
+/** Pictures the player kept (the picture itself stays on their own machine). A page each, once; worth no points: nobody gets closer by a camera. */
+export const COMPANION_PICTURES = ['first', 'evolved', 'shiny', 'team'] as const;
+export type CompanionPicture = (typeof COMPANION_PICTURES)[number];
+/** The `interact { kind: 'picture' }` target. */
+export const pictureOf = (of: CompanionPicture, creatureId: string): string => `${of}:${creatureId}`;
+export function pictureParts(targetId: string): { readonly of: CompanionPicture; readonly creatureId: string } | null {
+  const i = targetId.indexOf(':'); const of = COMPANION_PICTURES.find((k) => k === targetId.slice(0, i));
+  return of === undefined ? null : { of, creatureId: targetId.slice(i + 1) };
+}
 
 const CAMP = 'camp:';
 /** The `interact { kind: 'camp' }` target of a place's own fire: a route's travellers' camp (its zone id) or a camp of Ewa Utopia (its id). */

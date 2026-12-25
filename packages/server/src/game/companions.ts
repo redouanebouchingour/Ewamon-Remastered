@@ -3,7 +3,7 @@
  * happens and in the transaction it happens in, and the book read back. Nothing here changes a creature or a battle.
  */
 import { COMPANION, companionPoints, companionStage, isFallen } from '@ewa/content';
-import type { CompanionStage } from '@ewa/content';
+import type { CompanionPicture, CompanionStage } from '@ewa/content';
 import { calcMaxHp } from '@ewa/core';
 import type { BattleEvent, BattleState, ContentIndex, CreatureInstance } from '@ewa/core';
 import type { CompanionFoe, CompanionMemory, CreatureEvent, Db, Repos, Tx } from '@ewa/persist';
@@ -46,7 +46,8 @@ export async function companionsOf(tx: Tx, repos: Repos, ownerId: string, ids: r
     const events = sinceMine((await repos.creatures.history(tx, id))?.events ?? []);
     const mine = memories.filter((m) => m.creatureId === id);
     const counts = { walkedM: r?.walkedM ?? 0, wins: r?.wins ?? 0, camps: r?.camps ?? 0, mends: r?.mends ?? 0 };
-    const pages = events.filter((e) => PAGES.has(e.detail.kind)).length + mine.length;
+    // a picture is a page to read, not one that counts
+    const pages = events.filter((e) => PAGES.has(e.detail.kind)).length + mine.filter((m) => m.detail.kind !== 'picture').length;
     out.push({ creatureId: id, stage: companionStage(companionPoints(counts, pages)), ...counts, whole: r?.whole ?? false, events, memories: mine });
   }
   return out;
@@ -134,6 +135,29 @@ export async function raidedTogether(tx: Tx, repos: Repos, ownerId: string, ids:
     if (r.whole && r.wins === 1) await repos.companions.remember(tx, ownerId, r.creatureId, { kind: 'firstWin', foeKind: 'wild', foe: species, zoneId }, '', now);
     await repos.companions.rememberFew(tx, ownerId, r.creatureId, { kind: 'raid', species, zoneId }, species, COMPANION.raids, now);
   }
+}
+
+/** How long after the day a picture of the change is still one of that day (ms). */
+export const EVOLVED_PICTURE_MS = 86_400_000;
+
+/**
+ * The player kept a picture: a page for the creature (for `team`, for everybody at the fire), where the occasion is a fact the server knows too.
+ * Whatever else it was, it may be the first one kept. False when it was nothing new.
+ */
+export async function pictured(tx: Tx, repos: Repos, ownerId: string, of: CompanionPicture, creatureId: string, fireside: readonly string[], zoneId: string, now: Date): Promise<boolean> {
+  const party = await repos.creatures.party(tx, ownerId);
+  const who = of === 'team' ? party.filter((c) => fireside.includes(c.id)) : party.filter((c) => c.id === creatureId);
+  let any = false;
+  for (const c of who) {
+    let is: CompanionPicture = of;
+    if (of === 'shiny' && c.isShiny !== true) is = 'first';
+    if (of === 'evolved') {
+      const last = (await repos.creatures.history(tx, c.id))?.events.filter((e) => e.detail.kind === 'evolved').at(-1);
+      if (last === undefined || now.getTime() - last.at.getTime() > EVOLVED_PICTURE_MS) is = 'first';
+    }
+    any = (await repos.companions.remember(tx, ownerId, c.id, { kind: 'picture', of: is, species: c.speciesId, zoneId }, is, now)) || any;
+  }
+  return any;
 }
 
 /** Metres walked are written this often (and on leaving the room, and when another creature takes the lead). */

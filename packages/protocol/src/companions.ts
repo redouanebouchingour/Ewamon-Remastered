@@ -19,6 +19,7 @@ export const CompanionMemorySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('raid'), at: At, species: Species, zoneId: Zone }),
   z.object({ kind: z.literal('road'), at: At, km: z.number().int().min(1), zoneId: Zone }),
   z.object({ kind: z.literal('summit'), at: At, zoneId: Zone }),
+  z.object({ kind: z.literal('picture'), at: At, of: z.enum(['first', 'evolved', 'shiny', 'team']), species: Species, zoneId: Zone }),
 ]);
 export type CompanionMemoryView = z.infer<typeof CompanionMemorySchema>;
 

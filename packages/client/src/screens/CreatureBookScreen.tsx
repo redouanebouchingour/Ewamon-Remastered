@@ -17,10 +17,12 @@ import type { IconName } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { Skeleton } from '../ui/Skeleton';
 import type { BookPage } from '../companion/book';
+import { albumKey, fromAlbum } from '../photo/album';
+import { ShowFriend } from './ShowFriend';
 import { useClosePanel } from './shared';
 import s from './CreatureBookScreen.module.css';
 
-const KIND_ICON: Readonly<Partial<Record<BookPage['kind'], IconName>>> = { badge: 'trophy', champion: 'trophy', road: 'map', summit: 'map', firstCamp: 'moon' };
+const KIND_ICON: Readonly<Partial<Record<BookPage['kind'], IconName>>> = { badge: 'trophy', champion: 'trophy', road: 'map', summit: 'map', firstCamp: 'moon', shared: 'party', picture: 'camera' };
 
 const dayOf = (at: number): string => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -32,6 +34,10 @@ export function CreatureBookScreen() {
   const [book, setBook] = useState<CompanionBook | null>(null);
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
+  const [friend, setFriend] = useState(false);
+  const trainer = useSessionStore((st) => st.profile?.username ?? '');
+  /** the small copies this browser kept, by occasion */
+  const [shots, setShots] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     let on = true;
     setFailed(false);
@@ -41,6 +47,19 @@ export function CreatureBookScreen() {
     return () => { on = false; };
   }, [id, turn]);
   const pages = useMemo(() => (book === null ? [] : bookPages(book)), [book]);
+
+  const kept = pages.flatMap((p) => (p.picture === undefined ? [] : [p.picture])).join(' ');
+  useEffect(() => {
+    let urls = new Map<string, string>();
+    let on = true;
+    const of = kept === '' ? [] : kept.split(' ');
+    void fromAlbum(of.map((k) => albumKey(id, k))).then((m) => {
+      if (!on) return;
+      urls = new Map(of.flatMap((k) => { const b = m.get(albumKey(id, k)); return b === undefined ? [] : [[k, URL.createObjectURL(b)] as const]; }));
+      setShots(urls);
+    });
+    return () => { on = false; for (const u of urls.values()) URL.revokeObjectURL(u); };
+  }, [id, kept]);
 
   const species = creature === undefined ? '' : speciesName(creature.speciesId);
   const name = creature?.nickname ?? species;
@@ -55,7 +74,12 @@ export function CreatureBookScreen() {
       eyebrow={creature?.nickname != null ? species : 'You and'}
       onClose={close}
       bodyClassName={s.screen}
-      actions={<Button size="sm" variant="ghost" icon="chevronLeft" onClick={() => void navigate(-1)}>Back</Button>}
+      actions={
+        <>
+          {creature !== undefined && book !== null && <Button size="sm" icon="camera" onClick={() => setFriend(true)}>Show a friend</Button>}
+          <Button size="sm" variant="ghost" icon="chevronLeft" onClick={() => void navigate(-1)}>Back</Button>
+        </>
+      }
     >
       {failed || creature === undefined ? (
         <div className={s.note}>
@@ -89,11 +113,13 @@ export function CreatureBookScreen() {
                 <span className={s.when}>{p.at === null ? '' : dayOf(p.at)}</span>
                 <span className={s.mark}>{p.speciesId !== null ? <CreatureSprite speciesId={p.speciesId} size="sm" /> : <Icon name={KIND_ICON[p.kind] ?? 'party'} />}</span>
                 <span className={s.text}>{p.text}</span>
+                {p.picture !== undefined && shots.has(p.picture) && <img className={s.shot} src={shots.get(p.picture)} alt="The picture you kept" loading="lazy" />}
               </li>
             ))}
           </ol>
           {!book.whole && <p className={s.foot}>You two go back further than this book. From before it was started, only the evolutions, the badges and the like were written down.</p>}
           {book.whole && pages.length < 3 && <p className={s.foot}>The rest is empty. Walk, win a fight, sit down at a fire.</p>}
+          {friend && <ShowFriend creature={creature} book={book} pages={pages} trainer={trainer} onClose={() => setFriend(false)} />}
         </>
       )}
     </Panel>

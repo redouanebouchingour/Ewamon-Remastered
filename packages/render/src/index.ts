@@ -196,7 +196,7 @@ export type { StageDeps, StageGround } from './stage/battleStage.js';
 export { CanvasHudLayer, FIELD_REGION, HUD, HUD_FIELDS, HUD_REGIONS, browserSurface } from './hud/layer.js';
 export type { HudAnchors, HudField, HudRegion, HudSurface, HudSurfaceFactory, Ref } from './hud/layer.js';
 export { PART3_SUBSYSTEMS, part3For, part3Of } from './stage/wiring.js';
-export { PHOTO_BLUR_MAX, PHOTO_FOCUS_MIN_M, PHOTO_MAX_PIXELS, createPhotoStudio, photoRatio } from './photo/studio.js';
+export { PHOTO_BLUR_MAX, PHOTO_FOCUS_MIN_M, PHOTO_MAX_PIXELS, createPhotoStudio, photoFov, photoRatio } from './photo/studio.js';
 export type { PhotoLens, PhotoSize, PhotoSizing, PhotoStudio } from './photo/studio.js';
 export { PHOTO_CAMERA, PhotoCamera } from './photo/camera.js';
 export { PHOTO_LOOKS, PHOTO_LOOK_IDS } from './post/look.js';

@@ -10,9 +10,12 @@
 import { Vector3 } from 'three';
 import { PHOTO_CAMERA, createPhotoStudio, rendererInternals } from '@ewa/render';
 import type { EmoteId, Part3, Renderer, WeatherKind } from '@ewa/render';
-import { CAPTION_FONTS, composePhoto, photoName } from '../photo/compose';
-import { bindPhotoStage, isPhotoKey, PHOTO_KEYS, photoOpen, usePhotoStore } from '../photo/state';
-import type { PhotoMove, PhotoShot, PhotoStage } from '../photo/state';
+import { CAPTION_FONTS, OUT, composePhoto, photoName } from '../photo/compose';
+import { bindPhotoStage, captionOf, inPicture, isPhotoKey, PHOTO_KEYS, photoOpen, usePhotoStore } from '../photo/state';
+import type { PhotoMember, PhotoMove, PhotoShot, PhotoStage, PhotoWish } from '../photo/state';
+import { teamSetup } from './PhotoTeam';
+import type { PhotoTeam } from './PhotoTeam';
+import type { TeamSetup } from '../photo/lineup';
 import { toast } from '../state/notifications';
 import type { SceneDirector } from './SceneDirector';
 
@@ -40,12 +43,20 @@ export interface PhotoHostDeps {
   /** the lead walks with the player here */
   hasFollower(): boolean;
   riding(): boolean;
+  /** the party on its feet, the lead first */
+  members(): readonly PhotoMember[];
+  /** its bodies in the picture (null: test fakes, a zone without them) */
+  readonly team: Pick<PhotoTeam, 'gather' | 'dismiss' | 'frame' | 'frameLead' | 'arrived'> | null;
+  /** the player sits at a fire with the team */
+  atFire(): boolean;
   /** the camera is inside the trainer's head: a picture starts in front of them instead */
   firstPerson(): boolean;
   setHudVisible(on: boolean): void;
   hudVisible(): boolean;
   /** the shutter */
   click(): void;
+  /** a picture was kept: who is in it and the occasion */
+  kept(shot: PhotoShot): void;
 }
 
 export interface PhotoHost {
@@ -81,6 +92,8 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
   let pose = 0;
   let shots = 0;
   let developing = false;
+  let wish: PhotoWish | null = null;
+  let out = false;
 
   const feetNow = (): Vector3 => {
     const p = d.selfPose();
@@ -103,20 +116,24 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     for (const f of CAPTION_FONTS) void document.fonts?.load(f).catch(() => undefined);
     usePhotoStore.getState().begin(
       {
-        zone: d.zoneName(), trainer: d.trainerName(), hour, ewamon: d.hasFollower(), indoors: d.director.pocket !== null, riding: d.riding(),
+        zone: d.zoneName(), trainer: d.trainerName(), hour, team: d.members(), lead: d.hasFollower(), indoors: d.director.pocket !== null, riding: d.riding(),
+        fire: d.atFire(), gather: d.team !== null && d.members().length > 0 && (d.atFire() || (d.director.pocket === null && !d.riding())), about: wish?.about ?? null,
         one: studio.size(1) ?? { width: canvas.width, height: canvas.height }, two: studio.size(2),
       },
-      { fov: Math.round(studio.camera.fov) },
+      { fov: Math.round(studio.camera.fov), who: d.atFire() ? 'team' : (wish?.who ?? 'lead'), ...(wish !== null ? { frame: 'title' as const, trainerLooks: true } : {}) },
     );
   }
 
   function close(): void {
     wanted = 0;
+    wish = null;
     if (!studio.active) return;
     held.clear();
     const id = d.selfId();
     studio.end();
     if (shown !== null && shown.weather !== weather) r.setWeather(weather);
+    d.team?.dismiss();
+    out = false;
     p3.followers.setPosed(null);
     p3.actors.setHidden(id, false);
     p3.actors.setSceneLook(id, null);
@@ -148,8 +165,8 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     }
   }
 
-  function applyCast(): void {
-    const s = usePhotoStore.getState().setup;
+  function applyCast(dtMs: number): void {
+    const { setup: s, info } = usePhotoStore.getState();
     const id = d.selfId();
     p3.actors.setHidden(id, !s.trainer, true);
     // a hidden body that emotes would show its hands (the first-person view), so it does not
@@ -172,7 +189,20 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       const turn = Math.abs(off) <= neck ? at.angle : to - Math.sign(off) * neck * 0.5;
       r.actors.setTransform(id, at.x, at.z, turn, false, false);
     }
-    p3.followers.setPosed(id, s.ewamonLooks, s.ewamon);
+    // at a fire they lie there whatever is chosen: nobody in the picture is everybody out of sight
+    const all = info?.gather === true && (s.who === 'team' || info.fire);
+    if (d.team !== null && all !== out) {
+      out = all;
+      if (all) d.team.gather(at.x, at.z, studio.camera.yaw); else d.team.dismiss();
+    }
+    const lead = info?.team[0];
+    const own = lead === undefined ? null : teamSetup(s.team, lead.id);
+    p3.followers.setPosed(id, own === null || own.look === 'lens', s.who === 'lead');
+    if (d.team === null) return;
+    head.set(at.x, (ground(at.x, at.z) ?? 0) + (p3.actors.heightOf?.(id) ?? 1.6) * 0.86, at.z);
+    const dt = Math.min(100, dtMs) / 1000; const of = (k: string): TeamSetup => (s.who === 'team' ? teamSetup(s.team, k) : { ...teamSetup(s.team, k), on: false });
+    if (all) d.team.frame(dt, of, lens, head);
+    else if (s.who === 'lead' && lead !== undefined && info?.lead === true) d.team.frameLead(dt, (k) => teamSetup(s.team, k), lens, head);
   }
 
   function applyLight(): void {
@@ -191,7 +221,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
   }
 
   const stage: PhotoStage = {
-    request() {
+    request(w) {
       if (studio.active) {
         close();
         return;
@@ -202,6 +232,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
         return;
       }
       wanted = WAIT_MS;
+      wish = w ?? null;
     },
     close,
     orbit(dx, dy) {
@@ -225,6 +256,11 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       studio.camera.reset(feetNow(), d.selfPose().angle);
       usePhotoStore.getState().set({ fov: studio.camera.fov, roll: 0, focus: null });
     },
+    gather() {
+      if (!studio.active || !out) return;
+      const at = d.selfPose();
+      d.team?.gather(at.x, at.z, studio.camera.yaw);
+    },
     subjectM: () => studio.focusNow({ focusM: null, blur: 0 }),
     async take() {
       const st = usePhotoStore.getState();
@@ -233,15 +269,19 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       const s = st.setup;
       d.click();
       // read in the task that drew it: a WebGPU canvas is empty after the browser has shown it
-      const out = studio.capture(s.scale, (c) => composePhoto(c, s.aspect, s.frame, info));
-      if (out === null) return null;
+      const full = OUT[s.aspect];
+      const want = full === null ? s.scale : { width: full.width * s.scale, height: full.height * s.scale };
+      const now = new Date();
+      const pic = studio.capture(want, (c) => composePhoto(c, s.aspect, s.frame, captionOf(info, s, now), s.mark));
+      if (pic === null) return null;
       developing = true;
-      const blob = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/png')).finally(() => { developing = false; });
+      const blob = await new Promise<Blob | null>((done) => pic.toBlob(done, 'image/png')).finally(() => { developing = false; });
       if (blob === null || !photoOpen()) return null;
-      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: out.width, height: out.height, name: photoName(info.zone, new Date()) };
+      const shot: PhotoShot = { id: ++shots, blob, url: URL.createObjectURL(blob), width: pic.width, height: pic.height, name: photoName(info.zone, now), who: inPicture(info, s).map((m) => m.id), moment: wish?.moment ?? null, about: wish?.creatureId ?? null };
       usePhotoStore.getState().setShot(shot);
       return shot;
     },
+    kept: (shot) => d.kept(shot),
   };
   const unbind = bindPhotoStage(stage);
 
@@ -271,7 +311,7 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
       studio.camera.setRoll(s.roll);
       studio.setLook(s.look, s.strength);
       studio.frame(feetNow(), { focusM: s.focus, blur: s.blur });
-      applyCast();
+      applyCast(dt);
       applyLight();
     },
     close,

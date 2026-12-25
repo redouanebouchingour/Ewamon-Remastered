@@ -68,7 +68,7 @@ export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
  * content `fireTarget`), `camp` (sat down at a fire with the team: content `campSeat`, a
  * `fireTarget`, or `campWith` for the fire another trainer sits at) and `pet` (a hand on one of their own, by its id: the others near see it).
  */
-export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp', 'pet', 'trail'] as const;
+export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp', 'pet', 'picture', 'trail'] as const;
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });

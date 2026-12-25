@@ -46,6 +46,14 @@ export function photoRatio(s: PhotoSizing, scale: 1 | 2): number | null {
   return k >= own * 1.25 ? k : null;
 }
 
+/**
+ * The vertical field of view (degrees) that shows, in a picture of `out`, what the middle of the canvas showed in that shape at `fov`. Pure.
+ */
+export function photoFov(fov: number, css: PhotoSize, out: PhotoSize): number {
+  const high = Math.min(css.height, (css.width * out.height) / out.width);
+  return (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (high / css.height)) * 180) / Math.PI;
+}
+
 export interface PhotoLens {
   /** m in front of the lens; null = on the trainer */
   readonly focusM: number | null;
@@ -66,9 +74,10 @@ export interface PhotoStudio {
   size(scale: 1 | 2): PhotoSize | null;
   /**
    * Draws the picture and hands the canvas to `read` in the same task: a WebGPU canvas is empty once the browser has shown it.
-   * The canvas is back at its own size, with a frame on it, when this returns.
+   * The canvas is back at its own size, with a frame on it, when this returns. `want`: the canvas' own shape at a scale, or a picture of
+   * exactly this many pixels in any shape (a story on a wide screen is drawn, not cut out of it).
    */
-  capture<T>(scale: 1 | 2, read: (canvas: HTMLCanvasElement) => T): T;
+  capture<T>(want: 1 | 2 | PhotoSize, read: (canvas: HTMLCanvasElement) => T): T;
   end(): void;
 }
 
@@ -144,8 +153,24 @@ export function createPhotoStudio(r: Renderer, ground: PhotoGround): PhotoStudio
       const k = ratio(scale); const { width, height } = css();
       return k === null ? null : { width: Math.floor(width * k), height: Math.floor(height * k) };
     },
-    capture(scale, read) {
+    capture(want, read) {
       const { width, height } = css();
+      if (typeof want === 'object') {
+        try {
+          r.resize(want.width, want.height);
+          gpu.setPixelRatio(1);
+          gpu.setSize(want.width, want.height, false);
+          post.setPixelRatio(1);
+          cine.fov = photoFov(cine.fov, { width, height }, want);
+          for (let i = 0; i < PHOTO_SETTLE_FRAMES; i++) r.frame(0);
+          return read(gpu.domElement as HTMLCanvasElement);
+        } finally {
+          r.resize(width, height);
+          camera.write(cine);
+          r.frame(0);
+        }
+      }
+      const scale = want;
       const k = ratio(scale) ?? ratio(1)!;
       const own = gpu.getPixelRatio();
       if (Math.abs(k - own) < 1e-6) {

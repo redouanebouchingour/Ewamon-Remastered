@@ -166,6 +166,38 @@
   margin: 0;
 }
 
+/* ---- the team ---- */
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-1);
+  inline-size: 100%;
+}
+
+.member {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  background: var(--bg-2);
+}
+
+.member:hover {
+  background: var(--bg-3);
+}
+
+.member[aria-pressed='true'] {
+  border-color: var(--text-hi);
+  background: var(--bg-3);
+}
+
+.member[data-out] {
+  opacity: 0.35;
+}
+
 /* ---- the shutter ---- */
 
 .bar {
@@ -301,23 +333,11 @@
   gap: var(--s-3);
 }
 
-.size,
-.note {
+.size {
   margin: 0;
-  min-block-size: var(--lh-body);
   color: var(--text-2);
   font-size: var(--t-body);
   line-height: var(--lh-body);
-}
-
-.note {
-  color: var(--text-hi);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-4);
 }
 
 .failed {
@@ -348,6 +368,48 @@
   to {
     opacity: 0;
   }
+}
+
+/* a phone on its side: the controls down the right edge, the shutter under the left thumb's free corner */
+:global(:root[data-touch]) :is(.quiet, .show, .close) {
+  min-block-size: 44px;
+}
+
+:global(:root[data-phone]) .panel {
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(300px, 42vw);
+  max-block-size: none;
+  padding-inline-end: env(safe-area-inset-right, 0);
+  border-width: 0 0 0 1px;
+}
+
+:global(:root[data-phone]) .head {
+  padding-block: var(--s-2);
+}
+
+:global(:root[data-phone]) .title {
+  font-size: var(--t-h3);
+}
+
+:global(:root[data-phone]) .body {
+  padding: var(--s-4);
+}
+
+:global(:root[data-phone]) .bar,
+:global(:root[data-phone]) .taken {
+  inset-block-end: max(var(--s-3), env(safe-area-inset-bottom, 0px));
+  inset-inline-start: max(var(--s-4), env(safe-area-inset-left, 0px));
+  transform: none;
+}
+
+:global(:root[data-phone]) .taken {
+  max-inline-size: calc(58vw - 2 * var(--s-4));
+}
+
+:global(:root[data-phone]) .thumb {
+  max-inline-size: 110px;
+  max-block-size: 96px;
 }
 
 /* a low or narrow window: the panel leaves the bar its room */

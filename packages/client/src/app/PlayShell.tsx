@@ -81,6 +81,7 @@ import { useFresh } from '../ui/useFresh';
 import { lockedPanels } from '../data/unlocks';
 import { toast } from '../state/notifications';
 import { MomentCard } from '../world/MomentCard';
+import { PictureLine } from '../world/PictureLine';
 import { ReturnCard } from '../world/ReturnCard';
 
 /** Joins the world once per session (idempotent) and routes DOM-side server messages into the stores. */
@@ -389,6 +390,8 @@ export function PlayShell() {
       {!hasPanel && !inBattle && !inArena && worldCapability() && <TaleNotice />}
       {/* the Mire Route foosball club arguing over a klinker, over the speakers' heads */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <FoosballBanter />}
+      {/* a moment worth a picture: one line, once */}
+      {!hasPanel && !inBattle && !inArena && !inDream && worldCapability() && <PictureLine />}
       <NpcStrikeFx />
       <FishingPrompt />
       <ChatInput />

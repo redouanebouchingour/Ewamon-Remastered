@@ -3445,10 +3445,18 @@ controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the wo
   the trainer walking afterwards. A slider, tab or option row with the focus keeps the arrows; a button keeps Space and Enter.
 - The guide over the live view and the saved picture use the same `drawFrame`: a new frame goes there and nowhere else.
 - `toBlob` encodes in idle time, which a render loop on a weak GPU never leaves (7 s): World3D draws no frame while `developing`.
-- Kept between visits: look, frame, shape, size. Never the light, the cast or the lens.
+- Kept between visits: look, frame, mark, shape, size. Never the light, the cast or the lens.
+- **Shapes are drawn, not cut** (2026-12-25): `OUT` in `compose.ts` says how large, render's `capture` resizes the renderer for those frames and narrows the lens so that it
+  shows what the guide showed. Only "Screen" keeps the canvas' own size.
+- **The team** (`scene/PhotoTeam.ts`, rules `photo/lineup.ts`): bodies of its own round the trainer, or the camp's (`CompanionViews.rest` holds the camp's life still). The one
+  that walks along is placed by `FollowerPool.setPosed`; its pose is ours, because the pool never writes `setRest` or the tender. The places are worked out again once the 3D
+  bodies are there: the cards that stand in for them have other sizes.
+- **An offer** (`state/pictures.ts`, `world/PictureLine.tsx`) takes the last place among the cards. While it is up, `wishFor` makes the photo key open that picture.
+- **Kept** = saved, copied or shared, once per picture: `interact { kind: 'picture' }` for the book, a small copy in IndexedDB for this browser. Another computer has the line only.
+- Fingers: one turns, two move and pinch. The key hints go when `useTouchView().touch`.
 - Left out of the poses: the bird (13). Pictures are made to be shown around.
 
-Tests: `photo-mode.test.tsx`, `photo-host.test.ts`.
+Tests: `photo-mode.test.tsx`, `photo-host.test.ts`, `photo-lineup.test.ts`, `pictures.test.tsx`.
 
 ## The guide, moments and the first hour (2026-12-24, SPEC §20.9.2c to §20.9.2e)
 

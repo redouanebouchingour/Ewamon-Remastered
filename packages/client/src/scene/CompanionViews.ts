@@ -132,6 +132,9 @@ export class CompanionViews {
 
   get petting(): boolean { return this.pet !== null; }
   get camping(): boolean { return this.camp !== null; }
+  /** photo mode poses the team at the fire: its evening waits (`rest`) */
+  get campTeam(): CampTeam | null { return this.camp?.team ?? null; }
+  rest = false;
   /** where the player's own team lies, and how far out (m) somebody else's has to */
   get fire(): { readonly x: number; readonly z: number; readonly out: number } | null { return this.camp === null ? null : { x: this.camp.x, z: this.camp.z, out: this.camp.team.mind?.reach ?? 2 }; }
   /** Tests, the dev handle. */
@@ -395,7 +398,7 @@ export class CompanionViews {
     if (!f.free && f.out === false) { this.breakCamp(); return; }
     if (Math.hypot(f.x - c.x, f.z - c.z) > CAMP_LEAVE_M) { this.breakCamp(); return; }
     const e = this.env; e.px = f.x; e.pz = f.z; e.hour = f.hour; e.cx = this.d.rig.camera.position.x; e.cz = this.d.rig.camera.position.z;
-    c.team.step(dt, e, this.pet?.at ?? -1);
+    if (!this.rest) c.team.step(dt, e, this.pet?.at ?? -1);
   }
 
   /** The trainer sits down at the fire with them, and gets up to walk or to lay a hand on somebody. */

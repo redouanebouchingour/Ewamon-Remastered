@@ -36,6 +36,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import { BIKE_ITEM, BODIES, FLIGHT, canFlySpecies, canRideSpecies, fieldLead, regionMapOf, hasTrails, onTrail, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
+import { isFallen } from '@ewa/content';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of, zoneSurfaces } from '@ewa/render';
@@ -124,6 +125,10 @@ import type { CutsceneHost } from './cutsceneHost';
 import { createPhotoHost } from './photoHost';
 import type { PhotoHost } from './photoHost';
 import { closePhotoMode, photoOpen } from '../photo/state';
+import type { PhotoShot } from '../photo/state';
+import { albumKey, keepInAlbum } from '../photo/album';
+import { COMPANION_PICTURES, pictureOf } from '@ewa/content';
+import type { CompanionPicture } from '@ewa/content';
 import { EvolutionDirector } from './EvolutionDirector';
 import { createInputCapture } from './input';
 import { padWordFor } from '../pad/glyphs';
@@ -179,6 +184,7 @@ import { RoamerViews } from './RoamerViews';
 import { CompanionViews, nearFire } from './CompanionViews';
 import type { CompanionDeps, CompanionFrame } from './CompanionViews';
 import { CompanyViews } from './CompanyViews';
+import { PhotoTeam } from './PhotoTeam';
 import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
@@ -1073,6 +1079,8 @@ class World implements World3D {
     this.ownEwamon = null;
     this.company?.dispose();
     this.company = null;
+    this.photoTeam?.dispose();
+    this.photoTeam = null;
     this.folk = null;
     this.tales = null;
     this.wild = null;
@@ -3036,11 +3044,26 @@ class World implements World3D {
       trainerName: () => useSessionStore.getState().profile?.username ?? '',
       hasFollower: () => this.selfFollowerShown && !this.input.riding && p3.followers.positionOf(this.ws.selfId, this.scratchV) !== null,
       riding: () => this.input.riding || this.input.biking,
+      members: () => this.standing().map((c) => ({ id: c.id, name: c.nickname ?? speciesDef(c.speciesId)?.name ?? c.speciesId, speciesId: c.speciesId, form: wornForm(c)?.id ?? null, shiny: c.isShiny === true })),
+      team: this.photoTeam,
+      atFire: () => this.ownEwamon?.campTeam?.mind != null,
       firstPerson: () => this.fpOn,
       setHudVisible: (on) => this.hudWriter.setVisible(on),
       hudVisible: () => useUiStore.getState().hudVisible,
       click: () => this.audio.play('switch', null),
+      kept: (shot) => this.pictureKept(shot),
     });
+  }
+
+  /** Its book has a line about a picture that was kept, and this browser a small copy beside it. */
+  private pictureKept(shot: PhotoShot): void {
+    const first = shot.who[0];
+    if (first === undefined) return;
+    const of = (COMPANION_PICTURES as readonly string[]).includes(shot.moment ?? '') ? (shot.moment as CompanionPicture) : 'first';
+    // an offer is about the one that changed or the one with the odd coat, not about whoever stands first
+    const whom = shot.about ?? first;
+    this.ws.send('interact', { targetId: pictureOf(of, whom), kind: 'picture' });
+    void keepInAlbum(shot.blob, (of === 'team' ? shot.who : [whom]).map((id) => albumKey(id, of)), Date.now());
   }
 
   private items(): Readonly<Record<string, number>> {
@@ -4145,6 +4168,10 @@ class World implements World3D {
   private ownEwamon: CompanionViews | null = null;
   /** what the other trainers do with theirs */
   private company: CompanyViews | null = null;
+  /** the team in photo mode */
+  private photoTeam: PhotoTeam | null = null;
+  /** the party that can stand in a picture or sit up at a fire, the lead first */
+  private standing(): readonly CreatureInstance[] { return (useSessionStore.getState().inventory?.party ?? []).filter((c) => c.hp > 0 && !isFallen(c)); }
   private readonly companionFrame: CompanionFrame = { x: 0, z: 0, angle: 0, moving: false, free: false, out: false, hour: 12 };
 
   /** The player's own Ewamon as somebody: a hand on its head, its habits, the team at a fire. */
@@ -4162,6 +4189,13 @@ class World implements World3D {
       sound: (sp, x, y, z) => this.sound.pet(sp, { x, y, z }),
       flame: (x, y, z) => p3.worldFx.field('campfire', x, y, z),
     } satisfies Partial<CompanionDeps> & Partial<CompanyDeps>;
+    this.photoTeam = new PhotoTeam({
+      ...shared,
+      members: () => this.standing().map((c) => { const form = wornForm(c); return { id: c.id, speciesId: c.speciesId, sprite: form === null ? c.speciesId : `${c.speciesId}_${form.id}`, isAlpha: c.isAlpha, isShiny: c.isShiny === true, stage: 0 }; }),
+      camp: () => this.ownEwamon?.campTeam ?? null,
+      hold: (on) => { if (this.ownEwamon !== null) this.ownEwamon.rest = on; },
+      lead: () => { const c = this.standing()[0]; const bb = p3.followers.billboardOf(this.ws.selfId); const at = p3.followers.positionOf(this.ws.selfId, this.scratchV); return c === undefined || bb === null || at === null ? null : { id: c.id, bb, x: at.x, z: at.z }; },
+    });
     this.company = new CompanyViews({
       ...shared,
       quality: () => { const q = r.quality ?? 'high'; return q === 'low' || q === 'medium' ? q : 'high'; },

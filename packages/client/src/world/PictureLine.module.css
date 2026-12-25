@@ -1,0 +1,64 @@
+/* One quiet line over the hint strip: black slab, hairline, no accent. */
+.layer {
+  position: absolute;
+  inset-block-end: calc(var(--s-6) + 72px);
+  inset-inline: var(--s-5);
+  z-index: var(--z-chrome);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line-1);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  text-align: start;
+  pointer-events: auto;
+  animation: come var(--motion-slow) var(--ease-out) both;
+}
+
+.line:hover {
+  background: var(--bg-2);
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.act kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding: 0 var(--s-1);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-weight: 800;
+  line-height: 1;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

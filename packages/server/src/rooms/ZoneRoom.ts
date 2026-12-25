@@ -105,7 +105,7 @@ import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../g
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
-import { CompanionRoad, campedTogether, satTogether } from '../game/companions';
+import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/companions';
 import { Fireside } from './fireside';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
@@ -153,7 +153,7 @@ import { PARTY_TOPIC } from '../rest/partyTopic';
 import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../rest/adminTopics';
 import type { AdminAnnouncePush, AdminGrantPush } from '../rest/adminTopics';
 import { CAMP_TOPIC, raidedToday, trophyKinds } from '../game/camps';
-import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, COMPANION, campOf, campSeatId, campWithId, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
+import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, COMPANION, campOf, campSeatId, campWithId, pictureParts, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
 import type { CampRefusal } from '@ewa/content';
 import { isRivalTrainer, nextStoryBeat, rivalTrainerId } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
@@ -1769,6 +1769,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
     if (m.kind === 'camp') return this.onSitDown(client, ud, ps, m.targetId);
     if (m.kind === 'pet') return this.onPet(ud, ps, m.targetId);
+    if (m.kind === 'picture') return this.onPicture(ud, m.targetId);
     if (m.kind === 'trail') return this.onTrail(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
@@ -2640,6 +2641,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (other === undefined || theirs === null || this.blockedBetween(ud.playerId, id)) continue;
       await deps.repos.db.transaction((tx) => satTogether(tx, deps.repos, me, { id, name: other.name, team: theirs.team.map((g) => g[0]) }, this.zone.id, new Date(this.now())));
     }
+  }
+
+  /** `interact { kind: 'picture' }`: the player kept a picture of one of theirs (it stays with them); its book says so. */
+  private async onPicture(ud: ZoneUserData, targetId: string): Promise<void> {
+    const p = pictureParts(targetId);
+    if (p === null) return;
+    const deps = this.deps;
+    await deps.repos.db.transaction((tx) => pictured(tx, deps.repos, ud.playerId, p.of, p.creatureId, this.fireside.teamOf(ud.playerId), this.zone.id, new Date(this.now())));
   }
 
   /** `interact { kind: 'pet' }`: a hand on one of their own that is out, for the others to see. Nothing is written and nothing is counted. */

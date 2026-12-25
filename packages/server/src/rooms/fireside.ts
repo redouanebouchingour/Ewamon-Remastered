@@ -37,6 +37,9 @@ export class Fireside {
     p.company = encodeCompany({ ...seat, team });
   }
 
+  /** Who of theirs lies there with them, by id. */
+  teamOf(playerId: string): string[] { return (this.teams.get(playerId) ?? []).map((g) => g[0]); }
+
   /** The others at the fire `playerId` sits at. */
   beside(playerId: string): string[] {
     const mine = this.seats.get(playerId);

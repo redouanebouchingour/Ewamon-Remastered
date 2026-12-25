@@ -9,9 +9,15 @@ import { navigateTo } from '../app/navigation';
 import { toast } from '../state/notifications';
 import { menuOpen } from '../ui/overlays';
 import type { PhotoAspect, PhotoFrame } from './compose';
+import { dayLine, whoLine } from './compose';
+import type { PhotoCaption } from './compose';
+import { TEAM_DEFAULT } from './lineup';
+import type { TeamSetup } from './lineup';
 
 /** A pose is an emote the trainer keeps up (render `EMOTE_NAMES`); 0 = just standing. */
 export type PhotoPose = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 14;
+/** Which of the player's own are in it: nobody, the one that walks with them, or the whole team. */
+export type PhotoWho = 'none' | 'lead' | 'team';
 export type PhotoWeather = WeatherKind | 'live';
 
 export interface PhotoSetup {
@@ -25,8 +31,9 @@ export interface PhotoSetup {
   readonly trainer: boolean;
   readonly trainerLooks: boolean;
   readonly pose: PhotoPose;
-  readonly ewamon: boolean;
-  readonly ewamonLooks: boolean;
+  readonly who: PhotoWho;
+  /** each of the team by its id; one that is not in here is as `TEAM_DEFAULT` */
+  readonly team: Readonly<Record<string, TeamSetup>>;
   /** 0..1 of a day; null = the hour it was when photo mode opened */
   readonly time: number | null;
   readonly weather: PhotoWeather;
@@ -34,14 +41,19 @@ export interface PhotoSetup {
   /** 0..1 */
   readonly strength: number;
   readonly frame: PhotoFrame;
+  /** the game's mark in the corner */
+  readonly mark: boolean;
   readonly aspect: PhotoAspect;
   readonly scale: 1 | 2;
 }
 
 export const DEFAULT_SETUP: PhotoSetup = {
-  fov: 38, roll: 0, blur: 0, focus: null, trainer: true, trainerLooks: false, pose: 0, ewamon: true, ewamonLooks: true,
-  time: null, weather: 'live', look: null, strength: 1, frame: 'none', aspect: 'free', scale: 1,
+  fov: 38, roll: 0, blur: 0, focus: null, trainer: true, trainerLooks: false, pose: 0, who: 'lead', team: {},
+  time: null, weather: 'live', look: null, strength: 1, frame: 'none', mark: true, aspect: 'free', scale: 1,
 };
+
+/** One of the party as the panel lists it. */
+export interface PhotoMember { readonly id: string; readonly name: string; readonly speciesId: string; readonly form: string | null; readonly shiny: boolean }
 
 /** What the controls have to know about the place and the machine. */
 export interface PhotoInfo {
@@ -49,8 +61,15 @@ export interface PhotoInfo {
   readonly trainer: string;
   /** the hour it opened at (0..1) */
   readonly hour: number;
-  /** an Ewamon walks with the trainer here (none indoors, or under a rider) */
-  readonly ewamon: boolean;
+  /** the party on its feet, the one that walks with the trainer first */
+  readonly team: readonly PhotoMember[];
+  /** that one is here (not indoors, not under its rider) */
+  readonly lead: boolean;
+  /** the team can be called out here, or lies at the fire already */
+  readonly gather: boolean;
+  readonly fire: boolean;
+  /** what the picture is of, when the world offered it (state/pictures.ts): takes the place of the date */
+  readonly about: string | null;
   readonly indoors: boolean;
   readonly riding: boolean;
   /** the canvas' pixels at each size; null = this machine draws no double size */
@@ -65,6 +84,10 @@ export interface PhotoShot {
   readonly width: number;
   readonly height: number;
   readonly name: string;
+  /** who is in it, by id, and the occasion it was offered for (null: the player's own idea) */
+  readonly who: readonly string[];
+  readonly moment: string | null;
+  readonly about: string | null;
 }
 
 export interface PhotoState {
@@ -94,8 +117,8 @@ export const usePhotoStore = create<PhotoState>()((set, get) => ({
   },
   // the look, the frame and the shape are the photographer's taste: they are kept from one visit to the next
   begin: (info, p) => {
-    const { look, strength, frame, aspect, scale } = get().setup;
-    set({ open: true, info, shot: null, setup: { ...DEFAULT_SETUP, look, strength, frame, aspect, scale: info.two === null ? 1 : scale, ...p } });
+    const { look, strength, frame, mark, aspect, scale } = get().setup;
+    set({ open: true, info, shot: null, setup: { ...DEFAULT_SETUP, look, strength, frame, mark, aspect, scale: info.two === null ? 1 : scale, ...p } });
   },
   end: () => {
     forget(get().shot);
@@ -103,12 +126,26 @@ export const usePhotoStore = create<PhotoState>()((set, get) => ({
   },
 }));
 
+/** Who is in the picture, as the player chose. */
+export function inPicture(info: PhotoInfo, s: PhotoSetup): readonly PhotoMember[] {
+  if (s.who === 'none') return [];
+  if (s.who === 'lead') return info.lead ? info.team.slice(0, 1) : [];
+  return info.team.filter((m) => (s.team[m.id] ?? TEAM_DEFAULT).on);
+}
+
+export function captionOf(info: PhotoInfo, s: PhotoSetup, at: Date): PhotoCaption {
+  return { zone: info.zone, trainer: info.trainer, who: whoLine(inPicture(info, s).map((m) => m.name), info.trainer), when: info.about ?? dayLine(at) };
+}
+
 export const photoOpen = (): boolean => usePhotoStore.getState().open;
+
+/** What an offer of the world (state/pictures.ts) opens with. */
+export interface PhotoWish { readonly about: string; readonly who: PhotoWho; readonly moment: string; /** whom it is about; null = everybody */ readonly creatureId: string | null }
 
 /** The world's side of photo mode. */
 export interface PhotoStage {
   /** opens as soon as the menu has closed; says why when it cannot */
-  request(): void;
+  request(wish?: PhotoWish): void;
   close(): void;
   /** CSS px of a drag */
   orbit(dx: number, dy: number): void;
@@ -120,9 +157,13 @@ export interface PhotoStage {
   letGo(): void;
   /** the camera back in front of the trainer */
   reset(): void;
+  /** the team takes its places again, for where the lens is now */
+  gather(): void;
   /** m from the lens to the trainer */
   subjectM(): number;
   take(): Promise<PhotoShot | null>;
+  /** the player saved it, copied it or passed it on */
+  kept(shot: PhotoShot): void;
 }
 
 let stage: PhotoStage | null = null;
@@ -138,13 +179,20 @@ export function bindPhotoStage(s: PhotoStage): () => void {
 }
 
 /** The key, or the entry in the menu (which closes first). */
-export function openPhotoMode(): void {
+export function openPhotoMode(): void { openPhotoWith(standing ?? undefined); }
+
+let standing: PhotoWish | null = null;
+/** What the world is offering a picture of just now: photo mode opens for it. */
+export function wishFor(w: PhotoWish | null): void { standing = w; }
+
+/** The same, for one picture in particular. */
+export function openPhotoWith(wish?: PhotoWish): void {
   if (stage === null) {
     toast('warn', 'The world is not ready yet.');
     return;
   }
   if (menuOpen()) navigateTo('/play');
-  stage.request();
+  stage.request(wish);
 }
 
 /** Leaves at once and puts everything back; a no-op when it is not open. */

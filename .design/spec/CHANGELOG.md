@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.27; `20-client.md` §20.9.2g · A picture to take home
+Why: what people post of a game is a picture of somebody they love in it. Photo mode knew one creature, cut a story out of a wide screen at 450 x 800, and forgot who was in it.
+Evidence: client `photo-mode.test`, `photo-host.test`, `photo-lineup.test`, `pictures.test`; render `photo.test`; server `companions.test` ("a picture kept is a line and no more"); looked at in the real client (`.design/companions.md` "The picture").
+Affects: `packages/client/src/{photo/*,scene/{photoHost,PhotoTeam,World3D}.ts,state/{pictures,cards}.ts,world/PictureLine.tsx,screens/{ShowFriend,CreatureBookScreen}.tsx,companion/book.ts,app/PlayShell.tsx}`; `packages/render/src/photo/studio.ts`; `packages/{content,protocol,persist,server}/src/**/companions.ts`, `packages/server/src/rooms/{ZoneRoom,fireside}.ts`.
+
 ## 2026-12-25 · `20-client.md` §20.7.1, §20.7.2, §20.7.3, §20.7.4, §20.8.1; `40-pipelines.md` §40.4.1, §40.4.2 · The world is heard
 Why: on the default sliders the music arrives at about -66 LUFS and out in the world it was all there was. The eleven beds were shipped and never played, no step was ever asked for, rain fell without a sound, and the first of every sound was dropped because its file was not there yet. The world gets a bus and a slider of its own (`audio.world`, "Surroundings"); sounds say how much they matter; the ears stand beside the trainer instead of in the lens; the panner is equal power, because HRTF took 5 to 12 dB off the top of whatever is in front.
 Evidence: `node scripts/sound-render.mjs` with `tools/audio-pipeline/cc0-tools/mixcheck.py` (scenes through the real code; no clip, no seam, 19 of 24 voices at the busiest); client `audio-voices.test`, `soundscape.test`, `cries.test`, `layers.test`; pipeline `only.test`. No human has heard it.

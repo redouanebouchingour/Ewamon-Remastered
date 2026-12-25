@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 
 /** The most important first. */
-export const CARD_ORDER = ['catch', 'moment', 'welcome', 'tutorial', 'band'] as const;
+export const CARD_ORDER = ['catch', 'moment', 'welcome', 'tutorial', 'band', 'picture'] as const;
 export type CardId = (typeof CARD_ORDER)[number];
 
 interface CardTurns {

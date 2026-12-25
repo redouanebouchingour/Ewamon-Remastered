@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO_LOOK_IDS } from '@ewa/render';
-import { cropRect, drawFrame, photoName } from '../src/photo/compose';
+import { OUT, cropRect, dayLine, drawFrame, photoName, whoLine } from '../src/photo/compose';
 import { LOOKS, POSES, PhotoMode, clock } from '../src/photo/PhotoMode';
-import { DEFAULT_SETUP, bindPhotoStage, closePhotoMode, openPhotoMode, usePhotoStore } from '../src/photo/state';
+import { DEFAULT_SETUP, bindPhotoStage, captionOf, closePhotoMode, openPhotoMode, usePhotoStore } from '../src/photo/state';
 import type { PhotoInfo, PhotoStage } from '../src/photo/state';
 import { setNavigator } from '../src/app/navigation';
 import { MainMenu } from '../src/screens/MainMenu';
@@ -14,12 +14,13 @@ import { startApplySettings } from '../src/state/applySettings';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../src/state/settings';
 import { setPanelOpen } from '../src/ui/overlays';
 
-const INFO: PhotoInfo = { zone: 'Mirevale', trainer: 'Noor', hour: 0.5, ewamon: true, indoors: false, riding: false, one: { width: 1440, height: 900 }, two: { width: 2880, height: 1800 } };
-const SHOT = { id: 1, blob: new Blob(['png'], { type: 'image/png' }), url: 'blob:photo', width: 900, height: 900, name: 'ewamon-mirevale.png' };
+const TEAM = [{ id: 'a', name: 'Mossling', speciesId: 'mossling', form: null, shiny: false }, { id: 'b', name: 'Biscuit', speciesId: 'rambull', form: null, shiny: true }];
+const INFO: PhotoInfo = { zone: 'Mirevale', trainer: 'Noor', hour: 0.5, team: TEAM, lead: true, gather: true, fire: false, about: null, indoors: false, riding: false, one: { width: 1440, height: 900 }, two: { width: 2880, height: 1800 } };
+const SHOT = { id: 1, blob: new Blob(['png'], { type: 'image/png' }), url: 'blob:photo', width: 900, height: 900, name: 'ewamon-mirevale.png', who: ['a'], moment: null, about: null };
 
 function fakeStage() {
   const st = {
-    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(),
+    request: vi.fn(), close: vi.fn(() => usePhotoStore.getState().end()), kept: vi.fn(), orbit: vi.fn(), pan: vi.fn(), dolly: vi.fn(), key: vi.fn(), letGo: vi.fn(), reset: vi.fn(), gather: vi.fn(),
     subjectM: vi.fn(() => 4.2),
     take: vi.fn(async () => { usePhotoStore.getState().setShot(SHOT); return SHOT; }),
   } satisfies PhotoStage;
@@ -76,20 +77,53 @@ describe('the picture', () => {
     return { c, rects, texts };
   };
 
+  const WORDS = { zone: 'Mirevale', trainer: 'Noor', who: 'Mossling and Biscuit', when: '25 December 2026' };
+
   it('has no frame unless asked; paper leaves the middle free', () => {
-    const none = recorder(); drawFrame(none.c, 1000, 800, 'none', INFO); expect(none.rects).toEqual([]);
-    const paper = recorder(); drawFrame(paper.c, 1000, 800, 'paper', INFO);
+    const none = recorder(); drawFrame(none.c, 1000, 800, 'none', WORDS); expect(none.rects).toEqual([]);
+    const paper = recorder(); drawFrame(paper.c, 1000, 800, 'paper', WORDS);
     expect(paper.rects).toHaveLength(4);
     for (const [x, y, w, h] of paper.rects as [number, number, number, number][]) expect(x <= 500 && x + w > 500 && y <= 400 && y + h > 400).toBe(false);
   });
 
   it('the broadcast bar names the game, the zone and the trainer, and what does not fit is cut, not squeezed', () => {
-    const wide = recorder(); drawFrame(wide.c, 1600, 900, 'broadcast', INFO);
+    const wide = recorder(); drawFrame(wide.c, 1600, 900, 'broadcast', WORDS, true);
     expect(wide.texts.map((t) => t.t)).toEqual(['EWAMON', 'MIREVALE', 'Noor']);
     expect(wide.texts[2]!.right).toBe(true);
-    const tall = recorder(); drawFrame(tall.c, 506, 900, 'broadcast', { zone: 'The Long Forgewall Crossing Road Of The Old Kings', trainer: 'A_very_long_trainer_name' });
+    const tall = recorder(); drawFrame(tall.c, 506, 900, 'broadcast', { who: '', when: '', zone: 'The Long Forgewall Crossing Road Of The Old Kings', trainer: 'A_very_long_trainer_name' }, true);
     expect(tall.texts[1]!.t.endsWith('…')).toBe(true);
     expect(tall.texts.length).toBeLessThanOrEqual(3);
+  });
+
+  it('says who, where and when; a name too long for it is cut, and on a story nothing lies under the buttons', () => {
+    const post = recorder(); drawFrame(post.c, 1080, 1080, 'title', WORDS);
+    expect(post.texts.map((t) => t.t)).toEqual(['MOSSLING AND BISCUIT', 'Mirevale · 25 December 2026']);
+    const alone = recorder(); drawFrame(alone.c, 1080, 1080, 'title', { ...WORDS, who: '' });
+    expect(alone.texts[0]!.t).toBe('NOOR');
+    const long = recorder(); drawFrame(long.c, 540, 960, 'title', { ...WORDS, who: 'Bartholomew the Third of the Marsh and Biscuit' }, true);
+    expect(long.texts[0]!.t.endsWith('…')).toBe(true);
+    for (const [, y, , h] of long.rects as [number, number, number, number][]) { expect(y).toBeGreaterThanOrEqual(960 * 0.12); expect(y + h).toBeLessThanOrEqual(960 * 0.88); }
+  });
+
+  it('carries the game\'s name in the corner until it is switched off, once, whatever the frame', () => {
+    for (const f of ['none', 'title', 'paper', 'broadcast'] as const) {
+      const on = recorder(); drawFrame(on.c, 1080, 1080, f, WORDS, true); expect(on.texts.filter((t) => t.t === 'EWAMON'), f).toHaveLength(1);
+      const off = recorder(); drawFrame(off.c, 1080, 1080, f, WORDS, false); expect(off.texts.filter((t) => t.t === 'EWAMON'), f).toHaveLength(0);
+    }
+    expect(DEFAULT_SETUP.mark).toBe(true);
+  });
+
+  it('names those who are in it, up to three', () => {
+    expect([whoLine([], 'Noor'), whoLine(['A'], 'Noor'), whoLine(['A', 'B'], 'Noor'), whoLine(['A', 'B', 'C'], 'Noor'), whoLine(['A', 'B', 'C', 'D'], 'Noor')]).toEqual(['', 'A', 'A and B', 'A, B and C', 'Noor and the team']);
+    const at = new Date(2026, 11, 25);
+    expect(dayLine(at)).toBe('25 December 2026');
+    expect(captionOf(INFO, DEFAULT_SETUP, at)).toEqual({ zone: 'Mirevale', trainer: 'Noor', who: 'Mossling', when: '25 December 2026' });
+    expect(captionOf(INFO, { ...DEFAULT_SETUP, who: 'team' }, at).who).toBe('Mossling and Biscuit');
+    expect(captionOf({ ...INFO, about: 'The day it became Rambull' }, { ...DEFAULT_SETUP, who: 'none' }, at)).toMatchObject({ who: '', when: 'The day it became Rambull' });
+  });
+
+  it('is as large as the places it goes to ask for', () => {
+    for (const [a, o] of Object.entries(OUT)) if (o !== null) { const [w, h] = a.split(':').map(Number) as [number, number]; expect(o.width / o.height).toBeCloseTo(w / h, 3); expect(Math.min(o.width, o.height)).toBe(1080); }
   });
 
   it('is named after the place and the moment', () => {
@@ -120,10 +154,9 @@ describe('the controls', () => {
     fireEvent.change(screen.getByLabelText('Blur'), { target: { value: '0.5' } });
     fireEvent.click(screen.getByRole('switch', { name: 'Focus on the trainer' }));
     expect(setup().focus).toBeCloseTo(4.2);
-    fireEvent.click(screen.getByRole('tab', { name: 'Cast' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'You' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Wave' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Ewamon' }));
-    expect([setup().pose, setup().ewamon]).toEqual([1, false]);
+    expect(setup().pose).toBe(1);
     fireEvent.click(screen.getByRole('tab', { name: 'Light' }));
     fireEvent.change(screen.getByLabelText('Time of day'), { target: { value: '1200' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Rain' }));
@@ -132,23 +165,42 @@ describe('the controls', () => {
     expect([setup().time, setup().weather]).toEqual([null, 'live']);
     fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Newsprint' }));
-    fireEvent.click(screen.getByRole('radio', { name: '9:16' }));
-    fireEvent.click(screen.getByRole('radio', { name: '1013 × 1800' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Story 9:16' }));
+    fireEvent.click(screen.getByRole('radio', { name: '2160 × 3840' }));
     expect([setup().look, setup().aspect, setup().scale]).toEqual(['newsprint', '9:16', 2]);
     expect(screen.getByTestId('photo-guide').dataset['aspect']).toBe('9:16');
   });
 
+  it('sets the team: everybody at once, or one of them', () => {
+    render(<PhotoMode />); open();
+    fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Happy' }));                       // the one that walks with you
+    expect(Object.keys(setup().team)).toEqual(['a']);
+    fireEvent.click(screen.getByRole('radio', { name: 'The whole team' }));
+    expect([setup().who, setup().trainerLooks]).toEqual(['team', true]);
+    fireEvent.click(screen.getByRole('radio', { name: 'You' }));
+    expect(['a', 'b'].map((k) => setup().team[k]!.look)).toEqual(['trainer', 'trainer']);
+    expect(screen.queryByLabelText('Turned')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Biscuit' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Asleep' }));
+    fireEvent.change(screen.getByLabelText('Turned'), { target: { value: '45' } });
+    expect(setup().team['b']).toMatchObject({ pose: 'asleep', turn: 45, look: 'trainer' }); expect(setup().team['a']!.pose).toBe('happy');
+    fireEvent.click(screen.getByRole('switch', { name: 'In the picture' }));
+    expect(captionOf(INFO, setup(), new Date()).who).toBe('Mossling');
+    fireEvent.click(screen.getByText('Line up for the camera')); expect(stage.gather).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves out what the place or the machine has not got', () => {
-    render(<PhotoMode />); open({ ewamon: false, indoors: true, two: null });
-    fireEvent.click(screen.getByRole('tab', { name: 'Cast' })); expect(screen.queryByRole('switch', { name: 'Ewamon' })).toBeNull();
+    render(<PhotoMode />); open({ lead: false, gather: false, indoors: true, two: null });
+    fireEvent.click(screen.getByRole('tab', { name: 'Team' })); expect(screen.getByText(/waits outside/)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Light' })); expect(screen.queryByRole('radiogroup', { name: 'Weather' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Look' })); expect(screen.getByText('Saved at 1440 × 900.')).toBeTruthy();
   });
 
   it('keeps the taste of the last visit, never its light, cast or lens', () => {
-    open(); act(() => usePhotoStore.getState().set({ look: 'sepia', frame: 'paper', aspect: '1:1', time: 0.1, weather: 'rain', pose: 7, trainer: false, blur: 1, roll: 20 }));
+    open(); act(() => usePhotoStore.getState().set({ look: 'sepia', frame: 'paper', mark: false, aspect: '1:1', time: 0.1, weather: 'rain', pose: 7, trainer: false, blur: 1, roll: 20 }));
     act(() => closePhotoMode()); open();
-    expect(setup()).toEqual({ ...DEFAULT_SETUP, look: 'sepia', frame: 'paper', aspect: '1:1' });
+    expect(setup()).toEqual({ ...DEFAULT_SETUP, look: 'sepia', frame: 'paper', mark: false, aspect: '1:1' });
   });
 });
 
@@ -164,6 +216,17 @@ describe('mouse and keys', () => {
     at('pointerdown', 0, 0, 2); at('pointermove', -8, 4); at('pointerup', -8, 4, 2);
     expect(stage.pan).toHaveBeenCalledWith(-8, 4);
     fireEvent.wheel(v, { deltaY: -100 }); expect(stage.dolly).toHaveBeenCalledWith(-100);
+  });
+
+  it('two fingers move the picture and pinch it nearer; one left over turns it again', () => {
+    render(<PhotoMode />); open();
+    const v = screen.getByTestId('photo-view');
+    const at = (type: string, id: number, clientX: number, clientY: number) => { const e = new MouseEvent(type, { bubbles: true, clientX, clientY }); Object.defineProperty(e, 'pointerId', { value: id }); fireEvent(v, e); };
+    at('pointerdown', 1, 100, 100); at('pointerdown', 2, 200, 100); at('pointermove', 2, 300, 100);
+    expect(stage.orbit).not.toHaveBeenCalled(); expect(stage.pan).toHaveBeenCalledWith(50, 0);
+    expect(stage.dolly.mock.calls[0]![0]).toBeLessThan(0);
+    at('pointerup', 2, 300, 100); at('pointermove', 1, 110, 100);
+    expect(stage.orbit).toHaveBeenCalledWith(10, 0);
   });
 
   it('the world hears no key that goes down, and every key that comes up', () => {
@@ -185,7 +248,7 @@ describe('mouse and keys', () => {
     screen.getByRole('tab', { name: 'Camera' }).focus();
     fireEvent.keyDown(document.activeElement!, { code: 'ArrowRight', key: 'ArrowRight' });
     expect(stage.key).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Cast' }));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'You' }));
     fireEvent.keyDown(document.activeElement!, { code: 'Space', key: ' ' });
     expect(stage.take).not.toHaveBeenCalled();
   });
@@ -247,6 +310,7 @@ describe('taking it', () => {
     expect(saved).toEqual(['ewamon-mirevale.png blob:photo']);
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await screen.findByText(/Copied/); expect(write).toHaveBeenCalledTimes(1);
+    expect(stage.kept).toHaveBeenCalledTimes(1);                                         // kept twice is kept once
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     Object.assign(navigator, { share, canShare: () => true });
     act(() => usePhotoStore.getState().setShot({ ...SHOT, id: 2 }));

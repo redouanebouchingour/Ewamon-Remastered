@@ -122,6 +122,36 @@
   margin: 0;
 }
 
+.shot {
+  grid-column: 3;
+  inline-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 220px;
+  margin-block-end: var(--s-2);
+}
+
+.friend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-5);
+}
+
+.sheet {
+  flex: 0 1 280px;
+  inline-size: 280px;
+  max-inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+}
+
+.keep {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+
 @media (max-width: 40rem) {
   .page {
     grid-template-columns: 2.5rem minmax(0, 1fr);
@@ -131,7 +161,8 @@
     grid-column: 1 / -1;
   }
 
-  .text {
+  .text,
+  .shot {
     grid-column: 2;
   }
 }

@@ -9,7 +9,7 @@ import { calcMaxHp } from '@ewa/core';
 import type { BattleEvent, BattleState } from '@ewa/core';
 import { decodeCompany } from '@ewa/protocol';
 import type { CompanionBook } from '@ewa/protocol';
-import { campedTogether, companionsOf, lastBlow, raidedTogether, satTogether, sinceMine, walkedTogether, wonTogether } from '../src/game/companions';
+import { campedTogether, companionsOf, lastBlow, pictured, raidedTogether, satTogether, sinceMine, walkedTogether, wonTogether } from '../src/game/companions';
 import type { CompanionFight } from '../src/game/companions';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -135,6 +135,25 @@ describe('what is written', () => {
     for (let i = 0; i < 2; i++) await tx((t) => satTogether(t, s.repos, who(a, [ca.id, cb.id]), who(b, [cb.id]), 'mire_route', at(i)));
     expect((await book(a, ca.id)).memories).toEqual([{ kind: 'shared', at: at(0).toISOString(), with: b.username, zoneId: 'mire_route' }]);
     expect((await book(b, cb.id)).memories).toEqual([{ kind: 'shared', at: at(0).toISOString(), with: a.username, zoneId: 'mire_route' }]);
+  });
+
+  it('a picture kept is a line and no more: once per occasion, only for one that is theirs, and what it says happened', async () => {
+    const a = await register(s); const b = await register(s); const c = await lead(a);
+    const keep = (of: 'first' | 'evolved' | 'shiny' | 'team', id = c.id, fire: string[] = [], who = a, min = 0): Promise<boolean> => tx((t) => pictured(t, s.repos, who.id, of, id, fire, 'mire_route', at(min)));
+    expect(await keep('first')).toBe(true);
+    expect(await keep('first', c.id, [], a, 1)).toBe(false);
+    // it is no shiny and never changed: then it is a picture like any other, and that one is there
+    expect(await keep('shiny')).toBe(false); expect(await keep('evolved')).toBe(false); expect(await keep('team')).toBe(false);
+    expect(await keep('first', c.id, [], b)).toBe(false);
+    await tx((t) => s.repos.creatures.addEvent(t, [c.id], { kind: 'evolved', from: 'mossling', into: 'thornback' } as never, at(5)));
+    expect(await keep('evolved', c.id, [], a, 6 + 24 * 60)).toBe(false);
+    expect(await keep('evolved', c.id, [], a, 60)).toBe(true);
+    expect(await keep('team', c.id, [c.id])).toBe(true);
+    const got = await book(a, c.id);
+    expect(got.memories.flatMap((m) => (m.kind === 'picture' ? [m.of] : [])).sort()).toEqual(['evolved', 'first', 'team']);
+    // nobody gets closer by a camera: the evolution alone is a page that counts
+    const [k] = await tx<Awaited<ReturnType<typeof companionsOf>>>((t) => companionsOf(t, s.repos, a.id, [c.id]));
+    expect(k!.stage).toBe(companionStage(companionPoints({ walkedM: 0, wins: 0, camps: 0, mends: 0 }, 1)));
   });
 
   it('nothing goes down by staying away, and reading writes nothing', async () => {
