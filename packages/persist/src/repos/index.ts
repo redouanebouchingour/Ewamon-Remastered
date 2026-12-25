@@ -27,6 +27,8 @@ import { companionRepo } from './companions';
 import type { CompanionRepo } from './companions';
 import { roundRepo } from './rounds';
 import type { RoundRepo } from './rounds';
+import { championRepo } from './champion';
+import type { ChampionRepo } from './champion';
 import { breedingRepo } from './breeding';
 import type { BreedingRepo } from './breeding';
 import { nemesisRepo } from './nemeses';
@@ -101,6 +103,8 @@ export interface Repos {
   readonly companions: CompanionRepo;
   /** flying rounds against the clock: the best time per player and round (migration 0037) */
   readonly rounds: RoundRepo;
+  /** after the title: the tower by the week, a trainer's own trail of the roamer, the Daycare's stays (migration 0038) */
+  readonly champion: ChampionRepo;
   /** breeding: the Daycare's egg timer and the eggs a trainer carries or keeps (migration 0016) */
   readonly breeding: BreedingRepo;
   /** nemeses: the wild creatures that beat or escaped a trainer and rose against them (migration 0017) */
@@ -157,6 +161,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     traces: traceRepo,
     companions: companionRepo,
     rounds: roundRepo,
+    champion: championRepo,
     breeding: breedingRepo,
     nemeses: nemesisRepo,
     ecosystem: ecosystemRepo,
