@@ -29,12 +29,18 @@ export const PREPARE_SLICE_MS = 8;
 export const PREPARE_EAGER_SLICE_MS = 32;
 import { gradeOf, lightingPaletteOf } from './palettes.js';
 
+/** The stone each library wears in a zone's own tone now: the next zone gets it back as it was baked. */
+const toned = new WeakMap<object, SurfaceId>();
+
 /** The zone palette's sky / fog / grade, and its grass re-tone (M3 review fixes: `Palette.grassTone`). */
 function applyPaletteLook(ctx: HostContext, handle: ZoneHandleImpl): void {
   ctx.setLightingPalette(lightingPaletteOf(handle.palette));
   ctx.setGrade(gradeOf(handle.palette));
   const g = handle.palette.grassTone;
   ctx.materials.setTone?.('tall_grass', g?.color ?? null, g?.amount ?? 0);
+  const s = handle.palette.stoneTone; const before = toned.get(ctx.materials);
+  if (before !== undefined && before !== s?.surface) { ctx.materials.setTone?.(before, null); toned.delete(ctx.materials); }
+  if (s !== undefined) { ctx.materials.setTone?.(s.surface, s.color, s.amount); toned.set(ctx.materials, s.surface); }
 }
 
 export class ZoneSystem implements FrameHook {

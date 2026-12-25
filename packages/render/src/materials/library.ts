@@ -88,7 +88,7 @@ export interface MaterialLibrary {
    */
   prefetch?(ids: readonly SurfaceId[]): Promise<number>;
   /**
-   * M3 review fixes (art): re-tones a card surface toward `hex` (`SurfaceParams.tone`; null restores the baked albedo).
+   * M3 review fixes (art): re-tones a surface toward `hex` (`applyTone`; null restores the baked albedo).
    * The zone system calls it with the palette (`Palette.grassTone`): one uniform write, no program change.
    */
   setTone?(id: SurfaceId, hex: string | null, amount?: number): void;

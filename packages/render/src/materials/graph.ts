@@ -101,6 +101,8 @@ export interface SurfaceParams {
    * (`Palette.grassTone`, set by the zone system with the palette). A uniform: no program changes.
    */
   readonly tone: UniformNode<'vec4', Vector4>;
+  /** The same for a stone (`applyTone`): what its albedo scale and bias are multiplied by. No uniform of its own. */
+  readonly dye: Vector3;
   /** The surface's own albedo (linear): a vertex colour that differs from it is paint (`zone/geo.ts` `Parts.paint`). */
   readonly own: UniformNode<'vec3', Vector3>;
   /** How far the baked occlusion is lifted, with the colour (`SurfaceExtras.albedoSoft`). */
@@ -178,6 +180,7 @@ export function createSurfaceParams(def: SurfaceDef, extras: SurfaceExtras): Sur
     caustics: s.kind === 'water' ? surfaceUniform(extras.caustics ?? 0.6) : null,
     backTint: surfaceUniform(extras.backfaceTint && def.doubleSide ? linearRgb(extras.backfaceTint).multiplyScalar(2.2) : new Vector3(1, 1, 1)),
     tone: surfaceUniform(new Vector4(1, 1, 1, 0)),
+    dye: new Vector3(1, 1, 1),
     own: surfaceUniform(linearRgb(def.albedo)),
     aoSoft: surfaceUniform(extras.albedoSoft ?? 0),
   };
@@ -191,8 +194,17 @@ export function luminanceOf(v: Vector3): number {
 /**
  * Writes `tone` (see `SurfaceParams.tone`): `hex` null (or amount 0) restores the baked albedo. The target is divided by
  * the surface's base luminance, so the re-toned texture keeps its own light / dark structure around the target colour.
+ * Only a card's shader reads it. Any other surface is dyed through its albedo's scale and bias: its base colour becomes `hex`, and
+ * what differs from the base (a joint, a patch of lichen) goes the same way.
  */
 export function applyTone(p: SurfaceParams, def: SurfaceDef, hex: string | null, amount = 1): void {
+  if (def.cls !== 'card') {
+    const own = linearRgb(def.albedo); const to = hex === null || amount <= 0 ? own : linearRgb(hex); const k = Math.min(1, Math.max(0, amount));
+    p.albedoScale.value.divide(p.dye); p.albedoBias.value.divide(p.dye);
+    p.dye.set(1 + (to.x / Math.max(1e-3, own.x) - 1) * k, 1 + (to.y / Math.max(1e-3, own.y) - 1) * k, 1 + (to.z / Math.max(1e-3, own.z) - 1) * k);
+    p.albedoScale.value.multiply(p.dye); p.albedoBias.value.multiply(p.dye);
+    return;
+  }
   if (hex === null || amount <= 0) { p.tone.value.set(1, 1, 1, 0); return; }
   const ref = Math.max(1e-3, luminanceOf(linearRgb(def.albedo)));
   const t = linearRgb(hex);
@@ -202,7 +214,7 @@ export function applyTone(p: SurfaceParams, def: SurfaceDef, hex: string | null,
 /** Uniform values while the neutral placeholder set is bound (deviation 4). */
 export function applyPlaceholderParams(p: SurfaceParams, def: SurfaceDef): void {
   p.albedoScale.value.set(0, 0, 0);
-  linearRgb(def.albedo, p.albedoBias.value);
+  linearRgb(def.albedo, p.albedoBias.value).multiply(p.dye);
   p.roughScale.value = 0; p.roughBias.value = def.roughness;
   p.metalScale.value = 0; p.metalBias.value = def.metalness;
 }
@@ -214,7 +226,8 @@ const MATTE_ROUGH = 0.9;
 export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1, albedoSoft = 0, matte = 0): void {
   if (typeof albedoCal === 'number') p.albedoScale.value.set(albedoCal, albedoCal, albedoCal); else p.albedoScale.value.set(...albedoCal);   // M3 review fixes: high-albedo calibration (SurfaceExtras.albedoCal)
   linearRgb(def.albedo, p.albedoBias.value).multiply(p.albedoScale.value).multiplyScalar(albedoSoft);   // SurfaceExtras.albedoSoft
-  p.albedoScale.value.multiplyScalar(1 - albedoSoft);
+  p.albedoScale.value.multiplyScalar(1 - albedoSoft).multiply(p.dye);
+  p.albedoBias.value.multiply(p.dye);
   p.roughScale.value = 1 - matte; p.roughBias.value = matte * MATTE_ROUGH;   // SurfaceExtras.matte
   p.metalScale.value = def.metalness > 0 ? 1 - matte : 0; p.metalBias.value = 0;   // §10.2.4: orm.b × (metal > 0 ? 1 : 0)
   p.tileScale.value = 1 / (metres > 0 ? metres : defaultMetres(def));

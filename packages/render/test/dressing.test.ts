@@ -7,7 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { arrivalPoint, getHeightfield, isWalkable, type ZoneId } from '@ewa/content';
 import { buildZone } from '../src/zone/builder.js';
-import { BIOME_SURFACES } from '../src/materials/surfaces.js';
+import { applyBakedParams, applyPlaceholderParams, applyTone, createSurfaceParams, linearRgb } from '../src/materials/graph.js';
+import { BIOME_SURFACES, SURFACES } from '../src/materials/surfaces.js';
 import { BIOME_GENERATORS, PROP_BLOCKER } from '../src/zone/generators/index.js';
 import { DRESSING, GATE_HALF_GAP_M, PLAZA_CLUTTER, SKIRT_DEPTH_M, boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, screeClusters, skirtPlacements, vergeClusters } from '../src/zone/generators/dressing.js';
 import { createSplatContext, doorOf, footprintDistance, inSetPiece, layoutOf, roadDistance, scatterClear } from '../src/zone/layout.js';
@@ -174,5 +175,21 @@ describe('Phase E1 dressing', () => {
       expect(h2.digest).toBe(h.digest);
       h.dispose(); h2.dispose();
     }
+  });
+});
+
+describe('a stone in a zone\'s own tone', () => {
+  it('takes the colour, whether its texture came before or after, and gives it back', () => {
+    const def = SURFACES.lichen_stone; const p = createSurfaceParams(def, {}); const gold = linearRgb('#9c7a35');
+    const base = (): number[] => p.albedoBias.value.toArray();
+    applyPlaceholderParams(p, def); const plain = base();
+    applyTone(p, def, '#9c7a35', 1);
+    base().forEach((v, i) => expect(v).toBeCloseTo(gold.toArray()[i]!, 5));
+    applyBakedParams(p, def, 1, 1, 0.45); const dyed = p.albedoScale.value.toArray();
+    expect(dyed[0]! / dyed[2]!).toBeGreaterThan(3);
+    applyTone(p, def, null);
+    p.albedoScale.value.toArray().forEach((v) => expect(v).toBeCloseTo(0.55, 5));
+    applyPlaceholderParams(p, def);
+    base().forEach((v, i) => expect(v).toBeCloseTo(plain[i]!, 6));
   });
 });

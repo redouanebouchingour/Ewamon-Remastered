@@ -33,6 +33,8 @@ export interface Palette {
    * teal in the shrine. Absent = the baked green (grove, capital).
    */
   readonly grassTone?: { readonly color: string; readonly amount: number };
+  /** The same for one of the zone's stones: a road that is somebody else's slabs in a metal of its own (the Celestial Spire's worn gold). */
+  readonly stoneTone?: { readonly surface: SurfaceId; readonly color: string; readonly amount: number };
 }
 
 /** §10.5.4, verbatim. */

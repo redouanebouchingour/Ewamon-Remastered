@@ -23,6 +23,8 @@ interface Row {
   readonly light?: number;
   /** M3 review fixes: `Palette.grassTone` (sRGB target, blend). */
   readonly grass?: readonly [color: string, amount: number];
+  /** `Palette.stoneTone`. */
+  readonly stone?: readonly [surface: SurfaceId, color: string, amount: number];
 }
 
 const GROVE_GRADE_ROW = { lift: [0.01, 0.012, 0.0], gamma: [1.0, 0.98, 0.96], gain: [1.02, 1.03, 0.98], nightLift: [0.0, 0.004, 0.02] } as const;
@@ -57,7 +59,9 @@ const ROWS: Readonly<Record<string, Row>> = {
   capital_solenne: { sky: ['#86b4e4', '#f2eadc', '#6e7048'], fog: ['#161a28', '#d8d4c4'], lift: [0.012, 0.01, 0.004], gamma: [0.99, 1.0, 1.01], gain: [1.04, 1.02, 0.97], nightLift: [0.004, 0.004, 0.024], layers: ['grove_moss', 'plaza_pale_stone', 'dirt'], plaza: 'plaza_pale_stone', tints: ['#ffffff', '#f2f0d8', '#e6ecc8', '#f8f0d0'] },
 
   shrine_eclipse: { light: 1.4, sky: ['#3c4a78', '#a8b4c8', '#2e3240'], fog: ['#080a14', '#8a94a8'], lift: [0.002, 0.008, 0.016], gamma: [1.0, 0.99, 0.97], gain: [0.96, 1.0, 1.06], nightLift: [0.0, 0.008, 0.036], layers: ['eclipse_stone', 'star_iron', 'obsidian'], plaza: 'eclipse_stone', tints: ['#ffffff', '#dfe6ea'], grass: ['#3b6a78', 0.9] },
-  shrine_spire: { sky: ['#6f8fd0', '#ece4d6', '#5e5c6a'], fog: ['#0c0e1c', '#cfcbd6'], lift: [0.01, 0.008, 0.012], gamma: [0.99, 1.0, 1.0], gain: [1.03, 1.01, 0.98], nightLift: [0.004, 0.004, 0.034], layers: ['cloud_stone', 'gold_leaf', 'snow'], plaza: 'sky_marble', tints: ['#ffffff', '#f2ecdc'], grass: ['#b4a46c', 0.85] },
+  shrine_spire: { sky: ['#6f8fd0', '#ece4d6', '#5e5c6a'], fog: ['#0c0e1c', '#cfcbd6'], lift: [0.01, 0.008, 0.012], gamma: [0.99, 1.0, 1.0], gain: [1.03, 1.01, 0.98], nightLift: [0.004, 0.004, 0.034], layers: ['cloud_stone', 'lichen_stone', 'snow'], plaza: 'sky_marble', tints: ['#ffffff', '#f2ecdc'], grass: ['#b4a46c', 0.85],
+    // the road was gilded once: the slabs' lichen is what is left of it, in the joints there is dust
+    stone: ['lichen_stone', '#76603a', 0.85] },
 
   rift_rift: { light: 1.1, sky: ['#2c2440', '#8a80a0', '#241e2c'], fog: ['#08060e', '#6e6680'], lift: [0.012, 0.0, 0.02], gamma: [1.0, 1.02, 0.97], gain: [0.98, 0.95, 1.06], nightLift: [0.01, 0.0, 0.04], layers: ['unmade_stone', 'void_floor', 'unmade_stone'], plaza: 'void_floor', tints: ['#ffffff', '#e0dce8'], fogDensity: 0.03, grass: ['#694d8c', 0.9] },
 };
@@ -82,6 +86,7 @@ function toPalette(r: Row): Palette {
     fogDensity: (r.fogDensity ?? 0.018) * FOG_SCALE,
     ...(r.light !== undefined ? { light: r.light } : {}),
     ...(r.grass ? { grassTone: { color: r.grass[0], amount: r.grass[1] } } : {}),
+    ...(r.stone ? { stoneTone: { surface: r.stone[0], color: r.stone[1], amount: r.stone[2] } } : {}),
   });
 }
 
