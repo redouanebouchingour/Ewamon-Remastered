@@ -11,6 +11,11 @@ Why: a habit of its own that ended a frame after `E` let go of the place the anv
 Evidence: render `followers.test`, client `companion-views.test`.
 Affects: `packages/render/src/stage/followers.ts`, `packages/client/src/scene/{CompanionViews,CompanyViews,World3D}.ts`.
 
+## 2026-12-25 · `00-spine.md` §3.32 · A roamer caught before the trails is caught
+Why: until v0.8.26 the catch was written in `season_legends` only, and a trail that starts empty would have given that player a second one.
+Evidence: persist `champion.test` (0046).
+Affects: migration `0046_roamer_caught_before` (rows only, no change of the tables).
+
 ## 2026-12-25 · `10-render.md` §10.5.14 · Mirrorlake mirrors, and weather crosses the hills
 Why: the lake that is called a mirror showed only sky, the hills behind it stood still, and the volcano, seen from every road, was pale green with smoke like a caterpillar.
 Evidence: render `vista.test`; five of Utopia's roads and its lake by day, the lake at dusk and at night, at quality low in the sandbox; GPU time in pairs in render `IMPLEMENTATION-NOTES.md`.
