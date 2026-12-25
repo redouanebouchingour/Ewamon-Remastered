@@ -132,14 +132,18 @@ export class WorldSound {
     this.thunderAt = Infinity;
     this.audio.ambience.clearLayers();
     if (z === null) { this.audio.ambience.setBed(null); return; }
-    const plan = zonePlan(z.id);
-    this.half = plan.half;
-    this.waters = plan.water;
-    const camp = campOf(z.id);
-    if (camp !== null) this.fires.push({ x: camp.fire.x, z: camp.fire.z, k: 1 });
-    if (z.kind === 'wild') for (const c of UTOPIA_CAMPS) this.fires.push({ x: c.x, z: c.z, k: 1 });
-    // the braziers of the forge towns burn too, smaller
-    for (const l of plan.lights) if (l.generator === 'brazier') this.fires.push({ x: l.x, z: l.z, k: 0.4 });
+    try {
+      const plan = zonePlan(z.id);
+      this.half = plan.half;
+      this.waters = plan.water;
+      const camp = campOf(z.id);
+      if (camp !== null) this.fires.push({ x: camp.fire.x, z: camp.fire.z, k: 1 });
+      if (z.kind === 'wild') for (const c of UTOPIA_CAMPS) this.fires.push({ x: c.x, z: c.z, k: 1 });
+      // the braziers of the forge towns burn too, smaller
+      for (const l of plan.lights) if (l.generator === 'brazier') this.fires.push({ x: l.x, z: l.z, k: 0.4 });
+    } catch (_e) {
+      this.half = 0;          // a place without a plan has a bed and no water: sound is never worth a world that does not open
+    }
     this.audio.preload([...stepIds(z.biome), ...COUNTRY[z.biome].day.map((c) => c.id), 'grass_rustle', 'spotted']);
   }
 

@@ -24,15 +24,21 @@ import { makeCreature, startBattle } from './battleFuzz';
 
 const content = createContentIndex();
 
+/** what the ear is told: who stood where, by the key World3D gives a place */
+interface Told { readonly id: string; readonly who: string | null; readonly species: string | null; readonly force: number | undefined; readonly type: string | undefined }
+
 function setup(more: { readonly plainEnds?: () => boolean } = {}) {
   const sent: { type: string; payload: unknown }[] = [];
   let hud: BattleHudModel | null = null;
   const calls: string[] = [];
+  const told: Told[] = [];
+  const stands = new Map<string, string>();
   const view: BattleView = {
-    enterBattle: () => calls.push('enter'), exitBattle: () => calls.push('exit'), setBattler: (r, c, _k, sprite) => calls.push(`battler ${r.side} ${c?.speciesId ?? '-'}${sprite !== undefined ? ` as ${sprite}` : ''}`),
+    enterBattle: () => calls.push('enter'), exitBattle: () => calls.push('exit'), setBattler: (r, c, _k, sprite) => { if (c !== null) stands.set(`${r.side}:${r.slot}`, c.speciesId); calls.push(`battler ${r.side} ${c?.speciesId ?? '-'}${sprite !== undefined ? ` as ${sprite}` : ''}`); },
     setPose: (r, p) => calls.push(`pose ${r.side} ${p}`), hurt: () => undefined, vfx: (id) => calls.push(`vfx ${id}`), prewarm: (ids) => calls.push(`prewarm ${ids.length}`), syncFrom: () => calls.push('sync'),
     setWeather: () => undefined, cue: () => undefined, shake: () => undefined, setTimeScale: () => undefined, hitstopEnabled: () => true,
-    slowmoEnabled: () => true, playSfx: () => undefined, setBattleHud: (m) => (hud = m), setThreat: () => undefined,
+    slowmoEnabled: () => true, setBattleHud: (m) => (hud = m),
+    playSfx: (id, at, force, type) => { const who = at === null ? null : `${at.side}:${at.slot}`; told.push({ id, who, species: who === null ? null : stands.get(who) ?? null, force, type }); }, setThreat: () => undefined,
   };
   const c: BattleController = createBattleController({
     content, send: (type, payload) => sent.push({ type, payload }), reduced: () => false, instantText: () => true,
@@ -41,7 +47,7 @@ function setup(more: { readonly plainEnds?: () => boolean } = {}) {
   const playOut = (): void => {
     for (let i = 0; i < 2000 && c.player.isPlaying; i++) c.player.step(STEP_MS);
   };
-  return { c, sent, calls, playOut, hud: () => hud };
+  return { c, sent, calls, told, playOut, hud: () => hud };
 }
 
 function wild(): { state: BattleState; events: ServerMessageOf<'battleStart'>['events'] } {
@@ -72,6 +78,30 @@ describe('BattleController', () => {
     expect(useUiStore.getState().battle?.phase).toBe('selecting');
     expect(useUiStore.getState().battle?.turnLabel).toBe('Turn 1');
     expect(hud()?.bars[1]!.name).toBe('The wild Mossling');
+  });
+
+  it('the ear hears who really stands there, and what a blow took', () => {
+    const { c, told, playOut } = setup();
+    const { state, events } = wild();
+    c.onBattleStart(startMsg(state, events));
+    playOut();
+    expect(told.filter((x) => x.id === 'voice:call').map((x) => x.species).sort()).toEqual(['bramblecub', 'mossling']);
+    let now = state;
+    for (let turn = 0; turn < 12 && now.ended === null; turn++) {
+      const mine: Action = { kind: 'move', move: now.sides[0].party[0]!.creature.moves[0]!.id };
+      c.submit(mine);
+      const res = resolveTurn(now, [mine, null], content);
+      c.onBattleEvents({ type: 'battleEvents', battleId: '00000000-0000-4000-8000-000000000001', turn: res.state.turn, events: res.events, stateDigest: digestBattleState(res.state), rng: res.state.rng } as never);
+      playOut();
+      now = res.state;
+    }
+    expect(now.ended).not.toBeNull();
+    // no voice without a creature, and the one that fell is the one heard falling
+    expect(told.filter((x) => x.id.startsWith('voice:') && x.species === null)).toEqual([]);
+    expect(told.filter((x) => x.id === 'voice:faint').map((x) => x.species)).toEqual([now.ended!.winner === 0 ? 'mossling' : 'bramblecub']);
+    const blows = told.filter((x) => x.id.startsWith('hit_') && x.type !== undefined);
+    expect(blows.length).toBeGreaterThan(0);
+    for (const b of blows) { expect(b.force).toBeGreaterThan(0); expect(b.force).toBeLessThanOrEqual(1); }
   });
 
   it('Phase A: battleStart x / z / yaw (a hall arena) are the arena centre, ahead of the BattleSummary patch', () => {
