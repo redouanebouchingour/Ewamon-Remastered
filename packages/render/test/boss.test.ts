@@ -21,9 +21,18 @@ import { CharacterPool } from '../src/stage/actors.js';
 import { Stage } from '../src/stage/battleStage.js';
 import { BOSS_SHOTS } from '../src/stage/boss/bossShots.js';
 import { HALL_KINDS } from '../src/stage/boss/hallSet.js';
+import type * as HallSetModule from '../src/stage/boss/hallSet.js';
 import type { HallBeat, HallCueKind, HallKind } from '../src/stage/boss/hallSet.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 import { HALL_SETS } from '../src/stage/boss/sets/index.js';
+
+/** Every uniform a set makes by `uf` / `uv3`: most stand inside an `Fn`, where a walk over the material's graph does not come. */
+const made = vi.hoisted(() => [] as { name: string; value: number | { toArray(): number[] } }[]);
+vi.mock('../src/stage/boss/hallSet.js', async (original) => {
+  const m = await original<typeof HallSetModule>();
+  const keep = <A extends unknown[], T>(f: (...a: A) => T) => (...a: A): T => { const u = f(...a); made.push(u as never); return u; };
+  return { ...m, uf: keep(m.uf), uv3: keep(m.uv3) };
+});
 
 /** The WGSL specification's reserved words and keywords that somebody might call an attribute. */
 const WGSL_RESERVED = new Set(('active alias as asm async attribute auto await become binding_array break case cast catch class common compile const continue continuing default delegate delete demote ' +
@@ -75,6 +84,7 @@ const setOf = (scene: Scene, k: HallKind): Object3D => scene.getObjectByName(`ew
 /** Everything of a set that moves: its uniforms by mesh and name (clocks apart), where what is shown stands, what is shown, what has grown. */
 function stateOf(set: Object3D): Map<string, number> {
   const out = new Map<string, number>(); const put = (k: string, v: number): void => { out.set(k, v); };
+  made.forEach((u, n) => { if (!/Time/.test(u.name)) (typeof u.value === 'number' ? [u.value] : u.value.toArray()).forEach((v, q) => put(`${n} ${u.name} ${q}`, v)); });
   let i = 0;
   set.traverse((o) => {
     const at = `${i++}:${o.name}`;
@@ -123,7 +133,7 @@ describe('leaders\' halls', () => {
   });
 
   it.each(KINDS)('%s: a second fight opens on the set as it was built, whatever the first one left on it', async (k) => {
-    const { stage, scene, run, boss } = await hall();
+    const { stage, scene, run, boss } = await hall(); made.length = 0;
     await boss.prepare([k]);
     const now = { clock: 0, marks: k === 'wall' ? [4, 4] : [0, 0], hot: false, lost: [0, 0], of: [6, 6], color: null } as const;
     const open = (): Map<string, number>[] => { stage.setHall(k, now); run(16); const a = stateOf(setOf(scene, k)); run(400); boss.beat(k, beat('open', 0, null)); run(32); const b = stateOf(setOf(scene, k)); run(2400); return [a, b, stateOf(setOf(scene, k))]; };
