@@ -51,7 +51,7 @@ Each line is written up under the same heading in the client's or the render pac
   and why two trainers side by side in one battle was left out (raids are the place for that). SPEC §3.36, §10.7.14, §20.9.16.
 - The numbers stand in content `data/guildGround.ts`; a deed counts through `advanceQuests` and nowhere else, so a new deed is one line in server `game/guildWork.ts`
   `deedOf`. Everything about who may reach whom is `rooms/meeting.ts` plus `onVisit`, `onWave` and `onCallGuild` in `ZoneRoom`.
-- `together.test` (server) plays it with one, two and three clients in a room. NOT yet seen in the real client: the laptop had no memory left for a browser.
+- `together.test` (server) plays it with one, two and three clients in a room. Seen on 25 December with two and three accounts in the real client: the ground and the week's pay, asking and accepting a friend, "Go to", the wave and the high five, a trade with and without a badge, one fire, a closed door, logging out into another account. Not seen: "Call the guild", leaving a guild, a phone.
 
 ## The third hour, and after the title (2026-12-24)
 
