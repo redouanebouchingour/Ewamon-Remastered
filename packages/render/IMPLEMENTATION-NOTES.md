@@ -4236,6 +4236,9 @@ the spot (`scene/wildSpot.ts`).
 - **What it costs** (GPU time at `low`, 1440 x 900, nine pairs a view, medians): Utopia's gate +0.3 ms, from 45 m up -0.1 and +0.5 ms, Mire and Ascent Route -0.5 and -0.7 ms;
   single pairs lie up to 4 ms apart. The first version worked its haze and light out per pixel and cost 1.0 ms from 45 m up: they are worked out per corner now, only water
   asks more of a pixel. In the sandbox the game's own GPU clock (`renderer.gpuCost`) runs with `&ts=0` only.
+- **The mirror in the lake** (`materials/waterMirror.ts`): the ray is worked out at the corners of the water and the strip goes round a square instead of a circle, so a pixel
+  needs no angle; steep water does not look it up. At `low`, fifteen pairs: +0.2 ms from the shore, +0.4 ms with the lake over half the picture (the first version: +0.9).
+  To take the sky's reflection away where a mountain stands use `specularIntensityNode`; subtracting a guess of the sky turned the water orange.
 - To see a zone without any of it: `scene.getObjectByName('ewa:vista').visible = false`.
 
 ## Tracks and fire in the bowls (2026-12-25)

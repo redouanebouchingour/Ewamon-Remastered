@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { FAR, landAt, vistaOf, vistaSteps } from '../src/zone/vistaBuild.js';
 import { VISTAS } from '../src/zone/vistaPlaces.js';
 import { VISTA, stormFlash } from '../src/zone/vista.js';
+import { FarGeometry } from '../src/zone/vistaShapes.js';
+import { MIRROR, bakeMirror } from '../src/materials/waterMirror.js';
 import { heightClamped } from '../src/terrain/field.js';
 import type { BufferGeometry } from 'three/webgpu';
 import type { ZoneSpec } from '../src/contracts.js';
@@ -41,5 +43,13 @@ describe('the far land', () => {
   it('the far storm flashes now and then, briefly', () => {
     let lit = 0; for (let t = 0; t < 600; t += 0.02) { const f = stormFlash(t); expect(f).toBeGreaterThanOrEqual(0); expect(f).toBeLessThanOrEqual(1); if (f > 0.2) lit++; }
     expect(lit).toBeGreaterThan(50); expect(lit / 30000).toBeLessThan(0.05);
+  });
+  it('the lake\'s mirror: what stands somewhere is in its strip there, the nearer before the farther, and over the peaks it is empty', () => {
+    const box = (g: FarGeometry, x: number, z: number, h: number, c: readonly [number, number, number]): void => { g.rings([[x, 0, z, 30], [x, h, z, 30]], 6, () => ({ color: c })); };
+    const g = new FarGeometry(); box(g, 0, -400, 200, [1, 0, 0]); box(g, 0, -200, 40, [0, 1, 0]); box(g, 300, 0, 60, [0, 0, 1]);
+    const d = bakeMirror(g.build(), 0, 0, 0); const at = (u: number, tan: number): number[] => { const o = (Math.floor((tan / MIRROR.top) * MIRROR.h) * MIRROR.w + (Math.floor(u * MIRROR.w) % MIRROR.w)) * 4; return [d[o]!, d[o + 1]!, d[o + 2]!, d[o + 3]!]; };
+    // north is three quarters round, east at the seam, south at a quarter
+    expect(at(0.75, 0.1)[1]).toBeGreaterThan(150); expect(at(0.75, 0.1)[0]).toBe(0); expect(at(0.75, 0.4)[0]).toBeGreaterThan(150); expect(at(0.75, 0.8)[3]).toBe(0);
+    expect(at(0, 0.1)[2]).toBeGreaterThan(150); expect(at(0.999, 0.1)[2]).toBeGreaterThan(150); expect(at(0.25, 0.1)[3]).toBe(0);
   });
 });

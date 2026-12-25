@@ -52,6 +52,7 @@ import { terrainEdgeKeep, terrainEdgeShade } from './terrainEdge.js';
 import { surfaceUniform } from '../perPass.js';
 import { mapAt, triplanarSample } from './triplanar.js';
 import { WINDOW_LOOK, paneFalloff, windowGlowOf, windowNode } from './windows.js';
+import { mirrorLight } from './waterMirror.js';
 import { gustField, windDisplace, type WindParams } from './wind.js';
 
 export type SurfaceMaterial = MeshStandardNodeMaterial | MeshPhysicalNodeMaterial;
@@ -369,6 +370,10 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   m.normalNode = mix(mix(tangentNormal(nrm, ripple as Node<'float'>), normalView, h), normalView, life.foam).normalize();
   m.roughnessNode = mix(mix(p.roughBias, float(0.95), h), float(0.7), life.foam);   // §10.5.6 roughness 0.05 (the def value); foam is matte
   m.metalnessNode = float(0);
+  // the horizon in it (waterMirror.ts): where one stands in the reflection, the sky does not
+  const mirror = mirrorLight(nrm.xy.sub(0.5).mul(ripple) as unknown as Node<'vec2'>).mul(oneMinus(life.foam).mul(oneMinus(h))).toVar();
+  m.emissiveNode = mirror.rgb;
+  m.specularIntensityNode = oneMinus(mirror.a);
   // The backdrop (what shows through) is three's backdrop hook on one shared copy, not three's transmission
   // (IMPLEMENTATION-NOTES "Water backdrop without transmission"): `transmission` stays 0. Same weight as before.
   const tr = p.transmission ?? uniform(0.6);

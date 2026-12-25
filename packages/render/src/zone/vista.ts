@@ -11,7 +11,7 @@
  */
 import { MeshBasicNodeMaterial, Mesh, Vector3 } from 'three/webgpu';
 import type { BufferGeometry, Node, UniformNode } from 'three/webgpu';
-import { Discard, Fn, If, attribute, cameraPosition, cameraProjectionMatrix, clamp, distance, dot, exp, float, fract, length, max, mix, modelViewMatrix, normalize, normalLocal, oneMinus, positionLocal, positionWorld, pow, screenCoordinate, sin, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, attribute, cameraPosition, cameraProjectionMatrix, clamp, distance, dot, exp, float, fract, length, max, mix, modelViewMatrix, normalize, normalLocal, oneMinus, positionLocal, positionWorld, pow, screenCoordinate, sin, smoothstep, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { passUniform } from '../perPass.js';
 
 export const VISTA = Object.freeze({
@@ -23,9 +23,13 @@ export const VISTA = Object.freeze({
   glowDay: 0.35, glowNight: 1.5,
   /** The haze over what is beyond the zone: this share of the air's thickness, and at most so much. */
   beyond: 0.36, most: 0.64,
+  /** ... and over a landmark, which has to be known for what it is from the far end of a road. */
+  signBeyond: 0.2, signMost: 0.46,
+  /** Weather over the hills: clouds' shadows (how dark, 1/m, m/s) and mist that lies low and drifts (how thick, up to which height in m, 1/m, m/s). */
+  shadow: 0.34, shadowK: 0.011, shadowV: 9, mist: 0.62, mistM: 26, mistK: 0.0125, mistV: 5,
 });
 
-type V3 = Node<'vec3'>;
+type V3 = Node<'vec3'>; type F1 = Node<'float'>;
 const v3 = (x: number, y: number, z: number): UniformNode<'vec3', Vector3> => passUniform(new Vector3(x, y, z)) as unknown as UniformNode<'vec3', Vector3>;
 const f1 = (x: number): UniformNode<'float', number> => passUniform(x) as unknown as UniformNode<'float', number>;
 
@@ -39,6 +43,9 @@ export const VistaLight = {
   /** 0 day … 1 night, the clock (s), a flash in the far storm 0..1 */
   night: f1(0), clock: f1(0), flash: f1(0),
 };
+
+/** 0..1, a slow uneven swell over the land: three sines that share no direction. */
+const swell = (x: F1, z: F1, k: number): F1 => sin(x.mul(k).add(sin(z.mul(k * 0.7)).mul(1.4))).mul(0.42).add(sin(z.mul(k * 1.3).add(x.mul(k * 0.45))).mul(0.34)).add(sin(x.mul(k * 2.3).sub(z.mul(k * 1.9))).mul(0.24)).mul(0.5).add(0.5) as unknown as F1;
 
 let shared: MeshBasicNodeMaterial | null = null;
 /** One material for every zone's far land (like the cloud sea's: never disposed with a zone). */
@@ -56,13 +63,19 @@ export function vistaMaterial(): MeshBasicNodeMaterial {
   // everything the land shows is worked out at its corners: from this far nothing changes within a triangle, and it fills half the picture of whoever flies
   const lit = varying(Fn(() => {
     const n = normalize(normalLocal);
-    const sun = L.sun.mul(max(dot(n, L.sunDir), 0)); const hemi = mix(L.ground, L.sky, n.y.mul(0.38).add(0.62));
+    const shade = smoothstep(0.45, 0.8, swell(positionWorld.x.sub(L.clock.mul(VISTA.shadowV)), positionWorld.z.add(L.clock.mul(VISTA.shadowV * 0.3)), VISTA.shadowK)).mul(VISTA.shadow);
+    const sun = L.sun.mul(max(dot(n, L.sunDir), 0)).mul(oneMinus(shade)); const hemi = mix(L.ground, L.sky, n.y.mul(0.38).add(0.62));
     return (attribute('color', 'vec3') as unknown as V3).mul(sun.add(hemi));
   })()) as unknown as V3;
   /** x: water, y: the zone's own far copy, z: how much of it the haze takes */
   const kind = varying(Fn(() => {
-    const d = distance(positionWorld.xz, cameraPosition.xz); const thick = L.air.mul(mix(float(VISTA.beyond), float(1), how.z));
-    return vec3(how.y, how.z, oneMinus(exp(max(d.sub(L.airFrom), 0).mul(thick).negate())).min(mix(float(VISTA.most), float(1), how.z)));
+    const d = distance(positionWorld.xz, cameraPosition.xz); const sign = max(how.z.negate(), 0); const own = max(how.z, 0);
+    const thick = L.air.mul(mix(mix(float(VISTA.beyond), float(VISTA.signBeyond), sign), float(1), own));
+    const haze = oneMinus(exp(max(d.sub(L.airFrom), 0).mul(thick).negate())).min(mix(mix(float(VISTA.most), float(VISTA.signMost), sign), float(1), own));
+    // mist in the hollows, in banks that go by; a landmark stands with its foot in it
+    const bank = swell(positionWorld.x.sub(L.clock.mul(VISTA.mistV)), positionWorld.z, VISTA.mistK);
+    const mist = exp(max(positionWorld.y, 0).div(VISTA.mistM).negate()).mul(smoothstep(0.35, 0.85, bank)).mul(VISTA.mist).mul(oneMinus(own.mul(0.6)));
+    return vec3(how.y, how.z, max(haze, haze.add(oneMinus(haze).mul(mist))));
   })()) as unknown as V3;
   const seen = varying(Fn(() => {
     const c = lit.add((attribute('color', 'vec3') as unknown as V3).mul(max(how.x, 0)).mul(mix(float(VISTA.glowDay), float(VISTA.glowNight), L.night))).toVar();
@@ -80,7 +93,7 @@ export function vistaMaterial(): MeshBasicNodeMaterial {
     If(kind.x.greaterThan(0.004), () => {
       const eye = normalize(cameraPosition.sub(positionWorld)).toVar(); const flat = oneMinus(clamp(eye.y, 0, 1)).toVar();
       const wave = sin(positionWorld.x.mul(0.19).add(L.clock.mul(0.9))).mul(sin(positionWorld.z.mul(0.23).sub(L.clock.mul(0.7)))).mul(0.045).toVar();
-      const mirror = mix(lit.mul(1.1), mix(L.high, L.low, pow(flat, 3)), pow(flat, 5).mul(mix(float(0.88), float(0.42), kind.y)).add(0.03));
+      const mirror = mix(lit.mul(1.1), mix(L.high, L.low, pow(flat, 3)), pow(flat, 5).mul(mix(float(0.88), float(0.42), max(kind.y, 0))).add(0.03));
       const glint = pow(max(dot(normalize(vec3(eye.x.negate().add(wave), eye.y, eye.z.negate().add(wave))), L.sunDir), 0), 60);
       c.addAssign(mirror.add(L.sun.mul(glint).mul(1.6)).sub(lit).mul(kind.x).mul(oneMinus(kind.z)));
     });

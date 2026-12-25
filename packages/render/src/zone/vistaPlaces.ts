@@ -14,13 +14,13 @@ export type FarPlace =
 /** The land round a zone, by the compass: `at` degrees from north over east, its colours low and high, and how high it rises. */
 export interface FarLand { readonly at: number; readonly low: string; readonly high: string; readonly rise: number; /** flat tops (0 ridges … 1 tables) */ readonly table?: number; /** open sea: flat, and it carries the sky */ readonly sea?: boolean; /** what grows there */ readonly wood?: 'fir' | 'leaf' | 'cap' | 'dead' | 'none' }
 
-export interface VistaDef { readonly land: readonly FarLand[]; readonly places: readonly FarPlace[]; /** how much of the haze the clear air takes away, on the ground (0..1) */ readonly clear: number }
+export interface VistaDef { readonly land: readonly FarLand[]; readonly places: readonly FarPlace[]; /** how much of the haze the clear air takes away, on the ground (0..1) */ readonly clear: number; /** its water shows the horizon as it is seen from here; `r`: how far off that stands (m) */ readonly mirror?: { readonly x: number; readonly z: number; readonly r: number } }
 
 const grove: Pick<FarLand, 'low' | 'high'> = { low: '#4a6b33', high: '#5d7a52' };
 
 export const VISTAS: Readonly<Record<string, VistaDef>> = Object.freeze({
   ewa_utopia: {
-    clear: 0.5,
+    clear: 0.5, mirror: { x: 0, z: 90, r: 560 },
     land: [
       { at: 0, low: '#8c96a6', high: '#dfe6ee', rise: 70, wood: 'fir' }, { at: 38, low: '#4d4038', high: '#6b3a2c', rise: 60, wood: 'dead' },
       { at: 70, low: '#3f342d', high: '#5c4a40', rise: 46, wood: 'dead' }, { at: 105, low: '#4b4450', high: '#5b5266', rise: 40, wood: 'none' },
@@ -99,8 +99,12 @@ export function buildPlace(g: FarGeometry, p: FarPlace, ground: number, seed: nu
         for (let a = end; a < 4; a++) { const lo = { color: a === end ? crust : hot, glow: 0.9 }; const hi = { color: hot, glow: 1.1 }; g.quad(side(a, -1), side(a, 1), side(a + 1, 1), side(a + 1, -1), lo, lo, hi, hi); }
       }
       const top = y + h; g.rings([[x, top, z, w * 0.155], [x, top - h * 0.07, z, w * 0.1], [x, top - h * 0.08, z, 0]], 14, () => ({ color: hot, glow: 1.2 }));
-      // its plume leans with the wind: heaped grey balls, lit from under
-      for (let i = 0; i < 9; i++) { const t = i / 8; const s = w * (0.1 + 0.2 * t); ball(g, x + t * t * w * 1.25, top + h * (0.06 + 0.62 * t), z + t * w * 0.3, s, r, { color: mixRgb(rgb('#6d5a56'), rgb('#b9b2b0'), t), glow: i < 2 ? 0.25 : 0 }); }
+      // its plume: a column that boils up, then leans over and spreads with the wind; dark at the foot and lit from under
+      for (let i = 0; i < 20; i++) {
+        const t = i / 19; const s = w * (0.075 + 0.2 * t) * jitter(r, 0.3); const loose = w * (0.02 + 0.16 * t);
+        const lean = t * t * w * 1.15;
+        ball(g, x + lean + (r() - 0.5) * loose * 2, top + h * (0.02 + 0.66 * Math.pow(t, 0.72)) + (r() - 0.5) * loose, z + t * w * 0.3 + (r() - 0.5) * loose * 2, s, r, { color: mixRgb(rgb('#4a403e'), rgb('#a39a98'), Math.min(1, t * 0.9 + r() * 0.2)), glow: t < 0.12 ? 0.3 : 0 });
+      }
       break;
     }
     case 'butte': {

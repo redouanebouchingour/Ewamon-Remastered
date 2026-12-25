@@ -5,6 +5,7 @@
 import type { BufferGeometry } from 'three/webgpu';
 import type { ZoneSpec } from '../contracts.js';
 import { surfaceDef, type SurfaceId } from '../materials/surfaces.js';
+import { bakeMirror } from '../materials/waterMirror.js';
 import { heightClamped } from '../terrain/field.js';
 import { layoutOf } from './layout.js';
 import { createPrng } from './prng.js';
@@ -88,8 +89,10 @@ export function* vistaSteps(spec: ZoneSpec): Steps<BufferGeometry | null> {
   for (let s = 0; s < S; s++) { const a = ring[s]![0]!; const b = ring[(s + 1) % S]![0]!; g.quad([a.p[0], a.p[1] - 14, a.p[2]], [b.p[0], b.p[1] - 14, b.p[2]], b.p, a.p, a.skin, b.skin, b.skin, a.skin); }
   yield 'vista:land';
   // ---- the horizon's own ----
-  def.places.forEach((p, i) => buildPlace(g, p, Math.max(-2, landAt(def.land, (Math.atan2(p.x, -p.z) * 180) / Math.PI).rise * 0.12), seed + i * 977));
+  g.sign(true); def.places.forEach((p, i) => buildPlace(g, p, Math.max(-2, landAt(def.land, (Math.atan2(p.x, -p.z) * 180) / Math.PI).rise * 0.12), seed + i * 977)); g.sign(false);
   yield 'vista:places';
+  let mirror: Uint8Array<ArrayBuffer> | null = null; const lake = layoutOf(spec).water.reduce<number | null>((y, b) => (def.mirror !== undefined && Math.hypot(b.cx - def.mirror.x, b.cz - def.mirror.z) < 160 ? Math.max(y ?? b.level, b.level) : y), null);
+  if (def.mirror !== undefined && lake !== null) { const far = g.build(); mirror = bakeMirror(far, def.mirror.x, lake, def.mirror.z); far.dispose(); yield 'vista:mirror'; }
   // ---- the zone itself, where it is wider than the camera sees ----
   if (spec.regions !== undefined && h.size > 440) {
     g.zone(true);
@@ -119,7 +122,9 @@ export function* vistaSteps(spec: ZoneSpec): Steps<BufferGeometry | null> {
       if (Math.round((x + half) / T) % 6 === 5) yield 'vista:woods';
     }
   }
-  return g.build();
+  const out = g.build();
+  if (mirror !== null && def.mirror !== undefined) out.userData['ewaMirror'] = { data: mirror, x: def.mirror.x, y: lake, z: def.mirror.z, r: def.mirror.r };
+  return out;
 }
 
 /** A region's ground and what is mixed into it, as the horizon sees them. */

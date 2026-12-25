@@ -29,6 +29,9 @@ export class FarGeometry {
   /** Where the pieces that follow stand: `near` true = they are part of the zone itself, drawn only where the zone is too far to be drawn. */
   constructor(private inZone = false) {}
   zone(on: boolean): this { this.inZone = on; return this; }
+  private landmark = false;
+  /** What follows is a landmark: it keeps more of its own colour in the haze than the land it stands in. */
+  sign(on: boolean): this { this.landmark = on; return this; }
 
   /** The middle of a soft heap (cloud, smoke, leaves) while one is written: its corners are lit from there out, not face by face. */
   round: P3 | null = null;
@@ -41,7 +44,7 @@ export class FarGeometry {
     for (const [p, s] of [[a, sa], [b, sb], [c, sc]] as const) {
       const o = this.round; const q = o === null ? 1 : Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) || 1;
       this.pos.push(p[0], p[1], p[2]); if (o === null) this.nrm.push(nx, ny, nz); else this.nrm.push((p[0] - o[0]) / q, (p[1] - o[1]) / q, (p[2] - o[2]) / q); this.col.push(s.color[0], s.color[1], s.color[2]);
-      this.how.push(s.glow ?? 0, s.water ?? 0, this.inZone ? 1 : 0);
+      this.how.push(s.glow ?? 0, s.water ?? 0, this.inZone ? 1 : this.landmark ? -1 : 0);
     }
   }
   quad(a: P3, b: P3, c: P3, d: P3, sa: Skin, sb: Skin = sa, sc: Skin = sa, sd: Skin = sa): void { this.tri(a, b, c, sa, sb, sc); this.tri(a, c, d, sa, sc, sd); }

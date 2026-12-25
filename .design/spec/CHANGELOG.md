@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.5.14 · Mirrorlake mirrors, and weather crosses the hills
+Why: the lake that is called a mirror showed only sky, the hills behind it stood still, and the volcano, seen from every road, was pale green with smoke like a caterpillar.
+Evidence: render `vista.test`; five of Utopia's roads and its lake by day, the lake at dusk and at night, at quality low in the sandbox; GPU time in pairs in render `IMPLEMENTATION-NOTES.md`.
+Affects: `packages/render/src/{materials/{waterMirror,graph}.ts,zone/{vista,vistaBuild,vistaPlaces,vistaShapes,system}.ts}`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.4.3 · The Dex knows every foe that stood there, once a battle
 Why: the second foe of a doubles battle and the lead of another trainer were fought and beaten without the Dex hearing of them.
 Evidence: server `doubles.test`.

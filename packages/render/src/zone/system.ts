@@ -4,12 +4,13 @@
  * the lighting (sky / bounce / fog) and the post grade; the hook re-picks chunk tiers and building LODs against
  * the main camera once per frame (zero allocation).
  */
-import type { Object3D, Group } from 'three/webgpu';
+import type { Object3D, Group, Mesh } from 'three/webgpu';
 import type { ZoneSpec } from '../contracts.js';
 import type { HarvestLevel, LightSource } from '../descriptors.js';
 import type { PunctualHandle } from '../lighting/rig.js';
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
+import { WaterMirror, showMirror } from '../materials/waterMirror.js';
 import type { GraphicsQuality } from '../quality.js';
 import type { FrameHook, HostContext } from '../renderer.js';
 import { createSliceStats, nextFrame, nextSlice, type SliceStats } from '../steps.js';
@@ -60,6 +61,7 @@ export class ZoneSystem implements FrameHook {
   /** The loaded zone's textures as its trainer walks (`textureStream.ts`), and what each zone had at its first picture. */
   private stream: { readonly of: ZoneHandleImpl; readonly s: TextureStream } | null = null;
   private glow = -1;
+  private mirrorOf: ZoneHandleImpl | null = null;
   private readonly first = new WeakMap<ZoneHandleImpl, readonly SurfaceId[]>();
 
   constructor(private readonly ctx: HostContext, private readonly clock: (() => number) | null = null) {}
@@ -194,6 +196,7 @@ export class ZoneSystem implements FrameHook {
   /** The far land's light, and how clear the air is for whoever looks at it: clearer the higher they are (`vista.ts`). */
   private farLand(z: ZoneHandleImpl, up: number, dtMs: number): void {
     const def = vistaOf(z.id); const day = this.ctx.day;
+    if (this.mirrorOf !== z) { this.mirrorOf = z; showMirror((z.group.getObjectByName('ewa:vista') as Mesh | undefined)?.geometry.userData['ewaMirror'] as Parameters<typeof showMirror>[0] ?? null); }
     if (def === null) { day.setAirClear?.(0); if (this.glow !== -1) { this.glow = -1; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, 1); } return; }
     const t = Math.min(1, Math.max(0, (up - 10) / 38)); const high = t * t * (3 - 2 * t); day.setAirClear?.(def.clear + (1 - def.clear) * 0.75 * high, high);
     const L = VistaLight; const sun = this.ctx.lighting.sun; const hemi = this.ctx.lighting.hemi; const sky = this.ctx.sky.dress; const lit = day.sample.daylight;
@@ -208,6 +211,7 @@ export class ZoneSystem implements FrameHook {
     if (g !== this.glow) { this.glow = g; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, g); }
     L.low.value.copy(sky.horizon.value); L.high.value.copy(sky.mid.value); L.glow.value.copy(sky.glow.value); L.glowAmt.value = sky.glowAmt.value;
     const f = this.ctx.fog.uniforms; L.air.value = f.aerialDensity.value; L.airFrom.value = f.aerialStart.value;
+    WaterMirror.light.value.set(L.sun.value.x * 0.55 + L.sky.value.x, L.sun.value.y * 0.55 + L.sky.value.y, L.sun.value.z * 0.55 + L.sky.value.z); WaterMirror.low.value.copy(sky.horizon.value);
     L.night.value = 1 - lit; L.clock.value = (L.clock.value + dtMs / 1000) % 3600; L.flash.value = stormFlash(L.clock.value);
   }
 

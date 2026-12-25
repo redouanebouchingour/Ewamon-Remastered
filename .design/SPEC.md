@@ -5288,7 +5288,10 @@ rest of the zone. Its vertices keep their place in the picture while their depth
 behind everything that is near. It holds: the land round the zone by compass (`land`), landmarks beyond it (`places`: a volcano, peaks, floating isles,
 crystals, a storm that flashes; on a route the sign of the town it leads to and of the one behind), and for a zone with regions a coarse copy of its own
 ground, lakes and woods for what the camera no longer draws. `VistaLight` is written once a frame from the sun, the sky and the haze. Landmarks fade in less haze
-than the ground, and never quite (`VISTA.beyond`, `VISTA.most`). `clear` thins the zone's own haze (`DayCycle.setAirClear`), more so from a height.
+than the ground, and never quite (`VISTA.beyond`, `VISTA.most`). `clear` thins the zone's own haze (`DayCycle.setAirClear`), more so from a height. Clouds' shadows cross it and mist drifts low through its hollows
+(`VISTA.shadow`, `VISTA.mist`); a landmark keeps more of its own colour (`signBeyond`, `signMost`). `mirror` gives a zone's water its horizon
+(`materials/waterMirror.ts`): seen once from the lake while the zone is built, into a strip round the compass that the water looks up; where something
+stands in it the sky's own reflection steps back. No second render, one texture for all water, nothing where a zone has none.
 
 ---
 
