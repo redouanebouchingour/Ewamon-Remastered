@@ -7,7 +7,7 @@
  * `pacedBuildAsync` is three 0.186's `NodeBuilder.buildAsync` with that one difference; `test/three-internals.test.ts` holds the revision,
  * `test/compile-pace.test.ts` the same shader text.
  */
-import type { WebGPURenderer } from 'three/webgpu';
+import type { Object3D, WebGPURenderer } from 'three/webgpu';
 import { nextFrame, nextSlice } from './steps.js';
 
 /** Build work between two frames of a background run (ms); a stage that is under way is finished. */
@@ -50,20 +50,22 @@ interface BackendLike {
   createRenderPipeline?(object: DrawnLike, promises: Promise<void>[] | null): void;
 }
 interface DrawnLike { readonly object: { readonly isQuadMesh?: boolean }; readonly material: { readonly name: string }; readonly pipeline?: object }
-interface PipelinesLike { getForRender(o: unknown, promises?: Promise<void>[] | null): object }
+interface PipelinesLike { getForRender(o: { readonly object: Object3D }, promises?: Promise<void>[] | null): object }
 
 /**
  * three keeps one pipeline for everything that draws alike. Whoever asks for one that somebody else asked for just before gets it at once, without a
- * promise, though the driver is still busy with it: `compileAsync` said "done" for a tree whose leaves could not be drawn yet. Its flat stand-in
- * went, its depth twin (a tiny program, ready long before) did draw, and where the leaves should be stood their shape in black. Now the second
- * waits for the same promise as the first.
+ * promise, though the driver is still busy with it: `compileAsync` says "done" for a tree whose leaves cannot be drawn yet. Its flat stand-in
+ * went, its depth twin (a tiny program, ready long before) did draw, and where the leaves should be stood their shape in black. The returned function
+ * gives what a compiled unit still waits for: it may be shown after that. The compile itself goes on: a worker that waited here asked for nothing
+ * new meanwhile, and the world took a third longer to fill in.
  */
-export function installSharedPipelines(gpu: WebGPURenderer): void {
+export function installSharedPipelines(gpu: WebGPURenderer): (unit: Object3D) => Promise<void>[] {
   const backend = gpu.backend as unknown as BackendLike;
   const pipelines = (gpu as unknown as { _pipelines?: PipelinesLike })._pipelines;
   const own = backend.createRenderPipeline;
-  if (typeof own !== 'function' || typeof pipelines?.getForRender !== 'function') return;
+  if (typeof own !== 'function' || typeof pipelines?.getForRender !== 'function') return () => [];
   const busy = new Map<object, Promise<void>>();
+  const uses = new WeakMap<Object3D, Set<object>>();
   backend.createRenderPipeline = function createRenderPipeline(o, promises) {
     const before = promises?.length ?? 0;
     own.call(backend, o, promises);
@@ -76,9 +78,17 @@ export function installSharedPipelines(gpu: WebGPURenderer): void {
   const get = pipelines.getForRender;
   pipelines.getForRender = function getForRender(o, promises = null) {
     const key = get.call(pipelines, o, promises);
-    const p = promises === null ? undefined : busy.get(key);
-    if (p !== undefined && !promises!.includes(p)) promises!.push(p);
+    if (promises !== null && busy.has(key)) { const u = uses.get(o.object); if (u === undefined) uses.set(o.object, new Set([key])); else u.add(key); }
     return key;
+  };
+  return (unit) => {
+    const out = new Set<Promise<void>>();
+    unit.traverse((x) => {
+      const keys = uses.get(x);
+      if (keys === undefined) return;
+      for (const k of keys) { const p = busy.get(k); if (p === undefined) keys.delete(k); else out.add(p); }
+    });
+    return [...out];
   };
 }
 

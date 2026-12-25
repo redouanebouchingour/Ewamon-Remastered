@@ -861,7 +861,7 @@ class RendererHost implements Renderer, HostContext {
     hideWaiting(this.scene);
     installLeanVelocity();
     installCompilePace(gpu, () => this.mayTakeTime(), this.pace);
-    if (backend === 'webgpu') installSharedPipelines(gpu);   // under the next one, which hands it its promises
+    if (backend === 'webgpu') this.owed = installSharedPipelines(gpu);   // under the next one, which hands it its promises
     if (backend === 'webgpu') installLatePipelines(gpu, () => this.sketch !== null, (m) => m.startsWith('ewa:sketch'));
     this.lighting.sunShadow.setStill(() => (this.zone !== null && !isDisposedHandle(this.zone) ? this.zone.group : null));
     installDepthTwins(gpu, this.camera3, () => this.depthTwins);
@@ -1114,6 +1114,7 @@ class RendererHost implements Renderer, HostContext {
     const t0 = this.clock !== null ? this.clock() : null;
     let next = 0; let done = 0; let objects = 0; let cast = 0;
     const waiting = [...items];
+    const tail: Promise<void>[] = [];
     const hidden = new Set(background ? waiting.filter((it) => !isShown(it.object)) : []);
     const workers = Math.max(1, Math.min(concurrency, items.length));
     const report = (fin: boolean): void => {
@@ -1140,7 +1141,7 @@ class RendererHost implements Renderer, HostContext {
             if (!item.owned) this.shadowCompiled.add(item.object);
             await this.compileShadowUnit(item, run, this.standInOwner(item, run));
           }
-          if (!run.cancelled) this.ungate(item.object);
+          this.whenDrawable(item.object, run, tail, () => this.ungate(item.object));
           done++;
           report(false);
         }
@@ -1163,7 +1164,7 @@ class RendererHost implements Renderer, HostContext {
               if (!item.owned) this.shadowCompiled.add(item.object);
               await this.compileShadowUnit(item, run, this.standInOwner(item, run));
             }
-            if (!run.cancelled) this.ungate(item.object);
+            this.whenDrawable(item.object, run, tail, () => this.ungate(item.object));
           }
           cast++;
           report(false);
@@ -1172,6 +1173,7 @@ class RendererHost implements Renderer, HostContext {
       const wave = async (job: () => Promise<void>): Promise<void> => { next = 0; await Promise.all(Array.from({ length: workers }, job)); };
       if (background) await wave(worker);
       else { await wave(scenes); if (!run.cancelled) await wave(shadows); }
+      await Promise.all(tail);
     } finally {
       this.endCompileHold();
       if (background) { this.pacedRuns.delete(run); this.wanted = false; } else this.blockingQueues--;
@@ -1376,6 +1378,15 @@ class RendererHost implements Renderer, HostContext {
     this.sketch?.lift(o);
     o.traverse((x) => { const m = this.gated.get(x); if (m !== undefined) { x.layers.mask = m; this.gated.delete(x); } });
     this.lighting.sunShadow.refreshSoon();
+  }
+
+  /** The pipelines a compiled unit shares with others and that the driver still works on (`installSharedPipelines`). */
+  private owed: (unit: Object3D) => Promise<void>[] = () => [];
+  /** Runs `show` once everything `o` draws with is there: now, or with the last of it (then it is in `tail`, which whoever owns the run waits for). */
+  private whenDrawable(o: Object3D, run: CompileRun, tail: Promise<void>[], show: () => void): void {
+    const owed = this.owed(o);
+    if (owed.length === 0) { if (!run.cancelled) show(); return; }
+    tail.push(Promise.all(owed).then(() => { if (!run.cancelled) show(); }));
   }
 
   private isGated(o: Object3D): boolean {
@@ -1822,19 +1833,20 @@ class RendererHost implements Renderer, HostContext {
     await Promise.race([this.shown, new Promise((r) => setTimeout(r, SKETCH_PATIENCE_MS))]);
     this.pacedRuns.add(run);
     this.beginCompileHold();
-    let all = false;
+    let all = false; const tail: Promise<void>[] = [];
     try {
       const pull = (items: readonly CompileItem[], job: (it: CompileItem) => Promise<void>): Promise<unknown> => {
         let next = 0;
         const worker = async (): Promise<void> => { while (!run.cancelled && next < items.length) { const it = items[next++]!; await this.pace.pause(); if (!run.cancelled) await job(it); } };
         return Promise.all(Array.from({ length: Math.min(SKETCH_CONCURRENCY, Math.max(1, items.length)) }, worker));
       };
-      const paint = async (it: CompileItem): Promise<void> => { await this.compileUnit(it, run); await textures; if (!run.cancelled) this.ungate(it.object); };
+      const paint = async (it: CompileItem): Promise<void> => { await this.compileUnit(it, run); await textures; this.whenDrawable(it.object, run, tail, () => this.ungate(it.object)); };
       await pull(near, paint);
-      if (!run.cancelled) bootMark('ewa:remembered-near');
-      await pull([...this.unready.waiting], async (it) => { await this.compileUnit(it, run); if (!run.cancelled) this.unready.done(it); });
+      void Promise.all(tail).then(() => { if (!run.cancelled) bootMark('ewa:remembered-near'); });
+      await pull([...this.unready.waiting], async (it) => { await this.compileUnit(it, run); this.whenDrawable(it.object, run, tail, () => this.unready.done(it)); });
       await pull(far, paint);
       await pull([...near, ...far], async (it) => { await this.compileShadowUnit(it, run, this.standInOwner(it, run)); });
+      await Promise.all(tail);
       all = !run.cancelled;
     } finally {
       if (!all && !this.disposed) this.freeUnready();   // left through a gate meanwhile, or it broke

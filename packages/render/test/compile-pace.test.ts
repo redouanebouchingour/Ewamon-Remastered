@@ -105,28 +105,33 @@ describe('a pipeline two meshes share', () => {
     const cache = new Map<string, object>(); const finish: (() => void)[] = []; let asked = 0;
     const backend = { createRenderPipeline: (_o: unknown, p: Promise<void>[] | null) => { asked++; if (p !== null) p.push(new Promise<void>((r) => { finish.push(r); })); } };
     const _pipelines = {
-      getForRender(o: { look: string; pipeline?: object }, p: Promise<void>[] | null = null): object {
+      getForRender(o: { object: Object3D; look: string; pipeline?: object }, p: Promise<void>[] | null = null): object {
         const have = cache.get(o.look); if (have !== undefined) return (o.pipeline = have);
         const made = {}; cache.set(o.look, made); o.pipeline = made; backend.createRenderPipeline(o, p); return made;
       },
     };
-    installSharedPipelines({ backend, _pipelines } as unknown as WebGPURenderer);
-    return { get: (look: string, p: Promise<void>[] | null) => _pipelines.getForRender({ look }, p), finish, asked: () => asked };
+    const owed = installSharedPipelines({ backend, _pipelines } as unknown as WebGPURenderer);
+    return { owed, get: (object: Object3D, look: string, p: Promise<void>[] | null) => _pipelines.getForRender({ object, look }, p), finish, asked: () => asked };
   };
 
-  it('whoever asks second waits for it too, and nobody once it is there', async () => {
-    const t = three(); const a: Promise<void>[] = []; const b: Promise<void>[] = []; const c: Promise<void>[] = [];
-    t.get('leaves', a); t.get('leaves', b);
-    expect(t.asked()).toBe(1); expect(a).toHaveLength(1); expect(b).toEqual(a);
-    let ready = false; void Promise.all(b).then(() => { ready = true; });
-    await Promise.resolve(); expect(ready).toBe(false);
-    t.finish[0]!(); await Promise.all(b); await Promise.resolve();
-    t.get('leaves', c); expect(c).toHaveLength(0);
+  it('whoever asks second is not held up, and knows what it still waits for', async () => {
+    const t = three(); const one = new Object3D(); const tree = new Object3D(); const leaves = new Object3D(); tree.add(leaves);
+    const a: Promise<void>[] = []; const b: Promise<void>[] = [];
+    t.get(one, 'leaves', a); t.get(leaves, 'leaves', b); t.get(leaves, 'depth', b);
+    expect(t.asked()).toBe(2); expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);                       // only what it asked for itself: the depth twin
+    expect(t.owed(tree)).toHaveLength(2);
+    t.finish[1]!(); await b[0]; await Promise.resolve();
+    expect(t.owed(tree)).toEqual(a);                 // the twin is there, the leaves are not
+    t.finish[0]!(); await a[0]; await Promise.resolve();
+    expect(t.owed(tree)).toEqual([]);
   });
 
-  it('a frame waits for nothing, and what it builds itself is there at once', () => {
-    const t = three(); const a: Promise<void>[] = [];
-    t.get('bark', null); t.get('bark', a);
-    expect(a).toHaveLength(0);
+  it('what a frame builds itself is there at once, and what a frame draws waits for nothing', () => {
+    const t = three(); const o = new Object3D(); const p = new Object3D();
+    t.get(o, 'bark', null); t.get(o, 'bark', []);
+    expect(t.owed(o)).toEqual([]);
+    t.get(o, 'stone', []); t.get(p, 'stone', null);
+    expect(t.owed(p)).toEqual([]);
   });
 });
