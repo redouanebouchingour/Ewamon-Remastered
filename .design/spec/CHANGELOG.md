@@ -6,6 +6,26 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.32, §4.4, §4.7; `20-client.md` §20.4.18, §20.9.9q · A trail for everybody, and a page that says what is left
+Why: one catch ended the season's roamer for the whole server, and meeting it was a roll of the dice; and nothing showed a Champion in one look what was still there for them.
+Evidence: content `roamer.test`; persist `champion.test`; server `roamer.test`; protocol `server-messages.test`; client `roamer-trail.test`, `whats-left.test`.
+Affects: `packages/persist/{drizzle/0038_after_the_title.sql,src/{schema,repos}/champion.ts}`; `packages/content/src/{roamerTrail,index,data/roamer}.ts`; `packages/protocol/src/{rest,messages/{client,server}}.ts`; `packages/server/src/{game/{roamerTrail,rumours},rooms/{ZoneRoom,battleSession},rest/routes/{seasons,rumours}}.ts`; `packages/render/src/worldfx/{tracks,index}.ts`; `packages/client/src/{scene/{RoamerViews,World3D,interaction},state/roamerTrail,guide/{sides,state},data/{whatsLeft,legends,unlocks},screens/{ChampionScreen,MapScreen},app/{router,TopBar}}.ts(x)`.
+
+## 2026-12-25 · `00-spine.md` §3.3, §4.4, §4.7; `30-server-netcode.md` §30.4.9; `20-client.md` §20.9.9c · The battle tower has five floors, a keeper on each, and a new week every Monday
+Why: whoever came with a creature under fifty fought below everybody else, all opponents were the same nameless figure, and every seventh win paid the same for ever. Now everybody stands at fifty, a floor has a rule of the league and somebody you have met, and a floor pays once a week.
+Evidence: content `tower.test`; server `postgame.test` (a floor, a climb over Sunday midnight, the title, an old run, `GET /tower`), `tower-sim.test`; client `postgame.test`; protocol `server-messages.test`, `rest.test`. Not seen in the real client by who built it.
+Affects: `packages/content/src/{data/{tower,windRound,interiors},flags,validate,types,index}.ts`; `packages/protocol/src/{rest,messages/server}.ts`; `packages/server/src/{rooms/{towerSession,battleSession},rest/{app,routes/tower}}.ts`, `scripts/tower-sim.ts`; `packages/client/src/{world/TowerModal.tsx,world/TowerModal.module.css,battle/{foe,hallRule},scene/World3D,data/unlocks}.ts`.
+
+## 2026-12-25 · `00-spine.md` §3.3, §4.4, §5; `20-client.md` §20.9.9c; `30-server-netcode.md` §30.4.4 · A rematch knows you
+Why: after the title the twelve said the same sentence every day and brought the same six every day, whatever had happened since and however they had lost.
+Evidence: content `rematch-talk.test` (every condition can come true, every line fits, nothing twice running); server `rematch.test` (every trainer against every grown species; from the history through the battle to the client; a careful Champion wins within 15 points of before against a studied Mira, Veil and Zeon); client `rematches.test`.
+Affects: `packages/content/src/{data/rematchTalk,index}.ts`; `packages/persist/src/{repos/history,types}.ts`; `packages/protocol/src/{messages/server,rest}.ts`; `packages/server/{scripts/{rematch-sim,climb-sim}.ts,src/{game/rematch,rooms/{battleSession,ZoneRoom}}.ts}`; `packages/client/src/{state/{rematches,losses,ui}.ts,scene/{dialogue,World3D}.ts,battle/{BattleController,replay}.ts,battle/BattleResultCard.tsx}`.
+
+## 2026-12-25 · `00-spine.md` §3.14, §4.7; `20-client.md` §20.9.2c, §20.9.9o; `50-verification-budget.md` rows · The guide says whom to train, and the Daycare teaches
+Why: before the Wardens and the rematches the guide said "train" and not with whom, and its own content knew. The Daycare gave a Lv 1 egg and nobody told anybody it exists. Eight levels a stay, five under the best and never past Lv 60 let the box catch up and never the front.
+Evidence: content `daycare.test`; server `breeding.test`; protocol `rest.test`; client `guide-train.test`, `guide-road.test` (never silent), `guide.test`, `lesson.test`, `third-hour.test`, `near-here.test`, `breeding.test`.
+Affects: `packages/content/src/{counter,index}.ts`, `src/data/{daycare,townsfolk}.ts`; `packages/protocol/src/rest.ts`; `packages/server/src/{game/breeding,rest/routes/daycare,rooms/eggWalk}.ts`; `packages/client/src/{guide/{train,lesson,objective,champion,zones,sides,state}.ts,state/{daycareLessons,moments,returnVisit}.ts,data/unlocks.ts,screens/DaycareScreen.tsx,world/{MomentCard,ReturnCard}.tsx}`.
+
 ## 2026-12-25 · `00-spine.md` §3.4, §3.35 · Side stories
 Why: a reviewer gave the words a 7: right, and nothing one repeats to a friend. The errands between the badges had an objective and a price, and nobody in them
 wanted anything.

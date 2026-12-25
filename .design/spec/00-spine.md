@@ -1222,18 +1222,50 @@ export const LEAGUE_REMATCH: readonly LeagueRematch[];          // 12 rows
 export const LEAGUE_REMATCH_COOLDOWN_DAYS = 1;                   // between two rematch WINS against the same trainer
 export function leagueRematchFlag(leagueId: string): string;     // `league:<id>:rematchAt` — server bookkeeping, cleared + re-set on every rematch win so its set time moves
 export const POSTGAME_FLAG = 'champion:zeon:beaten';
-export interface TowerDef {
-  readonly levelCap: 50; readonly teamSize: 3; readonly setLength: 7;
+export interface TowerDef {                        // amended 2026-12-25: five floors, keepers, a week
+  readonly levelCap: 50; readonly teamSize: 3; readonly setLength: 4;   // fights on a floor, the keeper's included
+  readonly floors: 5;                              // the floors that pay
   readonly attendantId: 'solenne.league.tower';    // the league hall foyer's InteriorNpc, role 'tower'
-  readonly trainerId: 'tower.challenger'; readonly trainerName: 'Tower Challenger';
-  readonly pools: readonly (readonly string[])[];   // 4 tiers of non-legendary fully evolved species, banded by base-stat total
+  readonly trainerId: 'tower.challenger'; readonly trainerName: 'Climber';   // the id only in fights from before the keepers (replays)
+  readonly pools: readonly (readonly string[])[];       // 4 bands of non-legendary fully evolved species by base-stat total: arena training, the daily challenge, the Dreamrift sim
+  readonly floorPools: readonly (readonly string[])[];  // who a climber on floor n brings (index n - 1; the sixth serves every floor above); floor 1 also half-grown species
 }
 export const TOWER: TowerDef;
-export function towerTier(wins: number): number;                 // min(pools.length − 1, floor(wins / setLength))
-export function towerSetReward(set: number): { money: number; items: Record<string, number> };   // money 2 500 × set (≤ 15 000) + items
+export function towerWeek(atMs: number): number;                  // weeks since Monday 1970-01-05 00:00 UTC
+export function towerWeekEnds(week: number): number;              // unix ms
+export function towerPosition(wins: number): { floor: number; fight: number };   // what comes after `wins` wins, both from 1
+export type TowerRule = Exclude<HallRule['kind'], 'hold'>;
+export function towerRule(week: number, floor: number): TowerRule;       // drawn from the week's number; see below
+export function towerHall(rule: TowerRule): HallOpts;                    // the league's own rule and numbers (data/halls.ts)
+export function towerRuleText(rule: TowerRule): { name: string; rule: string };  // HALL_RULE_TEXT; `echo` without Kirei
+export const TOWER_KEEPERS: Record<TowerRule, TowerKeeper>;              // { rule, person, name, look, pre, post }
+export function towerKeeperTeam(week: number, floor: number): readonly string[]; // three species, the same for everybody that week
+export const TOWER_REWARDS: readonly TowerReward[];                      // floor 1..5
+export function towerReward(floor: number): TowerReward | null;
+export function towerFoe(trainerId: string): { name; title; look; keeper } | null;   // `tower.keeper.<rule>`, `tower.climber.<n>`, the old `tower.challenger`
+export const TOWER_FLAG = 'tower:five_floors';                           // FLAG_TITLES: "Five Floors Up"
 ```
 
-`validate.ts` adds: one rematch per league row, levels in range, reward ×1.5, legendary rule, nickname ≤ 16; every tower pool ≥ 6 species, all known and non-legendary; every set-reward item known. The bind-set cap (§3.10 rule 11) is unchanged — rematch and tower teams are battle-only.
+**The battle tower** <!-- amended 2026-12-25 -->. A climb is 3v3 singles with everybody at exactly Lv 50 (core `atLevel`: raised or lowered), healed before every fight, and ends at the first loss. A floor is four fights, three climbers and then the floor's keeper, all under one of the league's hall rules (never the Champion's `hold`). `towerRule` draws five different ones per week (`createRng('tower:<week>:<n>')`): floors 1 and 2 from `roots`, `forge`, `tide`, `wind`, `count`, floors 3 to 5 from all that are left; an odd week draws again until no floor has the rule it has in the week before or after. Above floor 5 come the six rules the week has left, then all eleven round and round, for the board only. A keeper is somebody the player has met: a trainer of the gym hall the rule comes from, and for the Wardens' three rules the League Nurse (`count`), the Herald (`echo`) and the Tower Attendant (`ledger`). Their three species fit the rule and are the same for everybody that week: Grass, Fire, Water, Rock / Steel, Ghost / Dark, Flying / Dragon for `roots`, `forge`, `tide`, `wall`, `dark`, `wind`; Electric or very fast with an Electric one last (`coils`); Steel or thick-skinned with a Steel one last (`anvil`); those who mend or have much HP (`count`); those whose four moves all hit, so none has to be written twice (`ledger`); three of one type (`echo`).
+
+| Floor | Paid once a week, for beating its keeper |
+|---|---|
+| 1 | 2,000 money, Rare Candy |
+| 2 | 3,000 money, Max Revive |
+| 3 | 4,000 money, Rare Candy |
+| 4 | 5,000 money, Max Revive |
+| 5 | 6,000 money, Big Nugget, Rare Candy; the first time ever the title "Five Floors Up" |
+
+Balance is held by the floors' bands, not by levels: `packages/server/scripts/tower-sim.ts` (a sensible player, five ordinary teams, 650 climbs in 26 weeks) gets past the keeper of floor 1 to 5 in 73, 37, 19, 8 and 2 % of the climbs; `tower-sim.test.ts` pins it loosely.
+
+**A rematch knows the player** <!-- added 2026-12-25 -->. `data/rematchTalk.ts`, `REMATCH_TALK`: one row per league trainer, `{ leagueId, openings, closings, studied }`. An
+opening is `{ id, when, line }`; `when` holds only what the client already has: `flags`, `caught`, `dex`, `starter` (the lead is the partner the journey began
+with), `brings` / `lacks` (types in the party), `wins` (beaten again so often). `rematchOpening(leagueId, known)` takes the first row that is true and was
+not said yet, then the one said longest ago; the authored `pre[0]` is always the last of the round. `rematchClosing(leagueId, wins)` goes round `post[0]` and the
+closings; `rematchStudied(leagueId, speciesName)` is the word for somebody new. Every line at most 140 characters, no unknown flag, true for the save it is said
+to. The server reads none of it.
+
+`validate.ts` adds: one rematch per league row, levels in range, reward ×1.5, legendary rule, nickname ≤ 16; every tower pool and floor band ≥ 6 species, all known and non-legendary; a full keeper's team on every paying floor of half a year of weeks; every floor-reward item known; the title's flag registered. The bind-set cap (§3.10 rule 11) is unchanged, rematch and tower teams are battle-only.
 
 ### 3.4 Quests
 
@@ -1526,7 +1558,8 @@ leaves two creatures there (slot kind `daycare`); two that can breed give one eg
 time, one waiting at a time. Rules, chosen to read in one line each:
 - **Who breeds** (`breedRefusal`): two of one family (`evolutionRoot`) or two that share a type; never a legendary or
   mythical (`SpeciesDef.legendary`). Tower and arena teams are never persisted, so they never reach the Daycare.
-- **What hatches** (`eggSpecies`): the first stage of the family of the creature left FIRST, at `HATCH_LEVEL` 1.
+- **What hatches** (`eggSpecies`): the first stage of the family of the creature left FIRST, at `hatchLevel(badges, champion)`, decided as it hatches: 5 per badge, at least 1, at most 30; 30 for a Champion (`POSTGAME_FLAG`).
+  The egg by the fire (§3.25) keeps its own level. <!-- amended 2026-12-25: lessons with the keeper -->
 - **Moves** (`eggMoves`, `hatchMoves`): its level moves with the egg moves (moves either parent knows, first parent's
   first, that the hatchling's species learns by level-up at any level or by TM under `canLearnMachineMove`; at most 4)
   in place of the oldest, at most four.
@@ -1544,6 +1577,15 @@ time, one waiting at a time. Rules, chosen to read in one line each:
   server from accepted movement. At most `EGG_MAX` 12 eggs in all.
 - **Challenge runs**: while a Nuzlocke or Hardcore run is active the Daycare takes no creature and gives no egg, and
   carried eggs count no steps (a run's creatures are the first encounter of each route); taking one back is allowed.
+- **Lessons** <!-- added 2026-12-25 --> (`daycareLesson(leftAt, now, level, best)`, numbers in `DAYCARE_LESSONS`): whoever is with the
+  keeper learns there, one guest or two, whether the pair can breed or not. A level every 30 minutes of real time, at most 8 a stay, never past 5 levels
+  under the best other creature of the trainer at the moment it is taken back (party, box and the other guest; not a fallen one, not one that is listed or
+  in escrow), never past Lv 60. The price is 150 x levels x (the level it came at / 10, rounded up), said before it is paid. The player pays for the
+  levels that were on the screen, never for one that came in between; without the money it comes back as it was, for nothing.
+  The server computes, charges and teaches in the transaction of `POST /daycare/take`; the client previews with the same function. Exp becomes that of the
+  new level, hp grows with it (one that is down stays down), a move of those levels goes into a free slot, others are offered the way a level from the
+  bench offers them; it never evolves there. A stay begins as it is left (`daycare_stays`, migration 0038); for a guest from before that table, with the first look.
+  During a challenge run nobody learns; the stay runs on, so whoever is fetched after the run has its lessons. A guest is not tradeable.
 
 ### 3.15 Nemeses
 <!-- added 2026-10-21: nemeses, the user's approved pitch (a wild creature that beats or escapes you remembers you) -->
@@ -2007,6 +2049,19 @@ A trainer whose whole team is out is never left before a fight nobody can fight 
 - **Who may**: only a party in which nobody can fight, so it is neither a free potion nor a way to travel. Staying is always the other choice.
 - **On offer**: a trainer, a leader or a legendary in front of such a party offers this instead of the fight (§20.9.2).
 
+### 3.32 The roamer's trail <!-- added 2026-12-25: a trail for everybody -->
+
+One roaming legendary per season (`roamerOf(season)`: raikitsune, sunjaw, hyoryu in turn, Lv `ROAMER_LEVEL` 50), and every trainer with `ROAMER_TRAIL.badges` 6 has a trail of
+their own (content `roamerTrail.ts`; until 2026-12-25 it was one encounter in sixteen on one route, and the first catch ended it for everybody).
+
+- **The trail** follows from (player, season, `leg`): `trailZone` leads over every one of the eight routes the trainer may walk before one comes back, never the same twice
+  running; `roamerTrail` lays three tracks and a lair on it, on dry open ground the spawn reaches, 4 to 14 m off the road at first, then 26 to 46 m from one to the next, 7 m clear of
+  everything the zone keeps there. Each track points at the next.
+- **Following it**: tracks are read in order, from within `reachM` 3 m; after the third the creature stands at the lair. The fight is an ordinary wild one (flee and catch allowed, repel does not matter).
+- **Not caught**: it gets away: `leg + 1`, a new route, tracks from the first. It keeps what was done to it: what was left of its HP plus `mends` 15 hundredths, at least `least` 10 (`trailMends`); beaten down, it comes back whole.
+- **Caught**: the trail ends for that trainer until the next season, and for nobody else. The season's first catcher is recorded once (`season_legends`, the Dex names them).
+- Kept in `roamer_trails` (migration 0038). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
+
 ### 3.35 Side stories <!-- added 2026-12-25: side stories -->
 
 Six small stories between the second badge and the Champion (content `data/tales.ts`, rules `tales.ts`, server `game/tales.ts`, client
@@ -2222,10 +2277,15 @@ Rate limits (per client, sliding window; excess is dropped with one `error { cod
 ### 4.4 Server → client messages
 
 ```ts
+/** On battleStart and battleResync of a league rematch, absent in every other battle (a first league fight included). <!-- added 2026-12-25 --> */
+export interface RematchMark {
+  readonly wins: number;                 // how often this player had beaten the trainer again before this fight: 0 = the first rematch
+  readonly studied: readonly number[];   // party slots of the trainer's side that are new since last time (at most two, never the last)
+}
 export type ServerMessage =
   | { readonly type: 'battleStart'; readonly battleId: string; readonly format: BattleFormat; readonly seat: 0 | 1;
       readonly state: BattleState; readonly events: readonly BattleEvent[]; readonly stateDigest: string;
-      readonly deadlineMs?: number }   // amended 2026-10-12: the turn timer — ms left before the §30.4.3 deadline auto-acts, as sent (absent in raids and on the last turn)
+      readonly deadlineMs?: number }   // amended 2026-10-12: the turn timer, ms left before the §30.4.3 deadline auto-acts, as sent (absent in raids and on the last turn). `rematch?: RematchMark` on both, amended 2026-12-25
   | { readonly type: 'battleEvents'; readonly battleId: string; readonly turn: number; readonly events: readonly BattleEvent[];
       readonly stateDigest: string; readonly rng: RngState; readonly deadlineMs?: number }
   | { readonly type: 'battleResync'; readonly battleId: string; readonly state: BattleState; readonly stateDigest: string; readonly deadlineMs?: number }
@@ -2254,9 +2314,10 @@ export type ServerMessage =
   | { readonly type: 'rankedStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly rating: number; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null;
       readonly reason: 'left' | 'busy' | 'party' | 'cancelled' | 'started' | null }                                // Phase D13 (30-server-netcode.md §30.4.5a); sent last in SERVER_MESSAGE_TYPES
+  | { readonly type: 'roamerTrail'; readonly season: number; readonly species: string; readonly leg: number; readonly found: number; readonly hpPct: number; readonly caught: boolean; readonly zoneId: ZoneId | null }   // added 2026-12-25 (§3.32): on joining and on every change; interact kind 'trail' (targetId 'track:0'..'track:2', 'lair') reads the next track or meets it
   | { readonly type: 'towerState'; readonly phase: 'fighting' | 'won' | 'lost' | 'ended'; readonly streak: number; readonly runWins: number; readonly best: number;
       readonly set: number; readonly fight: number; readonly picks: readonly string[];
-      readonly reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null }      // Phase D14 (30-server-netcode.md §30.4.9); after rankedStatus in SERVER_MESSAGE_TYPES
+      readonly reward: { readonly money: number; readonly items: Readonly<Record<string, number>> } | null; readonly week?: number; readonly title?: string }      // Phase D14 (30-server-netcode.md §30.4.9); after rankedStatus in SERVER_MESSAGE_TYPES; amended 2026-12-25: set = the floor, fight 1..4; week = content towerWeek of the climb's start; title = the title this win earned
   | { readonly type: 'eggHatched'; readonly eggId: string; readonly creature: CreatureInstance; readonly placement: 'party' | 'box';
       readonly parents: readonly [string, string]; readonly zoneId: string }   // added 2026-10-21: breeding (30-server-netcode.md §30.4.3a): a carried egg hatched; after the inventoryDelta adding it; after towerState in SERVER_MESSAGE_TYPES (25 variants)
   | { readonly type: 'nemesisAmbush'; readonly battleId: string; readonly nemesisId: string; readonly name: string; readonly title: string; readonly speciesId: string;
@@ -2384,6 +2445,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /seasons` <!-- added 2026-10-20: ranked seasons --> | - | `SeasonsRes { current: { season, startsAt, endsAt, finalsAt, finals, top }, past: { season, startsAt, endsAt, finalsAt, top }[] }`: the running season (content `seasonAt`) with its top eight so far, and the latest six closed seasons' top eight; a row is `{ rank, username, rating, wins, losses, title: 'champion' \| 'finalist' \| null }`; banned trainers left out | bearer |
 | `GET /seasons/:season?page=` <!-- added 2026-10-20 --> | - | `SeasonStandingsRes { season, rows }`: a closed season's final standings, 50 a page; 404 for a season not closed | bearer |
 | `GET /seasons/titles/:username` <!-- added 2026-10-20 --> | - | `SeasonTitlesRes { username, titles: { season, rank, title }[] }`: every season the trainer ended in the top eight, newest first; 404 unknown or banned | bearer |
+| `GET /tower` <!-- added 2026-12-25 --> | - | `TowerRes { week, endsAt, paid, best, rank, board: { name, best }[] }`: the tower's week as the caller stands in it: the highest floor paid, the most wins in one climb, the place (null: none, or below the hundredth), the first five names (highest first, of two as high the earlier; banned players left out). For a caller on a climb it is the week the climb began in. Rules, keepers and rewards follow from `week` in content | bearer |
 | `GET /arena/live` <!-- added 2026-10-20: spectator mode --> | - | `LiveListRes { matches: { matchId, kind, finals, players: [{ name, rating }, { name, rating }], turn, startedAt }[] }` (≤ 50): the arena's queued two-player matches being fought (never a friend battle, training or the daily), League Finals first, then the highest rated pairs | bearer |
 | `GET /arena/live/:matchId` <!-- added 2026-10-20 --> | - | `LiveFeedRes`: the match row plus `replay { format: 'pvp', seat: 0, labels, seed, start, actions, digest }` (anonymised like a shared replay, a turn behind the players: `createBattle` + `resolveTurn` over `actions` ends on `digest`) and `outcome` (null while it goes on; the finished fight stays 3 min); 404 when there is none | bearer |
 | `GET /world/shadow` <!-- added 2026-10-20: honor shapes the world --> | - | `WorldShadowRes { season, zones: { zoneId, level: 1..4, light, shadow }[] }`: the zones a shadow lies over this season and the tally behind each; a zone not listed is clear | bearer |
@@ -2396,10 +2458,10 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /factions` <!-- added 2026-10-20: Majin vs Tenjin seasons --> | - | `FactionsRes { season, endsAt, mine: { side, points } \| null, points: { majin, tenjin }, members: { majin, tenjin }, top: { majin, tenjin }: { username, points }[] (≤ 5, banned left out), sky: side \| null, chronicle: { season, winner \| null, line }[] (≤ 6, newest first) }`: the season's two sides, the caller's, the side holding Solenne's sky (the last closed season's winner) | bearer |
 | `POST /factions/join` <!-- added 2026-10-20 --> | `{ side: 'majin' \| 'tenjin' }` | `FactionsRes`; the side holds for the season: the other side is 409 `alreadyJoined { side }`, the same side again is 200 | bearer |
 | `GET /factions/sky` <!-- added 2026-10-20 --> | - | `{ sky: side \| null }`: the last closed season's winner (null in season 1 or on a tie) | bearer |
-| `GET /legends` <!-- added 2026-10-20: one roaming legendary per season --> | - | `LegendsRes { season, species, zoneId \| null, movesAt \| null, caught: { season, species, username, at } \| null, past: { season, species, username, at }[] (≤ 50, newest first) }`: the season's roamer (content `roamerOf`), the route it is on and when it moves on while nobody has caught it, its first catcher this season, every season's first catcher | bearer |
-| `GET /daycare` <!-- added 2026-10-21: breeding --> | - | `DaycareRes { zoneId, pair: CreatureInstance[] (≤ 2, in the order left), refusal: 'legendary' \| 'unrelated' \| null, hatches: speciesId \| null, bandborn, eggAt \| null, eggReady, eggs: { id, place: 'party' \| 'box', stepsTotal, stepsWalked, bandborn, parents: [name, name], zoneId, laidAt }[] (≤ 64), carryMax, eggMax }` (content daycare.ts); anywhere | bearer |
+| `GET /legends` <!-- added 2026-10-20: one roaming legendary per season; amended 2026-12-25: `zoneId` is the route of the caller's own trail, `movesAt` always null --> | - | `LegendsRes { mine: { leg, found, hpPct, caught } \| null, season, species, zoneId \| null, movesAt \| null, caught: { season, species, username, at } \| null, past: { season, species, username, at }[] (≤ 50, newest first) }`: the season's roamer (content `roamerOf`), the route it is on and when it moves on while nobody has caught it, its first catcher this season, every season's first catcher | bearer |
+| `GET /daycare` <!-- added 2026-10-21: breeding --> | - | `DaycareRes { guests: { id, leftAt, best }[] (2026-12-25: since when each learns, and the level of the best of the trainer's others; 0 during a challenge run), zoneId, pair: CreatureInstance[] (≤ 2, in the order left), refusal: 'legendary' \| 'unrelated' \| null, hatches: speciesId \| null, bandborn, eggAt \| null, eggReady, eggs: { id, place: 'party' \| 'box', stepsTotal, stepsWalked, bandborn, parents: [name, name], zoneId, laidAt }[] (≤ 64), carryMax, eggMax }` (content daycare.ts); anywhere | bearer |
 | `POST /daycare/leave` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes { daycare, party, box }`: a party or box creature goes to the Daycare (slot kind `daycare`); 409 `notAtDaycare` outside Mirevale, `daycareFull` (two there), `challenge` (an active run), `fallen`, `InvalidSlot`, `PartyMinimum`; a pair that can breed sets the egg timer to now + `EGG_READY_MS` | bearer |
-| `POST /daycare/take` <!-- added 2026-10-21 --> | `{ id }` | `DaycareActionRes`: back to the party while it has room, else the box; the timer stops; 409 `notAtDaycare`, `InvalidSlot` | bearer |
+| `POST /daycare/take` <!-- added 2026-10-21; amended 2026-12-25: lessons --> | `{ id, levels? }` (0 to 20; absent or 0 = without lessons) | `DaycareTakeRes = DaycareActionRes + { money, lessons: { id, from, to, paid, learned: moveId[], offered: moveId[] } \| null }`; 409 `InsufficientFunds` as well, with nothing changed. As before: back to the party while it has room, else the box; the timer stops; 409 `notAtDaycare`, `InvalidSlot` | bearer |
 | `POST /daycare/collect` <!-- added 2026-10-21 --> | - | `DaycareActionRes`: the ready egg, carried while fewer than `EGG_CARRY_MAX` are, else boxed; the timer starts over; 409 `notAtDaycare`, `noEgg`, `eggsFull`, `challenge` | bearer |
 | `POST /eggs/:id/hatch` <!-- added 2026-12-24 --> | — | `EggHatchRes`: the egg by the fire (§3.25), once it has rested; 409 `eggResting`, `challenge` | bearer |
 | `POST /eggs/:id/move` <!-- added 2026-10-21 --> | `{ place: 'party' \| 'box' }` | `DaycareActionRes`; 409 `eggsCarried` past `EGG_CARRY_MAX`; 404 for anyone else's egg | bearer |
@@ -2687,7 +2749,7 @@ export const auditLog = pgTable('audit_log', {
 }, (t) => [index('audit_log_actor_idx').on(t.actorId, t.at), index('audit_log_action_idx').on(t.action, t.at)]);
 ```
 
-`players.x/z` use `real`; `real` is imported from `drizzle-orm/pg-core` alongside the others. `bigserial` likewise. `BattleStartSnapshot` is `{ readonly zoneId: string; readonly terrain: string; readonly sides: readonly [unknown, unknown]; readonly weather?: string; readonly slots?: 2; readonly noExp?: true; readonly catchBonus?: Readonly<Record<string, number>> }` (`slots` — Phase D6: a doubles battle; `noExp` — Phase D14: a battle tower fight) (the two `createBattle` sides, deep-copied before the call); with it a battle replays from the row alone — `createBattle({ id, format, seed, ...start })` then `resolveTurn` over `actions` reproduces `final_digest`. The original table (seed + actions only) could not replay without the starting parties. <!-- amended 2026-09-25: migration 0001_battle_replay, packages/server IMPLEMENTATION-NOTES S10/P6, packages/persist IMPLEMENTATION-NOTES "Server part 2 additions" --> There is no `party_slots`/`box_slots` table: the `(owner_id, slot_kind, slot_index)` unique index on `creature_instances` *is* the slot model, and a reorder is one transaction that rewrites `slot_index` for the affected rows.
+`players.x/z` use `real`; `real` is imported from `drizzle-orm/pg-core` alongside the others. `bigserial` likewise. `BattleStartSnapshot` (with `rematch?: { wins, studied }` since 2026-12-25: not a `createBattle` input, like `arena`; `ReplayStartSchema` carries it too) is `{ readonly zoneId: string; readonly terrain: string; readonly sides: readonly [unknown, unknown]; readonly weather?: string; readonly slots?: 2; readonly noExp?: true; readonly catchBonus?: Readonly<Record<string, number>> }` (`slots`, Phase D6: a doubles battle; `noExp`, Phase D14: a battle tower fight) (the two `createBattle` sides, deep-copied before the call); with it a battle replays from the row alone, `createBattle({ id, format, seed, ...start })` then `resolveTurn` over `actions` reproduces `final_digest`. The original table (seed + actions only) could not replay without the starting parties. <!-- amended 2026-09-25: migration 0001_battle_replay, packages/server IMPLEMENTATION-NOTES S10/P6, packages/persist IMPLEMENTATION-NOTES "Server part 2 additions" --> There is no `party_slots`/`box_slots` table: the `(owner_id, slot_kind, slot_index)` unique index on `creature_instances` *is* the slot model, and a reorder is one transaction that rewrites `slot_index` for the affected rows.
 
 ### 5.2 Repository interfaces
 

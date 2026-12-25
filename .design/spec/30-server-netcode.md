@@ -614,7 +614,7 @@ A transaction failure rolls everything back and the session keeps `before` as it
 |---|---|---|---|---|
 | `wild` | `engageSpawn` accepted | `kind: 'wild'`, one battler projected from the `SpawnRecord` (species default moves at that level via `learnableMoves`, `ability = record.ability` — rolled at spawn, spine §3.2 / roster-coverage A3, reconciled 2026-09-18 — `heldItem null`, `hp = maxHp`), `canFlee` on side 0, `canCatch` on side 0 | money 0; `trainerExp: TRAINER_EXP.wildWin` (+ `catch`/`catchNewSpecies` on catch; the catch ends the battle as `caught`, which is also a win for exp purposes) | — |
 | `trainer` | `interact { kind: 'npc', targetId }` on a `TrainerDef` within 3 m; refused if `story_flags` has `trainer:<id>:beaten` and (`rematchDays === null` or fewer than `rematchDays` days since the flag was set) | `kind: 'npc'`, `trainerId = TrainerDef.id`, team from content (same projection rule) | `money: TrainerDef.reward` (rematch: `floor(reward / 2)`); `trainerExp: trainerWin`; sets flag `trainer:<id>:beaten`; quest `defeatTrainer`/`winBattles` advance | — |
-| `league` | `interact { kind: 'gym', targetId: LeagueTrainer.id }` within 4 m of the gym marker; gyms require the previous badge in order (order 1 needs none); elite require all 8 badges and the previous elite (order); champion requires the 3 elite flags. Refused with `toast` when already beaten — until `champion:zeon:beaten` is held: then an already-beaten trainer (gym: badge held; Warden / Champion: its `setsFlags`) takes a **rematch** (Phase D14) unless `league:<id>:rematchAt` was set less than `LEAGUE_REMATCH_COOLDOWN_DAYS` (1) ago (toast "… wants a rest. Come back tomorrow for a rematch.", `error leagueLocked`) | `kind: 'npc'`, `trainerId = LeagueTrainer.id`, team verbatim from content including `nickname/ability/heldItem` | `money: reward`; `badge: LeagueTrainer.badge` via `awardBadge` (audit `badge.award`); `trainerExp: gymWin/eliteWin/championWin` by stage; `setFlags(setsFlags)`; `championWin` additionally sets `champion:zeon:beaten` — the id is `'zeon'`, and the check anywhere in server code is `=== 'zeon'`. **Rematch** (Phase D14): team = `LEAGUE_REMATCH[id].team` (verbatim, same projection), `money: LeagueRematch.reward` (×1.5), the same stage `trainerExp`, **no** badge, **no** `setsFlags`; `league:<id>:rematchAt` is cleared and re-set in the same transaction (its set time = this win) | — |
+| `league` | `interact { kind: 'gym', targetId: LeagueTrainer.id }` within 4 m of the gym marker; gyms require the previous badge in order (order 1 needs none); elite require all 8 badges and the previous elite (order); champion requires the 3 elite flags. Refused with `toast` when already beaten, until `champion:zeon:beaten` is held: then an already-beaten trainer (gym: badge held; Warden / Champion: its `setsFlags`) takes a **rematch** (Phase D14) unless `league:<id>:rematchAt` was set less than `LEAGUE_REMATCH_COOLDOWN_DAYS` (1) ago (toast "… wants a rest. Come back tomorrow for a rematch.", `error leagueLocked`) | `kind: 'npc'`, `trainerId = LeagueTrainer.id`, team verbatim from content including `nickname/ability/heldItem` | `money: reward`; `badge: LeagueTrainer.badge` via `awardBadge` (audit `badge.award`); `trainerExp: gymWin/eliteWin/championWin` by stage; `setFlags(setsFlags)`; `championWin` additionally sets `champion:zeon:beaten`, the id is `'zeon'`, and the check anywhere in server code is `=== 'zeon'`. **Rematch** (Phase D14): team = `LEAGUE_REMATCH[id].team` (verbatim, same projection), `money: LeagueRematch.reward` (×1.5), the same stage `trainerExp`, **no** badge, **no** `setsFlags`; `league:<id>:rematchAt` is cleared and re-set in the same transaction (its set time = this win) **From the second rematch on the trainer has studied** <!-- amended 2026-12-25 --> (`game/rematch.ts`): while `league:<id>:rematchAt` is held, the last won battle against them is replayed from `battle_history` and the damage counted per creature (a row that no longer replays: the two highest levels of its party). For each of the two that did the most (at least 15 % of the damage) one member of the authored team, never the last and never a legendary, gives way to a fully evolved, non-legendary species of the trainer's type, else sharing a type with their team, whose base stats add up to between 60 under and 10 over the one it replaces, with a move at that level that hits the threat at least twice as hard, and that takes no more than 1x from its types. Same level, no nickname, level moves; at most two; one if the first answers both; none if nobody fits. Chosen with the seed `rematch:<player>:<league>:<wins>`: the same team after a loss, another after a win. Always from the authored team, never on top of the last change. Reward, cooldown and hall stay; in the Champion's room the newcomer keeps the rule of whoever it replaces. |, |
 | `pvp` | challenge handshake (§30.4.5), a ranked match (§30.4.5a) or an arena match (§30.4.10: Elo only for `ranked`, no creature writes) | `kind: 'player'` | `money 0`, `trainerExp: pvpWin` / `pvpLoss` to loser; `ratingDelta` from `eloDelta(winner.rating, loser.rating)` applied with `applyRating` to both, floor 0 (repo); `rankedMatches + 1`; draw → `eloDrawDelta` | yes |
 | `raid` | §30.4.7 | shared boss `Side` | per participant: `trainerExp: raidClear`, `money: 50 * bossLevel`, catch window | — |
 
@@ -671,29 +671,40 @@ On `interact { kind: 'npc' | 'gym', targetId }` (distance and AOI checks passed)
 
 `ZoneState.harvestState` is never written by this path. Two players in one room can therefore see the same route as `intact` and `harvested`; each renders its own `harvestStateFor` (spine §3.5). Beats are idempotent per player through the done flag; `authority.test.ts` A17 asserts a forged `interact` on a speaker whose beat's `need` is unmet writes nothing.
 
-### 30.4.9 Battle tower (Phase D14) <!-- amended 2026-10-06: Phase D14 -->
+### 30.4.9 Battle tower (Phase D14) <!-- amended 2026-12-25: five floors, keepers, a week -->
 
 `packages/server/src/rooms/towerSession.ts` (`TowerSessions`, one per zone room; only Solenne holds `TOWER.attendantId`, the
-league hall foyer's interior NPC — elsewhere every `tower` message is refused `tooFar`). One run per player, in memory:
+league hall foyer's interior NPC: elsewhere every `tower` message is refused `tooFar`). One run (a climb) per player, held by the
+room and stored in `tower_runs`:
 
 1. `tower { action: 'start', picks }`: refused (`toast` + `error { notAllowed, detail }`) unless `champion:zeon:beaten` is held
-   (`locked`), no run is active (`running`), the player is in no battle / trade (`inBattle`), within `TOWER_RANGE_M` 3 m of the
-   attendant (`tooFar`), and `picks` are three distinct party creature ids (`badPicks`). Then `player_streaks.current = 0`
-   (`endRun`: a run starts at 0) and fight 1 starts.
-2. A fight: the picks as `capLevel(creature, TOWER.levelCap)` copies with synthetic `tower:<id>` ids (fully healed; the stored
-   rows are never written — `isPersistedId` skips them), against `towerTeam(seed = <runId>:<wins>, wins)` — `teamSize` distinct
-   species of `TOWER.pools[towerTier(wins)]`, Lv 50, seeded ability, level-up moves. `BattleCoordinator.startTower`: format
-   `trainer`, `CreateBattleOpts.noExp` (rides the start snapshot), `trainerId = TOWER.trainerId`, no inventory snapshot (items
-   refused `noItem`), no flee, no catch. `towerState { phase: 'fighting' }`.
-3. The end transaction (§30.4.3 step g) writes, instead of trainer rewards: a win → `streaks.recordWin` and, when the new
-   `current` is a multiple of `TOWER.setLength` (7), `towerSetReward(current / 7)` — money + items in the same transaction,
-   audit `tower.reward`, carried in `RewardsSummary.money/items`; a loss or a draw → `streaks.endRun` (current 0, best kept).
-   No exp, no trainer flag, no quest `win`. `towerState { phase: 'won', reward }` or `{ phase: 'lost' }` (run over).
+   (`locked`), no run is active (`running`; between fights the refusal brings the climb's `towerState` along), the player is in no battle / trade (`inBattle`), within `TOWER_RANGE_M` 3 m of the
+   attendant (`tooFar`), and `picks` are three distinct party creature ids that have not fallen (`badPicks`). Then
+   `player_streaks.current = 0` (`endRun`: a run starts at 0) and fight 1 starts.
+2. A fight: the picks as `atLevel(creature, TOWER.levelCap)` copies with synthetic `tower:<id>` ids (fully healed; the stored
+   rows are never written: `isPersistedId` skips them), against `towerFoes(<runId>:<wins>, week, wins)`: a climber
+   (`tower.climber.<n>`, a look of their own) with three species of the floor's band, or as the floor's fourth fight its keeper
+   (`tower.keeper.<rule>`) with the week's three; Lv 50, seeded ability, level-up moves. `BattleCoordinator.startTower`: format
+   `trainer`, `noExp` and the floor's hall rule (`climb { week, floor }` → `CreateBattleOpts.hall`), both in the start snapshot, so
+   a replay has them; no inventory snapshot (items refused `noItem`), no flee, no catch. `towerState { phase: 'fighting' }`.
+3. The end transaction (§30.4.3 step g) writes, instead of trainer rewards: a win → `streaks.recordWin` and
+   `champion.towerReached(week, current)`; when `current` is a multiple of `TOWER.setLength` (the keeper fell) and the floor pays,
+   `champion.towerPay(week, floor)`, and only if that says true `towerReward(floor)` (money + items, audit `tower.reward`, carried
+   in `RewardsSummary`); the fifth keeper the first time ever: `TOWER_FLAG`. A loss or a draw → `streaks.endRun` (current 0, best
+   kept). No exp, no trainer flag, no quest `win`. `towerState { phase: 'won', reward, title? }` or `{ phase: 'lost' }`.
 4. `tower { action: 'next' }` (within 8 m) → the next fight; `tower { action: 'quit' }` between fights → `endRun`, `towerState
-   { phase: 'ended' }`. Leaving the room (or a void / abandoned tower battle) ends the run the same way; a pick that left the
-   party between fights ends it with a toast.
+   { phase: 'ended' }`. Walking out of the zone, leaving mid-fight or a void battle ends the run the same way; a pick that left
+   the party between fights ends it with a toast.
+5. Rest: a run between fights survives a dropped line, a closed tab and a restart: joining Solenne within `TOWER_RUN_IDLE_MS`
+   (24 hours since the last win or resume) brings it back (`towerState` 'won'); later it is ended on that join, without a word.
+6. The week of a climb is the week it **began** in (`tower_runs.started_at`), to its last fight. A climb over Sunday midnight keeps
+   its floors, pays that week's rewards and stands on that week's board; the next climb belongs to the new week, which pays again.
+   So nothing is lost at midnight and no floor pays twice for one week.
+7. A run from before there were floors is told by its record: every win of a climb is written to `tower_weeks` in the same
+   transaction, so a run whose `current` is above its week's `best` is an old one. It is ended on resume with a toast, best streak
+   kept.
 
-`GET /leaderboard?mode=towerStreak` ranks `player_streaks.best` (§30.6.3).
+`GET /leaderboard?mode=towerStreak` ranks `player_streaks.best` (§30.6.3), all time; `GET /tower` has the week.
 
 ### 30.4.10 Arena PvP — battles outside the world <!-- amended 2026-10-11: arena PvP -->
 

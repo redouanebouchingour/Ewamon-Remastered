@@ -55,6 +55,17 @@ Each line is written up under the same heading in the client's or the render pac
   listens in scenes (render `stage/listening.ts`). The League Hall has galleries and a vault (render `zone/generators/leagueRoom.ts`): nothing of it
   touches the floor or the heightfield, and the battle sets are lit through its open middle.
 
+## After the title (2026-12-25)
+
+- Read `.design/after-the-title.md`: the tower's week, leaders who know you, a trail of the roamer for everybody, the Daycare's lessons, whom to train, the
+  page "What is left" (`/play/champion`).
+- Everything that depends on a week or a season follows from its number in content (`data/tower.ts` `towerWeek`, `roamerTrail.ts`), so client and server need not
+  tell each other who stands where. What was paid, found or left where is in migration 0038 (`repos.champion`).
+- Balance: `pnpm --filter @ewa/server sim:tower` for the floors, `scripts/rematch-sim.ts` for what a studied team costs a player. One table each decides what it pays
+  (`TOWER_REWARDS`, `DAYCARE_LESSONS`, `ROAMER_TRAIL`).
+- A new line for a leader who comes back goes into `data/rematchTalk.ts` with the condition under which it is true; the test proves that it can come true.
+- Fire in a bowl: an interior or generator notes its bowls in `userData.ewaFires`, and render `worldfx/braziers.ts` lights the nearest.
+
 ## The bells of Skyrend (2026-12-24)
 
 - Read `.design/skyrend.md`: badge seven to eight, a flight round eight bells under a wind that swings, the story of the socks and the lamps. SPEC §3.28, §30.3.13, §20.4.17.
