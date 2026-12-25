@@ -488,6 +488,7 @@ export class Stage implements BattleStage {
       film: new CatchFilm({
         rig: d.rig, post: d.post ?? null, calm: () => !d.effects().shake,
         alone: (on) => { const held = this.catcher.holding; for (const b of this.battlerList) if (b.bb !== held) b.bb.setShown(!on); },
+        ground: (x, z) => (this.main.wild ? this.standAt(x, z) : null),
       }),
       fx: (id, from, to, ms) => {
         if (this.disposed) return;

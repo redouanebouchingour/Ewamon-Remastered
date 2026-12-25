@@ -28,6 +28,8 @@ export const CATCH_FILM = Object.freeze({
   homeMs: 420,
   /** the result card stands in the middle: the creature moves aside, by this much (NDC) over so long (ms) */
   aside: 0.5, asideMs: 700,
+  /** the lens keeps this far (m) above the ground under it, and its look this far above what lies between */
+  overM: 0.26, clearM: 0.1,
   /** nothing this tall (m) is filmed: a raid's giant has a camera of its own */
   maxH: 5,
 });
@@ -39,6 +41,8 @@ export interface CatchFilmDeps {
   calm(): boolean;
   /** the other creatures leave the picture while the lens is close */
   alone(on: boolean): void;
+  /** the ground at (x, z) where the battle stands on it (in the wild); null on a ring */
+  ground?(x: number, z: number): number | null;
 }
 
 /** Where everything is this frame (world, m): the orb and its radius, the creature's own feet and box. */
@@ -92,6 +96,7 @@ export class CatchFilm {
       this.orbShot(s, 0, _pos, _look);
       c.pos.lerp(_pos, k); c.look.lerp(_look, k); c.fov = lerp(P.fov, CATCH_FILM.orb.fov, k);
     }
+    this.overGround(c.pos, c.look);
     this.light(k01(u * 0.3 + v * 0.1));
   }
 
@@ -101,7 +106,7 @@ export class CatchFilm {
     this.breath = u >= 1 ? this.breath + dtMs : 0;
     const k = k01((n - 1 + 0.7 * u + 0.3 * easeOut(k01(this.breath / CATCH_FILM.breathMs))) / 3);
     const c = this.d.rig.cine;
-    this.orbShot(s, k, c.pos, c.look);
+    this.orbShot(s, k, c.pos, c.look); this.overGround(c.pos, c.look);
     c.fov = CATCH_FILM.orb.fov; c.k = 1; c.roll = (n % 2 === 1 ? 1 : -1) * 0.025 * Math.sin(Math.PI * k01(u / 0.6));
     this.light(0.35 + 0.65 * k);
   }
@@ -125,6 +130,7 @@ export class CatchFilm {
     this.aside = smooth(k01(restMs / CATCH_FILM.asideMs)) * CATCH_FILM.aside;
     const a = this.aside * t * dist * 1.6;
     c.look.copy(s.feet); c.look.x += _d.z * a; c.look.z -= _d.x * a; c.look.y = s.feet.y + s.h * 0.5;
+    this.overGround(c.pos, s.feet);
     c.fov = S.fov; c.k = 1; c.roll = lerp(0.04, 0, easeOut(u));
     const p = this.d.post;
     if (p !== null) { p.exposure.value = this.exposure * lerp(CATCH_FILM.dim[1], 1, easeOut(k01(u * 3))); p.vignette.value = Math.max(this.vignette, lerp(CATCH_FILM.vignette[1], 0.24, u)); }
@@ -134,10 +140,22 @@ export class CatchFilm {
   burst(s: CatchScene, e: number, ms: number): void {
     if (!this.on || this.home >= 0) return;
     const B = CATCH_FILM; const c = this.d.rig.cine;
-    if (e < B.burstMs) { this.orbShot(s, 1, c.pos, c.look); c.roll = 0.05 * Math.sin(e * 0.09); this.light(1); return; }
+    if (e < B.burstMs) { this.orbShot(s, 1, c.pos, c.look); this.overGround(c.pos, c.look); c.roll = 0.05 * Math.sin(e * 0.09); this.light(1); return; }
     if (e >= ms * B.awayShare) { this.goHome(); return; }
     const u = seg(e, B.burstMs, ms * B.awayShare); const keep = this.aside; this.show(s, u, 0); this.aside = keep;
     c.roll = -0.05 * (1 - u);
+  }
+
+  /** On a slope: lifts the lens out of the ground, and high enough to look over what rises between it and `at`. */
+  private overGround(pos: Vector3, at: Vector3): void {
+    const g = this.d.ground; if (g === undefined) return;
+    const F = CATCH_FILM; const under = g(pos.x, pos.z); if (under === null) return;
+    pos.y = Math.max(pos.y, under + F.overM);
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4; const y = g(lerp(pos.x, at.x, t), lerp(pos.z, at.z, t)); if (y === null) return;
+      const need = Math.min(y + F.clearM, Math.max(at.y, y)) - lerp(pos.y, at.y, t);
+      if (need > 0) pos.y += need / (1 - t);
+    }
   }
 
   /** The light of the shakes: 0 as it is … 1 as low as it gets. */

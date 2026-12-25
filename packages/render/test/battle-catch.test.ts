@@ -14,6 +14,7 @@ import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
 import { CharacterPool } from '../src/stage/actors.js';
 import { Stage } from '../src/stage/battleStage.js';
+import { CatchFilm } from '../src/stage/catchFilm.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 
 function fakeDecoder(): AtlasDecoder {
@@ -187,5 +188,23 @@ describe('battle catch', () => {
     calm.stage.catchOrb('catch', FOE, { ms: 2600 }); run(calm.stage, 2700);
     expect(calm.rig.cine.k).toBe(0);
     expect(calm.stage.battler(FOE)!.object.visible).toBe(true);
+  });
+
+  it('on a slope the lens stays above the ground, and sees over what rises before it', () => {
+    for (const rise of [0.5, 0.25, -0.4]) {
+      const cine = { pos: new Vector3(), look: new Vector3(), fov: 40, roll: 0, k: 0 };
+      const rig = { cine, dioramaYaw: 0, battleFramingNow: { yaw: 0 } } as unknown as DioramaRig;   // the lens looks from +z
+      const ground = (_x: number, z: number): number => z * rise;
+      const film = new CatchFilm({ rig, post: null, calm: () => false, alone: () => undefined, ground });
+      const s = { orb: new Vector3(0, 0.2, 0), r: 0.18, feet: new Vector3(), h: 1.2, w: 1.2 };
+      film.begin(s.h);
+      const beats: (() => void)[] = [() => film.pull(s, 0.5, 0), () => film.pull(s, 1, 0.6), () => film.shake(s, 1, 0.5, 16), () => film.shake(s, 3, 1, 600), () => film.show(s, 0.4, 0), () => film.show(s, 1, 900), () => film.burst(s, 40, 900)];
+      beats.forEach((beat, i) => {
+        beat();
+        expect(cine.pos.y - ground(cine.pos.x, cine.pos.z), `slope ${rise}, beat ${i}`).toBeGreaterThan(0.2);
+        const mid = cine.pos.clone().lerp(i === 4 || i === 5 ? s.feet : cine.look, 0.5);
+        expect(mid.y - ground(mid.x, mid.z), `slope ${rise}, beat ${i}, half way`).toBeGreaterThan(-1e-6);
+      });
+    }
   });
 });
