@@ -4184,3 +4184,5 @@ the spot (`scene/wildSpot.ts`).
   trees' geometry by its name only: a program asks whether it is there and never reads it, so it takes no vertex buffer. `treeInWay` is the same
   rule in JavaScript, for the tests; change both. The great tree is a set piece, so the host eases one flag for it (`stepStand`), with half a metre of slack
   so that a step to and fro does not blink it.
+
+- The finish of a leader's fight (2026-12-25): the winner turns from the fight most of the way to the lens (`BossShotDeps.face`, `setHeading`; a card always faces it), and the second shot stands before the beaten leader, whose head goes down (the `sad` emote), with their hall behind them. Filmed in the rebuilt League Hall: the galleries are in both shots.

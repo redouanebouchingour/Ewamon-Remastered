@@ -6,8 +6,8 @@
  *   turn    0     cut to the leader, low and close, sliding past; they level an arm at you while they say it
  *           1250  cut to the room behind them, from the floor: the hall turns (`BossStage` raises its power), the benches are up
  *           2900  back to the battle pose; the orb is already on its way
- *   finish  0     the ring from the floor, the winner before the benches, the lens going round; everybody is on their feet
- *           1700  across the ring: the leader, who has seen it too, over the player's shoulder
+ *   finish  0     the ring from the floor, the winner before the benches, the lens going round to its face; everybody is on their feet
+ *           1700  the leader, who has seen it too: from in front, over the ring, their own hall behind them
  *           3400  the battle pose
  */
 import { Vector3 } from 'three/webgpu';
@@ -24,16 +24,20 @@ export interface BossShotDeps {
   trainerId(side: 0 | 1): string | null;
   /** world point of the winner's standing creature, and its height (null: nobody stands) */
   winner(out: Vector3): number | null;
+  /** turns the winner (rad about +Y; null: back to the fight) */
+  face(yaw: number | null): void;
   dressing(on: boolean): void;
   /** the unit direction from the leader's side to the player's */
   axis(out: Vector3): Vector3;
 }
 export type BossShot = 'turn' | 'finish';
+/** The emote of a leader who has just lost (`EMOTE_NAMES`). */
+const SAD = 3;
 
 const _s = new Vector3(); const _o = new Vector3(); const _f = new Vector3(); const _r = new Vector3(); const _w = new Vector3(); const _g = new Vector3(); const _q = new Vector3();
 
 export class BossShots {
-  private kind: BossShot | null = null; private own = 0; private clock: (() => number) | null = null; private size = 1; private left = false;
+  private kind: BossShot | null = null; private own = 0; private clock: (() => number) | null = null; private size = 1; private left = false; private seen = false;
 
   constructor(private readonly d: BossShotDeps) {}
 
@@ -42,7 +46,7 @@ export class BossShots {
 
   play(kind: BossShot, clock: (() => number) | null): void {
     this.stop();
-    this.kind = kind; this.clock = clock; this.own = 0; this.left = false;
+    this.kind = kind; this.clock = clock; this.own = 0; this.left = false; this.seen = false;
     this.size = trainerScale(this.d.actors, this.d.trainerId(1));
     this.d.dressing(false);
     this.update(0);
@@ -94,20 +98,27 @@ export class BossShots {
       // round the winner, low, the benches behind it
       const u = t / T.acrossMs; const a = lerp(1.0, 1.6, u); const d = 1.7 + tall * 1.35;
       c.pos.copy(_w).addScaledVector(_f, -Math.cos(a) * d).addScaledVector(_r, Math.sin(a) * d); c.pos.y = _w.y + 0.3 + tall * 0.18;
+      // it turns from the fight toward the lens, most of the way
+      const at = Math.atan2(-_f.x, -_f.z); const by = Math.atan2(c.pos.x - _w.x, c.pos.z - _w.z) - at; const k = easeOut(seg(t, 150, 900));
+      this.d.face(at + Math.atan2(Math.sin(by), Math.cos(by)) * 0.72 * k);
       c.look.copy(_w); c.look.y = _w.y + tall * 0.62 + 0.25;
       c.fov = lerp(50, 44, easeOut(u)); c.roll = lerp(0.06, -0.02, u);
       return;
     }
-    const u = seg(t, T.acrossMs, T.totalMs); const e = easeOut(u);
-    c.pos.copy(m).addScaledVector(_f, 0.5 + 0.3 * e).addScaledVector(_r, 2.3 - 0.3 * e); c.pos.y = m.y + 0.85;
-    c.look.copy(_s).addScaledVector(_r, 0.15); c.look.y = _s.y + this.size * 1.05;
-    c.fov = lerp(40, 34, e);
+    // before the leader and a little aside, as low as their chest; the lens draws back from them
+    if (!this.seen) { this.seen = true; const id = this.d.trainerId(1); if (id !== null) this.d.actors.setEmote(id, SAD); }   // the head goes down, once
+    const u = seg(t, T.acrossMs, T.totalMs); const e = easeOut(u); const z = this.size; _q.set(_g.z, 0, -_g.x);
+    const side = z * lerp(-0.95, -0.7, e);
+    c.pos.copy(_s).addScaledVector(_g, z * lerp(2.1, 2.7, e)).addScaledVector(_q, side); c.pos.y = _s.y + z * 0.8;
+    c.look.copy(_s).addScaledVector(_q, side * 0.3); c.look.y = _s.y + z * 1.18;
+    c.fov = 44; c.roll = 0;
   }
 
   stop(): void {
     if (this.kind === null) return;
     this.kind = null; this.clock = null;
     const c = this.d.rig.cine; c.k = 0; c.roll = 0;
+    this.d.face(null);
     this.d.dressing(true);
   }
 }

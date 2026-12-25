@@ -136,6 +136,28 @@ describe('leaders\' halls', () => {
     stage.dispose();
   });
 
+  it('the finish: the winner turns to the lens, the leader is seen from in front; both are given back', async () => {
+    const { stage, rig, run, boss } = await hall();
+    const k = KINDS[0]!; await boss.prepare([k]); stage.setHall(k); run(1800);
+    const own = stage.battler({ side: 0, slot: 0 }); const turned = own === null ? null : vi.spyOn(own, 'setHeading');
+    let t = 0; boss.finish(true, () => t);
+    t = BOSS_SHOTS.finish.acrossMs - 50; run(32);
+    if (own !== null) {
+      const feet = own.feet(new Vector3()); const lens = Math.atan2(rig.cine.pos.x - feet.x, rig.cine.pos.z - feet.z); const at = turned!.mock.calls.at(-1)![0]!;
+      expect(Math.abs(Math.atan2(Math.sin(lens - at), Math.cos(lens - at)))).toBeLessThan(0.6);
+    }
+    t = BOSS_SHOTS.finish.totalMs - 50; run(32);
+    const c = stage.arenaCenter; const f = new Vector3(-Math.sin(rig.dioramaYaw), 0, -Math.cos(rig.dioramaYaw));
+    const [x, z] = trainerSlot(c.x, c.z, f.x, f.z, 1, [0, 0]);
+    // between the leader and the ring's middle: in front of them, near enough for their face
+    expect(Math.hypot(rig.cine.pos.x - x, rig.cine.pos.z - z)).toBeLessThan(4);
+    expect((rig.cine.pos.x - x) * (c.x - x) + (rig.cine.pos.z - z) * (c.z - z)).toBeGreaterThan(0);
+    t = BOSS_SHOTS.finish.totalMs + BOSS_SHOTS.homeMs + 1; run(32);
+    expect(boss.playing).toBeNull(); expect(rig.cine.k).toBe(0);
+    if (own !== null) expect(turned!.mock.calls.at(-1)![0]).toBeNull();
+    stage.dispose();
+  });
+
   it('a room that changes: the set that goes sinks while the next one rises', async () => {
     const { stage, scene, run, boss } = await hall();
     const [a, b] = [KINDS[0]!, KINDS[1]!]; await boss.prepare([a, b]); stage.setHall(a); run(1800);
