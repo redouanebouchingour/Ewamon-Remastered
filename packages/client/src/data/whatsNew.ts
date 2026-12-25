@@ -9,7 +9,7 @@ import { LINE_FLAGS, RING_FLAGS, ROUND_FLAGS, TALES, taleNext } from '@ewa/conte
 import type { IconName } from '../ui/Icon';
 import { PHOTO } from './unlocks';
 
-export const EDITION = { id: '2026-12-25', at: Date.parse('2026-12-24T13:10:00Z') } as const;
+export const EDITION = { id: '2026-12-25', at: Date.parse('2026-12-25T15:00:00Z') } as const;
 export const NEW_MAX = 5;
 
 export interface NewsFacts {

@@ -1410,8 +1410,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   private dailyText(streak: number): string {
     const r = streakReward(streak);
-    const items = Object.entries(r.items).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${this.itemName(id)}`);
-    return `Day ${streak}: ${[r.money.toLocaleString('en-US'), ...items].join(' and ')} in your bag.`;
+    const items = Object.entries(r.items).map(([id, n]) => `${this.itemName(id)} ×${n}`);
+    return `Day ${streak}: ${[`${r.money.toLocaleString('en-US')} money`, ...items].join(', ')}. It is in your bag.`;
   }
 
   /** The reward the login itself granted a moment ago (`POST /auth/login`): told here, where the player can read it, once a day. */

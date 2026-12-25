@@ -105,7 +105,7 @@ export const TALES: readonly TaleDef[] = Object.freeze<TaleDef[]>([
     summary: 'Every storm, every clock in Stormrook loses a minute. The clockmaker would like to know who has them.',
     steps: [
       { flag: F.minuteAsked, label: 'Hear the clockmaker out', guide: ['The clockmaker is missing something', 'nineteen of them'], at: 'tale:minute.clockmaker', zoneId: 'stormrook' },
-      { flag: F.minuteRead, label: 'Read the clock on the coil tower', guide: ['The clock on the coil tower', 'see how slow it is'], at: 'tale:minute.tower', zoneId: 'stormrook' },
+      { flag: F.minuteRead, label: 'Read the clock by the coil tower', guide: ['The clock by the coil tower', 'see how slow it is'], at: 'tale:minute.tower', zoneId: 'stormrook' },
       { flag: F.minuteHers, label: 'Find the one clock that runs fast', guide: ['A clock that is ahead', 'by a house on the west side'], at: 'tale:minute.wife', zoneId: 'stormrook' },
       { flag: F.minuteLeft, label: 'Tell the clockmaker where they went', guide: ['The clockmaker', 'you know who has the minutes'], at: 'tale:minute.clockmaker', zoneId: 'stormrook' },
     ],
@@ -174,10 +174,11 @@ export const TALE_POSTS: readonly TalePost[] = Object.freeze([
   post('over.greeter', 'creature', 'tide_route', 'The murmink', ['Say good evening to', 'the murmink'], 14, -40, 0.2, 'murmink', { need: [F.overTaught], night: true, call: [22, 90, "'Good evening. Mind the third board.'"] }),
   // The Same Minute
   post('minute.clockmaker', 'person', 'stormrook', 'The clockmaker', ['Talk to', 'the clockmaker'], 17, 4, -1.9, 'kimono_male:v2'),
-  post('minute.bench', 'thing', 'stormrook', 'A clock with its back off', null, 15.7, 5.2, 0.6, 'clock'),
-  post('minute.tower', 'spot', 'stormrook', 'The clock on the coil tower', ['Read', 'the clock on the coil tower'], 0, 5.6, S, '', { need: [F.minuteAsked] }),
+  post('minute.bench', 'thing', 'stormrook', 'A clock with its back off', null, 15.7, 5.2, -1.9, 'clock'),
+  post('minute.town', 'thing', 'stormrook', 'The town clock', null, -2.6, 4.4, 0.35, 'clock'),
+  post('minute.tower', 'spot', 'stormrook', 'The clock by the coil tower', ['Read', 'the clock by the coil tower'], -2.3, 5.4, S, '', { need: [F.minuteAsked] }),
   post('minute.wife', 'person', 'stormrook', 'A woman at her door', ['Talk to', 'a woman at her door'], -16.5, -11.5, 1.2, 'old_classy_female:v3'),
-  post('minute.hers', 'thing', 'stormrook', 'Her clock', null, -17.8, -10.6, 1.2, 'clock'),
+  post('minute.hers', 'thing', 'stormrook', 'Her clock', null, -17, -13, 1.2, 'clock'),
   post('minute.sign', 'thing', 'stormrook', 'A new sign', ['Read', 'a new sign'], 13.6, 3.2, -1.2, 'sign', { need: [F.minuteLeft] }),
   // Two Lunches
   post('lunch.mole', 'creature', 'marrowdig', 'The caldermole', ['Look at', 'the caldermole'], 8, -3, -1.2, 'caldermole'),
@@ -263,7 +264,7 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "A minute's a thing, same as a spoon. If it's not here it's somewhere. Have a look at the clocks for me? I've stopped trusting mine.",
   ]),
   say('tale:minute.tower', [F.minuteAsked], [F.minuteRead], F.minuteRead, [
-    "The big clock on the coil tower. Nineteen minutes slow. Somebody has chalked 'NO IT ISN'T' underneath, and somebody else 'YES IT IS'.",
+    "The town clock, by the coil tower. Nineteen minutes slow. Somebody has chalked 'NO IT ISN'T' underneath, and somebody else 'YES IT IS'.",
   ]),
   say('tale:minute.tower', [F.minuteRead], [], null, ["Nineteen minutes slow. A third hand has added: 'ask at the house on the west side'."]),
   say('tale:minute.wife', [F.minuteLeft, LINE_FLAGS.lit], [], null, [
