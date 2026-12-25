@@ -23,14 +23,14 @@ export const FORGE_BUILDING: BuildingStyle = {
   storey: 2.9, pitchDeg: 36, overhang: 0.25, stoneBand: 0,
   // the granite is nobody's choice; the render, the plate of the roof and the door are
   paints: [
-    { plaster: '#a8a294', forge_steel_plate: '#6b7a86', slate_roof: '#4c5560', charred_timber: '#8f2f2a' },
+    { plaster: '#a8a294', forge_steel_plate: '#6f7274', slate_roof: '#4c5560', charred_timber: '#8f2f2a' },
     { plaster: '#a35f48', forge_steel_plate: '#767b80', slate_roof: '#565b63', charred_timber: '#3d5a78' },
     { plaster: '#7f8d9a', forge_steel_plate: '#8a5a48', slate_roof: '#6b4138', charred_timber: '#c79a3a' },
-    { plaster: '#b59c6c', forge_steel_plate: '#66727c', slate_roof: '#4c5560', charred_timber: '#8f2f2a' },
+    { plaster: '#b59c6c', forge_steel_plate: '#6a6c6e', slate_roof: '#4c5560', charred_timber: '#8f2f2a' },
     { plaster: '#8d9288', forge_steel_plate: '#7d5247', slate_roof: '#5d4a47', charred_timber: '#3d5a78' },
   ],
-  grandPaint: { plaster: '#6d7986', forge_steel_plate: '#7c2f2a', slate_roof: '#454b55', charred_timber: '#7c2f2a' },
-  cornice: { surface: 'forge_steel_plate', color: '#7a7f85' },
+  grandPaint: { plaster: '#8f8677', forge_steel_plate: '#7c2f2a', slate_roof: '#454b55', charred_timber: '#7c2f2a' },
+  cornice: { surface: 'forge_steel_plate', color: '#77726b' },
   banner: { surface: 'banner_cloth', cloth: '#8e2a26', mark: '#d9b45a' },
   keepTrim: true,
   stacks: 0.9, crowSteps: '#9a968d',
@@ -57,13 +57,13 @@ function greatGate(ctx: SetPieceContext): PropGeo {
       for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
         const [fx, fz] = [cx + dx * (G.leg + 0.22), dz * (G.leg + 0.22)]; const y0 = ctx.ground(fx, fz);
         box(parts, 'castle_granite', fx, y0 - 0.3, fz, 0.72, 0.62, 0.72, 0, 0.06);
-        parts.paint('#5d646b'); beam(parts, 'forge_steel_plate', [fx, y0 + 0.3, fz], [cx + dx * G.leg, G.under, dz * G.leg], 0.34, 0.34, 0.05, [0, 0, 1]); parts.paint(null);
+        parts.paint('#5f5b56'); beam(parts, 'forge_steel_plate', [fx, y0 + 0.3, fz], [cx + dx * G.leg, G.under, dz * G.leg], 0.34, 0.34, 0.05, [0, 0, 1]); parts.paint(null);
         // knee braces: high enough for a rider
         if (k < 2) { const q = (y: number): readonly [number, number] => { const u = (y - y0 - 0.3) / (G.under - y0 - 0.3); return [fx + (cx + dx * G.leg - fx) * u, fz + (dz * G.leg - fz) * u]; }; const [bx, bz] = q(3.35); beam(parts, 'rivet_iron', [bx, 3.35, bz], [cx + dx * 0.35, G.under, bz], 0.14, 0.14, 0.02); beam(parts, 'rivet_iron', [bx, 3.35, bz], [bx, G.under, dz * 0.35], 0.14, 0.14, 0.02); }
       }
       // the tower: a corbelled foot, granite, two belts of riveted plate, a wider head with merlons, a hat of red plate
       lathe(parts, 'castle_granite', [[0.001, G.under - 0.32], [1.95, G.under - 0.3], [2.1, G.under], [2.6, G.under + 0.55], [2.6, G.under + 0.95], [G.tower, G.under + 1.05], [G.tower - 0.06, G.wall]], { segments: seg, smooth: false, phase: ph }, c);
-      parts.paint('#6f7880');
+      parts.paint('#75716b');
       for (const y of [6.7, 9.3]) lathe(parts, 'forge_steel_plate', [[G.tower - 0.02, y - 0.38], [G.tower + 0.07, y - 0.34], [G.tower + 0.07, y + 0.34], [G.tower - 0.04, y + 0.38]], { segments: seg, smooth: false, phase: ph }, c);
       parts.paint(null);
       if (near) for (const y of [6.7, 9.3]) for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + ph / 3; const w = Math.cos(Math.PI / 8) / Math.cos(((((a - ph) % (TAU / 8)) + TAU / 8) % (TAU / 8)) - Math.PI / 8); for (const dy of [-0.24, 0.24]) box(parts, 'rivet_iron', cx + Math.cos(a) * (G.tower + 0.07) * w, y + dy - 0.04, Math.sin(a) * (G.tower + 0.07) * w, 0.09, 0.09, 0.09, -a, 0.02); }
@@ -82,7 +82,7 @@ function greatGate(ctx: SetPieceContext): PropGeo {
     box(parts, 'castle_granite', 0, b1, 0, bw, 0.34, 2 * G.deep + 0.5, 0, 0.05);
     for (const z of [-1, 1]) {
       const f = new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI);
-      parts.paint('#5d656d'); box(parts, 'forge_steel_plate', 0, b0 + 0.35, G.deep + 0.01, bw - 0.5, b1 - b0 - 0.6, 0.1, 0, 0.02, f); parts.paint(null);
+      parts.paint('#625f5b'); box(parts, 'forge_steel_plate', 0, b0 + 0.35, G.deep + 0.01, bw - 0.5, b1 - b0 - 0.6, 0.1, 0, 0.02, f); parts.paint(null);
       if (k < 2) for (const x of [-3.55, -1.2, 1.2, 3.55]) box(parts, 'rivet_iron', x, b0 + 0.3, G.deep + 0.06, 0.16, b1 - b0 - 0.5, 0.1, 0, 0.02, f);
       for (let x = -3.6; x <= 3.7; x += 1.2) box(parts, 'castle_granite', x, b1 + 0.3, G.deep + 0.02, 0.72, 0.7, 0.4, 0, 0.05, f);
       // the hours' lamps along the parapet: one for each, six a side
@@ -116,7 +116,7 @@ const TAU = Math.PI * 2;
 
 /** A long pennon from a pole at (x, y), blown toward +x: the wind takes its point (uv.y up = free). */
 function pennon(parts: Parts, x: number, y: number): void {
-  parts.paint('#d9b45a'); parts.tri('banner_cloth', [x, y - 0.75, 0, x + 2.1, y - 0.38, 0, x, y, 0], [0, 0, 1], [0.3, 0.15, 0.5, 0.75, 0.7, 0.15]); parts.paint(null);
+  parts.paint('#d9b45a'); parts.tri('banner_cloth', [x, y - 0.75, 0, x + 2.1, y - 0.38, 0, x, y, 0], [0, 0, 1], [0.13, 0.2, 0.235, 0.8, 0.34, 0.2]); parts.paint(null);
 }
 
 /** Where the anvil stands on the gate's roof, and the hammer's axle (its head comes down on the anvil's face). */

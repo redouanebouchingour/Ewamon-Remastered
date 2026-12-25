@@ -15,7 +15,7 @@
  */
 import { Matrix4, Path, Shape, Vector3 } from 'three/webgpu';
 import type { BuildingSpec } from '../../contracts.js';
-import { SURFACES, type SurfaceId } from '../../materials/surfaces.js';
+import type { SurfaceId } from '../../materials/surfaces.js';
 import { isWindowSurface, windowCode } from '../../materials/windows.js';
 import { Parts, beam, box, card, extrude, lathe, propGeo, rectShape, strip, trs, type V3 } from '../geo.js';
 import { createPrng, type Prng } from '../prng.js';
@@ -397,6 +397,14 @@ function steps(parts: Parts, st: BuildingStyle, x: number, zFace: number, plinth
   }
 }
 
+/**
+ * The plain weave of a cloth card: [u from, u to, v of the edge that hangs still, v of the hem]. Their textures are whole banners and flags on a cord,
+ * so a cloth of another shape is cut out of a strip without a ring, a gap or a cut edge in it. The wind's weight is uv.y: a hem flies at the high end.
+ */
+export const CLOTH_CUT: Readonly<Partial<Record<SurfaceId, readonly [number, number, number, number]>>> = Object.freeze({
+  sailcloth: [0.2, 0.8, 0.8, 0.2], banner_cloth: [0.125, 0.345, 0.2, 0.86], prayer_silk: [0.03, 0.17, 0.42, 0.86],
+});
+
 /** Two long swallow-tailed banners on the front of a big house, one each side of its door where the fewest windows are. */
 function banners(tiers: readonly Parts[], b: NonNullable<BuildingStyle['banner']>, pole: SurfaceId, fronts: readonly WallDef[], door: Opening, hw: number, wallTop: number, z: number): void {
   const w = 0.95; const top = wallTop - 0.35; const h = Math.min(4.6, wallTop - 2.1);
@@ -409,11 +417,11 @@ function banners(tiers: readonly Parts[], b: NonNullable<BuildingStyle['banner']
     }
     for (const parts of tiers) {
       beam(parts, pole, [at - w / 2 - 0.12, top + 0.04, z], [at + w / 2 + 0.12, top + 0.04, z], 0.07, 0.07, 0.015);
-      const v = (y: number): number => { const d = (top - y) / h; return SURFACES[b.surface].wind !== undefined ? 0.15 + 0.6 * d : 0.8 - 0.6 * d; };
-      drape(parts.paint(b.cloth), b.surface, at, top, z, w, h, 0.5, v);
+      const [u0, u1, v0, v1] = CLOTH_CUT[b.surface] ?? CLOTH_CUT.sailcloth!; const v = (y: number): number => v0 + ((v1 - v0) * (top - y)) / h; const u = (x: number): number => u0 + (u1 - u0) * ((x - at) / w + 0.5);
+      drape(parts.paint(b.cloth), b.surface, at, top, z, w, h, 0.5, u, v);
       // a band and a diamond in the other colour
       parts.paint(b.mark);
-      const q = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): void => { parts.tri(b.surface, [x0, y0, z + 0.03, x1, y1, z + 0.03, x2, y2, z + 0.03], [0, 0, 1], [0.35, v(y0), 0.65, v(y1), 0.5, v(y2)]); };
+      const q = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): void => { parts.tri(b.surface, [x0, y0, z + 0.03, x1, y1, z + 0.03, x2, y2, z + 0.03], [0, 0, 1], [u(x0), v(y0), u(x1), v(y1), u(x2), v(y2)]); };
       q(at - w / 2, top - 0.48, at + w / 2, top - 0.48, at + w / 2, top - 0.36); q(at - w / 2, top - 0.48, at + w / 2, top - 0.36, at - w / 2, top - 0.36);
       const cy = top - h * 0.42;
       q(at - 0.3, cy, at + 0.3, cy, at, cy + 0.48); q(at + 0.3, cy, at - 0.3, cy, at, cy - 0.48);
@@ -422,12 +430,12 @@ function banners(tiers: readonly Parts[], b: NonNullable<BuildingStyle['banner']
   }
 }
 
-/** A cloth `w` × `h` hanging from (x, top) in front of z, its tail notched by `notch`; `v(y)` = the texture's own height at y. */
-function drape(parts: Parts, surface: SurfaceId, x: number, top: number, z: number, w: number, h: number, notch: number, v: (y: number) => number): void {
+/** A cloth `w` × `h` hanging from (x, top) in front of z, its tail notched by `notch`; `u(x)` and `v(y)` = where that lies in its texture. */
+function drape(parts: Parts, surface: SurfaceId, x: number, top: number, z: number, w: number, h: number, notch: number, u: (x: number) => number, v: (y: number) => number): void {
   const n: V3 = [0, 0, 1]; const l = x - w / 2; const q = x + w / 2; const b = top - h;
-  parts.tri(surface, [l, b, z, q, top, z, l, top, z], n, [0.2, v(b), 0.8, v(top), 0.2, v(top)]);
-  parts.tri(surface, [l, b, z, x, b + notch, z, q, top, z], n, [0.2, v(b), 0.5, v(b + notch), 0.8, v(top)]);
-  parts.tri(surface, [x, b + notch, z, q, b, z, q, top, z], n, [0.5, v(b + notch), 0.8, v(b), 0.8, v(top)]);
+  parts.tri(surface, [l, b, z, q, top, z, l, top, z], n, [u(l), v(b), u(q), v(top), u(l), v(top)]);
+  parts.tri(surface, [l, b, z, x, b + notch, z, q, top, z], n, [u(l), v(b), u(x), v(b + notch), u(q), v(top)]);
+  parts.tri(surface, [x, b + notch, z, q, b, z, q, top, z], n, [u(x), v(b + notch), u(q), v(b), u(q), v(top)]);
 }
 
 /** Openings for a wall of `length`: a door (front) and 1–3 windows spaced evenly, seeded. */

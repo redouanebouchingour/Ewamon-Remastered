@@ -16,7 +16,7 @@ import { Vector3 } from 'three/webgpu';
 import type { Steps } from '../../steps.js';
 import type { BiomeSet } from './set.js';
 import { hangingLantern } from './common.js';
-import { wallTopOf } from './buildings.js';
+import { CLOTH_CUT, wallTopOf } from './buildings.js';
 
 export type Tiers = readonly [Parts, Parts, Parts];
 
@@ -258,7 +258,7 @@ export const COMPANIES = [['#8e2a26', '#d9b45a'], ['#3c4f68', '#d8dade'], ['#8e2
 /** A standard hanging from the line at `c`, seen from both sides: `w` wide, `h` long, notched at the foot, a chevron on it. The wind takes its tail (uv.y up = free). */
 export function standard(parts: Parts, surface: SurfaceId, cloth: string, mark: string, c: V3, dir: V3, side: V3, w: number, h: number): void {
   const at = (s: number, d: number, o: number): V3 => [c[0] + dir[0] * w * 0.5 * s + side[0] * o, c[1] - h * d, c[2] + dir[2] * w * 0.5 * s + side[2] * o];
-  const uv = (s: number, d: number): readonly [number, number] => [0.5 + s * 0.28, 0.12 + d * 0.62];
+  const [u0, u1, v0, v1] = CLOTH_CUT[surface]!; const uv = (s: number, d: number): readonly [number, number] => [u0 + (u1 - u0) * (0.5 + s * 0.5), v0 + (v1 - v0) * d];
   const piece = (a: readonly [number, number], b: readonly [number, number], q: readonly [number, number], o: number): void => {
     const [A, B, C] = [at(a[0], a[1], o), at(b[0], b[1], o), at(q[0], q[1], o)]; const n: V3 = o >= 0 ? side : [-side[0], 0, -side[2]];
     parts.tri(surface, o >= 0 ? [...A, ...B, ...C] : [...A, ...C, ...B], n, o >= 0 ? [...uv(...a), ...uv(...b), ...uv(...q)] : [...uv(...a), ...uv(...q), ...uv(...b)]);
@@ -345,7 +345,7 @@ function flag(parts: Parts, hex: string, c: V3, dir: V3, side: V3, sway: number)
 
 /** Cloth `2w` wide and `h` long over the line at `c`, both sides of it one skin: the wind takes its hem. */
 function hang(parts: Parts, hex: string, c: V3, dir: V3, side: V3, sway: number, w: number, h: number, surface: SurfaceId = 'prayer_silk'): void {
-  const [u0, u1, v0, v1] = surface === 'prayer_silk' ? [0.03, 0.17, 0.4, 0.86] : [0.35, 0.65, 0.2, 0.75];
+  const [u0, u1, v0, v1] = CLOTH_CUT[surface]!;
   const at = (s: number, d: number): V3 => [c[0] + dir[0] * w * s + side[0] * sway * d, c[1] - h * d, c[2] + dir[2] * w * s + side[2] * sway * d];
   const [A, B, C, D] = [at(-1, 0), at(1, 0), at(1, 1), at(-1, 1)];
   parts.paint(hex);

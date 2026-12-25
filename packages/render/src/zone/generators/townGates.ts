@@ -53,11 +53,11 @@ const cinder: Gate = (tiers, set, m, foot) => {
 const forge: Gate = (tiers, set, m, foot) => {
   for (const [k, parts] of tiers.entries()) {
     const W = 6.3;
-    for (const s of [-1, 1]) { box(parts, 'castle_granite', s * W, -foot, 0, 2.4, foot + 9.8, 3.2, 0, 0.08, m); parts.paint('#5d656d'); box(parts, 'forge_steel_plate', s * (W - 1.18), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
+    for (const s of [-1, 1]) { box(parts, 'castle_granite', s * W, -foot, 0, 2.4, foot + 9.8, 3.2, 0, 0.08, m); parts.paint('#625f5b'); box(parts, 'forge_steel_plate', s * (W - 1.18), 0.2, 0, 0.14, 7.2, 2.5, 0, 0.02, m); parts.paint(null); }
     box(parts, 'castle_granite', 0, 7.7, 0, 2 * W, 1.5, 2.6, 0, 0.06, m);
     for (const z of [-1, 1]) {
       const f = m.clone().multiply(new Matrix4().makeRotationY(z > 0 ? 0 : Math.PI));
-      parts.paint('#5d656d'); box(parts, 'forge_steel_plate', 0, 7.85, 1.31, 2 * W - 2.6, 1.15, 0.1, 0, 0.02, f); parts.paint(null);
+      parts.paint('#625f5b'); box(parts, 'forge_steel_plate', 0, 7.85, 1.31, 2 * W - 2.6, 1.15, 0.1, 0, 0.02, f); parts.paint(null);
       for (let x = -6.6; x <= 6.7; x += 1.65) box(parts, 'castle_granite', x, 9.2, 1.16, 0.95, 0.8, 0.5, 0, 0.05, f);
       if (k < 2) for (const x of [-4.2, -2.1, 0, 2.1, 4.2]) box(parts, 'rivet_iron', x, 7.75, 1.37, 0.16, 1.35, 0.1, 0, 0.02, f);
       const d = new Vector3(1, 0, 0).transformDirection(f); const n = new Vector3(0, 0, 1).transformDirection(f);
@@ -192,9 +192,9 @@ export function* inlaySteps(biome: Biome, P: { readonly x: number; readonly z: n
     for (const [r, w, hex] of [[r0 - 0.12, 0.2, '#c98f35'], [r1 + 0.2, 0.16, '#c98f35'], [r1 + 0.55, 0.28, '#3a689f']] as const) for (let i = 0; i < 48; i++) { const [a, b] = [(i / 48) * TAU, ((i + 1) / 48) * TAU]; quad('plaster', hex, p(r, b), p(r + w, b), p(r + w, a), p(r, a)); }
   } else if (biome === 'forge') {
     const n = 18; const [ri, ro, rt] = [2.9, 3.9, 4.6] as const;
-    for (let i = 0; i < n * 2; i++) { const [a, b] = [(i / (n * 2)) * TAU, ((i + 1) / (n * 2)) * TAU]; quad('plaster', '#4f565d', p(ri, b), p(ro, b), p(ro, a), p(ri, a)); if (i % 2 === 0) quad('plaster', '#4f565d', p(ro, b - 0.02), p(rt, b - 0.05), p(rt, a + 0.05), p(ro, a + 0.02)); }
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; quad('plaster', '#5f666d', p(0.7, a + 0.24), p(ri, a + 0.06), p(ri, a - 0.06), p(0.7, a - 0.24)); }
-    for (let i = 0; i < 12; i++) quad('plaster', '#8b7440', p(0.35, ((i + 1) / 12) * TAU), p(0.85, ((i + 1) / 12) * TAU), p(0.85, (i / 12) * TAU), p(0.35, (i / 12) * TAU));
+    for (let i = 0; i < n * 2; i++) { const [a, b] = [(i / (n * 2)) * TAU, ((i + 1) / (n * 2)) * TAU]; quad('plaster', '#3b3835', p(ri, b), p(ro, b), p(ro, a), p(ri, a)); if (i % 2 === 0) quad('plaster', '#3b3835', p(ro, b - 0.02), p(rt, b - 0.05), p(rt, a + 0.05), p(ro, a + 0.02)); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; quad('plaster', '#3b3835', p(0.7, a + 0.24), p(ri, a + 0.06), p(ri, a - 0.06), p(0.7, a - 0.24)); }
+    for (let i = 0; i < 12; i++) quad('plaster', '#a5802f', p(0.35, ((i + 1) / 12) * TAU), p(0.85, ((i + 1) / 12) * TAU), p(0.85, (i / 12) * TAU), p(0.35, (i / 12) * TAU));
   }
   yield 'townscape:inlay';
 }
