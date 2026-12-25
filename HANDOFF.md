@@ -43,6 +43,14 @@ Each line is written up under the same heading in the client's or the render pac
 - What happened while a player was away is one message, `whileAway` (`ZoneRoom.welcomeBack`): add a line there, never a toast at the join, which dies behind the
   loading screen.
 
+## Playing together (2026-12-25)
+
+- Read `.design/together.md`: the guild's week and its ground in Mirevale, one press to a friend, the wave that is meant for one person, what every deed counts for,
+  and why two trainers side by side in one battle was left out (raids are the place for that). SPEC §3.36, §10.7.14, §20.9.16.
+- The numbers stand in content `data/guildGround.ts`; a deed counts through `advanceQuests` and nowhere else, so a new deed is one line in server `game/guildWork.ts`
+  `deedOf`. Everything about who may reach whom is `rooms/meeting.ts` plus `onVisit`, `onWave` and `onCallGuild` in `ZoneRoom`.
+- `together.test` (server) plays it with one, two and three clients in a room. NOT yet seen in the real client: the laptop had no memory left for a browser.
+
 ## The third hour, and after the title (2026-12-24)
 
 - Read `.design/third-hour.md`: badge four to the Champion and on, what was wrong, before and after per stretch, what is still weak.
