@@ -147,6 +147,7 @@ describe('the buttons on the glass', () => {
     const b = screen.getByRole('button', { name });
     finger('pointerdown', 800, 300, 9, b);
     finger('pointerup', 800, 300, 9, b);
+    fireEvent.click(b, { detail: 1 });
   };
   beforeEach(() => finger('pointerdown', 800, 20));
 

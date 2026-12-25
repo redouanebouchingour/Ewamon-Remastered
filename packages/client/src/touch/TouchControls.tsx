@@ -22,20 +22,26 @@ import { usePromptStore } from '../state/prompt';
 import { useSessionStore } from '../state/session';
 import { useThrowUiStore } from '../state/throwUi';
 import { useUiStore } from '../state/ui';
-import { VIEW_LABEL, useViewStore } from '../state/view';
+import { useViewStore } from '../state/view';
 import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
 import { startTouchWorld, watchStick } from './world';
 import s from './TouchControls.module.css';
 
-/** Pressed when the finger lands, let go when it leaves: a jump is held to climb. */
-function Press({ does, className, on, label, children }: { readonly does: PadAction | (() => void); readonly className?: string | undefined; readonly on?: boolean | undefined; readonly label?: string | undefined; readonly children: ReactNode }) {
+/**
+ * A press counts when the finger leaves, as everywhere on a phone: what comes up under it is not pressed by the same finger. `hold`: from
+ * when it lands to when it leaves (a jump is held to climb).
+ */
+function Press({ does, hold = false, className, on, label, children }: { readonly does: PadAction | (() => void); readonly hold?: boolean; readonly className?: string | undefined; readonly on?: boolean | undefined; readonly label?: string | undefined; readonly children: ReactNode }) {
   const letGo = useRef<(() => void) | null>(null);
-  const down = (e: ReactPointerEvent<HTMLButtonElement>): void => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+  const act = (until: (f: () => void) => void): void => {
     if (typeof does === 'function') does();
-    else worldAction(does, (f) => { letGo.current = f; });
+    else worldAction(does, until);
+  };
+  const down = (e: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (!hold || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    act((f) => { letGo.current = f; });
   };
   const up = (): void => {
     letGo.current?.();
@@ -52,8 +58,8 @@ function Press({ does, className, on, label, children }: { readonly does: PadAct
       onPointerUp={up}
       onPointerCancel={up}
       onContextMenu={(e) => e.preventDefault()}
-      // a screen reader's or a keyboard's press has no finger
-      onClick={(e) => { if (e.detail === 0) { if (typeof does === 'function') does(); else worldAction(does, (f) => f()); } }}
+      // held ones are done when the finger lands; a screen reader's or a keyboard's press has no finger
+      onClick={(e) => { if (!hold || e.detail === 0) act((f) => f()); }}
     >
       {children}
     </button>
@@ -90,7 +96,6 @@ function Ring({ close }: { readonly close: () => void }) {
   const wild = zoneId !== null && zoneDef(zoneId).kind === 'wild';
   const power = useFieldPowerStore((st) => st.enabled && st.hints.some((h) => h.key !== null));
   const lead = useFieldPowerStore((st) => st.lead !== null);
-  const view = useViewStore((st) => st.view);
   const [, again] = useState(0);
   const feet: Item[] = [
     { label: 'Run', does: 'run', on: padMove.run, stays: true },
@@ -108,11 +113,11 @@ function Ring({ close }: { readonly close: () => void }) {
     { label: 'Chat', does: 'chat' },
     ...(lead ? [{ label: 'Talk', does: 'buddyTalk' as const }] : []),
     { label: 'Picture', does: openPhotoMode },
-    { label: `View: ${VIEW_LABEL[view]}`, does: () => useViewStore.getState().toggle(), stays: true },
+    { label: 'View', does: () => useViewStore.getState().toggle(), stays: true },
   ];
   const arc = (list: readonly Item[], r: number): ReactNode =>
     list.map((it, i) => (
-      <span key={it.label.split(':')[0]} className={s.spot} style={cssVars({ '--a': list.length === 1 ? 0.5 : i / (list.length - 1), '--r': r })}>
+      <span key={it.label} className={s.spot} style={cssVars({ '--a': list.length === 1 ? 0.5 : i / (list.length - 1), '--r': r })}>
         <Press
           className={cx(s.small, it.on === true && s.on)}
           on={it.on}
@@ -175,7 +180,7 @@ function World() {
               <path d="M4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4z" fill="currentColor" />
             </svg>
           </Press>
-          <Press does="jump" className={s.square}>Jump</Press>
+          <Press does="jump" hold className={s.square}>Jump</Press>
         </div>
       </div>
       {ring && <Ring close={() => setRing(false)} />}

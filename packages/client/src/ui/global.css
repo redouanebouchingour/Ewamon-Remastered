@@ -100,8 +100,19 @@ img {
   cursor: none !important;
 }
 
-:root[data-input='pad'] kbd:not(:has(svg)) {
+:root[data-input='pad'] kbd:not(:has(svg)),
+:root[data-input='touch'] kbd {
   display: none;
+}
+
+/* phones and tablets (touch/device.ts): no grey flash on a tap, no page that is pulled or zoomed by accident */
+:root[data-touch] {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-touch] :is(a, button, input, select, textarea, [role='button']) {
+  touch-action: manipulation;
 }
 
 ::selection {

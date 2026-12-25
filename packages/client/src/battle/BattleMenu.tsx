@@ -61,6 +61,7 @@ import { GIGANTIFY_KEY, GIGANTIFY_NAME, gigantifyOffer } from './giant';
 import type { GiantOffer } from './giant';
 import { KeyCap } from '../pad/KeyCap';
 import { usePadLook } from '../pad/store';
+import { useTouchView } from '../touch/device';
 import s from './BattleMenu.module.css';
 import { challengeActive } from '@ewa/content';
 
@@ -248,6 +249,8 @@ function PartyList({ st, seat, forced }: { readonly st: BattleState; readonly se
 /** One of the own party on two short lines, so all six fit the deck: the number key, or `why` it cannot be picked. */
 function MemberRow({ battler, n, why, prefer = false, onPick }: { readonly battler: Battler; readonly n: number; readonly why: string | null; readonly prefer?: boolean; readonly onPick: () => void }) {
   const c = battler.creature;
+  // two lines and a bar: a phone has no third line for the numbers
+  const { phone } = useTouchView();
   const name = displayName(c);
   const sp = species(c.speciesId);
   const body = (
@@ -262,7 +265,7 @@ function MemberRow({ battler, n, why, prefer = false, onPick }: { readonly battl
           (sp === undefined ? typesOf(c) : formTypes(sp, battler)).map((ty) => <TypeBadge key={ty} type={ty} size="sm" compact />)
         )}
       </span>
-      <HpBar hp={c.hp} maxHp={battler.maxHp} showNumbers status={c.status} size="sm" className={s.memberHp} />
+      <HpBar hp={c.hp} maxHp={battler.maxHp} showNumbers={!phone} status={c.status} size="sm" className={s.memberHp} />
       <kbd className={cx(s.key, s.memberKey, why !== null && s.keyIdle)}>{n}</kbd>
     </>
   );

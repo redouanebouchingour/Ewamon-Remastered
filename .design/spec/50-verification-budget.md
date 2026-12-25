@@ -140,7 +140,7 @@ Each cut names what it would have cost and what replaces it. Adding any of these
 | **SSGI** (`SSGINode`) | ≥ 2.5 ms half-res; the art scale is a model village, baked AO + IBL reads the same at a still | Baked AO in the ORM R channel + GTAO |
 | **Raymarched volumetric fog** | 1–3 ms and a noise pattern TRAA cannot fully resolve | Height fog + ≤ 6 light-shaft billboards per zone |
 | **Real-time GI** | Zones are authored per `layoutSeed` and rebuild identically, so they can bake | Per-zone baked probes, swapped with the light set |
-| **Mobile / touch** | `PLAN.md`: desktop only | None; the client refuses viewports narrower than 1280 CSS px with a message (`20-client.md` §20.2.3) <!-- reconciled 2026-09-18: was 1024 --> |
+| **Mobile / touch** | Phones and tablets play since 2026-12-25 (`20-client.md` §20.2.3a) | `touch.test`, `landing.test`; an emulated phone and tablet in the real client. No real device in the budget: say so when it matters |
 | **WebGL2 as a designed tier** | Three's automatic `forceWebGL` fallback exists, but no budget, audit shot or pillar test is run on it | `WebGPURenderer` only; the fallback is allowed to run and is not asserted |
 | **Quality presets** | One tier plus the accessibility strip (`PLAN.md`); four presets would quadruple the audit matrix | Reduced-effects toggle (§50.1.8) |
 | **Pixel-diff screenshot gating** | TRAA and grain make per-pixel equality non-deterministic; a 1 % tolerance hides real regressions and a 0 % tolerance flakes | Fixed-position shots are captured and *read by a person* in the §50.6 audit; numeric assertions are the mask/edge/HUD readbacks, which are deterministic |

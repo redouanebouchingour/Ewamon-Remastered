@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.2.3, §20.2.3a, "not in v1"; `50-verification-budget.md` "Mobile / touch" · A phone and a tablet play
+Why: the game is shown on social media, where nearly everybody arrives on a phone, and a phone met a message that its window was too narrow.
+Evidence: client `touch.test`, `landing.test`, `comfort.test`; an emulated phone (844 × 390) and tablet (1180 × 820) played by touch events in the real client. No real phone was used. The desktop compared element by element at 1440 × 900 and 1920 × 1080, before and after.
+Affects: `packages/client/src/{touch/**,pad/{driver,store,KeyCap,glyphs},app/{UnsupportedViewport,PlayShell,HudKeeper,gamePrefetch},scene/{World3D,HudWriter,input},state/{prompt,interfaceSize,applySettings},ui/gen-tokens,cutscene/CutsceneOverlay,world/{Minimap,FishingPrompt,AimReticle,WindRoundHud}}`, the stylesheets of every screen, `packages/client/index.html`.
+
 ## 2026-12-25 · `00-spine.md` §3.4, §3.31, §4.3, §4.4; `10-render.md` §10.7.14; `20-client.md` §20.4.18; `30-server-netcode.md` §30.3.14 · The ring anvil of Cinderhold
 Why: Cinderhold had one talk, two tablets and a hall; both targets of its quest live on the next route. Now a trainer makes the ring round their own orbs there, with their Ewamon at the bellows, by the rule Karn's hall will use on them.
 Evidence: content `ringForge.test.ts`; server `ring-forge-room.test.ts`; render `orb-ring.test.ts`; client `ring-forge.test.tsx`; played in the real client (`.design/cinderhold.md`).

@@ -767,8 +767,8 @@ button.member:focus-visible {
 :global(:root[data-phone]) :is(.prompt, .stageRoot .prompt) {
   position: absolute;
   inset-block-start: calc(-1 * (28px + var(--s-2)));
-  inset-inline-start: 0;
-  max-inline-size: 100%;
+  inset-inline: 0;
+  clip-path: none;
   padding: 0 var(--s-5) 0 var(--s-3);
   background: var(--bg-0);
   font-size: var(--t-body);
@@ -804,7 +804,21 @@ button.member:focus-visible {
 }
 
 :global(:root[data-phone]) .member {
+  column-gap: var(--s-3);
   block-size: 100%;
+  padding: var(--s-1) var(--s-3);
+}
+
+/* the name has the first line to itself, its level and types the second */
+:global(:root[data-phone]) .memberTop {
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+}
+
+:global(:root[data-phone]) .memberName {
+  flex: 1 0 100%;
+  font-size: var(--t-body);
+  line-height: 1.25;
 }
 
 :global(:root[data-phone]) :is(.itemRow, .targetRow) {
@@ -817,6 +831,15 @@ button.member:focus-visible {
   line-height: var(--lh-body);
 }
 
+/* the hints name keys */
+:global(:root[data-touch]) .hints {
+  display: none;
+}
+
+:global(:root[data-touch]) .head button {
+  min-block-size: 44px;
+}
+
 /* a tablet: the same deck as on a computer, its rows a finger high */
 :global(:root[data-touch]) :is(.itemRow, .targetRow, .member) {
   min-block-size: 48px;
@@ -824,4 +847,11 @@ button.member:focus-visible {
 
 :global(:root[data-touch]) .memberName {
   white-space: normal;
+}
+
+/* a narrow phone: the types say more about a swap than the level does */
+@media (max-width: 800px) {
+  :global(:root[data-phone]) .memberLevel {
+    display: none;
+  }
 }

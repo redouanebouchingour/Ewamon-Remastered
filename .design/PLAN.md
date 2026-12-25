@@ -30,7 +30,7 @@ The intent is a from-scratch rebuild at a genuinely high production bar, reusing
 | **Combat** | Turn-based, **repaired and deepened** — STAB, real accuracy rolls, all 24 effects, stat stages, weather |
 | **Delivery** | Vertical slice first: Mirevale + Mire Route at 100 % final quality |
 | **Story** | Completely new — new cosmology *and* new plot. Full story bible as a deliverable |
-| **Platform** | Desktop only. No mobile concessions. WebGPU-first |
+| **Platform** | Desktop first. Phones and tablets play the same game, folded, since 2026-12-25 (SPEC §20.2.3a). WebGPU-first |
 | **Audio** | AI-generated music + SFX via an API (user supplies key); pipeline build-step |
 | **Stack** | New TypeScript pnpm monorepo, Colyseus + PostgreSQL + Drizzle, fresh DB, no migration |
 | **Features** | Everything: core + social/guilds + economy/marketplace + live-ops/raids/battle pass |

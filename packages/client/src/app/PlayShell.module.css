@@ -195,6 +195,11 @@
   letter-spacing: 0;
 }
 
+/* the ring of actions needs the corner */
+:global(:root[data-phone]) .shell:has([data-testid='touch-ring']) .rail {
+  visibility: hidden;
+}
+
 /* a phone: the goal beside the small map, not above it */
 :global(:root[data-phone]) .rail {
   inset-block-start: calc(var(--s-3) + var(--safe-t));
