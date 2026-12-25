@@ -8,7 +8,7 @@
 // --ab <file.mjs> (default export: [{ name, on, off }], page JavaScript): instead of playing, switches each on and off in turn in the standing
 // client, `--rounds` times, and prints what each does to the GPU's scene pass, the whole GPU frame and the main thread. Neighbours are compared, so load cancels.
 // GPU times are timestamp queries this script adds to every pass of the frame, so any build can be measured as it is.
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -81,7 +81,9 @@ const PLACES = {
 };
 
 /** After this long with others waiting, the rest of the pairs queue again. */
-const TURN_MS = 200_000;
+// on battery this laptop's GPU is slower: never compare a run on mains with one on battery
+const power = () => { try { return execFileSync('powershell', ['-NoProfile', '-Command', '(Get-CimInstance Win32_Battery).BatteryStatus'], { encoding: 'utf8' }).trim() === '1' ? 'ON BATTERY' : 'mains'; } catch { return 'power unknown'; } };
+const TURN_MS = 100_000;   // give the GPU back between pairs once this long has passed and somebody waits
 let gpu = await takeGpu(); let turn = Date.now();
 const profile = arg('chrome-profile', null) ?? mkdtempSync(join(tmpdir(), 'ewa-frames-'));
 const chrome = spawn(process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist',
@@ -175,7 +177,7 @@ try {
       const jitter = q(gaps.slice(1).map((g, i) => Math.abs(g - gaps[i])), 0.95);
       const rec = { place, base, round, quality: r.quality, n: F.length, fps: F.length / secs, gap: { p50, p95: q(gaps, 0.95), p99: q(gaps, 0.99), max: q(gaps, 1) }, jitter, over25: gaps.filter((g) => g > 25).length, over50: gaps.filter((g) => g > 50).length, cpu: { p50: q(cpu, 0.5), p95: q(cpu, 0.95), max: q(cpu, 1) }, gpu: { p50: q(gp, 0.5), p95: q(gp, 0.95), max: q(gp, 1) }, span: { p50: q(span, 0.5), p95: q(span, 0.95) }, scale: F.reduce((a, x) => a + x.scale, 0) / F.length, scaleSteps: F.filter((x, i) => i > 0 && x.scale !== F[i - 1].scale).length, allocMBs: alloc / 1048576 / secs, gcs: gc.length, machine: 1 - (c1.idle - c0.idle) / (c1.all - c0.all), stats: r.stats, dbg: r.dbg };
       all.push(rec);
-      console.log(`\n== ${place} ${base.split(':').pop()} round ${round + 1}: ${r.quality}, ${r.stats.w}x${r.stats.h}, ${rec.dbg.zone}, ${rec.dbg.folk} folk, ${rec.dbg.spawns} spawns, ${r.stats.draws} draws, ${(r.stats.tris / 1e6).toFixed(2)} M tris, machine ${(rec.machine * 100).toFixed(0)} % busy`);
+      console.log(`\n== ${place} ${base.split(':').pop()} round ${round + 1}: ${r.quality}, ${r.stats.w}x${r.stats.h}, ${rec.dbg.zone}, ${rec.dbg.folk} folk, ${rec.dbg.spawns} spawns, ${r.stats.draws} draws, ${(r.stats.tris / 1e6).toFixed(2)} M tris, machine ${(rec.machine * 100).toFixed(0)} % busy, ${power()}`);
       console.log(`  frame gap  p50 ${f1(rec.gap.p50)}  p95 ${f1(rec.gap.p95)}  p99 ${f1(rec.gap.p99)}  worst ${f1(rec.gap.max)}   ${rec.fps.toFixed(1)} fps, step to step p95 ${f1(jitter)}, over 25 ms ${rec.over25}, over 50 ms ${rec.over50} of ${F.length}`);
       console.log(`  main       p50 ${f1(rec.cpu.p50)}  p95 ${f1(rec.cpu.p95)}             worst ${f1(rec.cpu.max)}   ${rec.allocMBs.toFixed(1)} MB/s, ${gc.length} collections`);
       console.log(`  GPU        p50 ${f1(rec.gpu.p50)}  p95 ${f1(rec.gpu.p95)}             worst ${f1(rec.gpu.max)}   first to last pass p50 ${f1(rec.span.p50)}, scale ${rec.scale.toFixed(2)} (${rec.scaleSteps} steps)${F.some((x) => x.slow) ? `, slow rate in ${(F.filter((x) => x.slow).length / F.length * 100).toFixed(0)} % of the frames` : ''}`);
