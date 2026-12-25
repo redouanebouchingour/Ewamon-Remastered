@@ -15,7 +15,7 @@ export const RAMPS = {
   fur: [[0, '#120d28'], [0.2, '#241c46'], [0.42, '#3c3070'], [0.62, '#554692'], [0.82, '#7a69b4'], [1, '#a698d6']],
   bib: [[0, '#8a7690'], [0.3, '#c8b4c6'], [0.6, '#f0e4e4'], [1, '#fffaf6']],
   rose: [[0, '#6a2a48'], [0.3, '#b8556e'], [0.6, '#ec909a'], [1, '#ffc8c0']],
-  canopy: [[0, '#8a4c08'], [0.25, '#d48010'], [0.5, '#f8b01c'], [0.75, '#ffcc3c'], [1, '#ffe688']],
+  canopy: [[0, '#8a4204'], [0.25, '#c86e06'], [0.5, '#ee9606'], [0.75, '#ffb20e'], [1, '#ffd048']],
   under: [[0, '#482408'], [0.3, '#80480e'], [0.6, '#b87418'], [1, '#e8a634']],
   wood: [[0, '#2c140a'], [0.25, '#5e2e14'], [0.5, '#964f24'], [0.75, '#c47a40'], [1, '#eeb47c']],
   brass: [[0, '#2e1808'], [0.25, '#6a3f18'], [0.5, '#b4781e'], [0.74, '#e4aa40'], [1, '#ffe08a']],
@@ -68,7 +68,7 @@ function body(S, look) {
   } });
   patch(S, 'shirt', f, U(-6.6, -9, 6), U(6.6, -1, 19.8), shirt, { h: 0.21, th: 0.26, tris: 900, crease: 0.8, skin: bodyW, paint: (p, n, { cav }) => ({ m: 'bib', s: 0.72 + 0.1 * n[2] - 0.3 * cav + 0.04 * fleck(p) }) });
   // three buttons
-  for (const [i, h] of [15.6, 12.9, 10.4].entries()) { const c = U(0, -9.5, h); while (f.at(...c) > 0.02 && c[1] < 0) c[1] += Math.max(0.03, f.at(...c) * 0.6); cap(S, `button ${i}`, { c: [c[0], c[1] + 0.12, c[2]], r: [0.66, 0.66, 0.66], d: [0, -1, 0.1], alpha: 80, rows: 2, n: 9, paint: ({ q }) => ({ m: 'ink', s: 0.35 + 0.3 * q[2] }), skin: () => bodyW(c) }); }
+  for (const [i, h] of [14.9, 12.3, 9.9].entries()) { const c = U(0, -9.5, h); while (f.at(...c) > 0.02 && c[1] < 0) c[1] += Math.max(0.03, f.at(...c) * 0.6); cap(S, `button ${i}`, { c: [c[0], c[1] - 0.12, c[2]], r: [0.7, 0.7, 0.7], d: [0, -1, 0.1], alpha: 80, rows: 2, n: 9, paint: ({ q }) => ({ m: 'ink', s: 0.35 + 0.3 * q[2] }), skin: () => bodyW(c) }); }
   // the muzzle: two soft white cheeks, a nose, a polite mouth, two fangs that cannot help it
   const m = field(U(-6, -14.4, 16), U(6, -6, 26), 0.2); m.add(ell([2.9, 2.5, 2.3], U(1.7, -9.0, 21.2))); m.add(ell([2.9, 2.5, 2.3], U(-1.7, -9.0, 21.2)), 0.8); m.add(ell([1.8, 2.0, 1.5], U(0, -9.4, 22.9)), 1.0); m.add(ell([2.2, 1.7, 1.3], U(0, -8.6, 19.2)), 0.9);
   S.surface('muzzle', m, { tris: 900, crease: 0.8, ao: 0.3, whole: true, skin: on, paint: (p, n, { cav }) => ({ m: 'bib', s: 0.78 + 0.1 * n[2] - 0.4 * cav - 0.1 * ss(0.1, -0.9, n[2]) }) });
@@ -97,7 +97,7 @@ function wings(S) {
   const TH = 12; const seg = N * 8; const f = (u, ph) => { const th = mix(1.2, rim(ph), u); return [th, ph]; };
   const panel = (ph) => Math.floor((((ph / (Math.PI * 2)) * N) % N + N) % N);
   const sheet = (name, off, m, side) => grid(S, name, (u, ph) => { const [th, q] = f(u, ph); return ray(th, q, R - sag(th, q) + off); }, { u: [0, 1, TH], v: [0, Math.PI * 2, seg], out: (u, ph, p) => mul(sub(p, C), side), ao: side > 0 ? 0.3 : 0.45, ghost: true, skin: (p, { u, v }) => { const [th] = f(u, v); return skinW(th, v); }, paint: ({ u, v, n }) => {
-    const b = bow(v); const crease = ss(0.22, 0, b) * ss(0.06, 0.3, u); return side > 0 ? { m, s: 0.62 + 0.14 * n[2] + (panel(v + 1e-3) % 2 ? 0.045 : -0.02) - 0.14 * crease - 0.16 * ss(0.95, 1, u) + 0.05 * b * u } : { m, s: 0.52 - 0.16 * crease + 0.12 * b * u - 0.12 * ss(0.95, 1, u) + 0.1 * n[2] };
+    const b = bow(v); const crease = ss(0.22, 0, b) * ss(0.06, 0.3, u); return side > 0 ? { m, s: 0.55 + 0.12 * n[2] + (panel(v + 1e-3) % 2 ? 0.045 : -0.02) - 0.14 * crease - 0.16 * ss(0.95, 1, u) + 0.05 * b * u } : { m, s: 0.4 - 0.16 * crease + 0.12 * b * u - 0.12 * ss(0.95, 1, u) + 0.1 * n[2] };
   } });
   sheet('canopy', 0.22, 'canopy', 1); sheet('lining', -0.22, 'under', -1);
   const hem = (v) => ray(rim(v), v, R - sag(rim(v), v)); S.sweep('hem', { pts: Array.from({ length: seg + 3 }, (_, i) => hem(((i - 1) / seg) * Math.PI * 2)), seg: seg + 2, sides: 5, up: A, caps: false, ao: 0.1, occludes: false, whole: true, width: () => 0.34, paint: () => ({ m: 'canopy', s: 0.4 }), skin: (p, { t }) => { const v = ((t * (seg + 2) - 1) / seg) * Math.PI * 2; return skinW(rim(v), v); } });

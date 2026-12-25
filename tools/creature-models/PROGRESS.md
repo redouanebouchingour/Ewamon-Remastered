@@ -591,3 +591,4 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `periwick` | 15,264 | 132 | Skin on the back of the eyes, so it can shut them. The shell opens on the side away from the camera. |
 | `glowhelk` | 19,225 | 159 | The lantern hangs beside the face, not before it: the game looks down from 30 degrees. Two short feelers under the chin, a moustache one day. |
 | `beaconch` | 27,765 | 205 | One shell from the surf to the lamp instead of a tower on a rock. New: three lit windows, a brass rail, barnacles along the tide mark. |
+| `gampire` | 25,000 | 181 | Two buttons on the shirt and drops of rain on the canopy, neither drawn. Eight fingers of two joints: the canopy folds, breathes and turns inside out. |

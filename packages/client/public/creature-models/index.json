@@ -80,7 +80,7 @@
     },
     "beaconch": {
       "url": "beaconch.rig.glb",
-      "bytes": 209928,
+      "bytes": 210612,
       "rig": true
     },
     "berkest": {
@@ -335,7 +335,7 @@
     },
     "gampire": {
       "url": "gampire.rig.glb",
-      "bytes": 185628,
+      "bytes": 185220,
       "rig": true
     },
     "gemknight": {

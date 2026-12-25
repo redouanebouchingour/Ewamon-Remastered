@@ -50,13 +50,13 @@ function body(S, look, R) {
   for (const s of ['L', 'R']) { const o = s === 'L' ? 1 : -1; const c = E[s]; f.add(cone(J.stalk[s], [c[0], c[1] + 1.2, c[2] - 2.6], 3.9, 3.3), 2.0); f.add(ell([3.6, 1.3, 1.0], [c[0] - o * 0.4, c[1] - 3.0, c[2] - 4.4]), 2.2); }
   // the folds of age: round the neck, and slanting down the flanks
   f.warp([-14, -24, 4], [14, 9, 21], (x, y, z) => { const q = z + 0.36 * y + 0.35 * Math.sin(x * 0.5); return -0.38 * ss(0.4, 1, Math.sin(q * 1.35)) * ss(6, 9, z) * ss(20.5, 16, z) * ss(0.5, 4, Math.abs(x) + 0.5 * Math.max(0, y + 12)); });
-  const front = ([x, y, z]) => { const w = 7.4 * Math.sqrt(Math.max(0, 1 - Math.max(0, (z - 7.4) / 7.4) ** 2)) * (1 - 0.1 * ss(8, 3, z)); return Math.max((Math.abs(x) - w) * 0.9, y + 11.5, z - 14.8); };
+  const front = ([x, y, z]) => { const w = 8.0 * Math.sqrt(Math.max(0, 1 - Math.max(0, (z - 11.5) / 8.5) ** 2)) * (1 - 0.1 * ss(8, 3, z)); return Math.max((Math.abs(x) - w) * 0.9, y + 11.5, z - 17.0); };
   const spot = (p) => ss(0.56, 0.74, soft(p[0] * 0.75 + 5, p[1] * 0.7, p[2] * 0.8, 1.05));
   S.surface('body', f, { tris: 7000, crease: 1.7, ao: 0.42, whole: true, colour: 1.5, error: 0.02, skin: bodyW, paint: (p, n, { cav, ridge }) => {
     if (front(p) < 0.6 && n[1] < 0.2) return { m: 'sand', s: 0.46 };
     return { m: 'skin', s: 0.55 + 0.18 * n[2] - 0.5 * cav + 0.1 * (ridge - 0.25) - 0.1 * ss(-14, 10, p[1]) - 0.16 * ss(0, -0.9, n[2]) + 0.045 * soft(...p.map((v) => v * 0.7), 1.1) + 0.12 * spot(p) * Math.max(ss(-12, -4, p[1] - 0.2 * p[2]), ss(23, 26, p[2]) * ss(-22, -17, p[1])) };
   } });
-  patch(S, 'front', f, [-9.4, -30, 1.8], [9.4, -10, 16.4], front, { h: 0.3, th: 0.34, tris: 1300, crease: 1.0, skin: bodyW, paint: (p, n, { cav }) => { const r = Math.sin((p[2] - 0.5 * Math.cos(p[0] * 0.36)) * 1.7); return { m: 'sand', s: 0.66 - 0.24 * ss(0.4, 0.95, r) + 0.08 * n[2] - 0.3 * cav - 0.14 * ss(6, 7.6, Math.abs(p[0])) }; } });
+  patch(S, 'front', f, [-9.8, -30, 1.8], [9.8, -10, 20.4], front, { h: 0.3, th: 0.34, tris: 1300, crease: 1.0, skin: bodyW, paint: (p, n, { cav }) => { const r = Math.sin((p[2] - 0.5 * Math.cos(p[0] * 0.36)) * 1.7); return { m: 'sand', s: 0.60 - 0.15 * ss(0.4, 0.95, r) + 0.08 * n[2] - 0.3 * cav - 0.16 * ss(5.4, 7.8, Math.abs(p[0])) }; } });
   // the surf it lies on
   skirt(S, 'surf', { c: [0, 3.4], rx: 20.4, ry: 32.4, inner: 0.5, top: 5.6, amp: 1.9, out: 0.06, seed: 0.6, s: 0.44, seg: 104, edge: { m: 'foam', s: 0.76, r: 0.92, lumps: 1 }, skin: (q) => bodyW([q[0], q[1], 1]), foam: (u, v, q) => { const lace = 0.86 + 0.07 * Math.sin(v * 23) + 0.05 * Math.sin(v * 37 + 1); return u > lace ? { m: 'foam', s: 0.62 + 0.2 * q } : u > lace - 0.17 ? { m: 'skin', s: 0.72 + 0.12 * q } : null; } });
   if (!look) disk(S, 'mouth', f, { at: [0, -28.4, 15.4], r: [3.9, 2.7], n: 22, rows: 4, lift: 0.2, skin: () => [['mouth', 1]], bands: [[0.55, 'tongue', 0.6], [0.8, 'mouth', 0.3], [1, 'mouth', 0.05]] });
