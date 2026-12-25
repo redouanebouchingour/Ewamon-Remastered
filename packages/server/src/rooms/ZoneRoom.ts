@@ -40,7 +40,7 @@ import {
 import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanEllipse, RaidHotspot, RectSolid, TrainerDef, ZoneDef, ZoneId } from '@ewa/content';
 import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
-import { BattleSummary, CLIENT_MESSAGES, ORB_ARC, catchSequenceMs, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
+import { BattleSummary, CLIENT_MESSAGES, ORB_ARC, catchSequenceMs, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, decodeCompany, emoteLengthMs, rankedWindow } from '@ewa/protocol';
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, RestRefusal, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
@@ -105,7 +105,8 @@ import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../g
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
-import { CompanionRoad, campedTogether } from '../game/companions';
+import { CompanionRoad, campedTogether, satTogether } from '../game/companions';
+import { Fireside } from './fireside';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -152,7 +153,7 @@ import { PARTY_TOPIC } from '../rest/partyTopic';
 import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../rest/adminTopics';
 import type { AdminAnnouncePush, AdminGrantPush } from '../rest/adminTopics';
 import { CAMP_TOPIC, raidedToday, trophyKinds } from '../game/camps';
-import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, COMPANION, campOf, campSeatId, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
+import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, COMPANION, campOf, campSeatId, campWithId, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
 import type { CampRefusal } from '@ewa/content';
 import { isRivalTrainer, nextStoryBeat, rivalTrainerId } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
@@ -469,6 +470,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private eggs!: EggWalker;
   /** companions: the metres each lead walks with its trainer here */
   private road!: CompanionRoad;
+  /** companions: who sits at which fire */
+  private fireside!: Fireside;
   /**
    * player uuid → its `ewa:dm:<id>` callback (§30.7.2: DMs pushed live while the player is in this room) and its
    * `ewa:arena:<id>` callback (arena PvP: queue status, friend invites — a ServerMessage forwarded as is)
@@ -613,6 +616,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }),
       send: (playerId, msg) => this.sendTo(playerId, msg),
     });
+    this.fireside = new Fireside({ repos: deps.repos, content: deps.content });
     this.road = new CompanionRoad({ repos: deps.repos, clock: deps.clock, log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }), zoneId: this.zone.id });
     this.tower = new TowerSessions({
       repos: deps.repos,
@@ -933,6 +937,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // breeding: the metres walked here are written before the player goes
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
     await this.road.drop(playerId);
+    this.fireside.drop(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1763,6 +1768,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (spotted) return this.startSpotted(client, ud, ps, m.targetId);
     if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
     if (m.kind === 'camp') return this.onSitDown(client, ud, ps, m.targetId);
+    if (m.kind === 'pet') return this.onPet(ud, ps, m.targetId);
     if (m.kind === 'trail') return this.onTrail(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
@@ -2606,13 +2612,40 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** `interact { kind: 'camp' }`: the player sat down at a fire with the team (a travellers' camp, a camp of Ewa Utopia, a trainer's fire). */
   private async onSitDown(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
     const deps = this.deps;
+    const refuse = (code: 'notFound' | 'notAllowed', detail: string | null): void => this.sendMsg(client, { type: 'error', code, detail });
+    // the fire somebody else sits at now, wherever that is
+    const withId = campWithId(targetId);
+    const their = withId === null ? null : this.fireside.seatOf(withId);
+    if (withId !== null && (their === null || withId === ud.playerId || this.blockedBetween(ud.playerId, withId))) return refuse('notFound', null);
     const seat = campSeatId(targetId);
     const owner = fireOwner(targetId);
     const host = owner === null ? undefined : this.fires.find((f) => f.of.name === owner && f.of.playerId !== ud.playerId);
-    const at = seat !== null ? (seat === this.zone.id ? campOf(this.zone.id)?.fire : this.zone.kind === 'wild' ? utopiaCamp(seat) : null) : host;
-    if (at == null || (host !== undefined && this.blockPeers.get(ud.playerId)?.has(host.of.playerId) === true)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
-    if (!this.near(ps, at.x, at.z, COMPANION.campReachM + COMPANION.campSlackM)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
-    await deps.repos.db.transaction((tx) => campedTogether(tx, deps.repos, ud.playerId, this.zone.id, host?.of.name ?? null, new Date(this.now())));
+    const at = their ?? (seat !== null ? (seat === this.zone.id ? campOf(this.zone.id)?.fire : this.zone.kind === 'wild' ? utopiaCamp(seat) : null) : host);
+    if (at == null || (host !== undefined && this.blockPeers.get(ud.playerId)?.has(host.of.playerId) === true)) return refuse('notFound', null);
+    if (!this.near(ps, at.x, at.z, COMPANION.campReachM + COMPANION.campSlackM)) return refuse('notAllowed', 'tooFar');
+    const hostName = their !== null ? their.host : (host?.of.name ?? null);
+    const team = await deps.repos.db.transaction(async (tx) => {
+      await campedTogether(tx, deps.repos, ud.playerId, this.zone.id, hostName, new Date(this.now()));
+      return this.fireside.team(tx, ud.playerId);
+    });
+    // gone, or in a battle, while that was written
+    if (this.state.players.get(ud.playerId) !== ps || ps.inBattle || team.length === 0) return;
+    this.fireside.sit(ps, { fire: their?.fire ?? targetId, x: at.x, z: at.z, host: hostName }, team);
+    const me = { id: ud.playerId, name: ps.name, team: team.map((g) => g[0]) };
+    for (const id of this.fireside.beside(ud.playerId)) {
+      const other = this.state.players.get(id);
+      const theirs = decodeCompany(other?.company ?? '');
+      if (other === undefined || theirs === null || this.blockedBetween(ud.playerId, id)) continue;
+      await deps.repos.db.transaction((tx) => satTogether(tx, deps.repos, me, { id, name: other.name, team: theirs.team.map((g) => g[0]) }, this.zone.id, new Date(this.now())));
+    }
+  }
+
+  /** `interact { kind: 'pet' }`: a hand on one of their own that is out, for the others to see. Nothing is written and nothing is counted. */
+  private async onPet(ud: ZoneUserData, ps: PlayerState, creatureId: string): Promise<void> {
+    const c = await this.fireside.petted(ud.playerId, creatureId, ud.lead?.id ?? null);
+    if (c === null || !this.fireside.mayPet(ud.playerId, this.now())) return;
+    const msg: ServerMessage = { type: 'petted', by: ud.playerId, creatureId, speciesId: c.speciesId, stage: c.stage };
+    for (const id of this.aoi.viewersAt(ps.x, ps.z)) if (id !== ud.playerId && !this.blockedBetween(ud.playerId, id)) this.sendTo(id, msg);
   }
 
   /**
@@ -3692,6 +3725,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     // 3b. cutscenes that ran past their time
     this.expireScenes(now);
+    // 3c. who still sits at a fire
+    this.fireside.tick((id) => state.players.get(id));
     // 4. AOI pass
     this.aoiPass();
     // 5. spawns

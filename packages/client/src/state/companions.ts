@@ -6,9 +6,9 @@ import { create } from 'zustand';
 import type { CompanionStage } from '@ewa/content';
 import { apiFetch } from '../net/api';
 
-interface CompanionState { readonly stages: Readonly<Record<string, CompanionStage>>; readonly camping: boolean }
+interface CompanionState { readonly stages: Readonly<Record<string, CompanionStage>>; readonly camping: boolean; readonly petting: boolean }
 
-export const useCompanionStore = create<CompanionState>()(() => ({ stages: {}, camping: false }));
+export const useCompanionStore = create<CompanionState>()(() => ({ stages: {}, camping: false, petting: false }));
 
 export const stageOf = (creatureId: string): CompanionStage => useCompanionStore.getState().stages[creatureId] ?? 0;
 

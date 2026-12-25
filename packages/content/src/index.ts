@@ -173,7 +173,7 @@ export { COMPANION_GHOST_SPAN, COMPANION_TEAM, companionLevel, companionLine, is
 export type { CompanionPerson } from './data/raidCompanions';
 export { HELP_GIFT, TRACE, agoText, fireOwner, fireTarget, flowerTarget, namesText, traceNews } from './data/traces';
 export type { AwayNews } from './data/traces';
-export { COMPANION, COMPANION_MEMORY_KINDS, COMPANION_STAGES, NO_COUNTS, campSeat, campSeatId, companionPoints, companionStage } from './companions';
+export { COMPANION, COMPANION_MEMORY_KINDS, COMPANION_STAGES, NO_COUNTS, campSeat, campSeatId, campWith, campWithId, companionPoints, companionStage } from './companions';
 export type { CompanionCounts, CompanionMemoryKind, CompanionStage } from './companions';
 export { STALL, STALL_ZONES, oldStallFlags, stallFlag, stallFor, stallPrice } from './data/stall';
 export type { StallOffer } from './data/stall';

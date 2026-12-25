@@ -22,6 +22,7 @@ import { failIfNothingLeft } from '../game/challenge';
 import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
 import { plantFlower } from '../game/traces';
+import { raidedTogether } from '../game/companions';
 import type { Logger } from '../log';
 import { dayKey } from '../liveops/schedule';
 import { autoAction, toInstance } from './battleSession';
@@ -953,6 +954,11 @@ export class RaidRunner {
             for (const ev of round.events.get(pid) ?? []) {
               if (ev.t === 'itemUsed' && ev.who.side === 0 && !ev.consumedHeld) o.inventory[ev.item] = await repos.inventory.add(tx, pid, ev.item, -1);
             }
+          }
+          // companions: whoever fought it was there when it fell, paid today or not
+          if (rewardsFor.includes(pid)) {
+            const fought = (st ?? prev)?.sides[0].party.filter((b) => b.participated && isPersistedId(b.creature.id)).map((b) => b.creature.id) ?? [];
+            await raidedTogether(tx, repos, pid, fought, s.hotspot.boss.species, s.hotspot.zoneId, new Date(now));
           }
           const today = dayKey(now);
           const held = rewardsFor.includes(pid) && this.oncePerDay ? await repos.progress.flags(tx, pid) : [];

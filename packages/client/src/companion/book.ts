@@ -36,6 +36,8 @@ export function memoryLine(m: CompanionMemoryView): string {
     case 'leader': return `It landed the last blow on ${own(trainerNameOf(m.leagueId))} ${speciesName(m.species)}.`;
     case 'closeCall': return `It beat ${foeOf(m)} with ${m.hp} of its ${m.maxHp} HP left.`;
     case 'firstCamp': return m.host === null ? `Its first evening at a fire, ${place(m.zoneId)}.` : `Its first evening at a fire. The fire was ${own(m.host)}, ${place(m.zoneId)}.`;
+    case 'shared': return `An evening at one fire with ${m.with}, ${place(m.zoneId)}.`;
+    case 'raid': return `It helped to bring down a giant ${speciesName(m.species)}, ${place(m.zoneId)}.`;
     case 'road': return m.km === 42 ? 'Forty-two kilometres on the road. People run that and get a medal.' : `${m.km === 10 ? 'Ten' : m.km === 100 ? 'A hundred' : m.km} kilometres on the road together.`;
     case 'summit': return `You walked up to the ${zoneName(m.zoneId)} together.`;
   }
@@ -71,7 +73,7 @@ export function bookPages(b: Pick<CompanionBook, 'events' | 'memories'>): BookPa
     const text = eventPage(e);
     if (text !== null) out.push({ at: Date.parse(e.at), kind: e.kind, text, speciesId: SPECIES_OF[e.kind]?.(e as never) ?? null });
   }
-  for (const m of b.memories) out.push({ at: Date.parse(m.at), kind: m.kind, text: memoryLine(m), speciesId: m.kind === 'leader' ? m.species : 'foeKind' in m && m.foeKind === 'wild' ? m.foe : null });
+  for (const m of b.memories) out.push({ at: Date.parse(m.at), kind: m.kind, text: memoryLine(m), speciesId: m.kind === 'leader' || m.kind === 'raid' ? m.species : 'foeKind' in m && m.foeKind === 'wild' ? m.foe : null });
   // of two things in one fight the meeting comes first, then what happened, then what it was for
   const rank = (p: BookPage): number => (p.kind === 'met' || p.kind === 'hatched' || p.kind === 'traded' || p.kind === 'sold' || p.kind === 'gift' ? 0 : p.kind === 'badge' || p.kind === 'champion' ? 2 : 1);
   return out.sort((x, y) => (x.at ?? 0) - (y.at ?? 0) || rank(x) - rank(y));

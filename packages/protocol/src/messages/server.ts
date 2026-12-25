@@ -309,6 +309,8 @@ export type ServerMessage =
    * player already rested at that fire.
    */
   | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }
+  /** Companions (SPEC §3.27): `by` lays a hand on one of theirs; to the trainers near, never to `by`. Shown, not counted. */
+  | { readonly type: 'petted'; readonly by: string; readonly creatureId: string; readonly speciesId: string; readonly stage: number }
   /** The day's egg was found (SPEC §3.25): it hatches from `readyAt` (unix ms) on. */
   | { readonly type: 'nightEgg'; readonly eggId: string; readonly readyAt: number }
   /** The trainer's own trail of the season's roamer (SPEC §3.32), on joining and whenever it changes; no `zoneId` once it is caught. */
@@ -426,6 +428,7 @@ export const SERVER_MESSAGE_TYPES = [
   'leadStrike',
   'updraft',
   'windRound',
+  'petted',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -663,6 +666,7 @@ export const TracesMsg = z.object({
   fires: z.array(z.object({ name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), team: z.array(z.string().min(1).max(32)).max(3), rested: z.boolean() })).max(12),
   flowers: z.array(z.object({ id: z.number().int().min(0), name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), speciesId: z.string().min(1).max(32), level: z.number().int().min(1).max(100) })).max(12),
 });
+export const PettedMsg = z.object({ type: z.literal('petted'), by: z.string().min(1).max(64), creatureId: z.string().min(1).max(36), speciesId: z.string().min(1).max(32), stage: z.number().int().min(0).max(4) });
 export const RoamerTrailMsg = z.object({
   type: z.literal('roamerTrail'), season: z.number().int().min(1), species: z.string().min(1).max(32), leg: z.number().int().min(0), found: z.number().int().min(0).max(9),
   hpPct: z.number().int().min(0).max(100), caught: z.boolean(), zoneId: z.enum(ZONE_IDS).nullable(),
@@ -801,6 +805,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   RoamerTrailMsg,
   WhileAwayMsg,
   NightEggMsg,
+  PettedMsg,
   ArenaStatusMsg,
   ArenaInviteMsg,
   ArenaInviteResultMsg,
@@ -859,6 +864,7 @@ export const SERVER_MESSAGES = {
   leadStrike: LeadStrikeOutMsg,
   updraft: UpdraftFlightMsg,
   windRound: WindRoundServerMsg,
+  petted: PettedMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

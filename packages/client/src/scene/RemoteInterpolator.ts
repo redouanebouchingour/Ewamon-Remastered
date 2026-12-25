@@ -130,6 +130,12 @@ export class RemoteInterpolator {
     return this.tracks.has(id);
   }
 
+  /** A remote with a body, where it was drawn last (the tracker's own object: read it, never keep it); null = none near enough to have one. */
+  drawn(id: string): { readonly x: number; readonly z: number; readonly angle: number; readonly moving: boolean; readonly info: RemoteInfo } | null {
+    const t = this.tracks.get(id);
+    return t !== undefined && t.spawned ? t : null;
+  }
+
   // ---- samples (room.onStateChange) ------------------------------------------------------------------------------
 
   /** One server tick observed at `now()`: updates the median offset. */

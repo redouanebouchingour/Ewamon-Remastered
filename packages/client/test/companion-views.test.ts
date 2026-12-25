@@ -32,14 +32,14 @@ function world(party: CreatureInstance[], stage = 3) {
   const followers = new FollowerPool(sprites, actors, cam);
   followers.set('me', desc('f:me'));
   const rig = new DioramaRig(cam, { effects: () => ({ shake: true }) as never, feet: (id, o) => actors.feetOf(id, o) });
-  const heard: string[] = []; const sent: string[] = [];
+  const heard: string[] = []; const sent: string[] = []; const shown: string[] = [];
   const targets = new InteractionTargets(() => undefined);
   const parent = new Group();
   const v = new CompanionViews({
     parent, targets, followers, actors, rig,
     acquire: (d) => sprites.acquire(d), descriptor: (_s, key) => desc(key), leaseSprites: () => ({ release: () => undefined }), models: () => false,
     selfId: () => 'me', party: () => party, stage: () => stage, interactKey: () => 'E', height: () => 0, passable: () => true, water: () => false, person: () => null,
-    sound: (s) => heard.push(s), dust: () => undefined, flame: () => undefined, dark: () => 1, still: () => false, camped: (t) => sent.push(t), onCamp: () => undefined,
+    sound: (s) => heard.push(s), dust: () => undefined, flame: () => undefined, dark: () => 1, still: () => false, camped: (t) => sent.push(t), petted: (id) => shown.push(id), onCamp: () => undefined, onPet: () => undefined,
   });
   v.onZone(zone('mire_route'));
   const f: CompanionFrame = { x: 0, z: 0, angle: 0, moving: false, free: true, out: true, hour: 14 };
@@ -55,7 +55,7 @@ function world(party: CreatureInstance[], stage = 3) {
   };
   done = () => { v.dispose(); followers.dispose(); actors.dispose(); };
   const place = (): Vector3 => followers.positionOf('me', new Vector3())!;
-  return { v, f, run, targets, rig, followers, heard, sent, place, parent };
+  return { v, f, run, targets, rig, followers, heard, sent, shown, place, parent };
 }
 
 describe('a hand on the one that walks along', () => {

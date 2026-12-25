@@ -43,6 +43,8 @@ export class PlayerState extends Schema {
   @type('float32') alt = 0;
   /** Watching a cutscene (client message `sceneState`): the room starts nothing on them; others draw a film icon */
   @type('boolean') inScene = false;
+  /** Companions (SPEC §3.27): sitting at a fire with the team (`encodeCompany`), '' = not. Written when they sit down and when they leave. */
+  @type('string') company = '';
 }
 
 /**

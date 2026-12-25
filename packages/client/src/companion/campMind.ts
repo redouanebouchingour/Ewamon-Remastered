@@ -73,10 +73,12 @@ export class Camper {
 export class CampMind {
   readonly campers: readonly Camper[];
   private readonly ring: number;
+  /** Everybody here lies within this of the fire's middle (m): somebody else's team goes outside it. */
+  get reach(): number { return this.ring - 0.35; }
 
-  constructor(readonly fx: number, readonly fz: number, team: readonly CampOne[], private readonly passable: (x: number, z: number) => boolean, px: number, pz: number, cx = Number.NaN, cz = Number.NaN) {
+  constructor(readonly fx: number, readonly fz: number, team: readonly CampOne[], private readonly passable: (x: number, z: number) => boolean, px: number, pz: number, cx = Number.NaN, cz = Number.NaN, private readonly outer = 0) {
     this.campers = team.map((o) => new Camper(o, o.seed));
-    this.ring = CAMP_LIFE.seatM + Math.max(0.3, ...team.map((o) => o.r * 2)) + 0.35;
+    this.ring = outer + CAMP_LIFE.seatM + Math.max(0.3, ...team.map((o) => o.r * 2)) + 0.35;
     this.seat(px, pz, cx, cz);
     for (const [i, c] of this.campers.entries()) {
       c.x = px; c.z = pz; c.yaw = c.seatYaw;
@@ -87,7 +89,7 @@ export class CampMind {
     }
   }
 
-  /** Places round the fire: friends side by side, the trainer's side open, nobody in a wall. */
+  /** Places round the fire: friends side by side, the trainer's side open, nobody in a wall. With others round it already (`outer`): behind their trainer. */
   private seat(px: number, pz: number, cx: number, cz: number): void {
     const C = CAMP_LIFE;
     const front = Math.atan2(px - this.fx, pz - this.fz);
@@ -97,7 +99,7 @@ export class CampMind {
       order.push(i);
       for (const f of this.campers[i]!.one.friends) if (!order.includes(f)) { order.push(f); break; }
     }
-    const dist = (c: Camper): number => (c.one.camp === 'fire' ? C.fireM : c.one.camp === 'watch' ? C.watchM : C.seatM) + c.one.r;
+    const dist = (c: Camper): number => (this.outer > 0 ? this.outer + 0.3 : c.one.camp === 'fire' ? C.fireM : c.one.camp === 'watch' ? C.watchM : C.seatM) + c.one.r;
     const wide = order.map((i, k) => {
       const c = this.campers[i]!; const p = k > 0 ? this.campers[order[k - 1]!]! : null;
       const gap = p === null ? 0 : p.one.friends.includes(i) ? C.friendM : C.roomM;
@@ -106,8 +108,8 @@ export class CampMind {
     const need = wide.reduce((n, w) => n + w.half * 2, 0);
     const room = TAU - C.frontRad * 2;
     // spread out while there is room, and pressed together when there is none
-    const k = need > room ? room / need : Math.min(1.5, room / need);
-    let a = front + Math.PI - (need * k) / 2;
+    const k = need > room ? room / need : this.outer > 0 ? 1 : Math.min(1.5, room / need);
+    let a = front + (this.outer > 0 ? 0 : Math.PI) - (need * k) / 2;
     for (const w of wide) {
       const at = this.free(a + w.half * k, dist(w.c), w.c.one.r);
       a += w.half * 2 * k;

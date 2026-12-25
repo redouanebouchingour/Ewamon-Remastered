@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.27, §4.1, §4.4; `20-client.md` §20.9.2g; `30-server-netcode.md` §30.4 · Other people see it
+Why: a trainer who petted their Ewamon or camped with six of them stood still and alone on everybody else's screen, and a giant brought down together left nothing in anybody's book.
+Evidence: server `companions.test` ("the others see who sits at the fire"); client `company-views.test`; protocol `schema.test`, `server-messages.test`.
+Affects: `packages/content/src/{companions,index}.ts`; `packages/persist/src/repos/companions.ts`; `packages/protocol/src/{companions,state/PlayerState,messages/{client,server}}.ts`; `packages/server/src/{game/companions,rooms/{fireside,ZoneRoom,raidSession}}.ts`; `packages/client/src/{scene/{CompanyViews,CompanionViews,campTeam,hand,RemoteInterpolator,World3D}.ts,companion/{campMind,book}.ts,state/companions.ts,app/PlayShell.tsx}`.
+
 ## 2026-12-24 · `10-render.md` §10.2.4, §10.7.5; `00-spine.md` Pillar 7; `20-client.md` §20.5 · A wild battle is fought in the grass, and no tree is sawn in half
 Why: a stranger who played the game put it first: every wild fight left the wood for one and the same cobbled ring with the same three onlookers, twice the size of the foe. The ring in the wild came from this spec, not from the player who asked for the game. And the camera took round bites out of the trees before it, in the two most beautiful places of the game.
 Evidence: render `wild-stage.test`, `trees-aside.test`, `ground-cover.test` (the ring as before); client `wild-spot.test` (the tall grass of every zone), `scene-director.test`; before and after in six biomes by day and night in the sandbox, and fought in the real client at quality low on Mire Route and Tide Route, one battle seen by a second player.

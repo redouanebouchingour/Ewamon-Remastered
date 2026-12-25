@@ -4,11 +4,12 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { COMPANION, campOf, campSeat, companionPoints, companionStage, getHeightfield, nearestWalkable } from '@ewa/content';
+import { COMPANION, campOf, campSeat, campWith, companionPoints, companionStage, getHeightfield, nearestWalkable } from '@ewa/content';
 import { calcMaxHp } from '@ewa/core';
 import type { BattleEvent, BattleState } from '@ewa/core';
+import { decodeCompany } from '@ewa/protocol';
 import type { CompanionBook } from '@ewa/protocol';
-import { campedTogether, companionsOf, lastBlow, sinceMine, walkedTogether, wonTogether } from '../src/game/companions';
+import { campedTogether, companionsOf, lastBlow, raidedTogether, satTogether, sinceMine, walkedTogether, wonTogether } from '../src/game/companions';
 import type { CompanionFight } from '../src/game/companions';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -119,6 +120,23 @@ describe('what is written', () => {
     expect(b.memories).toEqual([{ kind: 'firstCamp', at: at(0).toISOString(), host: 'Kira', zoneId: 'mire_route' }]);
   });
 
+  it('a giant brought down is a win and a page, each kind of giant once and five at most', async () => {
+    const a = await register(s); const c = await lead(a);
+    for (const [i, sp] of ['thornback', 'thornback', 'rambull', 'mossling', 'ampmite', 'bloomduck', 'geoboxer'].entries()) await tx((t) => raidedTogether(t, s.repos, a.id, [c.id], sp, 'mire_route', at(i)));
+    const b = await book(a, c.id);
+    expect(b.wins).toBe(7);
+    expect(b.memories.filter((m) => m.kind === 'firstWin')).toHaveLength(1);
+    expect(b.memories.flatMap((m) => (m.kind === 'raid' ? [m.species] : []))).toEqual(['thornback', 'rambull', 'mossling', 'ampmite', 'bloomduck']);
+  });
+
+  it('an evening with somebody else is a page on both sides, once each, and never for a creature that is not theirs', async () => {
+    const a = await register(s); const b = await register(s); const ca = await lead(a); const cb = await lead(b);
+    const who = (x: Account, team: string[]): { id: string; name: string; team: string[] } => ({ id: x.id, name: x.username, team });
+    for (let i = 0; i < 2; i++) await tx((t) => satTogether(t, s.repos, who(a, [ca.id, cb.id]), who(b, [cb.id]), 'mire_route', at(i)));
+    expect((await book(a, ca.id)).memories).toEqual([{ kind: 'shared', at: at(0).toISOString(), with: b.username, zoneId: 'mire_route' }]);
+    expect((await book(b, cb.id)).memories).toEqual([{ kind: 'shared', at: at(0).toISOString(), with: a.username, zoneId: 'mire_route' }]);
+  });
+
   it('nothing goes down by staying away, and reading writes nothing', async () => {
     const a = await register(s); const c = await lead(a);
     await tx((t) => wonTogether(t, s.repos, fight(a, c), at(0)));
@@ -195,5 +213,39 @@ describe('in the world', () => {
     expect(await heal(Math.ceil(max * 0.6))).toBe(0);
     expect(await heal(1)).toBe(1);
     await j.room.leave(true);
+  });
+
+  it('the others see who sits at the fire and who is petted, sit down there too, and see them get up', async () => {
+    const a = await register(s); const b = await register(s); const ca = await lead(a); const cb = await lead(b);
+    const fire = campOf('mire_route')!.fire;
+    const p = nearestWalkable(getHeightfield('mire_route'), fire.x + 2, fire.z, 6)!;
+    for (const x of [a, b]) await placePlayer(s, x.id, 'mire_route', p[0], p[1]);
+    const ja = await enter(s, a, 'mire_route'); const jb = await enter(s, b, 'mire_route');
+    const room = roomOf(ja); const pa = room.state.players.get(a.id)!; const pb = room.state.players.get(b.id)!;
+    // nobody sits there yet
+    jb.room.send('interact', { targetId: campWith(a.id), kind: 'camp' });
+    await waitFor(() => ofType(jb.msgs, 'error').some((m) => m.code === 'notFound'), 5000);
+    expect(pb.company).toBe('');
+    ja.room.send('interact', { targetId: campSeat('mire_route'), kind: 'camp' });
+    await waitFor(() => pa.company !== '', 5000);
+    expect(decodeCompany(pa.company)).toMatchObject({ fire: campSeat('mire_route'), team: [[ca.id, ca.speciesId, 0, companionStage(6)]] });
+    jb.room.send('interact', { targetId: campWith(a.id), kind: 'camp' });
+    await waitFor(() => pb.company !== '', 5000);
+    expect(decodeCompany(pb.company)).toMatchObject({ fire: campSeat('mire_route'), x: decodeCompany(pa.company)!.x });
+    let mine = await book(a, ca.id);
+    for (let i = 0; i < 60 && !mine.memories.some((m) => m.kind === 'shared'); i++) { await new Promise((r) => setTimeout(r, 50)); mine = await book(a, ca.id); }
+    expect(mine.memories.map((m) => m.kind)).toEqual(['firstCamp', 'shared']);
+    expect((await book(b, cb.id)).memories.map((m) => m.kind)).toEqual(['firstCamp', 'shared']);
+    // a hand on it: the other one hears of it, the trainer does not, and somebody else's creature is nobody's to show
+    ja.room.send('interact', { targetId: cb.id, kind: 'pet' });
+    s.time.advance(5_000);
+    ja.room.send('interact', { targetId: ca.id, kind: 'pet' });
+    await waitFor(() => ofType(jb.msgs, 'petted').length > 0, 5000);
+    expect(ofType(jb.msgs, 'petted')).toEqual([{ type: 'petted', by: a.id, creatureId: ca.id, speciesId: ca.speciesId, stage: companionStage(6) }]);
+    expect(ofType(ja.msgs, 'petted')).toEqual([]);
+    pa.x += 20;
+    await waitFor(() => pa.company === '', 5000);
+    expect(pb.company).not.toBe('');
+    await ja.room.leave(true); await jb.room.leave(true);
   });
 });

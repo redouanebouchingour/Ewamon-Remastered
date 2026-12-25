@@ -21,6 +21,13 @@ export const COMPANION = Object.freeze({
   /** how close to the fire the team sits down (m), and how much the server allows on top */
   campReachM: 4,
   campSlackM: 1.5,
+  /** they got up and left once they are this far from the fire (m) */
+  campLeaveM: 8,
+  /** evenings with somebody else that are worth a page (each trainer once), and giants brought down together (each kind once) */
+  shared: 5,
+  raids: 5,
+  /** between two times somebody's hand is shown to the others (ms) */
+  petGapMs: 1_500,
   /** a won fight that ended on this share of its HP or less is one to remember, this often */
   closeCallAt: 0.05,
   closeCalls: 3,
@@ -57,7 +64,7 @@ export function companionStage(points: number): CompanionStage {
   return s as CompanionStage;
 }
 
-export const COMPANION_MEMORY_KINDS = ['firstWin', 'leader', 'closeCall', 'firstCamp', 'road', 'summit'] as const;
+export const COMPANION_MEMORY_KINDS = ['firstWin', 'leader', 'closeCall', 'firstCamp', 'shared', 'raid', 'road', 'summit'] as const;
 export type CompanionMemoryKind = (typeof COMPANION_MEMORY_KINDS)[number];
 
 const CAMP = 'camp:';
@@ -65,4 +72,11 @@ const CAMP = 'camp:';
 export const campSeat = (id: string): string => `${CAMP}${id}`;
 export function campSeatId(targetId: string): string | null {
   return targetId.startsWith(CAMP) ? targetId.slice(CAMP.length) : null;
+}
+
+const WITH = 'with:';
+/** The `interact { kind: 'camp' }` target for sitting down at the fire a trainer in this room sits at now, wherever that is. */
+export const campWith = (playerId: string): string => `${WITH}${playerId}`;
+export function campWithId(targetId: string): string | null {
+  return targetId.startsWith(WITH) ? targetId.slice(WITH.length) : null;
 }

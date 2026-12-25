@@ -118,6 +118,24 @@ export async function campedTogether(tx: Tx, repos: Repos, ownerId: string, zone
   return rows.length;
 }
 
+/** Two trainers sat at one fire: a page for everybody who was out, on both sides (each other trainer once, a few in all). */
+export async function satTogether(tx: Tx, repos: Repos, a: { readonly id: string; readonly name: string; readonly team: readonly string[] }, b: { readonly id: string; readonly name: string; readonly team: readonly string[] }, zoneId: string, now: Date): Promise<void> {
+  await repos.players.lockMany(tx, [a.id, b.id].sort());
+  for (const [me, other] of [[a, b], [b, a]] as const) {
+    const mine = new Set((await repos.creatures.party(tx, me.id)).map((c) => c.id));
+    for (const id of me.team) if (mine.has(id)) await repos.companions.rememberFew(tx, me.id, id, { kind: 'shared', with: other.name.slice(0, 20), zoneId }, other.id, COMPANION.shared, now);
+  }
+}
+
+/** A giant brought down: a win for those of this trainer who fought it, and a page (each kind of giant once, a few in all). Inside the round's transaction. */
+export async function raidedTogether(tx: Tx, repos: Repos, ownerId: string, ids: readonly string[], species: string, zoneId: string, now: Date): Promise<void> {
+  const rows = await repos.companions.add(tx, ownerId, ids, { wins: 1 }, now);
+  for (const r of rows) {
+    if (r.whole && r.wins === 1) await repos.companions.remember(tx, ownerId, r.creatureId, { kind: 'firstWin', foeKind: 'wild', foe: species, zoneId }, '', now);
+    await repos.companions.rememberFew(tx, ownerId, r.creatureId, { kind: 'raid', species, zoneId }, species, COMPANION.raids, now);
+  }
+}
+
 /** Metres walked are written this often (and on leaving the room, and when another creature takes the lead). */
 export const ROAD_FLUSH_M = 100;
 

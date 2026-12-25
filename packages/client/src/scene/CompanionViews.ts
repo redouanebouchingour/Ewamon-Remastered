@@ -10,37 +10,25 @@
  * World3D calls `frame` once a rendered frame; what it hands in it owns. No allocation while nothing starts.
  */
 import { Vector3 } from 'three/webgpu';
-import type { Group } from 'three/webgpu';
 import { COMPANION, UTOPIA_CAMPS, campSeat, isFallen } from '@ewa/content';
 import type { ZoneDef } from '@ewa/content';
-import type { CreatureInstance, TypeName } from '@ewa/core';
-import type { CharacterPool, CreatureBillboard, DioramaRig, FollowerPool, SpriteDescriptor } from '@ewa/render';
-import { CampMind } from '../companion/campMind';
-import type { CampEnv, CampOne } from '../companion/campMind';
-import { friends, habitsOf, mannerOf } from '../companion/habits';
+import type { CreatureInstance } from '@ewa/core';
+import type { CharacterPool, CreatureBillboard, DioramaRig, FollowerPool } from '@ewa/render';
+import type { CampEnv } from '../companion/campMind';
+import { habitsOf, mannerOf } from '../companion/habits';
 import type { IdleHabit } from '../companion/habits';
-import { PET_REST, PET_SCRIPTS, petFrame } from '../companion/petting';
-import type { PetFrame, PetScript } from '../companion/petting';
 import { species as speciesDef, wornForm } from '../data/content';
-import { seedOf, voiceOf } from '../talk/buddyFacts';
-import type { LeaseSprites, SpriteLease } from './creatureTextures';
-import { sideFor } from './creatureTextures';
+import { seedOf } from '../talk/buddyFacts';
+import { CampTeam } from './campTeam';
+import type { CampTeamDeps } from './campTeam';
+import { letGo, reachOut, release, stepHand } from './hand';
+import type { Hand } from './hand';
 import { makeInteractable } from './interaction';
 import type { Interactable, InteractionTargets } from './interaction';
 
 export const PET = Object.freeze({
   /** the player has stood still this long (s) and faces it within this (rad), its near edge this close (m) */
   stillS: 0.25, faceRad: 0.95, reachM: 1.25, campReachM: 1.1,
-  /**
-   * from the trainer's middle to the nearest thing of the creature (m) and how high the hand goes (of the trainer's height): for one they kneel to, one
-   * up to their chest, and one they look up to (the hand on its muzzle: on its crown it would lie across the trainer's own face); how far it reaches (m)
-   */
-  standM: [0.27, 0.36, 0.52] as const, handK: [0.86, 0.86, 0.7] as const, armM: 0.62,
-  /** the heights between them, of the trainer's */
-  smallK: 0.42, tallK: 0.82,
-  /** it is given this long to come to its spot (s) */
-  comeS: 1.8,
-  strokeHz: 0.85, strokeM: 0.075,
   /** the camera: how it comes and goes (ms), its lens, how much of the two of them it keeps in the picture */
   inMs: 750, outMs: 650, fov: 34,
 });
@@ -55,26 +43,15 @@ const SIT_NEAR_M = 4.5;
 const TENT_M = 2.3;
 /** A breath of flame this often (s). */
 const FLAME_S = 0.2;
-/** Bodies still on their way are waited for this long (ms) before the team comes out. */
-const BODIES_MS = 2500;
-
-export interface CompanionDeps {
-  readonly parent: Group;
+export interface CompanionDeps extends CampTeamDeps {
   readonly targets: InteractionTargets;
   readonly followers: FollowerPool;
   readonly actors: CharacterPool;
   readonly rig: DioramaRig;
-  acquire(d: SpriteDescriptor): CreatureBillboard;
-  descriptor(speciesId: string, key: string, isAlpha: boolean, isShiny: boolean, spriteId?: string): SpriteDescriptor | null;
-  readonly leaseSprites: LeaseSprites;
-  /** 3D bodies in the world: then no card textures are held */
-  models(): boolean;
   selfId(): string;
   party(): readonly CreatureInstance[];
   stage(creatureId: string): number;
   interactKey(): string;
-  height(x: number, z: number): number;
-  passable(x: number, z: number): boolean;
   water(x: number, z: number): boolean;
   /** somebody within a few steps worth watching (a trainer, a townsperson), or null */
   person(x: number, z: number): { readonly x: number; readonly z: number } | null;
@@ -87,7 +64,11 @@ export interface CompanionDeps {
   still(): boolean;
   /** what the server hears of an evening at a fire */
   camped(targetId: string): void;
+  /** a hand on one of ours: for the trainers near */
+  petted(creatureId: string): void;
   onCamp(on: boolean): void;
+  /** a hand is out: the guide and the map step aside */
+  onPet(on: boolean): void;
 }
 
 export interface CompanionFrame {
@@ -101,28 +82,16 @@ export interface CompanionFrame {
 }
 
 interface Pet {
-  readonly name: string; readonly speciesId: string;
-  readonly bb: CreatureBillboard;
+  readonly name: string;
+  readonly hand: Hand;
   /** its place in the camp, -1 = the follower */
   readonly at: number;
-  readonly script: PetScript; readonly stage: number;
-  /** where it stands for it, and the way it faces */
-  readonly x: number; readonly z: number; readonly yaw: number;
-  phase: 'come' | 'run' | 'out';
-  /** 0 the trainer kneels to it, 1 bends, 2 stands before it */
-  readonly size: 0 | 1 | 2;
-  t: number;
-  /** since it began (s): the kneeling clip's clock */
-  all: number;
-  said: boolean; played: boolean;
 }
 
-interface CampBody { readonly c: CreatureInstance; readonly bb: CreatureBillboard; readonly lease: SpriteLease | null }
 interface Camp {
-  readonly target: string; readonly x: number; readonly z: number;
-  readonly bodies: readonly CampBody[];
-  mind: CampMind | null;
-  waited: number;
+  /** what the fire itself is known by (never a `campWith`) */
+  readonly fire: string; readonly x: number; readonly z: number;
+  readonly team: CampTeam;
   /** what stands there besides (a tent): the lens keeps out of it */
   readonly tent: { readonly x: number; readonly z: number } | null;
   flameIn: number;
@@ -130,21 +99,17 @@ interface Camp {
 
 const FOLLOWER_TARGET = 'companion:lead';
 const CAMP_TARGET = 'companion:camp';
-const NIGHT: ReadonlySet<TypeName> = new Set(['Ghost', 'Dark']);
 const smooth = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const nameOf = (c: Pick<CreatureInstance, 'nickname' | 'speciesId'>): string => c.nickname ?? speciesDef(c.speciesId)?.name ?? c.speciesId;
 
 const _v = new Vector3();
-const _hand = new Vector3();
-const _look = new Vector3();
 const _box = { h: 1, w: 1, l: 1, card: true };
 
 export class CompanionViews {
   private pet: Pet | null = null;
   private camp: Camp | null = null;
   private readonly targets: { readonly lead: Interactable; readonly camp: Interactable };
-  private readonly frameNow: PetFrame = { ...PET_REST };
   private stillS = 0;
   private lead: CreatureInstance | null = null;
   private leadKey = '';
@@ -167,12 +132,14 @@ export class CompanionViews {
 
   get petting(): boolean { return this.pet !== null; }
   get camping(): boolean { return this.camp !== null; }
+  /** where the player's own team lies, and how far out (m) somebody else's has to */
+  get fire(): { readonly x: number; readonly z: number; readonly out: number } | null { return this.camp === null ? null : { x: this.camp.x, z: this.camp.z, out: this.camp.team.mind?.reach ?? 2 }; }
   /** Tests, the dev handle. */
   debug(): object {
     return {
-      pet: this.pet === null ? null : { name: this.pet.name, phase: this.pet.phase, t: Math.round(this.pet.t * 100) / 100, frame: { ...this.frameNow } },
+      pet: this.pet === null ? null : { name: this.pet.name, phase: this.pet.hand.phase, t: Math.round(this.pet.hand.t * 100) / 100, frame: { ...this.pet.hand.frame } },
       idle: this.idle?.habit ?? null,
-      camp: this.camp?.mind?.campers.map((c, i) => ({ name: nameOf(this.camp!.bodies[i]!.c), habit: c.one.camp, state: c.state, x: Math.round(c.x * 100) / 100, z: Math.round(c.z * 100) / 100, r: Math.round(c.one.r * 100) / 100 })) ?? null,
+      camp: this.camp?.team.mind?.campers.map((c, i) => ({ name: speciesDef(this.camp!.team.bodies[i]!.m.speciesId)?.name ?? '', habit: c.one.camp, state: c.state, x: Math.round(c.x * 100) / 100, z: Math.round(c.z * 100) / 100, r: Math.round(c.one.r * 100) / 100 })) ?? null,
     };
   }
 
@@ -202,33 +169,25 @@ export class CompanionViews {
     if (id === FOLLOWER_TARGET && this.lead !== null) {
       const bb = this.d.followers.billboardOf(this.d.selfId());
       if (bb !== null && this.d.followers.positionOf(this.d.selfId(), _v) !== null) this.begin(this.lead, bb, -1, _v.x, _v.z, f);
-    } else if (id === CAMP_TARGET && this.camp?.mind != null) {
-      const i = this.camp.mind.near(f.x, f.z, PET.campReachM);
-      if (i >= 0) this.begin(this.camp.bodies[i]!.c, this.camp.bodies[i]!.bb, i, this.camp.mind.campers[i]!.x, this.camp.mind.campers[i]!.z, f);
+    } else if (id === CAMP_TARGET && this.camp?.team.mind != null) {
+      const { mind, bodies } = this.camp.team; const i = mind.near(f.x, f.z, PET.campReachM);
+      const c = i < 0 ? undefined : this.d.party().find((x) => x.id === bodies[i]!.m.id);
+      if (c !== undefined) this.begin(c, bodies[i]!.bb, i, mind.campers[i]!.x, mind.campers[i]!.z, f);
     }
   }
 
   private begin(c: CreatureInstance, bb: CreatureBillboard, at: number, cx: number, cz: number, f: Readonly<CompanionFrame>): void {
     this.endIdle();
     this.standUp();
-    // where it stands so that its nose does not touch the trainer: the way it is, or the nearest free ground round them
-    const tall = this.d.actors.heightOf(this.d.selfId()) ?? 1.55; const h = bb.extent(_box).h;
-    const size = h < tall * PET.smallK ? 0 : h > tall * PET.tallK ? 2 : 1;
-    const dist = PET.standM[size] + Math.max(0.17, bb.frontM(1.5));
-    const a0 = Math.hypot(cx - f.x, cz - f.z) > 0.05 ? Math.atan2(cx - f.x, cz - f.z) : f.angle;
-    let a = a0;
-    for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, 2.8]) {
-      const x = f.x + Math.sin(a0 + off) * dist; const z = f.z + Math.cos(a0 + off) * dist;
-      if (this.d.passable(x, z) && Math.abs(this.d.height(x, z) - this.d.height(f.x, f.z)) < 0.5) { a = a0 + off; break; }
-    }
-    const x = f.x + Math.sin(a) * dist; const z = f.z + Math.cos(a) * dist;
-    this.pet = { name: nameOf(c), speciesId: c.speciesId, bb, at, script: PET_SCRIPTS[voiceOf(c.id, c.speciesId).style], stage: this.d.stage(c.id), x, z, yaw: wrap(a + Math.PI), phase: 'come', size, t: 0, all: 0, said: false, played: false };
-    this.facing = a;
-    bb.rigPlayer?.setRestless(false);
-    if (at < 0) this.d.followers.hold(this.d.selfId(), { x, z, yaw: this.pet.yaw });
-    else this.camp!.mind!.hold(at);
-    this.frameShot(f, x, z, bb, size);
+    const hand = reachOut(this.d, this.d.selfId(), f, c, this.d.stage(c.id), bb, cx, cz);
+    this.pet = { name: nameOf(c), hand, at };
+    this.facing = hand.facing;
+    if (at < 0) this.d.followers.hold(this.d.selfId(), hand);
+    else this.camp!.team.mind!.hold(at);
+    this.frameShot(f, hand.x, hand.z, bb, hand.size);
     this.d.targets.offerOwn(null);
+    this.d.petted(c.id);
+    this.d.onPet(true);
   }
 
   /** A step, a panel, a battle: the hand comes back, the creature is let go of. */
@@ -237,72 +196,18 @@ export class CompanionViews {
     if (p === null) return;
     this.pet = null;
     this.facing = null;
-    const id = this.d.selfId();
-    this.d.actors.setReach(id, null);
-    this.d.actors.clearScene(id);
-    if (!p.bb.isDisposed) { this.release(p.bb); p.bb.rigPlayer?.setRestless(true); }
-    if (p.at < 0) this.d.followers.hold(id, null);
-    else this.camp?.mind?.letGo(p.at);
+    letGo(this.d, this.d.selfId(), p.hand);
+    if (p.at < 0) this.d.followers.hold(this.d.selfId(), null);
+    else this.camp?.team.mind?.letGo(p.at);
     this.idleRest = IDLE.restS;
-  }
-
-  private release(bb: CreatureBillboard): void {
-    bb.setRest(0, 0);
-    const t = bb.tender();
-    if (t !== null) { t.lookW = t.turn = t.nose = t.tilt = t.shut = t.ears = t.wag = 0; }
+    this.d.onPet(false);
   }
 
   private stepPet(p: Pet, dt: number, f: Readonly<CompanionFrame>): void {
-    p.t += dt; p.all += dt;
-    const id = this.d.selfId(); const s = p.script; const q = this.frameNow;
-    if (p.phase === 'come') {
-      const there = p.at < 0 ? this.d.followers.isHeld(id) : this.comeCamper(p, dt);
-      if (there || p.t > PET.comeS) { p.phase = 'run'; p.t = 0; }
-      petFrame(s, 0, p.stage, q);
-      q.lookW = Math.min(1, p.t * 2.5);
-    } else {
-      petFrame(s, p.t, p.stage, q);
-      if (p.at >= 0) this.comeCamper(p, dt);
-    }
-    // the eyes of its trainer
-    const tall = this.d.actors.heightOf(id) ?? 1.55; const ground = this.d.height(f.x, f.z);
-    const kneels = p.size === 0 && this.d.actors.actingReady;
-    if (p.size === 0) this.d.actors.setSceneClip(id, 'kneel', p.all, true);
-    _look.set(f.x, ground + tall * 0.8 * (kneels ? 0.66 : 1 - 0.3 * this.d.actors.reachLowOf(id)), f.z);
-    const t = p.bb.tender();
-    if (t !== null) {
-      t.look.copy(_look); t.lookW = q.lookW; t.turn = q.turn; t.nose = q.nose; t.tilt = q.tilt; t.shut = q.shut; t.smile = s.smile; t.ears = q.ears; t.wag = q.wag; t.wagHz = q.wagHz;
-    }
-    p.bb.setRest(q.nod, q.crouch);
-    // the hand
-    const reachY = ground + tall * PET.handK[p.size];
-    if (p.phase === 'run' && q.hand > 0.02 && p.bb.touch(f.x, f.z, reachY, PET.armM, _v)) {
-      const away = 1 - q.hand; const stroke = Math.sin(2 * Math.PI * PET.strokeHz * p.t) * PET.strokeM * q.stroke;
-      const sx = Math.sin(p.yaw); const sz = Math.cos(p.yaw);
-      _hand.set(_v.x + sx * (stroke + away * 0.16), _v.y + away * 0.2 - Math.abs(stroke) * 0.12, _v.z + sz * (stroke + away * 0.16));
-      this.d.actors.setReach(id, _hand, !kneels);
-    } else this.d.actors.setReach(id, null);
-    if (p.bb.topWorld(_v) !== null) this.d.actors.setSceneLook(id, _v.setY(Math.min(_v.y, reachY + 0.4)));
-    if (p.phase !== 'run') return;
-    this.d.actors.setSceneFace(id, 'glad', 0);
-    if (!p.said && p.t >= s.soundAt) { p.said = true; this.d.sound(p.speciesId, p.x, this.d.height(p.x, p.z) + 0.5, p.z); }
-    if (!p.played && s.clip !== undefined && p.t >= s.clip.at && p.stage >= 1) {
-      p.played = true;
-      const r = p.bb.rigPlayer; const name = r === null ? undefined : s.clip.names.find((n) => r.clipNames.includes(n));
-      if (r !== null && name !== undefined) r.play(name); else if (r === null) p.bb.setPose('celebrate', 700);
-    }
-    if (p.t * 1000 >= s.ms) this.stop();
+    const come = p.at < 0 ? this.ledThere : (s: number): boolean => this.camp?.team.bring(p.at, p.hand.x, p.hand.z, p.hand.yaw, s) ?? true;
+    if (!stepHand(this.d, this.d.selfId(), p.hand, dt, f.x, f.z, come)) this.stop();
   }
-
-  /** One of the camp walks the last steps to the hand itself. True once there. */
-  private comeCamper(p: Pet, dt: number): boolean {
-    const c = this.camp?.mind?.campers[p.at];
-    if (c === undefined) return true;
-    const dx = p.x - c.x; const dz = p.z - c.z; const d = Math.hypot(dx, dz); const s = Math.min(d, 1.4 * dt);
-    if (d > 0.02) { c.x += (dx / d) * s; c.z += (dz / d) * s; }
-    c.yaw = wrap(c.yaw + wrap((d > 0.5 ? Math.atan2(dx, dz) : p.yaw) - c.yaw) * (1 - Math.exp(-dt * 6)));
-    return d < 0.05;
-  }
+  private readonly ledThere = (): boolean => this.d.followers.isHeld(this.d.selfId());
 
   // ---- the camera --------------------------------------------------------------------------------------------------
 
@@ -342,7 +247,7 @@ export class CompanionViews {
 
   /** One of the camp stands between the lens and the two of them. */
   private inTheWay(ax: number, az: number, bx: number, bz: number): boolean {
-    const m = this.camp?.mind; const tent = this.camp?.tent ?? null;
+    const m = this.camp?.team.mind; const tent = this.camp?.tent ?? null;
     if (m == null || this.pet === null) return false;
     const dx = bx - ax; const dz = bz - az; const l2 = dx * dx + dz * dz;
     if (tent !== null) {
@@ -362,7 +267,7 @@ export class CompanionViews {
     const on = this.pet !== null && !this.d.still();
     this.shotK = Math.min(1, Math.max(0, this.shotK + (on ? dt * 1000 / PET.inMs : -dt * 1000 / PET.outMs)));
     if (this.shotK <= 0) { c.k = 0; c.free = false; this.shot = null; return; }
-    const p = this.pet; const along = p === null ? 1 : Math.min(1, (p.phase === 'run' ? p.t : 0) / (p.script.ms / 1000));
+    const p = this.pet; const along = p === null ? 1 : Math.min(1, (p.hand.phase === 'run' ? p.hand.t : 0) / (p.hand.script.ms / 1000));
     c.pos.lerpVectors(s.from, s.to, smooth(along)); c.look.copy(s.mid); c.focus.copy(s.mid);
     c.fov = PET.fov; c.roll = 0; c.free = true; c.k = smooth(this.shotK);
   }
@@ -458,28 +363,22 @@ export class CompanionViews {
     const id = this.d.selfId();
     this.d.followers.hold(id, null);
     const bb = this.d.followers.billboardOf(id);
-    if (bb !== null && !bb.isDisposed) this.release(bb);
+    if (bb !== null && !bb.isDisposed) release(bb);
   }
 
   // ---- the camp ----------------------------------------------------------------------------------------------------
 
   /** Sits down at the fire at (x, z) with the whole team; `target` is what the server knows the fire by. */
-  sit(target: string, x: number, z: number, tent: { readonly x: number; readonly z: number } | null = null): boolean {
+  sit(target: string, x: number, z: number, tent: { readonly x: number; readonly z: number } | null = null, fire = target): boolean {
     if (this.camp !== null || this.pet !== null) return false;
     const team = this.d.party().filter((c) => !isFallen(c) && c.hp > 0).slice(0, 6);
     if (team.length === 0) return false;
     this.endIdle();
-    const bodies: CampBody[] = [];
-    for (const c of team) {
+    const members = team.map((c) => {
       const form = wornForm(c);
-      const desc = this.d.descriptor(c.speciesId, `camp:${c.id}`, c.isAlpha, c.isShiny === true, form === null ? undefined : `${c.speciesId}_${form.id}`);
-      if (desc === null) continue;
-      const bb = this.d.acquire(desc);
-      bb.setFacing('front'); bb.setShown(false);
-      this.d.parent.add(bb.object);
-      bodies.push({ c, bb, lease: this.d.models() ? null : this.d.leaseSprites(form === null ? c.speciesId : `${c.speciesId}_${form.id}`, sideFor('static')) });
-    }
-    this.camp = { target, x, z, bodies, mind: null, waited: 0, tent, flameIn: 0 };
+      return { id: c.id, speciesId: c.speciesId, sprite: form === null ? c.speciesId : `${c.speciesId}_${form.id}`, isAlpha: c.isAlpha, isShiny: c.isShiny === true, stage: this.d.stage(c.id) };
+    });
+    this.camp = { fire, x, z, team: new CampTeam(this.d, members, x, z, 'camp'), tent, flameIn: 0 };
     this.d.onCamp(true);
     this.d.camped(target);
     return true;
@@ -492,48 +391,17 @@ export class CompanionViews {
     const dark = this.d.dark();
     this.d.followers.setFire(_v.set(c.x, y0, c.z), dark < 0.15 ? 0 : 0.2 + 0.8 * dark);
     // another trainer's fire burns already (TraceViews)
-    if ((c.flameIn -= dt) <= 0 && c.target.startsWith('camp:')) { c.flameIn = FLAME_S; this.d.flame(c.x, y0 + 0.08, c.z); }
+    if ((c.flameIn -= dt) <= 0 && c.fire.startsWith('camp:')) { c.flameIn = FLAME_S; this.d.flame(c.x, y0 + 0.08, c.z); }
     if (!f.free && f.out === false) { this.breakCamp(); return; }
     if (Math.hypot(f.x - c.x, f.z - c.z) > CAMP_LEAVE_M) { this.breakCamp(); return; }
-    if (c.mind === null) {
-      c.waited += dt * 1000;
-      if (c.waited < BODIES_MS && c.bodies.some((b) => !b.bb.arrived)) return;
-      c.mind = new CampMind(c.x, c.z, c.bodies.map((b, i) => this.camper(b, i, c.bodies)), (x, z) => this.d.passable(x, z), f.x, f.z, this.d.rig.camera.position.x, this.d.rig.camera.position.z);
-      for (const b of c.bodies) b.bb.rigPlayer?.setRestless(true);
-    }
     const e = this.env; e.px = f.x; e.pz = f.z; e.hour = f.hour; e.cx = this.d.rig.camera.position.x; e.cz = this.d.rig.camera.position.z;
-    c.mind.step(dt, e);
-    for (let i = 0; i < c.bodies.length; i++) {
-      const m = c.mind.campers[i]!; const bb = c.bodies[i]!.bb;
-      if (m.state === 'wait') continue;
-      const y = this.d.height(m.x, m.z);
-      bb.setPosition(m.x, y, m.z);
-      bb.setHeading(m.yaw);
-      if (!bb.object.visible) { bb.setShown(true); bb.setPose('enter', 420); }
-      if (this.pet?.at === i) continue;
-      bb.setRest(m.nod, m.crouch);
-      const t = bb.tender();
-      if (t === null) continue;
-      t.look.set(m.lookX, this.d.height(m.lookX, m.lookZ) + m.lookY, m.lookZ);
-      t.lookW = m.lookW; t.shut = m.shut; t.smile = false; t.wag = m.wag; t.wagHz = 2; t.turn = t.tilt = 0; t.nose = m.shut > 0.5 ? -0.35 * m.shut : 0;
-      t.ears = 0.4 * m.shut;
-      bb.rigPlayer?.setRestless(m.state !== 'sleep');
-    }
-  }
-
-  private camper(b: CampBody, i: number, all: readonly CampBody[]): CampOne {
-    const e = b.bb.extent(_box); const h = habitsOf(b.c.id, b.c.speciesId);
-    return {
-      id: b.c.id, r: Math.min(1.5, Math.max(0.22, Math.max(e.w, e.l) * 0.46)), h: e.h, camp: h.camp, idle: h.idle,
-      owl: speciesDef(b.c.speciesId)?.types.some((t) => NIGHT.has(t)) ?? false, stage: this.d.stage(b.c.id), seed: seedOf(`${b.c.id}:camp:life`),
-      friends: all.flatMap((o, k) => (k !== i && friends(o.c.id, b.c.id) ? [k] : [])),
-    };
+    c.team.step(dt, e, this.pet?.at ?? -1);
   }
 
   /** The trainer sits down at the fire with them, and gets up to walk or to lay a hand on somebody. */
   private stepSit(dt: number, f: Readonly<CompanionFrame>): void {
     const c = this.camp;
-    const down = c?.mind != null && this.pet === null && f.free && !f.moving && this.stillS > SIT_AFTER_S && Math.hypot(f.x - c.x, f.z - c.z) < SIT_NEAR_M;
+    const down = c?.team.mind != null && this.pet === null && f.free && !f.moving && this.stillS > SIT_AFTER_S && Math.hypot(f.x - c.x, f.z - c.z) < SIT_NEAR_M;
     if (!down) { if (f.moving || c === null || this.pet !== null) this.standUp(); return; }
     this.satS = this.satS < 0 ? 0 : this.satS + dt;
     this.facing = Math.atan2(c!.x - f.x, c!.z - f.z);
@@ -555,10 +423,10 @@ export class CompanionViews {
     this.camp = null;
     this.d.followers.setFire(null);
     this.standUp();
-    const k = this.lead === null ? -1 : c.bodies.findIndex((b) => b.c.id === this.lead!.id);
-    const m = k < 0 ? undefined : c.mind?.campers[k];
+    const k = this.lead === null ? -1 : c.team.bodies.findIndex((b) => b.m.id === this.lead!.id);
+    const m = k < 0 ? undefined : c.team.mind?.campers[k];
     if (m !== undefined && m.state !== 'wait') this.d.followers.startAt(this.d.selfId(), m.x, m.z, m.yaw);
-    for (const b of c.bodies) { b.bb.object.removeFromParent(); b.bb.dispose(); b.lease?.release(); }
+    c.team.dispose();
     this.d.onCamp(false);
   }
 
@@ -569,7 +437,7 @@ export class CompanionViews {
     this.stillS = f.moving || !f.free ? 0 : this.stillS + dt;
     if (this.camp !== null) this.stepCamp(dt, f);
     if (this.pet !== null) {
-      if (f.moving || !f.free || this.pet.bb.isDisposed || (this.pet.at < 0 && !f.out)) this.stop();
+      if (f.moving || !f.free || this.pet.hand.bb.isDisposed || (this.pet.at < 0 && !f.out)) this.stop();
       else this.stepPet(this.pet, dt, f);
     }
     this.stepSit(dt, f);
@@ -594,8 +462,9 @@ export class CompanionViews {
       const d = Math.hypot(_v.x - f.x, _v.z - f.z) - (bb === null ? 0 : bb.extent(_box).w * 0.5);
       on = d < PET.reachM && Math.abs(wrap(Math.atan2(_v.x - f.x, _v.z - f.z) - f.angle)) < PET.faceRad;
     }
-    const i = can && this.camp?.mind != null ? this.camp.mind.near(f.x, f.z, PET.campReachM) : -1;
-    if (i >= 0) this.rename(camp, this.camp!.bodies[i]!.c);
+    const i = can && this.camp?.team.mind != null ? this.camp.team.mind.near(f.x, f.z, PET.campReachM) : -1;
+    const c = i < 0 ? undefined : this.d.party().find((x) => x.id === this.camp!.team.bodies[i]!.m.id);
+    if (c !== undefined) this.rename(camp, c);
     this.d.targets.offerOwn(i >= 0 ? camp : on ? lead : null, i >= 0);
   }
 

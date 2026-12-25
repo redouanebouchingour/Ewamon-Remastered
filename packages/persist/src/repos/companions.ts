@@ -14,6 +14,10 @@ export type CompanionMemoryDetail =
   | { readonly kind: 'closeCall'; readonly hp: number; readonly maxHp: number; readonly foeKind: CompanionFoe; readonly foe: string; readonly zoneId: string }
   /** `host`: whose fire it was, null = a camp by the road */
   | { readonly kind: 'firstCamp'; readonly host: string | null; readonly zoneId: string }
+  /** another trainer sat at the same fire (`with` their name as it was); `ref` their id */
+  | { readonly kind: 'shared'; readonly with: string; readonly zoneId: string }
+  /** it fought in the raid that brought down the giant `species`; `ref` the species */
+  | { readonly kind: 'raid'; readonly species: string; readonly zoneId: string }
   | { readonly kind: 'road'; readonly km: number; readonly zoneId: string }
   | { readonly kind: 'summit'; readonly zoneId: string };
 
@@ -70,6 +74,12 @@ export const companionRepo = {
   async remember(tx: Tx, ownerId: string, creatureId: string, detail: CompanionMemoryDetail, ref: string, now: Date): Promise<boolean> {
     const rows = await tx.insert(m).values({ creatureId, ownerId, kind: detail.kind, ref, detail, at: now }).onConflictDoNothing().returning({ id: m.id });
     return rows.length > 0;
+  },
+
+  /** As `remember`, at most `max` pages of that kind for this creature and owner. */
+  async rememberFew(tx: Tx, ownerId: string, creatureId: string, detail: CompanionMemoryDetail, ref: string, max: number, now: Date): Promise<boolean> {
+    const have = await tx.select({ ref: m.ref }).from(m).where(and(eq(m.ownerId, ownerId), eq(m.creatureId, creatureId), eq(m.kind, detail.kind)));
+    return have.length >= max || have.some((r) => r.ref === ref) ? false : companionRepo.remember(tx, ownerId, creatureId, detail, ref, now);
   },
 
   /** The pages of `ids` with this owner, oldest first. */
