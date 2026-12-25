@@ -63,6 +63,8 @@ export interface Progression {
   /** Dex research: the completion rewards claimed */
   readonly dexRewards?: readonly string[];
   readonly flags: readonly string[];
+  /** GET /me: when each league trainer was last beaten again (unix ms, by league id) */
+  readonly rematchAt?: Readonly<Record<string, number>>;
   /** questId -> objectiveId -> progress */
   readonly quests: QuestState;
   /** quest ids whose rewards were claimed (from GET /me) */
@@ -251,6 +253,7 @@ export const useSessionStore = create<SessionState>()(
           ...(prev?.dexResearch !== undefined ? { dexResearch: prev.dexResearch } : {}),
           ...(prev?.dexRewards !== undefined ? { dexRewards: prev.dexRewards } : {}),
           flags: storyFlags(me.flags),
+          rematchAt: me.rematchAt ?? {},
           quests,
           questsClaimed: me.quests.filter((q) => q.claimed).map((q) => q.id),
           missions: missionsFrom(me.quests),

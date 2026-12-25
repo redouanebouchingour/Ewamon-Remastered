@@ -376,6 +376,8 @@ export const LEAGUE_STORY_GATES: Readonly<Record<string, string>> = {
 export const POSTGAME_FLAG = 'champion:zeon:beaten';
 /** A rematch pays the trainer's reward × this (rounded). */
 export const LEAGUE_REMATCH_REWARD_MULTIPLIER = 1.5;
+/** The same trainer again in the same week (the tower's Monday clock) pays the reward × this. */
+export const LEAGUE_REMATCH_PRACTICE_MULTIPLIER = 0.5;
 /** Days between two rematch wins against the same trainer (the `league:<id>:rematchAt` flag's set time). */
 export const LEAGUE_REMATCH_COOLDOWN_DAYS = 1;
 /** Rematch levels (inclusive). */

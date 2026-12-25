@@ -15,7 +15,7 @@
  *
  * Items count at what a shop pays. Nothing is spent in the first table; the second says what the week's money buys.
  */
-import { ACHIEVEMENTS, BATTLE_PASS, BOUNTY_CLAIMS_PER_DAY, CONSUMABLES, DIG_LOOT, DIG_SPOTS, DIVE_LOOT, DIVE_SPOTS, GAME_BOUNTY_MAX, HELP_GIFT, ITEMS, LEAGUE, LEAGUE_REMATCH_COOLDOWN_DAYS, ORBS, QUESTS, RAID_HOTSPOTS, TOWER_REWARDS, ZONES, interiorTrainers, leagueRematch, raidMoney, stallPrice, zone } from '@ewa/content';
+import { ACHIEVEMENTS, BATTLE_PASS, BOUNTY_CLAIMS_PER_DAY, CONSUMABLES, DIG_LOOT, DIG_SPOTS, DIVE_LOOT, DIVE_SPOTS, GAME_BOUNTY_MAX, HELP_GIFT, ITEMS, LEAGUE, LEAGUE_REMATCH_COOLDOWN_DAYS, ORBS, QUESTS, RAID_HOTSPOTS, TOWER_REWARDS, ZONES, interiorTrainers, leagueRematchPay, raidMoney, stallPrice, zone } from '@ewa/content';
 import type { BadgeId, TrainerDef, ZoneId } from '@ewa/content';
 import { NPC_GIFT_MONEY_PER_DAY, NPC_QUESTS_PER_DAY } from '@ewa/protocol';
 import { depthsOf, dreamRewardFor } from '../src/game/dreamrift';
@@ -88,7 +88,7 @@ function week(p: Who): Ledger {
     if (p.den && b >= 4) put('the Giant Den', d, pay(dreamRewardFor(depthsOf(4), b)));
     put('digs and dives', d, p.digs * (spots(DIG_SPOTS, b) * mean(DIG_LOOT) + spots(DIVE_SPOTS, b) * mean(DIVE_LOOT)));
     put('rematches on the road', d, p.rematches * trainers(b).reduce((n, t) => n + (t.rematchDays === null ? 0 : Math.floor(t.reward / 2) / t.rematchDays), 0));
-    if (champion) put('rematches in the halls', d, (p.rematches * LEAGUE.reduce((n, l) => n + leagueRematch(l.id).reward, 0)) / LEAGUE_REMATCH_COOLDOWN_DAYS);
+    if (champion) put('rematches in the halls', d, (p.rematches * LEAGUE.reduce((n, l) => n + leagueRematchPay(l.id, d === 0 ? null : 0, 0).money, 0)) / LEAGUE_REMATCH_COOLDOWN_DAYS);   // in full once a week
     if (d === 0) put('the tower, once a week', d, TOWER_REWARDS.slice(0, p.towerFloors).reduce((n, r) => n + pay(r), 0));
     put('bounties', d, p.rematches * BOUNTY_CLAIMS_PER_DAY * 0.2 * GAME_BOUNTY_MAX);
     put('what the team did while away', d, 0.5 * HELP_GIFT.money * HELP_GIFT.max);

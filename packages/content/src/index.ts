@@ -150,6 +150,7 @@ export {
   LEAGUE_REMATCH,
   LEAGUE_REMATCH_COOLDOWN_DAYS,
   LEAGUE_REMATCH_LEVELS,
+  LEAGUE_REMATCH_PRACTICE_MULTIPLIER,
   LEAGUE_REMATCH_REWARD_MULTIPLIER,
   LEAGUE_STORY_GATES,
   POSTGAME_FLAG,
@@ -492,6 +493,7 @@ export {
   interiorWarps,
   interiorsFor,
 } from './interiorIndex';
+export { leagueRematchPay, leagueRests } from './rematchPay';
 export { GYM_HALL, LEAGUE_HALL, interiorTrainerFlag, switchFlag } from './data/interiors';
 export { CRYPT_HALL, CRYPT_STATIC_AT, HIDEOUTS, SUNKEN_CRYPT, hideoutBounds, hideoutBuilding, hideoutDoor, hideoutsFor } from './data/hideouts';
 export type { HideoutDef } from './data/hideouts';

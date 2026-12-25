@@ -1220,6 +1220,9 @@ export interface LeagueRematch {
 }
 export const LEAGUE_REMATCH: readonly LeagueRematch[];          // 12 rows
 export const LEAGUE_REMATCH_COOLDOWN_DAYS = 1;                   // between two rematch WINS against the same trainer
+export const LEAGUE_REMATCH_PRACTICE_MULTIPLIER = 0.5;           // added 2026-12-25: the same trainer again in the same week (towerWeek, Monday UTC)
+export function leagueRematchPay(leagueId: string, last: number | null, now: number): { money: number; practice: boolean };   // rematchPay.ts: ×1.5 for the first win of a week, ×0.5 after it
+export function leagueRests(last: number | null, now: number): boolean;   // beaten again less than a day ago
 export function leagueRematchFlag(leagueId: string): string;     // `league:<id>:rematchAt` — server bookkeeping, cleared + re-set on every rematch win so its set time moves
 export const POSTGAME_FLAG = 'champion:zeon:beaten';
 export interface TowerDef {                        // amended 2026-12-25: five floors, keepers, a week
@@ -2426,7 +2429,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /auth/reset` | `{ token, password: 8..128 }` | `204` — new argon2id hash, **every** refresh token of the account revoked, `email_verified_at` set (the link proved the address), audit `auth.passwordReset`; 400 `{ code: 'badToken', reason: 'unknown' \| 'expired' \| 'used' }` | none |
 | `POST /auth/verify` | `{ token }` | `204` — stamps `players.email_verified_at` (first stamp kept); same 400 `badToken`. Verification never gates play | none |
 | `POST /auth/resend` | — | `204` — a fresh 48 h verification link (supersedes the previous one); 409 `alreadyVerified`; 3/h per player | bearer |
-| `GET /me` | — | `PlayerProfile & { party: CreatureInstance[]; box: CreatureInstance[]; inventory: Record<string, number>; badges; flags; quests; battlePass; presence: { roomId: string \| null; zoneId: ZoneId; shard: number }; unreadDm: Record<string, number>; friendRequests: number; liveOps: LiveOpsSummary }` | bearer |
+| `GET /me` | — | `PlayerProfile & { party: CreatureInstance[]; box: CreatureInstance[]; inventory: Record<string, number>; badges; flags; quests; battlePass; presence: { roomId: string \| null; zoneId: ZoneId; shard: number }; unreadDm: Record<string, number>; friendRequests: number; liveOps: LiveOpsSummary; rematchAt?: Record<leagueId, number> }` (`rematchAt`, 2026-12-25: when each league trainer was last beaten in a rematch, unix ms) | bearer |
 | `POST /zone/enter` | `{ zoneId }` | `{ seat: SeatReservation }` — picks/creates the shard (30-server-netcode.md §30.2.6); 403 `{ code: 'gated', badge }` when the zone's `gate` badge is missing; 409 `{ code: 'wrongZone', zoneId }` unless `zoneId` is the player's persisted `zone_id` or live presence zone (crossings are handovers, never a REST call); during a battle the seat is in the battle's own room (a reload rejoins and receives `battleResync`), any other zone 409 `inBattle`; 503 `{ code: 'worldFull', returning, ahead, waiting, etaS, pollS }` while the world is full (30-server-netcode.md §30.2.6 "The door", added 2026-12-24) | bearer |
 | `POST /profile` | `{ title?: string; motto?: 0..120; body?: string }` (`title ∈ TITLES`, `body ∈ BODIES` ids, §3.12) | `PlayerProfile` | bearer |
 | `POST /quests/claim` | `{ questId: string; objectiveId?: string }` (daily/weekly ids `daily:<dayKey>` / `weekly:<weekKey>` use `objectiveId`) | `{ inventory, money, creaturesAdded, questProgress }` | bearer |

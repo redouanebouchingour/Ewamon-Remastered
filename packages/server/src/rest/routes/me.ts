@@ -1,7 +1,7 @@
 /**
  * §4.7 rows: GET /me, POST /zone/enter, POST /profile, POST /quests/claim.
  */
-import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, FLAG_TITLES, dexTitlesOf, flagTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
+import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, FLAG_TITLES, dexTitlesOf, flagTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, LEAGUE, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
 import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, WORLD_FULL, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
@@ -17,7 +17,7 @@ import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from '../../rooms/matchma
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, rateLimit, refuseInBattle, requireAuth, toProfile } from '../http';
 import type { RestDeps } from '../http';
-import { FACTION_POINTS, seasonAt } from '@ewa/content';
+import { FACTION_POINTS, leagueRematchFlag, seasonAt } from '@ewa/content';
 
 export { dayKey, weekKey };
 
@@ -59,6 +59,7 @@ export async function meView(deps: RestDeps, id: string) {
       inventory: await repos.inventory.all(tx, id),
       badges: await repos.progress.badges(tx, id),
       flags: await repos.progress.flags(tx, id),
+      rematches: await repos.progress.flagsSetAt(tx, id, LEAGUE.map((l) => leagueRematchFlag(l.id))),
       quests: await repos.progress.allQuests(tx, id),
       claimed: await repos.battlePass.claimedLevels(tx, id),
       mythical: await repos.battlePass.mythicalChoice(tx, id),
@@ -91,6 +92,7 @@ export async function meView(deps: RestDeps, id: string) {
     friendRequests: data.friends.incoming.length,
     // §30.9 summary: day/week keys, login streak + (loose) missions, swarm, events, raid windows
     liveOps: liveOpsSummary(now, streakFromFlags(data.flags)),
+    rematchAt: Object.fromEntries(LEAGUE.flatMap((l) => { const at = data.rematches.get(leagueRematchFlag(l.id)); return at === undefined ? [] : [[l.id, at.getTime()]]; })),
   };
   return out(deps, MeRes, res);
 }

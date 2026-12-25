@@ -8,7 +8,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { POSTGAME_FLAG, TOWER, createContentIndex, leagueRematch, towerHall, towerKeeper, towerRule, towerRuleText, towerWeek } from '@ewa/content';
+import { POSTGAME_FLAG, TOWER, createContentIndex, leagueRematch, towerHall, towerKeeper, towerRule, towerRuleText, towerWeek, towerWeekEnds } from '@ewa/content';
 import { createBattle, projectBattler } from '@ewa/core';
 import type { ServerMessageOf } from '@ewa/protocol';
 import { foeIdentity } from '../src/battle/foe';
@@ -16,7 +16,7 @@ import { hallGauge } from '../src/battle/hallRule';
 import { routeServerMessage } from '../src/net/messageRouter';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
-import { gymPlan, leaguePostDialogue, rematchOfBattle, rematchOffer } from '../src/scene/dialogue';
+import { PRACTICE_NOTE, gymPlan, leaguePostDialogue, rematchOfBattle, rematchOffer } from '../src/scene/dialogue';
 import { interiorInteractables } from '../src/scene/interiors';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
@@ -38,6 +38,16 @@ describe('D14 league rematch dialogue', () => {
     expect(plan.sendOnFinish).toBe(true);
     // a gym whose badge the player lacks is no rematch
     expect(rematchOffer('blaze_gym', after, ['bloom'])).toBeNull();
+  });
+
+  it('says before the fight what the week still pays, and asks nobody who rests', () => {
+    const f = new Set(['saw_thinning', 'bloom_spoken', 'beat:grove_stone:done', 'beat:bloom_after:done', 'badge:bloom', POSTGAME_FLAG]);
+    const day = 86_400_000; const monday = towerWeekEnds(towerWeek(Date.UTC(2026, 11, 25)));
+    const plan = (last: number | null, now: number) => gymPlan('mirevale', 'verdant_gym', f, ['bloom'], 'Hello.', last, now);
+    expect(plan(null, monday).dialogue?.note).toBeUndefined();
+    expect(plan(monday, monday + 1.5 * day).dialogue).toMatchObject({ lines: ['Hello.'], note: PRACTICE_NOTE });
+    expect(plan(monday, monday + 8 * day).dialogue?.note).toBeUndefined();
+    expect(plan(monday, monday + day / 2)).toEqual({ dialogue: null, sendOnFinish: false }); // the server's word: they want a rest
   });
 
   it('Wardens and the Champion: a rematch once their flags are held', () => {

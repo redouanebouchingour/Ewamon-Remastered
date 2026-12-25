@@ -312,6 +312,7 @@ export function DialogueBox() {
         {questCard}
         {field}
         <div className={s.actions}>
+          {left === 0 && d.note !== undefined && <p className={s.note}>{d.note}</p>}
           {fists}
           {mic}
           {chat}

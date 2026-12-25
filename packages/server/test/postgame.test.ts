@@ -156,8 +156,9 @@ describe('D14 league rematch content', () => {
 });
 
 describe('D14 league rematch (coordinator)', () => {
-  it('fights the rematch team; pays ×1.5 and the stage exp; no badge, no setsFlags; the cooldown flag is re-set on every win', async () => {
+  it('fights the rematch team; pays ×1.5 once a week, ×0.5 after that, and the stage exp; no badge, no setsFlags; the cooldown flag is re-set on every win', async () => {
     const r = rig('mirevale');
+    now = towerWeekEnds(towerWeek(now)) + 3_600_000; // a Monday morning
     const { id: pid } = await mkPlayer(FIRE_100);
     const lt = league('verdant_gym');
     const rm = leagueRematch('verdant_gym');
@@ -185,6 +186,13 @@ describe('D14 league rematch (coordinator)', () => {
     await playOut(r.battles, pid);
     expect(last(r, pid, 'battleEnd')!.outcome).toEqual({ winner: 0 });
     expect((await repos.db.transaction((tx) => repos.progress.flagSetAt(tx, pid, flag)))?.getTime()).toBe(now);
+    expect(last(r, pid, 'battleEnd')!.rewards.money).toBe(Math.round(lt.reward * 0.5));
+    // the next Monday pays in full again
+    now += 6 * 86_400_000;
+    const res3 = await r.battles.startNpc({ playerId: pid, sessionId: 's' }, { kind: 'league', league: lt, rematch: rm }, null, { x: 0, z: 0 });
+    if (!res3.ok) throw new Error(res3.detail);
+    await playOut(r.battles, pid);
+    expect(last(r, pid, 'battleEnd')!.rewards.money).toBe(rm.reward);
   }, 60_000);
 
   it('a Warden rematch does not re-write its elite flag', async () => {

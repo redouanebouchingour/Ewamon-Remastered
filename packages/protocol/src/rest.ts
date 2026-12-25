@@ -385,6 +385,8 @@ export const MeRes = PlayerProfileSchema.extend({
   unreadDm: z.record(z.string(), z.number().int().min(0)),
   friendRequests: z.number().int().min(0),
   liveOps: LiveOpsSummarySchema,
+  /** when each league trainer was last beaten in a rematch (unix ms, by league id): what the next one pays, and whether they rest */
+  rematchAt: z.record(z.string(), z.number()).optional(),
 });
 export type MeResponse = z.infer<typeof MeRes>;
 

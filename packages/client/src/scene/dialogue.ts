@@ -8,7 +8,7 @@
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
 import { ROUND, lineTalk, ringTalk, roundTalk, taleTalk } from '@ewa/content';
-import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
+import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueRematchPay, leagueRests, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
 import { rematchClosing } from '@ewa/content';
@@ -21,6 +21,8 @@ export interface DialogueLines {
   readonly lines: readonly string[];
   /** the story beat the lines belong to (null for plain NPC talk) */
   readonly beatId: string | null;
+  /** a word of the game's own under them (`DialogueUi.note`) */
+  readonly note?: string;
 }
 
 /** The flag set story functions read: the player's flags + `badge:<id>` for every badge held. */
@@ -117,6 +119,9 @@ export interface InteractPlan {
   readonly sendOnFinish: boolean;
 }
 
+/** Before a rematch that pays less: this trainer was beaten again earlier in the same week (content rematchPay.ts). */
+export const PRACTICE_NOTE = 'Paid this week. A third for practice.';
+
 const SEND_NOW: InteractPlan = { dialogue: null, sendOnFinish: false };
 
 /** §20.4.7 for an NPC: the dialogue it opens; a beat with a battle (mire_rival) sends its interact on finish. */
@@ -158,17 +163,21 @@ export function leagueBeaten(leagueId: string, flags: ReadonlySet<string>, badge
  * eight badges, the previous Warden not beaten; the Champion — already beaten, any Warden not beaten.
  *
  * Phase D14 post-game: once the Champion has fallen, a beaten trainer offers a rematch: `opening` (what they say to
- * this player now, `state/rematches.ts`; without it the authored `LEAGUE_REMATCH.pre`), then the challenge. The client cannot see the server's cooldown (`league:<id>:rematchAt` set time); a rematch
- * asked too soon is refused with the server's toast after the prompt.
+ * this player now, `state/rematches.ts`; without it the authored `LEAGUE_REMATCH.pre`), then the challenge. `last` is when they were last beaten
+ * again: within the day the server's toast says at once that they rest, and later in the same week a note says that it pays less.
  */
-export function gymPlan(zoneId: ZoneId, leagueId: string, flags: ReadonlySet<string>, badges: readonly BadgeId[], opening?: string): InteractPlan {
+export function gymPlan(zoneId: ZoneId, leagueId: string, flags: ReadonlySet<string>, badges: readonly BadgeId[], opening?: string, last: number | null = null, now = Date.now()): InteractPlan {
   const beat = nextStoryBeat(zoneId, flags);
   if (beat !== null && beat.speaker === leagueId) {
     if (beat.lines.length === 0) return SEND_NOW;
     return { dialogue: { speaker: leagueSpeaker(leagueId), lines: beat.lines, beatId: beat.id }, sendOnFinish: beat.battle !== null };
   }
   const rematch = rematchOffer(leagueId, flags, badges);
-  if (rematch !== null) return { dialogue: { speaker: leagueSpeaker(leagueId), lines: opening === undefined ? rematch.pre : [opening], beatId: null }, sendOnFinish: true };
+  if (rematch !== null) {
+    if (leagueRests(last, now)) return SEND_NOW;
+    const note = leagueRematchPay(leagueId, last, now).practice ? { note: PRACTICE_NOTE } : {};
+    return { dialogue: { speaker: leagueSpeaker(leagueId), lines: opening === undefined ? rematch.pre : [opening], beatId: null, ...note }, sendOnFinish: true };
+  }
   const lt = LEAGUE.find((l) => l.id === leagueId);
   if (lt === undefined || lt.pre.length === 0) return SEND_NOW;
   const gate = leagueStoryGate(lt.id);

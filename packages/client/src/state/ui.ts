@@ -209,6 +209,8 @@ export interface DialogueUi {
    * `pre` lines, send their `interact` only then, so the lines are read before the battle covers the world.
    */
   readonly onFinish?: () => void;
+  /** A word of the game's own under the last page, not the speaker's (what a rematch pays). */
+  readonly note?: string;
   /** What the last page's button says instead of Close; `Not now` stands beside it, and `onFinish` is what it does. */
   readonly finish?: string;
   /** A trainer who saw the player: Escape cannot walk away; it skips to the end and runs `onFinish` (the fight). */

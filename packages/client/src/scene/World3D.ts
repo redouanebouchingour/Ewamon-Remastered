@@ -2532,7 +2532,7 @@ class World implements World3D {
       return;
     }
     useUiStore.getState().setDialogue({
-      speaker: d.speaker, lines: d.lines, index: 0, targetId: target,
+      speaker: d.speaker, lines: d.lines, index: 0, targetId: target, ...(d.note !== undefined ? { note: d.note } : {}),
       onFinish: () => {
         this.readBeat = d.beatId;
         send();
@@ -2874,11 +2874,11 @@ class World implements World3D {
         const badges = (p?.badges ?? []) as readonly BadgeId[];
         // a rematch: what this trainer says to this player today (state/rematches.ts)
         const opening = rematchOffer(t.id, this.flags(), badges) === null ? null : openingFor(t.id, this.flags());
-        const plan = gymPlan(z.id, t.id, this.flags(), badges, opening?.line);
+        const plan = gymPlan(z.id, t.id, this.flags(), badges, opening?.line, p?.rematchAt?.[t.id] ?? null);
         if (plan.sendOnFinish && this.teamOut(plan.dialogue?.speaker ?? t.prompt.target, t.id)) return;
         // a challenge the server will take, for the first time
         if (plan.dialogue !== null && plan.dialogue.beatId === null && plan.sendOnFinish && rematchOffer(t.id, this.flags(), badges) === null && this.playFirst(`enter_${t.id}`, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }))) return;
-        if (opening !== null && plan.dialogue?.beatId === null) openingSaid(t.id, opening.id);
+        if (opening !== null && plan.dialogue !== null && plan.dialogue.beatId === null) openingSaid(t.id, opening.id);
         this.runPlan(plan, t.id, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }));
         return;
       }

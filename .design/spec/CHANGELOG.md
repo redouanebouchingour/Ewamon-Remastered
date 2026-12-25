@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.3, §4.7; `30-server-netcode.md` §30.4.4; `20-client.md` §20.9.9c · A rematch pays in full once a week
+Why: somebody who beat the twelve again every day took 87,750 a day from them, half of all money after the title. The first win of the week keeps what it paid; the next ones are for practice, and the player reads so before the fight. A tower keeper's fight turns and ends like a leader's. The hall rule in words no longer lies over a tall creature's plate.
+Evidence: content `rematch-pay.test`; server `postgame.test` (a Monday, a Tuesday, the next Monday); client `postgame.test`; `sim:money`.
+Affects: `packages/content/src/{rematchPay,data/league,index}.ts`; `packages/persist/src/repos/progress.ts`; `packages/protocol/src/rest.ts`; `packages/server/{scripts/money-week.ts,src/{rest/routes/me,rooms/battleSession}.ts}`; `packages/client/src/{scene/{dialogue,World3D},state/{session,rematches,ui},battle/{foe,BattleController}}.ts`, `src/world/DialogueBox.{tsx,module.css}`.
+
 ## 2026-12-25 · `20-client.md` §20.7.1, §20.7.3 · A sound can be let go by its key
 Why: whoever passes over the turning point of a leader's fight heard its boom a second later, over the next move. The graph named the panner that was replaced the same day.
 Evidence: client `audio-voices.test`, `soundscape.test`, `landmarks.test`.

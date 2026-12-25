@@ -10,7 +10,7 @@
  * No Colyseus import: the room is a `BattleHost` (send + lifecycle hooks), so this module is testable alone.
  */
 import { randomUUID } from 'node:crypto';
-import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueHall, leagueRematchFlag, storyBeat as beatById, towerHall, towerReward, towerRule, towerWeek, TOWER_FLAG, flagTitlesOf } from '@ewa/content';
+import { ARENA_TRAINING, CHALLENGE_CLEARED_FLAG, CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, MAJIN_BAND, TENJIN_BAND, TOWER, challengeActive, challengeMetFlag, cupRefusal, isFallen, league as leagueById, leagueHall, leagueRematchFlag, leagueRematchPay, storyBeat as beatById, towerHall, towerReward, towerRule, towerWeek, TOWER_FLAG, flagTitlesOf } from '@ewa/content';
 import type { ActiveCup, BadgeId, ChallengeMode, LeagueRematch, LeagueTrainer, LegendaryStatic, TrainerDef, ZoneDef } from '@ewa/content';
 import {
   TRAINER_EXP,
@@ -1813,12 +1813,12 @@ export class BattleCoordinator {
               questEvents.push({ kind: 'defeatTrainer', trainerId: session.npc.partnerId });
             }
           } else if (session.format === 'league' && won && session.npc?.leagueId != null && session.rematch) {
-            // Phase D14 post-game rematch: ×1.5 reward (carried in npc.reward), the stage's trainer exp, no badge and no
+            // Phase D14 post-game rematch: the first win of a week pays in full, the next ones less (content rematchPay.ts); the stage's trainer exp, no badge and no
             // setsFlags; the cooldown flag is cleared and re-set so its set time is this win
             const lt = leagueById(session.npc.leagueId);
-            money += session.npc.reward;
-            trainerExpGain += lt.stage === 'gym' ? TRAINER_EXP.gymWin : lt.stage === 'elite' ? TRAINER_EXP.eliteWin : TRAINER_EXP.championWin;
             const flag = leagueRematchFlag(lt.id);
+            money += leagueRematchPay(lt.id, (await repos.progress.flagSetAt(tx, pid, flag))?.getTime() ?? null, nowMs).money;
+            trainerExpGain += lt.stage === 'gym' ? TRAINER_EXP.gymWin : lt.stage === 'elite' ? TRAINER_EXP.eliteWin : TRAINER_EXP.championWin;
             await repos.progress.clearFlags(tx, pid, [flag]);
             flagsToSet.push(flag);
             questEvents.push({ kind: 'defeatTrainer', trainerId: lt.id }, { kind: 'win', format: 'league' });

@@ -95,6 +95,13 @@ export const progressRepo = {
     return row?.setAt ?? null;
   },
 
+  /** When each of `flags` was set for the player; those not held are left out. */
+  async flagsSetAt(tx: Tx, playerId: string, flags: readonly string[]): Promise<Map<string, Date>> {
+    if (flags.length === 0) return new Map();
+    const rows = await tx.select({ flag: storyFlags.flag, setAt: storyFlags.setAt }).from(storyFlags).where(and(eq(storyFlags.playerId, playerId), inArray(storyFlags.flag, [...flags])));
+    return new Map(rows.map((r) => [r.flag, r.setAt]));
+  },
+
   /** Sets every flag (idempotent). Flags are never unset by this call. */
   async setFlags(tx: Tx, playerId: string, flags: readonly string[], now: Date): Promise<void> {
     const unique = [...new Set(flags)];
