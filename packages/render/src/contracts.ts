@@ -471,5 +471,7 @@ export interface HudLayer {
   resize(cssWidth: number, cssHeight: number, pr: number): void;
   /** CSS px at the top that the page's bar covers now (0 = none): the party strip, the zone banner and the battle plates start under it. */
   setTopInset?(cssPx: number): void;
+  /** A phone: the battle plates in the top corners, and what a notch takes from the sides (CSS px). */
+  setGlass?(g: { readonly docked: boolean; readonly left: number; readonly right: number }): void;
   dispose(): void;
 }

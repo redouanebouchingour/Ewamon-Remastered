@@ -73,6 +73,14 @@ export function startTouchDevice(): () => void {
   };
 }
 
+/** What a notch takes from the sides now (CSS px). */
+export function safeSides(): { readonly left: number; readonly right: number } {
+  if (!view.touch) return { left: 0, right: 0 };
+  const root = getComputedStyle(document.documentElement);
+  const px = (k: string): number => Number.parseFloat(root.getPropertyValue(k)) || 0;
+  return { left: px('--safe-l'), right: px('--safe-r') };
+}
+
 export const touchView = (): TouchView => view;
 export const useTouchView = (): TouchView =>
   useSyncExternalStore(

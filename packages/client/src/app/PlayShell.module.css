@@ -195,8 +195,9 @@
   letter-spacing: 0;
 }
 
-/* the ring of actions needs the corner */
-:global(:root[data-phone]) .shell:has([data-testid='touch-ring']) .rail {
+/* the ring of actions needs the corner, and what a fight brought the top edge */
+:global(:root[data-phone]) .shell:has([data-testid='touch-ring']) .rail,
+:global(:root[data-phone]) .shell:has([data-testid='win-line']) .rail > :not([data-testid='minimap']) {
   visibility: hidden;
 }
 

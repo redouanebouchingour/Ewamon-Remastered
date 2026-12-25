@@ -193,6 +193,7 @@
 
 :global(:root[data-phone]) .panel {
   inset-inline-start: calc(var(--s-3) + var(--safe-l));
-  inset-block-start: var(--s-3);
+  /* under the own plate in the corner */
+  inset-block-start: 78px;
   inline-size: 210px;
 }

@@ -172,12 +172,15 @@ function build(ctx: HostContext): Part3 {
     const h = Math.max(1, vp.h);
     const bottom = insetBottomPx ?? PANEL_DEFAULT_FRACTION * h;
     // the far battler's bar sits HUD.barLift + barH above its head, under the top margin (at the HUD's UI scale)
-    const bars = (HUD.margin + HUD.barLift + HUD.barH) * hud.uiScale;
+    // (in the corners they need nothing: a phone's fighters may stand as tall as the glass allows)
+    const bars = hud.barsDocked ? HUD.margin : (HUD.margin + HUD.barLift + HUD.barH) * hud.uiScale;
     rig.setShotInsets((insetTopPx + bars) / h, bottom / h);
     hud.setBottomInset(bottom);
   };
   const hudResize = hud.resize.bind(hud);
   hud.resize = (w: number, h: number, pr: number): void => { vp.w = w; vp.h = h; hudResize(w, h, pr); applyInsets(); };
+  const hudGlass = hud.setGlass.bind(hud);
+  hud.setGlass = (g): void => { hudGlass(g); applyInsets(); };
   const hudScale = hud.setScale.bind(hud);
   hud.setScale = (s: number): void => { hudScale(s); applyInsets(); };
 

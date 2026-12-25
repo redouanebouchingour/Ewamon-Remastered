@@ -221,5 +221,7 @@
 }
 
 :global(:root[data-phone]) .trainerLayer {
+  /* under the foe's plate, which stands in the corner here */
+  inset-block-start: 78px;
   inset-inline-end: calc(var(--s-3) + var(--safe-r));
 }

@@ -254,6 +254,8 @@ export class CanvasHudLayer implements HudLayer {
   private bottomInset = 0;
   /** CSS px at the top covered by the page's bar while it is shown: everything anchored to the top edge starts under it. */
   private topInset = 0;
+  /** a phone's plates in the corners, and its notch at the sides (`setGlass`) */
+  private docked = false; private safeL = 0; private safeR = 0;
   private bodyFamily = 'system-ui, sans-serif';
   private displayFamily = 'Georgia, serif';
   private digitAdvance = 0;
@@ -418,6 +420,19 @@ export class CanvasHudLayer implements HudLayer {
     this.bottomInset = v;
     this.markDirty('battle');
   }
+
+  /**
+   * A phone (SPEC §20.2.3a). `docked`: the battle plates stand in the top corners, the viewer's side left and the foe's right, because over
+   * the heads of small fighters they would hide them. `left` / `right`: what a notch takes from the sides (CSS px).
+   */
+  setGlass(g: { readonly docked: boolean; readonly left: number; readonly right: number }): void {
+    if (g.docked === this.docked && g.left === this.safeL && g.right === this.safeR) return;
+    this.docked = g.docked; this.safeL = Math.max(0, g.left); this.safeR = Math.max(0, g.right);
+    this.markAll();
+  }
+
+  /** The battle plates stand in the corners. */
+  get barsDocked(): boolean { return this.docked; }
 
   /** CSS px at the top of the canvas that the page's bar covers now; 0 while it is away. */
   setTopInset(cssPx: number): void {
@@ -627,7 +642,7 @@ export class CanvasHudLayer implements HudLayer {
     switch (r) {
       case 'party': {
         const n = Math.min(HUD.partyMax, m.party.length);
-        out.x = M; out.y = T; out.w = n > 0 ? n * (HUD.thumbPx + HUD.thumbGap) * s : 0; out.h = n > 0 ? (HUD.thumbPx + 20) * s : 0;
+        out.x = M + this.safeL * this.pr; out.y = T; out.w = n > 0 ? n * (HUD.thumbPx + HUD.thumbGap) * s : 0; out.h = n > 0 ? (HUD.thumbPx + 20) * s : 0;
         return;
       }
       case 'zoneName': {
@@ -644,7 +659,7 @@ export class CanvasHudLayer implements HudLayer {
       case 'chat': {
         const n = Math.min(HUD.chatLines, m.chat.length);
         const h = (n * HUD.chatLineH + 12) * s;
-        out.x = M; out.y = H - M - h; out.w = n > 0 ? HUD.chatWidth * s : 0; out.h = n > 0 ? h : 0;
+        out.x = M + this.safeL * this.pr; out.y = H - M - h; out.w = n > 0 ? HUD.chatWidth * s : 0; out.h = n > 0 ? h : 0;
         return;
       }
       case 'prompt': {
@@ -726,6 +741,16 @@ export class CanvasHudLayer implements HudLayer {
     // the arena's strip and a leader's gauge are the page's, drawn over this canvas: a bar goes below them
     rb[12] = W / 2 - (HUD.topStripW / 2) * s - gap; rb[13] = T - M; rb[14] = W / 2 + (HUD.topStripW / 2) * s + gap; rb[15] = T - M + HUD.topStripH * s + gap;
     const n = Math.min(b.bars.length, 16);
+    if (this.docked) {
+      let left = 0; let right = 0;
+      for (let i = 0; i < n; i++) {
+        if (this.barOk[i] !== 1) continue;
+        const own = b.bars[i]!.who.side === 0;
+        this.barPos[i * 2] = own ? M + this.safeL * pr : W - M - this.safeR * pr - w;
+        this.barPos[i * 2 + 1] = T + (own ? left++ : right++) * (h + gap);
+      }
+      return n;
+    }
     for (let i = 0; i < n; i++) {
       if (this.barOk[i] !== 1) continue;
       let x = this.barXY[i * 2]! * pr - w / 2;

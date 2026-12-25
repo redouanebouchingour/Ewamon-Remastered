@@ -6,6 +6,7 @@ import { HUD_ARRIVE_MS, HUD_STAY_MS, setQuietHud, useQuietHud } from '../state/q
 import { useSessionStore } from '../state/session';
 import { useSettingsStore } from '../state/settings';
 import { useUiStore } from '../state/ui';
+import { useWinLine } from '../state/winLine';
 import { forgetSeen, useFresh } from '../ui/useFresh';
 import { useTouchView } from '../touch/device';
 import { useWorldBoot } from './bootProgress';
@@ -71,6 +72,7 @@ export function HudKeeper({ hasPanel }: { readonly hasPanel: boolean }) {
   const connected = useUiStore((st) => st.connection === 'connected');
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
   const held = useQuietHud((st) => st.held);
+  const { phone } = useTouchView();
   const up = useWorldBoot().ready;
   const counts = useNavCounts();
   const waiting = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -81,16 +83,17 @@ export function HudKeeper({ hasPanel }: { readonly hasPanel: boolean }) {
     const id = cardOnTurn(st);
     return id === 'moment' || id === 'catch';
   });
+  // on a phone the line after a fight has the top edge
+  const line = useWinLine((st) => st.line !== null) && phone;
   const inWorld = up && !inBattle && !hasPanel && !filming;
   const all = always || asked;
   useHeld(inWorld);
   const arriving = useFresh('arriving', 'here', HUD_ARRIVE_MS, inWorld);
   const barNews = useFresh('bar', facts === null ? null : `${facts}:${waiting}`, HUD_STAY_MS, inWorld);
-  const partyNews = useFresh('party', party, HUD_STAY_MS, inWorld && !middle);
+  const partyNews = useFresh('party', party, HUD_STAY_MS, inWorld && !middle && !line);
   // a phone has no height to spare for it: the menu is the glass's own button, and a panel fills the screen
-  const { phone } = useTouchView();
   const bar = !inBattle && !phone && (all || !up || hasPanel || !connected || held || arriving || barNews);
-  const strip = !inBattle && !hasPanel && (all || ((arriving || partyNews) && !middle));
+  const strip = !inBattle && !hasPanel && (all || ((arriving || partyNews) && !middle && !line));
   useEffect(() => setQuietHud({ all, bar, party: strip }), [all, bar, strip]);
   useEffect(
     () => () => {

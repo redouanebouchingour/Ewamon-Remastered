@@ -151,6 +151,11 @@
   text-transform: uppercase;
 }
 
+/* it names a key; the ring of actions has the button */
+:global(:root[data-touch]) .talk {
+  display: none;
+}
+
 /* a phone has no room for it: the ring of actions and the party say the same */
 :global(:root[data-phone]) .chip {
   display: none;

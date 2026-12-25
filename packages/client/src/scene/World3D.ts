@@ -97,7 +97,7 @@ import { setStrikeHook } from '../state/npcFx';
 import { useReturnStore } from '../state/returnVisit';
 import { useViewStore } from '../state/view';
 import { useQuietHud } from '../state/quietHud';
-import { drawRatio, touchView } from '../touch/device';
+import { drawRatio, safeSides, touchView } from '../touch/device';
 import { setEmoteAction, type WheelEmote } from '../state/emotes';
 import { noteTutorialEvent } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
@@ -756,6 +756,7 @@ class World implements World3D {
       const q = useQuietHud.getState();
       r.hud.setTopInset?.(q.bar ? SIZE['topbar-h'] * getEffectiveSettings().interfaceScale : 0);
       this.hudWriter.setPartyShown(q.party);
+      r.hud.setGlass?.({ docked: touchView().phone, ...safeSides() });
     };
     this.rendererOffs.push(
       useQuietHud.subscribe(placeHud),

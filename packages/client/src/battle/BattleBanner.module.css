@@ -64,3 +64,8 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+
+/* a phone: under the plates in the corners */
+:global(:root[data-phone]) :is(.layer, .under) {
+  inset-block-start: 78px;
+}

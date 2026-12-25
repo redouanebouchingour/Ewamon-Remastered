@@ -214,6 +214,26 @@ describe('§10.9 HudLayer', () => {
     expect(s.texts).toContain('1');           // "12:00" drawn digit by digit (tabular numerals)
   });
 
+  it('on a phone the battle plates stand in the top corners, clear of the notch, two of a side under each other', () => {
+    const s = recordingSurface();
+    const hud = new CanvasHudLayer({ surface: s.factory, anchors: { nameplate: () => false, battler: (who, out, at) => { out[at] = 400 + who.side * 60; out[at + 1] = 150; return true; } } });
+    hud.resize(844, 390, 2);
+    const bar = (side: 0 | 1, slot: number) => ({ who: { side, slot }, name: 'Glimfin', level: 5, hp: 10, maxHp: 20, status: null, stages: '', showNumbers: side === 0 });
+    hud.set({ battle: { bars: [bar(0, 0), bar(1, 0), bar(1, 1)], turnLabel: '', shakes: 0 } });
+    hud.setGlass({ docked: true, left: 47, right: 30 });
+    hud.tick(16);
+    hud.drawIfDirty();
+    const at = (hud as unknown as { barPos: Float32Array }).barPos;
+    const w = HUD.barW * 2; const m = HUD.margin * 2;
+    expect([at[0], at[1]]).toEqual([m + 47 * 2, m]);
+    expect([at[2], at[3]]).toEqual([844 * 2 - m - 30 * 2 - w, m]);
+    expect([at[4], at[5]]).toEqual([at[2], m + (HUD.barH + HUD.barGap) * 2]);
+    hud.setGlass({ docked: false, left: 0, right: 0 });
+    hud.tick(16);
+    hud.drawIfDirty();
+    expect(at[0]).toBeGreaterThan(300);
+  });
+
   it('overlay material: premultiplied One/OneMinusSrcAlpha, raw canvas bytes, no depth; resize re-points the texture', () => {
     const s = recordingSurface();
     const hud = new CanvasHudLayer({ surface: s.factory });
