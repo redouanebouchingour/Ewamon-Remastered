@@ -102,6 +102,19 @@ describe('the frame governor', () => {
     }
   });
 
+  it('a phone starts at the steady slow rate, and leaves it only with half of the time to spare', () => {
+    const phone = play({ gpu: 13 }, 120, new FrameGovernor(true));
+    expect(phone.changes).toEqual([]);
+    expect(phone.gov.slow).toBe(true);
+    expect(phone.fps).toBeCloseTo(30, 0);
+    const strong = play({ gpu: 6 }, 120, new FrameGovernor(true));
+    expect(strong.gov.slow).toBe(false);
+    expect(strong.changes[0]!.t).toBeGreaterThan(29_000);
+    strong.gov.reset();
+    expect(strong.gov.slow).toBe(true);
+    expect(play({ gpu: 6, clock: false }, 120, new FrameGovernor(true)).gov.slow).toBe(true);   // without a clock nobody knows
+  });
+
   it('no pumping: a cost that sits between two steps, or swings around one, settles', () => {
     for (const gpu of [15.5, 16.5, 17, 20, 21, 22, 23, 24, 26, 33, 35, 38, 42]) {
       const r = play({ gpu, noise: 0.25 }, 600);

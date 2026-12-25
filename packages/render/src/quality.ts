@@ -49,6 +49,16 @@ export const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>>
 });
 
 /**
+ * `low` on a phone or a tablet (`RendererOptions.handheld`): a screen a hand wide, seen from near, and a chip that must not get hot. The same
+ * shaders, so it is no preset of its own: a quarter of the shadow texels, distances in proportion to the picture, a thinner carpet.
+ */
+export const HANDHELD_LOW: QualityProfile = Object.freeze({ ...QUALITY_PROFILES.low, sunShadowMap: 1024, actorShadowMap: 512, lodScale: 0.45, meadow: 0.6 });
+
+export function profileOf(q: GraphicsQuality, handheld: boolean): QualityProfile {
+  return handheld && q === 'low' ? HANDHELD_LOW : QUALITY_PROFILES[q];
+}
+
+/**
  * An integrated Intel GPU from the adapter string (`RenderCaps.adapter`): WebGPU reports `intel` + an architecture
  * (`gen-9`, `gen-12lp`, `xe-lpg`, …), WebGL2 an ANGLE renderer string (`ANGLE (Intel, Intel(R) UHD Graphics 620 …)`).
  * Arc discrete cards (`xe-hpg`, "Arc") are excluded.

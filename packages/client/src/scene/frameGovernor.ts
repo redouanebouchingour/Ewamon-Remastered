@@ -59,6 +59,12 @@ const REGRET_MS = 20_000;
 const MAX_INTERVAL_MS = 400;
 /** The slow rate is never under this (ms between frames): 30 on a 60 Hz display, 36 on 144. */
 const SLOW_MS = 26;
+/**
+ * A phone or a tablet starts at the slow rate, where its chip stays cool, and leaves it only when the full picture at the player's rate fits in half of
+ * the time for a whole half minute: one that runs hot at 60 is slower than 30 ten minutes later.
+ */
+const COOL_FIT = 0.5;
+const COOL_CALM_MS = 30_000;
 const MAX_SAMPLES = 512;
 
 /** The GPU time at scale `to` when it is `ms` at `from`. */
@@ -85,7 +91,7 @@ export interface FrameWindow { readonly gpuMs: number | null; readonly cpuMs: nu
 
 export class FrameGovernor {
   private level = 0;
-  private slowOn = false;
+  private slowOn: boolean;
   private readonly cpu = new Float32Array(MAX_SAMPLES);
   private readonly gpu = new Float32Array(MAX_SAMPLES);
   private n = 0;
@@ -98,7 +104,11 @@ export class FrameGovernor {
   private lastChange = -Infinity;
   private lastUp = -Infinity;
   private calmSince = Number.NaN;
-  private upWait = UP_CALM_MS;
+  private upWait: number;
+
+  /** `cool`: a phone or a tablet (`COOL_FIT`). */
+  constructor(private readonly cool = false) { this.slowOn = cool; this.upWait = cool ? COOL_CALM_MS : UP_CALM_MS; }
+
   /** The last whole window (null before the first). */
   window: FrameWindow | null = null;
 
@@ -110,8 +120,8 @@ export class FrameGovernor {
   /** Back to the full picture at the player's rate (switched off, a quality change). */
   reset(): void {
     this.level = 0;
-    this.slowOn = false;
-    this.upWait = UP_CALM_MS;
+    this.slowOn = this.cool;
+    this.upWait = this.cool ? COOL_CALM_MS : UP_CALM_MS;
     this.lastUp = this.lastChange = -Infinity;
     this.window = null;
     this.clear();
@@ -175,7 +185,7 @@ export class FrameGovernor {
     if (now - this.calmSince < this.upWait || now - this.lastChange < HOLD_MS) return false;
     if (this.slowOn) {
       if (cpu < fastMs * CPU_FREE) {
-        const step = gpu === null ? (this.level === 0 ? 0 : null) : stepFor(gpu, this.scale, fastMs * FIT_UP, FLOOR_FAST);
+        const step = gpu === null ? (this.level === 0 && !this.cool ? 0 : null) : stepFor(gpu, this.scale, fastMs * (this.cool ? COOL_FIT : FIT_UP), this.cool ? 1 : FLOOR_FAST);
         if (step !== null) { this.slowOn = false; return this.up(now, step); }
       }
     }

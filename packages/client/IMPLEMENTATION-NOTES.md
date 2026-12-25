@@ -3729,6 +3729,9 @@ interval, the tick's main thread, and the renderer's GPU clock when it has a new
   seconds decided for 30, and a machine that could hold 60 at 80 % kept 30 for minutes.
 - **A shared GPU**: the clock counts our passes, not the video in the next window. Four failed windows in a row give a step though the clock sees room.
 - **No pumping**: up only after 6 s of calm and with room to spare; a step up undone within 20 s doubles that wait (to 5 minutes).
+- **A phone or a tablet** (`new FrameGovernor(true)`) starts at the slow rate and stays there unless the full picture at 60 takes less than half of the time for
+  half a minute: a chip that runs hot at 60 is slower than 30 ten minutes later. Auto is always `low` there, in the lighter form of render's `HANDHELD_LOW`,
+  and measures no better preset. Dynamic resolution off in the settings gives 60 back. No phone was at hand: tuned by the numbers of the laptop's chip.
 - Without a GPU clock (Firefox, Safari) it tries: a step down per bad stretch, then the slow rate; a step up on trial, with the same waits.
 - `FramePacer.refreshMs` is the shortest median of the callback gaps, no longer the last: behind a busy GPU the callbacks themselves come
   every second refresh, and the display looked like a 30 Hz one.

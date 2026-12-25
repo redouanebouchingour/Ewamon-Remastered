@@ -55,7 +55,7 @@ import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
-import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './quality.js';
+import { profileOf, recommendedQuality, type GraphicsQuality, type QualityProfile } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
@@ -86,6 +86,8 @@ export interface RendererOptions {
   readonly quality?: GraphicsQuality | 'auto';
   /** The last word on `'auto'`, given the adapter and `recommendedQuality`'s guess (the client's own measurements). */
   readonly autoQuality?: (adapter: string | null, guess: GraphicsQuality) => GraphicsQuality;
+  /** A phone or a tablet: `low` is lighter there (`quality.ts` `HANDHELD_LOW`). */
+  readonly handheld?: boolean;
   /** Where `people.json` and the people's GLBs are served (§10.7.7). Default `'/people/'`; null = no character bodies (actors draw only their decal and nameplate). */
   readonly peopleUrl?: string | null;
   /** Where the 3D creature bodies (`index.json` + `<sprite id>.glb`, IMPLEMENTATION-NOTES "3D creatures") are served. Default `'/creature-models/'`; null = cards only. */
@@ -723,6 +725,7 @@ class RendererHost implements Renderer, HostContext {
   /** The foliage's depth goes first (`materials/depthTwin.ts`); off only to compare. */
   depthTwins = true;
   quality: GraphicsQuality;
+  private readonly handheld: boolean;
   private cssW = 1;
   private cssH = 1;
   private scale = 1;
@@ -755,6 +758,7 @@ class RendererHost implements Renderer, HostContext {
     this.requestedPr = o.pixelRatio;
     const guess = recommendedQuality(caps);
     this.autoQuality = () => o.autoQuality?.(caps.adapter, guess) ?? guess;
+    this.handheld = o.handheld === true;
     this.quality = o.quality === 'auto' ? this.autoQuality() : o.quality ?? 'high';
     this.clock = o.clock ?? null;
     this.peopleUrl = o.peopleUrl === undefined ? '/people/' : o.peopleUrl;
@@ -787,10 +791,10 @@ class RendererHost implements Renderer, HostContext {
     // 7. lighting rig, sky + PMREM, fog node, post graph, HUD, stage, actors — all before resolve.
     if (this.materials.uniforms.occlusion !== undefined) this.materials.uniforms.occlusion.camera = this.camera3;   // M2-spawn-noon-9
     this.lighting = new LightRig(this.scene);
-    this.lighting.setShadowMaps(QUALITY_PROFILES[this.quality].sunShadowMap, QUALITY_PROFILES[this.quality].actorShadowMap);
-    if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, QUALITY_PROFILES[this.quality].waterBackdrop);
-    setLodScale(QUALITY_PROFILES[this.quality].lodScale);
-    setMeadowShare(QUALITY_PROFILES[this.quality].meadow);
+    this.lighting.setShadowMaps(this.profile.sunShadowMap, this.profile.actorShadowMap);
+    if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, this.profile.waterBackdrop);
+    setLodScale(this.profile.lodScale);
+    setMeadowShare(this.profile.meadow);
     this.sky = new SkyController(gpu, this.scene);
     this.fog = createHeightFog(this.sky.horizon);
     this.scene.fogNode = this.fog.node;
@@ -1856,8 +1860,8 @@ class RendererHost implements Renderer, HostContext {
     const next = q === 'auto' ? this.autoQuality() : q;
     if (next === this.quality) return;
     this.quality = next;
-    this.lighting.setShadowMaps(QUALITY_PROFILES[next].sunShadowMap, QUALITY_PROFILES[next].actorShadowMap);
-    if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, QUALITY_PROFILES[next].waterBackdrop);
+    this.lighting.setShadowMaps(this.profile.sunShadowMap, this.profile.actorShadowMap);
+    if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, this.profile.waterBackdrop);
     this.applyLodScale();
     this.post.setQuality(next);
     this.resize(this.cssW, this.cssH);
@@ -1873,10 +1877,12 @@ class RendererHost implements Renderer, HostContext {
     return true;
   }
 
+  private get profile(): QualityProfile { return profileOf(this.quality, this.handheld); }
+
   private applyLodScale(): void {
-    const own = QUALITY_PROFILES[this.quality].lodScale * (this.adventureView ? ADVENTURE_LOD_FACTOR : 1);
+    const own = this.profile.lodScale * (this.adventureView ? ADVENTURE_LOD_FACTOR : 1);
     setLodScale(this.sceneMode ? Math.max(SCENE_LOD_SCALE, own) : own);
-    setMeadowShare(QUALITY_PROFILES[this.quality].meadow);
+    setMeadowShare(this.profile.meadow);
   }
 
   /**
@@ -1915,7 +1921,7 @@ class RendererHost implements Renderer, HostContext {
     if (!(cssWidth >= 1 && cssHeight >= 1)) return;
     this.cssW = Math.floor(cssWidth);
     this.cssH = Math.floor(cssHeight);
-    const pr = clampPixelRatio(this.requestedPr, this.cssW, QUALITY_PROFILES[this.quality].pixelRatioCap) * this.resolutionScale;
+    const pr = clampPixelRatio(this.requestedPr, this.cssW, this.profile.pixelRatioCap) * this.resolutionScale;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(this.cssW, this.cssH, false);
     const aspect = this.cssW / this.cssH;

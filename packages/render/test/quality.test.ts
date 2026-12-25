@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { ALL_PASSES_ON, planPostGraph } from '../src/post/pipeline.js';
-import { QUALITY_PROFILES, isIntegratedIntel, recommendedQuality } from '../src/quality.js';
+import { QUALITY_PROFILES, isIntegratedIntel, recommendedQuality, profileOf } from '../src/quality.js';
 import { PIXEL_RATIO_CAP, clampPixelRatio } from '../src/renderer.js';
 import { SUN_SHADOW } from '../src/lighting/rig.js';
 
@@ -60,5 +60,15 @@ describe('auto quality', () => {
     for (const a of ['google swiftshader', 'arm valhall', 'qualcomm adreno-7xx', 'nvidia maxwell', 'nvidia kepler', 'amd gcn-5']) expect(on(a), a).toBe('low');
     for (const a of ['apple metal-3', 'apple common-3d', 'amd rdna-2', 'amd rdna-3', 'nvidia pascal', null]) expect(on(a), String(a)).toBe('medium');
     for (const a of ['nvidia turing', 'nvidia ampere', 'nvidia lovelace', 'intel xe-hpg']) expect(on(a), a).toBe('high');
+  });
+});
+
+describe('low on a phone', () => {
+  it('is low with less to draw and the same shaders; the other presets stay as they are', () => {
+    const phone = profileOf('low', true); const low = QUALITY_PROFILES.low;
+    expect(profileOf('low', false)).toBe(low);
+    expect(profileOf('high', true)).toBe(QUALITY_PROFILES.high);
+    for (const k of ['sunShadowMap', 'actorShadowMap', 'lodScale', 'meadow'] as const) expect(phone[k], k).toBeLessThan(low[k]);
+    for (const k of ['gtao', 'dof', 'bloom', 'waterBackdrop', 'pixelRatioCap'] as const) expect(phone[k], k).toBe(low[k]);
   });
 });

@@ -4096,6 +4096,9 @@ tenths of the GPU's frame was the one scene pass, and four fifths of that the ar
   scene pass; without the hall x0.75; without the ring x0.77). The ring drawn before the floor under it takes 14 % off the GPU's frame (measured, not
   built in: `stage/battleStage.ts`, `renderOrder = -1` on ring and curb). Texture filtering 2 instead of 8 gave about 6 % outdoors: not worth the blur.
   The WebGL 2 fallback gained as much as WebGPU (Mire Route 23.5 to 47.1 fps).
+- **`low` on a phone** (`RendererOptions.handheld`, `quality.ts` `HANDHELD_LOW`): shadow maps of 1024 and 512, LOD distances x0.45 instead of x0.6, six tenths of the
+  grass carpet. The same shaders. Switched on and off in one page at a phone's size (900,000 pixels) on the Intel UHD: Mirevale 9.2 to 8.6 and 8.2 to 7.3 ms,
+  Mire Route 14.0 to 12.6 and 15.2 to 13.7: about a tenth.
 - **A clock for the GPU** (`gpuClock.ts`): one frame in six, timestamps on its passes, in buffers made once. The client's governor steers by it.
 - **Auto quality** (`recommendedQuality`): weak and old families start `low`, families that hold weak and strong cards alike (AMD RDNA, NVIDIA Pascal,
   Apple) start `medium` instead of `high`; the client corrects it from its own measurements.

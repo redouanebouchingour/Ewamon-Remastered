@@ -427,7 +427,7 @@ class World implements World3D {
   private frameMsSum = 0;
   private frameMsMax = 0;
   /** Settings › Graphics › Dynamic resolution: fewer pixels, or every second refresh, while frames miss the rate (scene/frameGovernor.ts) */
-  private readonly governor = new FrameGovernor();
+  private readonly governor = new FrameGovernor(touchView().touch);
   private gpuReadings = 0;
   private readonly periods = { fast: 1000 / 60, slow: 1000 / 30 };
   /** Settings › Graphics › Quality 'auto': what this machine turned out to be (scene/autoQuality.ts) */
@@ -743,7 +743,8 @@ class World implements World3D {
       creatureModelsUrl: publicDir('/creature-models/'), npcModelsUrl: publicDir('/npc-models/'), sceneModelsUrl: publicDir('/scene-models/'), thumbsUrl: publicDir('/creatures/thumbs/'), clock: () => performance.now(),
       quality: useSettingsStore.getState().graphics.quality,
       // a phone or a tablet starts on the lightest tier, whatever its chip is called; what is measured there decides the next start
-      autoQuality: (adapter, guess) => chosenQuality(adapter, touchView().touch ? 'low' : guess),
+      autoQuality: (adapter, guess) => (touchView().touch ? 'low' : chosenQuality(adapter, guess)),
+      handheld: touchView().touch,
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
@@ -1258,7 +1259,7 @@ class World implements World3D {
     if (this.governor.sample(performance.now(), intervalMs, cpuMs, fresh ? cost.ms : null, fast, slow, getWorldBoot().background !== null)) this.renderer.setResolutionScale?.(this.resolutionScale());
     const w = this.governor.window;
     const now = this.renderer.quality;
-    if (w === null || w === before || now === undefined || useSettingsStore.getState().graphics.quality !== 'auto') return;
+    if (w === null || w === before || now === undefined || useSettingsStore.getState().graphics.quality !== 'auto' || touchView().touch) return;
     const verdict = this.judge.add(w, now, this.pixelRatio());
     if (verdict === null) return;
     keepQuality(this.renderer.caps.adapter, verdict);
