@@ -3706,7 +3706,9 @@ class World implements World3D {
         setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null, compile: null });
         this.startPhase5();
       }, 0);
-    } else if (this.awaitingZoneFrame && this.zoneLoaded) {
+    // the zone left behind still counts as loaded while the next one's room answers: its frames lift nothing, or the traveller stands in an
+    // empty world (the arena is no zone: null on both sides)
+    } else if (this.awaitingZoneFrame && this.zoneLoaded && this.director.currentZone === (this.zone?.id ?? null)) {
       this.awaitingZoneFrame = false;
       setTimeout(() => {
         setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null, compile: null });

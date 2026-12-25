@@ -50,6 +50,10 @@ Each line is written up under the same heading in the client's or the render pac
   title is `guide/champion.ts`, one list by level: a new fight for a Champion joins it with a flag, a level and a place, and has a next step at once.
 - `guide-road.test.ts` follows the guide from the first badge to the last name on the Champion's road and fails where it goes silent.
 - "Witness N" is the whole journey's catches (server `game/quests.ts` `witnessed`), and a species an open quest asks for shows itself (`wantedWild`).
+- **A second look (2026-12-25, end of `.design/third-hour.md`):** after a defeat `rest { to: 'healer' }` (content `rest.ts`, server `onNeedRest`,
+  client `world/rest.ts`, SPEC §3.30) heals in a town on the spot and wakes the trainer at a known healer from anywhere else. The player's trainer
+  listens in scenes (render `stage/listening.ts`). The League Hall has galleries and a vault (render `zone/generators/leagueRoom.ts`): nothing of it
+  touches the floor or the heightfield, and the battle sets are lit through its open middle.
 
 ## The bells of Skyrend (2026-12-24)
 
