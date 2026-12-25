@@ -19,7 +19,7 @@ import type {
   SideChoice,
 } from '@ewa/core';
 import { REPLAY_BATTLE_ID } from '@ewa/protocol';
-import type { ReplayData, ServerMessage } from '@ewa/protocol';
+import type { RematchMark, ReplayData, ServerMessage } from '@ewa/protocol';
 import { toast } from '../state/notifications';
 import { useUiStore } from '../state/ui';
 import { battleActions } from './controllerRef';
@@ -47,6 +47,8 @@ export interface ReplayPlan {
   }[];
   /** null while a live match goes on */
   readonly outcome: BattleOutcome | null;
+  /** a league rematch, as the server marked it */
+  readonly rematch?: RematchMark;
 }
 
 /**
@@ -90,6 +92,7 @@ export function planReplay(data: ReplaySource, content: ContentIndex, live = fal
     start: run.start,
     steps: run.steps.map((st) => ({ state: st.state, events: st.events, digest: st.digest })),
     outcome: last.ended,
+    ...(s.rematch !== undefined ? { rematch: s.rematch } : {}),
   };
 }
 
@@ -260,6 +263,7 @@ export function startReplay(
     state: plan.start.state,
     events: plan.start.events,
     stateDigest: plan.start.digest,
+    ...(plan.rematch !== undefined ? { rematch: plan.rematch } : {}),
   });
   return true;
 }

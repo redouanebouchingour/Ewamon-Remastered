@@ -106,6 +106,8 @@ import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
+import { openingFor, openingSaid, rematchFought } from '../state/rematches';
+import { isReplayBattle } from '../battle/replayId';
 import { beatDialogue, gymPlan, leagueBeaten, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
 import type { DialogueLines, InteractPlan } from './dialogue';
 import { HudWriter, partyStrip } from './HudWriter';
@@ -2168,9 +2170,9 @@ class World implements World3D {
         const b = useUiStore.getState().battle;
         if (b !== null && b.battleId === m.battleId && b.format === 'league' && 'winner' in m.outcome && m.outcome.winner === b.seat) {
           // Phase D14: a won rematch says its own `post` lines
-          const post = leaguePostDialogue(b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId, rematchOfBattle(b.authoritative, b.seat));
+          const post = leaguePostDialogue(b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId, rematchOfBattle(b.authoritative, b.seat, b.rematch));
           const foe = b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId;
-          if (post !== null && (rematchOfBattle(b.authoritative, b.seat) !== null || !this.queueScene(`won_${foe ?? ''}`, () => this.showAfterBattle(post, `league:${m.battleId}:post`)))) {
+          if (post !== null && (rematchOfBattle(b.authoritative, b.seat, b.rematch) !== null || !this.queueScene(`won_${foe ?? ''}`, () => this.showAfterBattle(post, `league:${m.battleId}:post`)))) {
             this.showAfterBattle(post, `league:${m.battleId}:post`);
           } else if (post !== null) useUiStore.getState().setBattle({ ...b, handover: true });   // the hall gives the badge, not the card
         } else if (b !== null && b.battleId === m.battleId && b.format === 'league' && 'winner' in m.outcome) {
@@ -2180,6 +2182,7 @@ class World implements World3D {
         }
         if (b !== null && b.battleId === m.battleId) {
           const foeId = b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId;
+          if (b.rematch !== undefined && foeId !== null && !isReplayBattle(b.battleId)) rematchFought(foeId, b.rematch.wins, 'winner' in m.outcome && m.outcome.winner === b.seat);
           if (isRivalTrainer(foeId)) this.rivalAfterBattle(m.outcome, b.seat);
         }
         this.battle.onBattleEnd(m);
@@ -2760,10 +2763,13 @@ class World implements World3D {
         this.prepareHall(t.id);
         const p = useSessionStore.getState().progression;
         const badges = (p?.badges ?? []) as readonly BadgeId[];
-        const plan = gymPlan(z.id, t.id, this.flags(), badges);
+        // a rematch: what this trainer says to this player today (state/rematches.ts)
+        const opening = rematchOffer(t.id, this.flags(), badges) === null ? null : openingFor(t.id, this.flags());
+        const plan = gymPlan(z.id, t.id, this.flags(), badges, opening?.line);
         if (plan.sendOnFinish && this.teamOut(plan.dialogue?.speaker ?? t.prompt.target, t.id)) return;
         // a challenge the server will take, for the first time
         if (plan.dialogue !== null && plan.dialogue.beatId === null && plan.sendOnFinish && rematchOffer(t.id, this.flags(), badges) === null && this.playFirst(`enter_${t.id}`, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }))) return;
+        if (opening !== null && plan.dialogue?.beatId === null) openingSaid(t.id, opening.id);
         this.runPlan(plan, t.id, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }));
         return;
       }

@@ -11,6 +11,8 @@ import { ROUND, roundTalk, taleTalk } from '@ewa/content';
 import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
+import { rematchClosing } from '@ewa/content';
+import type { RematchMark } from '@ewa/protocol';
 import { objectivesOf, questStatus, storyQuests } from '../data/quests';
 import type { Progression } from '../state/session';
 
@@ -150,18 +152,18 @@ export function leagueBeaten(leagueId: string, flags: ReadonlySet<string>, badge
  * server's `leagueRefusal`: gyms — badge held, story gate, previous badge missing; Wardens — already beaten, fewer than
  * eight badges, the previous Warden not beaten; the Champion — already beaten, any Warden not beaten.
  *
- * Phase D14 post-game: once the Champion has fallen, a beaten trainer offers a rematch — its `LEAGUE_REMATCH.pre`
- * lines, then the challenge. The client cannot see the server's cooldown (`league:<id>:rematchAt` set time); a rematch
+ * Phase D14 post-game: once the Champion has fallen, a beaten trainer offers a rematch: `opening` (what they say to
+ * this player now, `state/rematches.ts`; without it the authored `LEAGUE_REMATCH.pre`), then the challenge. The client cannot see the server's cooldown (`league:<id>:rematchAt` set time); a rematch
  * asked too soon is refused with the server's toast after the prompt.
  */
-export function gymPlan(zoneId: ZoneId, leagueId: string, flags: ReadonlySet<string>, badges: readonly BadgeId[]): InteractPlan {
+export function gymPlan(zoneId: ZoneId, leagueId: string, flags: ReadonlySet<string>, badges: readonly BadgeId[], opening?: string): InteractPlan {
   const beat = nextStoryBeat(zoneId, flags);
   if (beat !== null && beat.speaker === leagueId) {
     if (beat.lines.length === 0) return SEND_NOW;
     return { dialogue: { speaker: leagueSpeaker(leagueId), lines: beat.lines, beatId: beat.id }, sendOnFinish: beat.battle !== null };
   }
   const rematch = rematchOffer(leagueId, flags, badges);
-  if (rematch !== null) return { dialogue: { speaker: leagueSpeaker(leagueId), lines: rematch.pre, beatId: null }, sendOnFinish: true };
+  if (rematch !== null) return { dialogue: { speaker: leagueSpeaker(leagueId), lines: opening === undefined ? rematch.pre : [opening], beatId: null }, sendOnFinish: true };
   const lt = LEAGUE.find((l) => l.id === leagueId);
   if (lt === undefined || lt.pre.length === 0) return SEND_NOW;
   const gate = leagueStoryGate(lt.id);
@@ -198,12 +200,18 @@ export function rematchOffer(leagueId: string, flags: ReadonlySet<string>, badge
   return need.length > 0 && need.every((f) => flags.has(f)) ? r : null;
 }
 
-/** Phase D14: the rematch row whose team the NPC side of this league battle fights with, else null (a first fight). */
-export function rematchOfBattle(state: BattleState, seat: 0 | 1): LeagueRematch | null {
+/**
+ * Phase D14: the rematch row of this league battle, else null (a first fight). The server says that it is one (`mark`, `BattleUi.rematch`):
+ * the team alone does not, since a trainer who has studied the player changes it. Its `post` is the closing for this many wins. Without a
+ * mark (a replay from before there was one) the authored team is the sign.
+ */
+export function rematchOfBattle(state: BattleState, seat: 0 | 1, mark?: RematchMark): LeagueRematch | null {
   const side = state.sides[seat === 0 ? 1 : 0];
   if (side.kind !== 'npc' || side.trainerId === null) return null;
   const r = LEAGUE_REMATCH.find((x) => x.leagueId === side.trainerId);
-  if (r === undefined || r.team.length !== side.party.length) return null;
+  if (r === undefined) return null;
+  if (mark !== undefined) return { ...r, post: [rematchClosing(r.leagueId, mark.wins) ?? r.post[0]!] };
+  if (r.team.length !== side.party.length) return null;
   return r.team.every((m, i) => side.party[i]?.creature.speciesId === m.species && side.party[i]?.creature.level === m.level) ? r : null;
 }
 

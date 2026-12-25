@@ -38,6 +38,7 @@ export function BattleResultCard() {
   useSessionStore((st) => st.inventory);
   const format = useUiStore((st) => st.battle?.format ?? null);
   const state = useUiStore((st) => st.battle?.authoritative ?? null);
+  const mark = useUiStore((st) => st.battle?.rematch);
   // battle replays: the outcome as it happened; nothing was won or lost now
   const replay = useUiStore((st) => isReplayBattle(st.battle?.battleId));
   // spectator mode: a watched live match is nobody's win or loss here; the card names the winner
@@ -80,7 +81,7 @@ export function BattleResultCard() {
   const lost = typeof o.winner === 'number' && o.winner !== seat && watched === null && !replay;
   const foe = won && format === 'league' && state !== null ? foeOfState(state, seat) : null;
   // Phase D14: a won rematch concedes with its own line (the first fight's names the badge)
-  const rematch = foe !== null && state !== null ? rematchOfBattle(state, seat) : null;
+  const rematch = foe !== null && state !== null ? rematchOfBattle(state, seat, mark) : null;
   const concession = foe === null || handover ? null : rematch !== null ? (rematch.post[0] ?? null) : concessionLine(foe.league);
   // a caught or beaten wild creature: its Dex entry is one press away (when no prompt waits after the card)
   const wildFoe = state === null ? null : (state.sides[seat === 0 ? 1 : 0].party[state.sides[seat === 0 ? 1 : 0].active]?.creature.speciesId ?? null);

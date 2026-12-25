@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { Action, BattleFormat, BattleOutcome, BattleState, TypeName } from '@ewa/core';
-import type { RewardsSummary, ServerMessageOf, TradeOffer, WorldFull } from '@ewa/protocol';
+import type { RematchMark, RewardsSummary, ServerMessageOf, TradeOffer, WorldFull } from '@ewa/protocol';
 import type { EncounterFx } from '../battle/encounter';
 import type { CalloutKind } from '../battle/timeline';
 
@@ -107,6 +107,8 @@ export interface BattleUi {
   readonly handover?: boolean;
   /** the staged moment on screen now (a leader's fight, battle/boss.ts; a catch): the deck and the gauge step aside; 'won' once the finish has played */
   readonly beat?: 'turn' | 'finish' | 'won' | 'catch' | null;
+  /** a league rematch, as the server marked it: how often they were beaten again before, and which of their slots are new; absent in every other battle */
+  readonly rematch?: RematchMark;
 }
 
 /**

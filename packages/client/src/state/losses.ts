@@ -43,7 +43,7 @@ export function trainerFought(b: BattleUi | null): { readonly trainerId: string;
   const w = b?.result?.outcome.winner;
   const st = b?.authoritative ?? null;
   if (b == null || st === null || typeof w !== 'number' || (b.format !== 'league' && b.format !== 'trainer')) return null;
-  if (isReplayBattle(b.battleId) || spectatorNames(b.battleId) !== null || rematchOfBattle(st, b.seat) !== null) return null;
+  if (isReplayBattle(b.battleId) || spectatorNames(b.battleId) !== null || rematchOfBattle(st, b.seat, b.rematch) !== null) return null;
   const foe = st.sides[b.seat === 0 ? 1 : 0];
   return foe.kind === 'npc' && foe.trainerId !== null ? { trainerId: foe.trainerId, won: w === b.seat } : null;
 }
