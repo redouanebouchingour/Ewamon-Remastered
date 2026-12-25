@@ -1409,6 +1409,7 @@ class World implements World3D {
           this.rings?.sync(this.flags());
           this.wire?.sync(this.flags());
           this.homeward?.sync(this.flags());
+          this.tales?.refresh();
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },

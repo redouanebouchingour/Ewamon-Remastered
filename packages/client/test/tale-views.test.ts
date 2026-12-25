@@ -8,7 +8,7 @@ import type { TaleFrame } from '../src/scene/TaleViews';
 import type { FolkActors } from '../src/scene/TownsfolkViews';
 
 function rig(zoneId: string, start: readonly string[]) {
-  const flags = new Set(start); const live = new Map<string, { x: number; z: number; clip: string | null }>();
+  const flags = new Set(start); let reads = 0; const live = new Map<string, { x: number; z: number; clip: string | null }>();
   const sent: string[] = []; const notes: string[] = []; const boxes: { speaker: string; lines: readonly string[]; targetId: string }[] = []; const held: unknown[] = [];
   const actors = {
     spawn: (id: string) => { live.set(id, { x: 0, z: 0, clip: null }); }, despawn: (id: string) => { live.delete(id); },
@@ -19,7 +19,7 @@ function rig(zoneId: string, start: readonly string[]) {
   const cam = new PerspectiveCamera(170, 1, 0.1, 500); cam.position.set(0, 40, 0); cam.lookAt(0, 0, 0.001); cam.updateMatrixWorld(true);
   const targets = new InteractionTargets(() => undefined); const parent = new Group();
   const v = new TaleViews({
-    parent, actors, targets, interactKey: () => 'E', camera: () => cam, selfId: () => 'me', flags: () => flags, partner: () => 'Biscuit',
+    parent, actors, targets, interactKey: () => 'E', camera: () => cam, selfId: () => 'me', flags: () => { reads++; return flags; }, partner: () => 'Biscuit',
     standing: { parent, acquire: () => { throw new Error('no sprites here'); }, descriptor: () => null, leaseSprites: () => ({ release: () => undefined }) as never, height: () => 0, models: () => true },
     cry: () => undefined, notice: (t) => { notes.push(t); }, quiet: () => undefined, passable: () => true, partnerAt: (at) => { held.push(at); }, send: (id) => { sent.push(id); }, open: (d) => { boxes.push(d); },
   });
@@ -27,7 +27,7 @@ function rig(zoneId: string, start: readonly string[]) {
   v.onZone(ZONES.find((z) => z.id === zoneId)!);
   const run = (s: number): void => { for (let t = 0; t < s; t += 1 / 30) v.frame(1000 / 30, f); };
   run(0.1);
-  return { v, f, flags, live, sent, notes, boxes, held, run, ids: () => v.list().map((q) => q.id) };
+  return { v, f, flags, live, sent, notes, boxes, held, run, reads: () => reads, ids: () => v.list().map((q) => q.id) };
 }
 const at = (id: string): { x: number; z: number } => TALE_POSTS.find((p) => p.id === id)!;
 
@@ -37,7 +37,7 @@ describe('side stories in the world', () => {
     expect(r.v.activate('tale:lunch.wat_bench')).toBe(true);
     expect(r.sent).toEqual(['tale:lunch.wat_bench']);
     expect(r.boxes[0]!.lines.at(-1)).toContain('go with me?');
-    r.f.talking = 'tale:lunch.wat_bench'; r.flags.add(F.lunchBench); r.run(1);
+    r.f.talking = 'tale:lunch.wat_bench'; r.flags.add(F.lunchBench); r.v.refresh(); r.run(1);
     expect(r.ids()).toContain('tale:lunch.wat_bench');
     r.f.talking = null; r.run(1);
     expect(r.ids()).not.toContain('tale:lunch.wat_bench');
@@ -67,5 +67,17 @@ describe('side stories in the world', () => {
     expect(r.held.at(-1)).toMatchObject({ x: s.x });
     r.f.talking = null; r.f.moving = true; r.run(0.1); expect(r.held.at(-1)).toBeNull();
     r.f.hour = 12; r.run(0.1); expect(r.ids()).toEqual([]);
+  });
+  it('the flags are read when they changed, at dusk and at dawn, and not in every frame', () => {
+    const r = rig('tide_route', ['badge:ember']); expect(r.reads()).toBe(1);
+    r.run(5); expect(r.reads()).toBe(1); expect(r.ids()).not.toContain('tale:over.shore');
+    // a change while somebody talks is kept until they are done
+    r.f.talking = 'somebody'; r.flags.add(F.overWarned); r.v.refresh(); r.run(5); expect(r.reads()).toBe(1);
+    r.f.talking = null; r.run(5); expect(r.reads()).toBe(2); expect(r.ids()).toContain('tale:over.shore');
+    r.f.hour = 12; r.run(5); expect(r.reads()).toBe(3); expect(r.ids()).not.toContain('tale:over.shore');
+    r.f.hour = 19; r.run(5); expect(r.reads()).toBe(4); expect(r.ids()).toContain('tale:over.shore');
+    // another zone, or the same one again, is looked at afresh
+    r.v.onZone(ZONES.find((z) => z.id === 'tide_route')!); expect(r.ids()).toEqual([]);
+    r.run(5); expect(r.reads()).toBe(5); expect(r.ids()).toContain('tale:over.shore');
   });
 });

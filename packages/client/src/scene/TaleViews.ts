@@ -87,6 +87,9 @@ export class TaleViews {
   private zoneId: string | null = null;
   private views: View[] = [];
   private seen = '';
+  /** the flags may have changed since the last look, and whether it was dark then: who stands here is worked out on a change, not per frame */
+  private stale = true;
+  private dark = false;
   private t = 0;
   private quietRow: { readonly row: TaleTalk; readonly post: TalePost; s: number; next: number; readonly x: number; readonly z: number } | null = null;
   private held = false;
@@ -98,6 +101,9 @@ export class TaleViews {
     this.zoneId = z !== null && TALE_ZONES.has(z.id) ? z.id : null;
   }
 
+  /** The player's progression changed: the next frame in which nobody is talking looks again. */
+  refresh(): void { this.stale = true; }
+
   /** The player sits, and nothing is asked of them. */
   get sitting(): boolean { return this.quietRow !== null; }
   /** Which way the sitting player looks, null when they do not sit. */
@@ -107,7 +113,7 @@ export class TaleViews {
     this.getUp();
     this.letGo();
     for (const v of this.views) this.gone(v);
-    this.views = []; this.seen = ''; this.zoneId = null;
+    this.views = []; this.seen = ''; this.stale = true; this.zoneId = null;
   }
 
   /** `E` beside one of theirs: true when it was. */
@@ -154,12 +160,16 @@ export class TaleViews {
   private letGo(): void { if (this.held) { this.held = false; this.d.partnerAt(null); } }
   private getUp(): void { if (this.quietRow !== null) { this.quietRow = null; this.d.actors.clearScene(this.d.selfId()); } }
 
-  /** Per rendered frame; allocates only when somebody comes or goes. */
+  /** Per rendered frame; reads the flags only after `refresh()`, at dusk and at dawn. */
   frame(dtMs: number, s: TaleFrame): void {
     if (this.zoneId === null) return;
     const dt = Math.min(0.1, Math.max(0, dtMs / 1000));
     this.t += dt; this.px = s.x; this.pz = s.z;
-    if (s.talking === null) { this.sync(s.hour < 6 || s.hour >= 18); if (s.moving) this.letGo(); }
+    if (s.talking === null) {
+      const night = s.hour < 6 || s.hour >= 18;
+      if (this.stale || night !== this.dark) { this.stale = false; this.dark = night; this.sync(night); }
+      if (s.moving) this.letGo();
+    }
     this.stepQuiet(dt, s);
     const cam = this.d.camera();
     _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
