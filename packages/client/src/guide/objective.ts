@@ -20,7 +20,7 @@ import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
 import { CHALLENGES, RIFT_ORB, championProgress, challengeFoe, nextChallenge } from './champion';
 import type { Challenge } from './champion';
-import { DAYCARE } from '@ewa/content';
+import { DAYCARE, isFallen } from '@ewa/content';
 import { adviceFor, growZone } from './train';
 import type { Advice } from './train';
 import { GRASS_ZONES, hopsBetween, nearestBeat, openTo, travelHops } from './zones';
@@ -172,7 +172,8 @@ const POTIONS = ['potion', 'superpotion'] as const;
 
 /** Whoever goes into the next fight is nearly down (or the lead is down already): who, and the potion there is for it. Only until the first badge. */
 export function tiredLead(p: Pick<Progression, 'badges'>, inv: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items'>>) | null): { readonly creature: Inventory['party'][number]; readonly potion: string | null } | null {
-  const lead = inv?.party[0];
+  // in a challenge run the one in front may have fallen for good: no healer helps it, and the next one goes in
+  const lead = inv?.party.find((c) => !isFallen(c));
   if (inv === null || lead === undefined || p.badges.length > 0 || lead.hp > maxHpOf(lead) * TIRED_SHARE) return null;
   return { creature: lead, potion: lead.hp > 0 ? (POTIONS.find((id) => (inv.items?.[id] ?? 0) > 0) ?? null) : null };
 }
@@ -278,6 +279,7 @@ function hpShare(party: Inventory['party']): number {
   let hp = 0;
   let max = 0;
   for (const c of party) {
+    if (isFallen(c)) continue;
     hp += c.hp;
     max += maxHpOf(c);
   }
@@ -485,7 +487,8 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const flags = storyFlagSet(p.flags, p.badges as readonly BadgeId[]);
   const here = g.zoneId;
 
-  if (party.length > 0 && party.every((c) => c.hp <= 0)) {
+  const standing = party.filter((c) => !isFallen(c));
+  if (standing.length > 0 && standing.every((c) => c.hp <= 0)) {
     return { id: 'heal:out', title: 'Get your team healed', why: here !== null && healsFromParty(here) ? HEAL_IN_PARTY : 'Nobody can fight right now. The healer is free.', place: healerPlace(here, p.badges), count: null };
   }
   if (here !== null && zoneDef(here).healer && party.length > 0 && hpShare(party) < HURT_SHARE) {

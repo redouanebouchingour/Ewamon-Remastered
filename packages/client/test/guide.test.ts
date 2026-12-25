@@ -3,7 +3,7 @@
  * against the content's own ground: from every place the guide sends a player, the way to the next one exists.
  */
 import { describe, expect, it } from 'vitest';
-import { LEAGUE, QUESTS, STORY, ZONES, beatDoneFlag, getHeightfield, interiorWarps } from '@ewa/content';
+import { FALLEN_RIBBON, LEAGUE, QUESTS, STORY, ZONES, beatDoneFlag, getHeightfield, interiorWarps } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { healerPlace, leaguePlace, objectiveFor, objectivePlace } from '../src/guide/objective';
 import type { GuideInput, Place } from '../src/guide/objective';
@@ -83,6 +83,20 @@ describe('what now', () => {
     expect(say([fit('glimfin', 5, 0), well])).toMatchObject({ id: 'heal:down', title: 'Glimfin is down', why: 'The healer in Mirevale sees to the whole team for nothing.' });
     expect(say([fit('glimfin', 5, 0.3), fit('mossling', 5, 0)]).id).toBe('step:catch');
     expect(say([fit('glimfin', 5, 0.2), well], { progression: prog({ flags: STONE, badges: ['bloom'] }), step: null }).id).not.toMatch(/^heal/);
+  });
+
+  it('in a challenge run it looks past whoever has fallen for good: the next one is in front, and the healer has nothing to do with the fallen', () => {
+    const say = (party: ReturnType<typeof fit>[], over: Partial<GuideInput> = {}) =>
+      objectiveFor(at({ progression: prog({ flags: WYNN }), inventory: { party }, zoneId: 'mire_route', ...over }))!;
+    const gone = { ...fit('glimfin', 5, 0), ribbons: [FALLEN_RIBBON] };
+    // the story goes on
+    expect(say([gone, fit('mossling', 5)]).id).toBe('beat:mire_rival');
+    expect(say([gone, fit('mossling', 5)], { zoneId: 'mirevale' }).id).not.toMatch(/^heal/);
+    // the one who stands is what the card speaks of
+    expect(say([gone, fit('mossling', 5, 0.2)])).toMatchObject({ id: 'heal:tired', title: 'Mossling needs a rest' });
+    expect(say([gone, fit('mossling', 5, 0)]).id).toBe('heal:out');
+    // nobody left to heal
+    expect(say([gone]).id).not.toMatch(/^heal/);
   });
 
   it('follows the tracked quest, with its count, and says when it is ready to claim', () => {
