@@ -6,7 +6,7 @@
 import type { TypeName } from '@ewa/core';
 import { TYPE_ICON_PATHS } from '../ui/typeIcons';
 import type { BookPage } from '../companion/book';
-import { BLACK, CARBON, DIM, FACE, ORANGE, PAPER, dayLine, drawBrand, fit } from './compose';
+import { BLACK, CARBON, DIM, FACE, ORANGE, PAPER, dayLine, drawBrand, fit, fitSize } from './compose';
 import type { Ctx } from './compose';
 
 export const PAGE = Object.freeze({ width: 1080, height: 1350, art: 760, pad: 64 });
@@ -86,7 +86,7 @@ export function drawPage(c: CanvasRenderingContext2D, f: PageFacts, art: PageArt
     c.fill();
     if (art.sprite !== null) {
       // whole pixels of its own
-      const k = Math.max(1, Math.floor((ah * 0.84) / Math.max(art.sprite.width, art.sprite.height)));
+      const k = Math.max(1, Math.floor((ah * 0.86) / Math.max(art.sprite.width, art.sprite.height)));
       c.save();
       c.imageSmoothingEnabled = false;
       if (art.spriteFilter !== '') c.filter = art.spriteFilter;
@@ -99,8 +99,7 @@ export function drawPage(c: CanvasRenderingContext2D, f: PageFacts, art: PageArt
   c.textBaseline = 'middle';
   c.textAlign = 'left';
   const big = 128;
-  c.font = `italic 800 ${big * 0.74}px ${FACE}`;
-  const name = fit(c, f.name.toUpperCase(), w - pad * 2 - 120);
+  const name = fitSize(c, 'italic 800', big * 0.74, f.name.toUpperCase(), w - pad * 2 - 120);
   const nw = c.measureText(name).width;
   const y0 = ah - big / 2;
   const slant = Math.tan((12 * Math.PI) / 180) * big;

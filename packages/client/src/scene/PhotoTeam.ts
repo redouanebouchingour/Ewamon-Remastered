@@ -142,6 +142,7 @@ export class PhotoTeam {
   private pose(o: One, s: TeamSetup, look: Vector3 | null, dt: number): void {
     const p = POSE_BODY[s.pose];
     o.bb.setRest(p.nod, p.crouch);
+    o.bb.setRigRate(1);
     const rig = o.bb.rigPlayer;
     rig?.setRestless(false);
     if (s.pose === 'show') {

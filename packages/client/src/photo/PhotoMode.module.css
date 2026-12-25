@@ -7,6 +7,9 @@
   color: var(--text-hi);
   pointer-events: auto;
   outline: none;
+  --edge: var(--s-6);
+  --side: min(352px, 100vw - 2 * var(--s-6));
+  --bar: 104px;
 }
 
 .view {
@@ -49,12 +52,12 @@
 
 .panel {
   position: absolute;
-  inset-block-start: var(--s-6);
-  inset-inline-end: var(--s-6);
+  inset-block-start: var(--edge);
+  inset-inline-end: var(--edge);
   display: flex;
   flex-direction: column;
-  inline-size: min(352px, 100vw - 2 * var(--s-6));
-  max-block-size: calc(100% - 2 * var(--s-6));
+  inline-size: var(--side);
+  max-block-size: calc(100% - 2 * var(--edge) - var(--bar) - var(--s-2));
   border: 1px solid var(--line-1);
   background: var(--bg-1);
   animation: controls-in var(--motion-panel) var(--ease-out) both;
@@ -101,7 +104,12 @@
 
 .tabs {
   justify-content: space-between;
-  padding: 0 var(--s-4);
+  padding: 0 var(--s-3);
+}
+
+/* five of them in one row */
+.tabs [role='tab'] {
+  padding-inline: var(--s-3);
 }
 
 .body {
@@ -198,16 +206,19 @@
   opacity: 0.35;
 }
 
-/* ---- the shutter ---- */
+/* ---- the shutter: under the panel, so nothing lies over the picture ---- */
 
 .bar {
   position: absolute;
-  inset-block-end: var(--s-6);
-  inset-inline-start: 50%;
-  display: flex;
-  align-items: stretch;
-  background: var(--glass);
-  transform: translateX(-50%);
+  inset-block-end: var(--edge);
+  inset-inline-end: var(--edge);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  inline-size: var(--side);
+  block-size: var(--bar);
+  border: 1px solid var(--line-1);
+  background: var(--bg-1);
 }
 
 .bar kbd,
@@ -230,7 +241,9 @@
 .show {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--s-3);
+  min-block-size: 44px;
   padding: 0 var(--s-5);
   border: 0;
   background: none;
@@ -251,8 +264,8 @@
 
 .show {
   position: absolute;
-  inset-block-end: var(--s-6);
-  inset-inline-start: var(--s-6);
+  inset-block-end: var(--edge);
+  inset-inline-end: var(--edge);
   block-size: var(--control-md);
   background: var(--glass);
 }
@@ -260,8 +273,9 @@
 .shutter {
   position: relative;
   isolation: isolate;
-  block-size: 56px;
-  padding: 0 var(--s-7);
+  grid-column: 1 / -1;
+  order: -1;
+  padding: 0 var(--s-5);
   border: 0;
   background: none;
   color: var(--on-accent);
@@ -273,7 +287,6 @@
   inset: 0;
   z-index: -1;
   background: var(--accent);
-  transform: skewX(-12deg);
 }
 
 .shutter:hover:not(:disabled)::before {
@@ -342,7 +355,7 @@
 
 .failed {
   position: absolute;
-  inset-block-end: calc(var(--s-6) + 56px + var(--s-4));
+  inset-block-end: var(--s-6);
   inset-inline-start: 50%;
   margin: 0;
   padding: var(--s-3) var(--s-5);
@@ -370,41 +383,50 @@
   }
 }
 
-/* a phone on its side: the controls down the right edge, the shutter under the left thumb's free corner */
-:global(:root[data-touch]) :is(.quiet, .show, .close) {
+/* a finger, and a phone on its side: the controls down the right edge, whole */
+:global(:root[data-touch]) .close {
   min-block-size: 44px;
 }
 
+:global(:root[data-phone]) .root {
+  --edge: 0px;
+  --side: calc(min(300px, 42vw) + env(safe-area-inset-right, 0px));
+  --bar: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
 :global(:root[data-phone]) .panel {
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: min(300px, 42vw);
-  max-block-size: none;
+  max-block-size: calc(100% - var(--bar));
+  block-size: calc(100% - var(--bar));
   padding-inline-end: env(safe-area-inset-right, 0);
-  border-width: 0 0 0 1px;
+}
+
+:global(:root[data-phone]) .bar {
+  padding: 0 env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) 0;
 }
 
 :global(:root[data-phone]) .head {
-  padding-block: var(--s-2);
+  padding-block: var(--s-1);
 }
 
 :global(:root[data-phone]) .title {
   font-size: var(--t-h3);
 }
 
+:global(:root[data-phone]) .tabs [role='tab'] {
+  padding-inline: var(--s-2);
+  font-size: var(--t-body);
+}
+
 :global(:root[data-phone]) .body {
+  flex: 1 1 auto;
   padding: var(--s-4);
 }
 
-:global(:root[data-phone]) .bar,
 :global(:root[data-phone]) .taken {
   inset-block-end: max(var(--s-3), env(safe-area-inset-bottom, 0px));
   inset-inline-start: max(var(--s-4), env(safe-area-inset-left, 0px));
-  transform: none;
-}
-
-:global(:root[data-phone]) .taken {
   max-inline-size: calc(58vw - 2 * var(--s-4));
+  transform: none;
 }
 
 :global(:root[data-phone]) .thumb {
@@ -412,9 +434,15 @@
   max-block-size: 96px;
 }
 
-/* a low or narrow window: the panel leaves the bar its room */
+/* a low window: the keys are in the way of what they move */
+@media (max-height: 820px) {
+  .keys {
+    display: none;
+  }
+}
+
+/* a narrow window */
 @media (max-width: 1100px) {
-  .bar,
   .taken {
     inset-inline-start: var(--s-6);
     transform: none;

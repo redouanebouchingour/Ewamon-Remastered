@@ -160,7 +160,7 @@ function TeamTab({ setup, info }: { readonly setup: PhotoSetup; readonly info: P
           </div>
         </div>
       )}
-      {one !== null && all && <Toggle label="In the picture" checked={of(one.id).on} onChange={(on) => write({ on })} />}
+      {one !== null && all && <Toggle label={`${one.name} is in it`} checked={of(one.id).on} onChange={(on) => write({ on })} />}
       {setup.who !== 'none' && (
         <>
           <div className={s.field}>

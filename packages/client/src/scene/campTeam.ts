@@ -13,6 +13,8 @@ import { seedOf } from '../talk/buddyFacts';
 import type { LeaseSprites, SpriteLease } from './creatureTextures';
 import { sideFor } from './creatureTextures';
 
+/** A pose every this many frames for one that sleeps, and one that lies there awake. */
+const RATE = { sleep: 3, lie: 2 } as const;
 /** Bodies still on their way are waited for this long (ms) before the team comes out. */
 const BODIES_MS = 2500;
 const NIGHT: ReadonlySet<TypeName> = new Set(['Ghost', 'Dark']);
@@ -76,7 +78,7 @@ export class CampTeam {
       bb.setPosition(m.x, this.d.height(m.x, m.z), m.z);
       bb.setHeading(m.yaw);
       if (!bb.object.visible) { bb.setShown(true); bb.setPose('enter', 420); }
-      if (held === i) continue;
+      if (held === i) { bb.setRigRate(1); continue; }
       bb.setRest(m.nod, m.crouch);
       const t = bb.tender();
       if (t === null) continue;
@@ -84,6 +86,8 @@ export class CampTeam {
       t.lookW = m.lookW; t.shut = m.shut; t.smile = false; t.wag = m.wag; t.wagHz = 2; t.turn = t.tilt = 0; t.nose = m.shut > 0.5 ? -0.35 * m.shut : 0;
       t.ears = 0.4 * m.shut;
       bb.rigPlayer?.setRestless(m.state !== 'sleep');
+      // whoever only breathes needs no new pose every frame
+      bb.setRigRate(m.state === 'sleep' ? RATE.sleep : m.state === 'lie' && m.lookW < 0.02 ? RATE.lie : 1);
     }
     return true;
   }

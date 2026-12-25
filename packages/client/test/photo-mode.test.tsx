@@ -100,7 +100,10 @@ describe('the picture', () => {
     expect(post.texts.map((t) => t.t)).toEqual(['MOSSLING AND BISCUIT', 'Mirevale · 25 December 2026']);
     const alone = recorder(); drawFrame(alone.c, 1080, 1080, 'title', { ...WORDS, who: '' });
     expect(alone.texts[0]!.t).toBe('NOOR');
-    const long = recorder(); drawFrame(long.c, 540, 960, 'title', { ...WORDS, who: 'Bartholomew the Third of the Marsh and Biscuit' }, true);
+    // three names are written smaller before one of them is cut
+    const three = recorder(); drawFrame(three.c, 1080, 1080, 'title', { ...WORDS, who: 'Bramblecub, Mossling and Rambull' });
+    expect(three.texts[0]!.t).toBe('BRAMBLECUB, MOSSLING AND RAMBULL');
+    const long = recorder(); drawFrame(long.c, 540, 960, 'title', { ...WORDS, who: 'Bartholomew the Third of the Marsh, Archibald of Saltmourn and Biscuit' }, true);
     expect(long.texts[0]!.t.endsWith('…')).toBe(true);
     for (const [, y, , h] of long.rects as [number, number, number, number][]) { expect(y).toBeGreaterThanOrEqual(960 * 0.12); expect(y + h).toBeLessThanOrEqual(960 * 0.88); }
   });
@@ -185,7 +188,7 @@ describe('the controls', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Asleep' }));
     fireEvent.change(screen.getByLabelText('Turned'), { target: { value: '45' } });
     expect(setup().team['b']).toMatchObject({ pose: 'asleep', turn: 45, look: 'trainer' }); expect(setup().team['a']!.pose).toBe('happy');
-    fireEvent.click(screen.getByRole('switch', { name: 'In the picture' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Biscuit is in it' }));
     expect(captionOf(INFO, setup(), new Date()).who).toBe('Mossling');
     fireEvent.click(screen.getByText('Line up for the camera')); expect(stage.gather).toHaveBeenCalledTimes(1);
   });

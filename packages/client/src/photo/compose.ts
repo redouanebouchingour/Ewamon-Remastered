@@ -73,6 +73,14 @@ export function fit(c: Ctx, text: string, max: number): string {
   return '';
 }
 
+/** Sets `size` px in `style`, or as much smaller (to `least` of it) as `text` needs for `max` px; past that `fit` cuts it. Returns what is written. */
+export function fitSize(c: Ctx, style: string, size: number, text: string, max: number, least = 0.62): string {
+  c.font = `${style} ${Math.round(size)}px ${FACE}`;
+  const k = max / Math.max(1, c.measureText(text).width);
+  if (k < 1) c.font = `${style} ${Math.floor(size * Math.max(least, k))}px ${FACE}`;
+  return fit(c, text, max);
+}
+
 /** A slab from `x`, `w` wide at its top, with the slanted right end. */
 function slab(c: Ctx, x: number, y: number, w: number, h: number, fill: string): void {
   c.fillStyle = fill;
@@ -114,8 +122,7 @@ function drawTitle(c: Ctx, w: number, h: number, caption: PhotoCaption): void {
   const room = w - x * 2 - big * 0.8;
   c.textBaseline = 'middle';
   c.textAlign = 'left';
-  c.font = `italic 800 ${Math.round(big * 0.7)}px ${FACE}`;
-  const who = fit(c, (caption.who === '' ? caption.trainer : caption.who).toUpperCase(), room);
+  const who = fitSize(c, 'italic 800', big * 0.7, (caption.who === '' ? caption.trainer : caption.who).toUpperCase(), room);
   const edge = Math.max(2, Math.round(big * 0.14));
   if (who !== '') {
     const ww = c.measureText(who).width;
