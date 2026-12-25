@@ -185,6 +185,8 @@ const EWAMON_FLAVOR = {
   glowhelk: "Follow its lantern over the marsh on Tide Route and you will get home. Not tonight. People take a blanket and a sandwich. In all these years it has not lost anybody.",
   beaconch: "Two lights stand on the coast at Saltmourn, and only one is on the chart. When a ship is late, the other one sets out to meet it, a hand's width at a time, and half the harbour walks along.",
   gampire: "It hangs itself among the repairs at the umbrella-mender's in Stormrook and waits to be collected. Whoever takes it gets home dry. It comes in, looks round, says nothing about the wallpaper, and is back on the rack by morning.",
+  marmug: "The guide on the Ascent carries twelve mugs and can serve eleven. The twelfth is asleep. Nobody has the heart, so whoever is last in line drinks from the ladle.",
+  marmettle: "It stands on the highest step of the Ascent, paw on hip, and whistles when somebody starts the climb. When you get there the tea has drawn. The mug it slept in as a pup is its hat now. You get one of the others.",
 
   // ─── the singular memories, in the Wardens' hand ───
   titanox: "The Held remembers that there were hands before there were words for what they did. Cosmic, because it is the memory that there was a body at all; Fighting, because the body insisted. Its shackles broke at the Spire.",

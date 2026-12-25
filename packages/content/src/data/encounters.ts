@@ -216,6 +216,7 @@ export const ENCOUNTER_TABLES: readonly EncounterTable[] = [
     s('serpyre', 3, 39, 42, 'any', 'rare'),
     s('umbrit', 3, 38, 42, 'night', 'rare'),
     s('meteorb', 2, 35, 37, 'night', 'rare'),
+    s('marmug', 5, 35, 39, 'any', 'uncommon'),
     s('scalewisp', 1, 42, 42, 'any', 'alpha'),
   ]),
   // 6.9 saltmourn — town static: the drowned harbour, L14–24 (all water)

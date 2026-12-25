@@ -134,6 +134,18 @@ export const ABILITIES: readonly AbilityDef[] = [
     hooks: [{ kind: 'onSwitchOut', action: 'cureStatus' }],
   },
   {
+    id: 'On the Boil',
+    name: 'On the Boil',
+    description: 'Fire moves do nothing to it but bring it to the boil: its Attack goes up one stage.',
+    hooks: [
+      {
+        kind: 'typeImmunity',
+        moveType: 'Fire',
+        reaction: { kind: 'raiseStat', stat: 'atk', stages: 1 },
+      },
+    ],
+  },
+  {
     id: 'Poison Spores',
     name: 'Poison Spores',
     description: 'Whoever touches it has a 30% chance of being poisoned.',

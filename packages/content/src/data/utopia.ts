@@ -114,6 +114,7 @@ const ROWS: Readonly<Record<string, readonly Row[]>> = {
     { s: 'glacifang', w: 'u' }, { s: 'blizzraak', w: 'f', weather: 'hail' }, { s: 'snowlet', w: 'u', t: 'day' }, { s: 'hoarfrowl', w: 'r', t: 'day' },
     { s: 'tuskling', w: 'c' }, { s: 'shagtusk', w: 'u' }, { s: 'rimetusk', w: 'f', weather: 'hail' }, { s: 'coldplate', w: 'c' }, { s: 'glaciarm', w: 'r' },
     { s: 'alloylark', w: 'u', t: 'day' }, { s: 'rivetalon', w: 'r', t: 'day' }, { s: 'umbrit', w: 'u', t: 'night' },
+    { s: 'marmug', w: 'u' }, { s: 'marmettle', w: 'r' },
   ],
   skywell: [
     { s: 'scalewisp', w: 'c' }, { s: 'rexaloft', w: 'r' }, { s: 'budwing', w: 'c' }, { s: 'bloomdrake', w: 'u' }, { s: 'florasage', w: 'f' },
@@ -187,7 +188,7 @@ const TEMPERAMENT_HAND: Readonly<Record<string, Temperament>> = {
   kygra: 'territorial', kykaiser: 'territorial', glowtent: 'docile', mossling: 'shy', twinklit: 'curious', lumistar: 'curious',
   gustuff: 'curious', cirrileap: 'curious', snowlet: 'shy', tuskling: 'docile', shagtusk: 'docile', rimetusk: 'territorial',
   blotkit: 'curious', sumistoat: 'curious', calligrave: 'territorial', dondon: 'curious', thundrum: 'aggressive', raikoni: 'aggressive',
-  periwick: 'curious', glowhelk: 'curious', beaconch: 'docile', gampire: 'curious',
+  periwick: 'curious', glowhelk: 'curious', beaconch: 'docile', gampire: 'curious', marmug: 'shy', marmettle: 'docile',
 };
 
 /**

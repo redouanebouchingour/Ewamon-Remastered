@@ -592,3 +592,5 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `glowhelk` | 19,225 | 159 | The lantern hangs beside the face, not before it: the game looks down from 30 degrees. Two short feelers under the chin, a moustache one day. |
 | `beaconch` | 27,765 | 205 | One shell from the surf to the lamp instead of a tower on a rock. New: three lit windows, a brass rail, barnacles along the tide mark. |
 | `gampire` | 25,000 | 181 | Two buttons on the shirt and drops of rain on the canopy, neither drawn. Eight fingers of two joints: the canopy folds, breathes and turns inside out. |
+| `marmug` | 25,400 | 162 | The enamel mug is the body: it rocks, hops and falls over, and the pup goes up and down in it. |
+| `marmettle` | 33,500 | 231 | One arm is the handle, the other the spout. Water and steam are on joints of their own that stay shut until a clip wants them; in cover the mug on its head becomes the lid. |

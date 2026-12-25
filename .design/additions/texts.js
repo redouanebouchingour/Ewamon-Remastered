@@ -231,6 +231,7 @@ const ABILITIES = {
   'Levitate': 'Never touches the ground, so Ground moves miss it.',
   'Lightning Rod': 'Electric moves do nothing to it, and raise its Attack one stage.',
   'Long Watch': 'Cannot be put to sleep or confused. Its moves hit 20% more often.',
+  'On the Boil': 'Fire moves do nothing to it but bring it to the boil: its Attack goes up one stage.',
   'Natural Cure': 'Call it back and whatever ails it is gone.',
   'Poison Spores': 'Whoever touches it has a 30% chance of being poisoned.',
   'Regenerator': 'Gets a third of its HP back when you call it back.',

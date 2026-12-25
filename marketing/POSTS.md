@@ -28,7 +28,7 @@ Name: `Ewamon Remastered`
 
 Bio, short (X, Instagram, TikTok, Bluesky):
 
-> 191 Ewamon to catch, in a world you share with everyone online. Free, in your browser, also on your phone. Non-commercial fan project.
+> 193 Ewamon to catch, in a world you share with everyone online. Free, in your browser, also on your phone. Non-commercial fan project.
 
 Longer (YouTube, itch.io, a Discord server):
 

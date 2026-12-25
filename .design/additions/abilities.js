@@ -61,6 +61,12 @@ const EWAMON_ABILITY_ADDITIONS = {
       { kind: "onSwitchOut", action: "healFraction", fraction: 0.3333 },
     ],
   },
+  // marmug, marmettle: what would melt another steel creature is what a kettle is for
+  "On the Boil": {
+    name: "On the Boil",
+    desc: "Fire moves do nothing to it but bring it to the boil: its Attack goes up one stage.",
+    hooks: [{ kind: "typeImmunity", moveType: "Fire", reaction: { kind: "raiseStat", stat: "atk", stages: 1 } }],
+  },
   // periwick, glowhelk, beaconch: whoever keeps a light does not nod off, does not get turned round, and finds what it points at
   "Long Watch": {
     name: "Long Watch",

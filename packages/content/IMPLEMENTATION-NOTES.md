@@ -1376,6 +1376,21 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - Shiny: `SHINY_TUNING` gampire (hue -46, saturation 1.15, lightness 1.02), a cherry-red umbrella over a steel-blue bat; the derived shift
   (53) gave a lime one.
 
+## The kettle line #192 and #193 (2026-12-25)
+
+- `marmug` (72 / 58 / 78 / 42, 250 in all, 0.4 m) evolves at 40 into `marmettle` (108 / 104 / 118 / 52, 382, 1.3 m): the first Water/Steel
+  family (only kykaiser's Tenjin form was). Existing moves only, no battle form, no signature move. Dex 176 and 177, so the legendaries
+  and mythicals moved up two: the legendaries start at 178, the Elemutt line is 190 to 192, kelvyre 193.
+- **On the Boil**, the line's ability (`.design/additions/abilities.js`): `typeImmunity` for Fire with `raiseStat` atk 1, the shape of
+  Lightning Rod. What melts another steel creature is what a kettle is for. Both hook parts existed, so core and the fuzz digests do not move. ABILITIES
+  goes 33 to 34. The other ability is Natural Cure on the pup and Long Watch on the kettle: it is the lookout, the pup is asleep.
+- `marmug` spawns on ascent_route (`uncommon 5`, any time, L35 to 39, land), which now has 13 slots and 12 species. In Ewa Utopia the Glacier has
+  marmug (uncommon) and marmettle (rare).
+- `data/wildlife.ts`: a herd of Marmugs grazes on the Ascent, and the road crossing at sunrise there is a Marmettle with its young (it was bloomdrake, which still fights
+  the duel).
+- 193 species, 95 families, 105 directly placed, 81 of the families complete by level; 34 abilities, 201 moves as before. The "all species" achievement target is 193.
+- Shiny: `SHINY_TUNING` marmug (hue 168, saturation 1.15, lightness 1.05), a copper kettle round a blue marmot.
+
 ## One thing to do in a gym town (2026-12-25)
 
 - **The ring anvil** (`data/ringForge.ts`, `ringForge.ts`): the order of `RING_TEMPERS` is in saved rings, so it only grows at the end. `ringPar` searches every way to strike an order; the test holds what each costs from crown to

@@ -47,6 +47,7 @@ export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>> = {
   kygra: { hue: 55, saturation: 1.05, lightness: 1 }, // violet from 217°, chroma 0.27, value 0.48
   lumyth: { hue: 148, saturation: 1.05, lightness: 1 }, // gold from 258°, chroma 0.27, value 0.70
   malice: { hue: -114, saturation: 1.05, lightness: 1 }, // cyan from 300°, chroma 0.22, value 0.53
+  marmug: { hue: -67, saturation: 1.05, lightness: 1 }, // jade from 219°, chroma 0.37, value 0.70
   meteorb: { hue: -78, saturation: 1.05, lightness: 1 }, // lime from 166°, chroma 0.13, value 0.41
   miscarmen: { hue: -84, saturation: 1.05, lightness: 1 }, // rose from 59°, chroma 0.12, value 0.68
   moflame: { hue: 162, saturation: 1.05, lightness: 1 }, // cyan from 24°, chroma 0.43, value 0.63

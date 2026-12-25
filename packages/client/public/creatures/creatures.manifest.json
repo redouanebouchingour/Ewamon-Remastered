@@ -4774,10 +4774,11 @@
     {
       "id": "a-111",
       "species": [
+        "marmug",
         "shiveruff"
       ],
       "size": 2048,
-      "slots": 2,
+      "slots": 4,
       "albedo": {
         "url": "atlases/a-111.albedo.webp",
         "mips": [
@@ -4787,7 +4788,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 189682
+        "bytes": 274104
       },
       "normal": {
         "url": "atlases/a-111.normal.webp",
@@ -4798,7 +4799,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 68724
+        "bytes": 96632
       },
       "emissive": {
         "url": "atlases/a-111.emissive.webp",
@@ -4809,7 +4810,7 @@
         ],
         "codec": "webp-lossless",
         "quality": null,
-        "bytes": 8872
+        "bytes": 11604
       },
       "normalScale": 0.5
     },
@@ -4895,6 +4896,48 @@
         "codec": "webp-lossless",
         "quality": null,
         "bytes": 1104
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "a-114",
+      "species": [
+        "marmettle"
+      ],
+      "size": 2048,
+      "slots": 2,
+      "albedo": {
+        "url": "atlases/a-114.albedo.webp",
+        "mips": [
+          "atlases/a-114.albedo.m1.webp",
+          "atlases/a-114.albedo.m2.webp",
+          "atlases/a-114.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 110382
+      },
+      "normal": {
+        "url": "atlases/a-114.normal.webp",
+        "mips": [
+          "atlases/a-114.normal.m1.webp",
+          "atlases/a-114.normal.m2.webp",
+          "atlases/a-114.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 39956
+      },
+      "emissive": {
+        "url": "atlases/a-114.emissive.webp",
+        "mips": [
+          "atlases/a-114.emissive.m1.webp",
+          "atlases/a-114.emissive.m2.webp",
+          "atlases/a-114.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 5632
       },
       "normalScale": 0.5
     }
@@ -10199,6 +10242,96 @@
       "home": "a-083",
       "thumb": "thumbs/mantleaf_front.webp"
     },
+    "marmettle": {
+      "front": {
+        "atlas": "a-114",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 7.866071,
+        "source": "front/marmettle(front).png"
+      },
+      "back": {
+        "atlas": "a-114",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 8.233645,
+        "source": "back/marmettle(back).png"
+      },
+      "sizeScale": 1,
+      "home": "a-114",
+      "thumb": "thumbs/marmettle_front.webp"
+    },
+    "marmug": {
+      "front": {
+        "atlas": "a-111",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 9.576087,
+        "source": "front/marmug(front).png"
+      },
+      "back": {
+        "atlas": "a-111",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 10.011364,
+        "source": "back/marmug(back).png"
+      },
+      "sizeScale": 0.6,
+      "home": "a-111",
+      "thumb": "thumbs/marmug_front.webp"
+    },
     "mesadrake": {
       "front": {
         "atlas": "a-083",
@@ -14970,5 +15103,5 @@
       "thumb": "thumbs/zenryu_majin_front.webp"
     }
   },
-  "totalBytes": 58166529
+  "totalBytes": 58450993
 }

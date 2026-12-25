@@ -573,6 +573,16 @@
       "bytes": 240500,
       "rig": true
     },
+    "marmettle": {
+      "url": "marmettle.rig.glb",
+      "bytes": 236416,
+      "rig": true
+    },
+    "marmug": {
+      "url": "marmug.rig.glb",
+      "bytes": 166280,
+      "rig": true
+    },
     "mesadrake": {
       "url": "mesadrake.rig.glb",
       "bytes": 240524,

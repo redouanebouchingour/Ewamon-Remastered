@@ -1321,6 +1321,44 @@ const EWAMON_SPECIES_ADDITIONS = {
     backSprite: "gampire(back).png",
     habitat: ["Galvan Route"], evolvesInto: null, evolvesAt: null,
   },
+
+  // The kettle line (2026-12-25): a marmot pup that lives in an enamel mug, and the kettle it grows into. Marmots keep a lookout
+  // who whistles when somebody comes; so does a kettle. One arm is the handle, the other is the spout, and the mug it was small in
+  // is its lid. The first Water/Steel family. Drawn in code like the lighthouse line.
+  marmug: {
+    id: "marmug", name: "Marmug",
+    flavor: "A marmot pup asleep in an enamel mug.",
+    type: ["Water", "Steel"],
+    baseHp: 72, baseAtk: 58, baseDef: 78, baseSpd: 42,
+    rarity: "uncommon", catchRate: 45,
+    sizeScale: 0.6,
+    expYield: 78,
+    moves: ["Tackle", "Protect", "Water Pulse", "Iron Defense"],
+    learnableMoves: ["Howl", "Bubble Beam", "Soak", "Scald", "Body Slam"],
+    // it is not the one that keeps awake: that comes later (Long Watch)
+    abilities: ["On the Boil", "Natural Cure"],
+    role: "Tank",
+    frontSprite: "marmug(front).png",
+    backSprite: "marmug(back).png",
+    habitat: ["Ascent Route"], evolvesInto: "marmettle", evolvesAt: 40,
+  },
+  marmettle: {
+    id: "marmettle", name: "Marmettle",
+    flavor: "A marmot that is a kettle. It whistles when somebody is coming.",
+    type: ["Water", "Steel"],
+    baseHp: 108, baseAtk: 104, baseDef: 118, baseSpd: 52,
+    rarity: "rare", catchRate: 20,
+    sizeScale: 1.0,
+    expYield: 190,
+    moves: ["Scald", "Howl", "Iron Defense", "Flash Cannon"],
+    // Heat Wave is the lid coming off; Body Slam is the rest of the kettle
+    learnableMoves: ["Body Slam", "Soak", "Heat Wave", "Aqua Blade", "Steel Tide", "Hydro Crush"],
+    abilities: ["On the Boil", "Long Watch"],
+    role: "Tank",
+    frontSprite: "marmettle(front).png",
+    backSprite: "marmettle(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null, evolvesFrom: "marmug",
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

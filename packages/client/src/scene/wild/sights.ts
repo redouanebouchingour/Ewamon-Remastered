@@ -32,7 +32,7 @@ export class Crossing extends Sight {
   private left = 0; private next = 1;
   constructor(sp: SpeciesDef, lead: string | null, private readonly at: Stretch, private readonly side: number, seed: number, land: Habitat) {
     super('crossing', sp.id, sp, 4, at.x, at.z, seed, land);
-    this.m.forEach((m, i) => { const p = this.place(-(7.4 + i * 1.15), (i % 2) * 0.5); m.x = p[0]; m.z = p[1]; m.yaw = this.over90; m.size = i === 0 ? (lead === null ? Math.max(1.25, 0.95 / sp.heightM) : 1.1) : lead === null ? Math.max(0.55, 0.42 / sp.heightM) : 0.72; });
+    this.m.forEach((m, i) => { const p = this.place(-(7.4 + i * 1.15), (i % 2) * 0.5); m.x = p[0]; m.z = p[1]; m.yaw = this.over90; m.size = i === 0 ? (lead === null ? Math.max(1.25, 0.95 / sp.heightM) : 1.1) : Math.max(lead === null ? 0.55 : 0.72, 0.42 / sp.heightM); });
     if (lead !== null) this.m[0]!.species = lead;
   }
   /** across the road, from the side they come from */

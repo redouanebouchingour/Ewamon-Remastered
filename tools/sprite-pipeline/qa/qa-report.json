@@ -1,5 +1,5 @@
 {
-  "total": 440,
+  "total": 444,
   "actionable": 0,
   "informational": 204,
   "excluded": [
@@ -2049,12 +2049,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 58166529
+        "totalBytes": 58450993
       }
     ],
     "thumbs": {
-      "count": 220,
-      "bytes": 1191388,
+      "count": 222,
+      "bytes": 1202042,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
@@ -2064,9 +2064,9 @@
         "q72/aq100/a8": 25,
         "q80/aq100/a16": 113,
         "q80/aq100/a8": 11,
-        "q80/aq90": 54
+        "q80/aq90": 56
       }
     }
   },
-  "totalBytes": 58166529
+  "totalBytes": 58450993
 }

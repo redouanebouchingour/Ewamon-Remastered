@@ -258,6 +258,8 @@ each other: editing one of those files changes its importers, so rebuild and com
   its first two links only. Nothing may hang below the soles at rest: the frame stands the creature on its lowest point.
 - Digitigrade feet: raise the ankle by how far the toes swing down. Always shoot the walk **from the side**.
 - Weapons: `aimArm` turns a fist the shortest way, so say where the blade points and let the wrist make up the difference.
+- **A paw that goes from the hip to the head:** use `swingArm` (`rigs/lib/marmot.mjs`), not `aimArm`. The shoulder turns the plane of the bend along and the elbow only opens or
+  closes; `aimArm` keeps the shoulder from rolling, and then the elbow turns inside out.
 - **The floor:** `node src/check/ground.mjs <id>` finds hands, swords and tails that dip under it; the sheets cannot show it. Solid parts
   at most 1.5 deep. In a deep bow point the arms forward and slightly up in the chest's frame; `clear` in `rigs/acier.mjs` turns a
   wrist just enough for a blade. It names only the lowest part: a drip can hide a hand. Loose props hang off `root`: give back in

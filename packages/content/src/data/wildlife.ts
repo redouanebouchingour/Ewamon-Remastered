@@ -48,7 +48,7 @@ export const WILDLIFE: Readonly<Partial<Record<ZoneId, readonly WildlifeRow[]>>>
   deepcut_route: [herd('wooltug', 4, 5), herd('dustcub', 4, 5), herd('fennorange', 4, 5), pair('embrock'), shy('coalette'), curious('dustcub'), hunter('yahit', 'wooltug')],
   hollow_route: [herd('zaptus', 4, 6), herd('nettlewisp', 4, 6), herd('hexroach', 4, 5), herd('murkrat', 4, 5), pair('nebucloak'), shy('umbrit'), curious('zaptus'), herd('briarbear', 3, 3), hunter('darkone', 'murkrat')],
   siege_route: [herd('scraphog', 4, 5), flock('alloylark', 5, 6), herd('coldplate', 4, 5), pair('grubolt'), shy('shardling'), curious('scraphog'), hunter('yaschamp', 'scraphog')],
-  ascent_route: [herd('shiveruff', 5, 6), flock('scalewisp', 5, 6), herd('bloomdrake', 3, 4), pair('glacifang'), shy('serpyre'), curious('shiveruff'), hunter('blizzhowl', 'scalewisp'), herd('scalewisp', 4, 5)],
+  ascent_route: [herd('shiveruff', 5, 6), flock('scalewisp', 5, 6), herd('bloomdrake', 3, 4), pair('glacifang'), shy('serpyre'), curious('shiveruff'), hunter('blizzhowl', 'scalewisp'), herd('scalewisp', 4, 5), herd('marmug', 4, 5)],
 });
 
 /** The smallest wildlife (species `heightM`, m): a group of small ones reads from further than one alone. */
@@ -105,7 +105,7 @@ export const SIGHTS: readonly SightDef[] = [
     hint: 'Early, before the day gets going, on a quiet stretch of road.',
     cast: {
       mire_route: { species: 'mufflo', lead: 'wooltug' }, ash_route: { species: 'tuskling' }, tide_route: { species: 'shiveruff' }, galvan_route: { species: 'mufflo', lead: 'wooltug' },
-      deepcut_route: { species: 'dustcub' }, hollow_route: { species: 'briarbear' }, siege_route: { species: 'scraphog' }, ascent_route: { species: 'bloomdrake' },
+      deepcut_route: { species: 'dustcub' }, hollow_route: { species: 'briarbear' }, siege_route: { species: 'scraphog' }, ascent_route: { species: 'marmug', lead: 'marmettle' },
     },
   },
   {

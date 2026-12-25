@@ -40,6 +40,8 @@ export const SHINY_TUNING: Readonly<Record<string, ShinyPalette>> = {
   periwick: { hue: 162, saturation: 1.3, lightness: 1.1 },
   // the derived shift (53) made a lime umbrella: the other way round it is cherry red, with red eyes, over a steel-blue bat
   gampire: { hue: -46, saturation: 1.15, lightness: 1.02 },
+  // blue enamel round a brown marmot turns into a copper kettle round a blue one
+  marmug: { hue: 168, saturation: 1.15, lightness: 1.05 },
   // the derived shift turned Titanox's red muscle a garish magenta: a cobalt titan with violet shackles instead
   titanox: { hue: -120, saturation: 1.1, lightness: 1.05 },
 };
