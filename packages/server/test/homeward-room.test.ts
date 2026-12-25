@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
 import { HOMEWARD, HOMEWARD_FLAGS, HOME_LIGHTS, homeDoor, lightTonight, phaseMs, zone } from '@ewa/content';
 import type { ClientPayload, ServerMessage } from '@ewa/protocol';
-import { HomewardRoom } from '../src/rooms/homeward';
+import { HOMEWARD_SAYS, HomewardRoom } from '../src/rooms/homeward';
 import type { Walker } from '../src/rooms/homeward';
 import { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { enter, ofType, placePlayer, register, sleep, startServer, waitFor } from './helpers';
@@ -21,14 +21,14 @@ type Said = Extract<ServerMessage, { type: 'homeward' }>;
 /** The room's keeper with a clock of its own: seconds of a walk in no time. */
 async function keeper(flags: readonly string[], types: readonly string[] = ['Water']) {
   const a = await register(s); let now = NOON; let night = true;
-  const me = { id: a.id, x: HOMEWARD.hook.x + 1, z: HOMEWARD.hook.z, angle: 0, busy: false, flags: new Set(flags), types };
+  let full = false; const me = { id: a.id, x: HOMEWARD.hook.x + 1, z: HOMEWARD.hook.z, angle: 0, busy: false, flags: new Set(flags), types };
   const got: Said[] = []; const seen: Said[] = [];
   const r = new HomewardRoom({
     repos: s.repos, now: () => now, night: () => night, send: (_, m) => { got.push(m as Said); }, others: (_, m) => { seen.push(m as Said); },
-    flags: (_, steps) => { for (const f of steps) me.flags.add(f); return Promise.resolve(); },
+    flags: (_tx, _, steps) => (full ? Promise.reject(new Error('the disk is full')) : Promise.resolve(() => { for (const f of steps) me.flags.add(f); })),
   });
   const on = (m: ClientPayload<'homeward'>) => r.on(me as Walker, m);
-  const run = (ms: number): void => { for (let t = 0; t < ms; t += 50) { now += 50; r.tick(50, () => me as Walker); } };
+  const run = (ms: number, here = true): void => { for (let t = 0; t < ms; t += 50) { now += 50; r.tick(50, () => (here ? (me as Walker) : null)); } };
   /** walks to (x, z) with the light behind, waiting while the candle is out */
   const go = (x: number, z: number): void => {
     for (let i = 0; i < 4000; i++) {
@@ -40,7 +40,7 @@ async function keeper(flags: readonly string[], types: readonly string[] = ['Wat
     }
   };
   const lit = (): void => { for (let i = 0; i < 1000 && r.walkOf(me.id)?.lit === false; i++) run(50); run(1500); };
-  return { a, r, me, got, seen, on, run, go, lit, night: (v: boolean) => { night = v; }, day: (n: number) => { now = NOON + n * 86_400_000; }, now: () => now };
+  return { a, r, me, got, seen, on, run, go, lit, diskFull: (v: boolean) => { full = v; }, night: (v: boolean) => { night = v; }, day: (n: number) => { now = NOON + n * 86_400_000; }, now: () => now };
 }
 const last = (l: readonly Said[], e: Said['event']) => l.filter((m) => m.event === e).at(-1);
 
@@ -91,6 +91,24 @@ describe('the lantern behind somebody', () => {
     k.me.x = HOMEWARD.hook.x; k.me.z = HOMEWARD.hook.z; k.me.angle = 0; expect(await k.on({ action: 'start' })).toBeNull();
     const again = last(k.got, 'walk'); if (again?.event === 'walk') expect(again.heard.length).toBeGreaterThanOrEqual(n.heard.length);
     k.me.x += 30; k.run(50); expect(last(k.got, 'end')).toMatchObject({ why: 'lost' });
+  });
+
+  it('waits where it is while a connection is gone for a moment, and says so when there is nobody behind them', async () => {
+    const k = await keeper([F.asked]); await k.on({ action: 'start' });
+    k.go(-16, 17); const w = { ...k.r.walkOf(k.me.id)! }; const n = k.got.length;
+    k.run(4000, false); expect(k.r.walkOf(k.me.id)).toEqual(w); expect(k.got).toHaveLength(n);
+    k.go(-10, 10); expect(k.r.walkOf(k.me.id)).not.toBeNull();
+    for (let i = 0; i < 2; i++) { expect(await k.on({ action: 'leave' })).toBeNull(); expect(k.got.at(-1)).toMatchObject({ event: 'end', why: 'left' }); }
+    expect(await k.on({ action: 'light' })).toBe('homeNone'); expect(k.got.at(-1)).toMatchObject({ event: 'end' }); expect(k.got.filter((m) => m.event === 'end')).toHaveLength(3); expect(HOMEWARD_SAYS.homeNone).toBeTruthy();
+  });
+
+  it('keeps the walk and the step of the story together: without the one, the other is not written either', async () => {
+    const k = await keeper([F.asked]); await k.on({ action: 'start' }); const home = homeDoor('thatch')!;
+    k.go(-10, 10); k.go(6, 8); k.go(home.x - 1, home.z + 1); k.lit(); if (k.r.walkOf(k.me.id)?.lit !== true) k.lit();
+    k.diskFull(true);
+    await expect(k.on({ action: 'ask', door: 'thatch' })).rejects.toThrow('the disk is full'); k.diskFull(false);
+    expect(await s.repos.db.transaction((tx) => s.repos.homeWalks.done(tx, k.a.id, new Date(k.now()).toISOString().slice(0, 10)))).toBe(false);
+    k.me.x = HOMEWARD.hook.x; k.me.z = HOMEWARD.hook.z; expect(await k.on({ action: 'start' })).toBeNull();
   });
 
   it('is helped by what helps in Nyx\'s hall', async () => {

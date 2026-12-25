@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.3.14, §30.3.15, §30.3.17 · A connection gone for a moment keeps the iron, the wire and the lantern
+Why: one tick without a socket threw the work away without a word, and the screen went on showing it: nothing could be tied, asked or left. And the walk home was written before its step of the story, which was skipped when the client was away: the day was closed without it.
+Evidence: server `town-work-drop.test` (a socket cut for two seconds), `homeward-room.test`.
+Affects: `packages/server/src/rooms/{ringForge,nightLine,homeward,ZoneRoom}.ts`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.2.6 · A tab left open over a release says so
 Why: after a release everybody comes back by themselves, on the game their tab once loaded.
 Evidence: client `new-version.test`; server `fair-play-rooms.test`.

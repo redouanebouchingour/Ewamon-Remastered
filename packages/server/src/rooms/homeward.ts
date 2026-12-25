@@ -4,7 +4,7 @@
  */
 import { HOMEWARD, HOMEWARD_FLAGS, HOMEWARD_ALL_IN, heardNext, homeDoor, homewardAt, homewardStep, leadHelp, lightTonight } from '@ewa/content';
 import type { HomeLight, Homeward } from '@ewa/content';
-import type { Db, Repos } from '@ewa/persist';
+import type { Db, Repos, Tx } from '@ewa/persist';
 import type { ClientPayload, HomewardRefusal, ServerMessage } from '@ewa/protocol';
 
 /** What it needs of a trainer. */
@@ -27,7 +27,8 @@ export interface HomewardDeps {
   send(playerId: string, m: ServerMessage): void;
   /** to everybody else in the town */
   others(playerId: string, m: ServerMessage): void;
-  flags(playerId: string, steps: readonly string[]): Promise<void>;
+  /** the story's steps, in the transaction of what earned them; what comes back tells the trainer, once it is through */
+  flags(tx: Tx, playerId: string, steps: readonly string[]): Promise<() => void>;
 }
 
 const DAY_MS = 86_400_000;
@@ -71,11 +72,12 @@ export class HomewardRoom {
       this.d.send(p.id, { type: 'homeward', event: 'hook', waiting: !(await repos.db.transaction((tx) => repos.homeWalks.done(tx, p.id, this.today()))) });
       return null;
     }
-    if (m.action === 'leave') { this.end(p.id, 'left'); return null; }
+    if (m.action === 'leave') { this.quit(p.id, true); return null; }
     if (p.busy) return 'homeBusy';
     if (m.action === 'start') return this.start(p, near(HOMEWARD.hook, HOMEWARD.useM));
     const walk = this.walks.get(p.id);
-    if (walk === undefined || walk.saving) return 'homeNone';
+    if (walk === undefined) { this.quit(p.id, true); return 'homeNone'; }
+    if (walk.saving) return 'homeBusy';
     if (m.action === 'light') {
       if (leadHelp(p.types) !== 'light') return 'homeNoLight';
       if (!walk.w.lit) { walk.w.lit = true; walk.w.ms = 0; walk.w.looked = 0; this.show(p.id, walk, 'light'); }
@@ -126,23 +128,24 @@ export class HomewardRoom {
     walk.saving = true;
     try {
       const { repos } = this.d; const { light, day, front } = walk; const first = !p.flags.has(HOMEWARD_FLAGS.walked);
-      await repos.db.transaction(async (tx) => {
+      const tell = await repos.db.transaction(async (tx) => {
         await repos.players.lock(tx, p.id);
         await repos.homeWalks.record(tx, p.id, { day, light: light.id, door: light.door, front }, new Date(this.d.now()));
+        return this.d.flags(tx, p.id, front ? [HOMEWARD_FLAGS.walked, HOMEWARD_FLAGS.front] : [HOMEWARD_FLAGS.walked]);
       });
-      await this.d.flags(p.id, front ? [HOMEWARD_FLAGS.walked, HOMEWARD_FLAGS.front] : [HOMEWARD_FLAGS.walked]);
+      tell();
       this.d.send(p.id, { type: 'homeward', event: 'home', light: light.id, door: light.door, front, first });
       this.tonight.delete(p.id);
     } finally { this.drop(p.id); }
   }
 
-  /** Every tick of the room: each lantern goes on a little. */
+  /** Every tick of the room: each lantern goes on a little. Null = that trainer's connection is gone for a moment: the lantern waits where it is. */
   tick(dtMs: number, player: (id: string) => Walker | null): void {
     const now = this.d.now();
     for (const [id, walk] of this.walks) {
       if (walk.saving) continue;
       const p = player(id);
-      if (p === null) { this.drop(id); continue; }
+      if (p === null) continue;
       if (p.busy) { this.end(id, 'left'); continue; }
       if (now - walk.from > HOMEWARD.idleMs) { this.end(id, 'time'); continue; }
       const { w } = walk; const said = homewardStep(w, p, dtMs, leadHelp(p.types) === 'dark');
@@ -154,6 +157,12 @@ export class HomewardRoom {
         this.d.send(id, { type: 'homeward', event: 'heard', sign, heard: this.heard(id, walk) });
       }
     }
+  }
+
+  /** Nobody behind this trainer any more. `say`: their screen may think otherwise, so they hear it either way. */
+  quit(id: string, say = false): void {
+    if (say && !this.walks.has(id)) this.d.send(id, { type: 'homeward', event: 'end', why: 'left' });
+    this.end(id, 'left');
   }
 
   private end(id: string, why: 'looked' | 'lost' | 'left' | 'time'): void {
@@ -173,5 +182,6 @@ export class HomewardRoom {
 /** What the room says to somebody it cannot help. */
 export const HOMEWARD_SAYS: Partial<Record<HomewardRefusal, string>> = {
   noLantern: 'The lantern is in Vesperveil.', homeFar: 'Go a little closer first.', homeBusy: 'Not right now. Finish what you are doing first.', homeAllIn: HOMEWARD_ALL_IN,
+  homeNone: 'There is nobody behind you any more. The lantern is back on its hook by the graves.',
   homeDark: 'There is nobody to ask, in the dark. Wait for the light.', homeBehind: 'It has not come up behind you yet. Give it a moment.', homeNoLight: 'Nothing beside you makes light. Then you wait.',
 };

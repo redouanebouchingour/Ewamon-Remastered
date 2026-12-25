@@ -77,7 +77,7 @@ describe('the night line (live)', () => {
     expect(await t.refused({ action: 'untie' })).toBe('lineFar');
     const w = linePost('gymwest')!; t.go(w.x, w.z);
     expect((await t.act({ action: 'untie' })).find((x) => x.type === 'nightLine')).toMatchObject({ event: 'line', path: ['well'] });
-    expect(await t.refused({ action: 'tie', post: 'nothing' })).toBe('lineNone');
+    expect(await t.refused({ action: 'tie', post: 'nothing' })).toBe('lineFar');
     await t.act({ action: 'leave' });
     expect(t.events().at(-1)).toMatchObject({ event: 'end', why: 'left' });
     // a long one, then a short one, then the long one again: the short one stays

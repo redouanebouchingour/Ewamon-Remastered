@@ -3,7 +3,7 @@
  * current gets that far and how many metres it all is, is decided here. Several trainers may each have a reel out at once. No Colyseus here.
  */
 import { LINE, LINE_FLAGS, lineLength, linePost, lineRefusal, lineWhole } from '@ewa/content';
-import type { Db, Repos } from '@ewa/persist';
+import type { Db, Repos, Tx } from '@ewa/persist';
 import type { ClientPayload, LineBoard, LineRefusalDetail, ServerMessage } from '@ewa/protocol';
 
 /** What it needs of a trainer. */
@@ -21,7 +21,8 @@ export interface NightLineDeps {
   send(playerId: string, m: ServerMessage): void;
   /** to everybody else in the town: a line is longer than anybody's reach */
   others(playerId: string, m: ServerMessage): void;
-  flags(playerId: string, steps: readonly string[]): Promise<void>;
+  /** the story's steps, in the transaction of what earned them; what comes back tells the trainer, once it is through */
+  flags(tx: Tx, playerId: string, steps: readonly string[]): Promise<() => void>;
 }
 
 /** Metres as they are kept and shown: decimetres, rounded up. */
@@ -40,7 +41,7 @@ export class NightLine {
   /** One message. A refusal comes back as its reason; null = done. */
   async on(p: Linesman, m: ClientPayload<'nightLine'>): Promise<LineRefusalDetail | null> {
     if (m.action === 'board') { this.d.send(p.id, { type: 'nightLine', event: 'board', board: await this.board(p.id) }); return null; }
-    if (m.action === 'leave') { this.end(p.id, 'left'); return null; }
+    if (m.action === 'leave') { this.quit(p.id, true); return null; }
     if (p.busy) return 'lineBusy';
     const near = (at: { readonly x: number; readonly z: number }): boolean => Math.hypot(p.x - at.x, p.z - at.z) <= LINE.useM;
     if (m.action === 'start') {
@@ -52,15 +53,16 @@ export class NightLine {
       return null;
     }
     const r = this.reels.get(p.id);
-    if (r === undefined || r.saving) return 'lineNone';
+    if (r === undefined) { this.quit(p.id, true); return 'lineNone'; }
+    if (r.saving) return 'lineBusy';
     if (m.action === 'untie') {
       const last = r.path.at(-1);
-      if (last === undefined) return 'lineNone';
+      if (last === undefined) return 'lineFar';
       if (!near(linePost(last)!)) return 'lineFar';
       r.path = r.path.slice(0, -1);
     } else {
       const post = linePost(m.post);
-      if (post === null) return 'lineNone';
+      if (post === null) return 'lineFar';
       if (!near(post)) return 'lineFar';
       const why = lineRefusal(r.path, post.id);
       if (why !== null) return why === 'tied' ? 'lineTied' : why === 'coil' ? 'lineCoil' : why === 'far' ? 'lineSpan' : 'lineShort';
@@ -83,12 +85,13 @@ export class NightLine {
     r.saving = true;
     try {
       const { repos } = this.d; const m = lineLength(r.path); const dm = toDm(m);
-      const kept = await repos.db.transaction(async (tx) => {
-        await repos.players.lock(tx, p.id);
-        return repos.nightLines.record(tx, p.id, r.path.join(','), dm, new Date(this.d.now()));
-      });
       const first = !p.flags.has(LINE_FLAGS.strung);
-      await this.d.flags(p.id, m < LINE.tamM ? [LINE_FLAGS.strung, LINE_FLAGS.tam] : [LINE_FLAGS.strung]);
+      const { kept, tell } = await repos.db.transaction(async (tx) => {
+        await repos.players.lock(tx, p.id);
+        const kept = await repos.nightLines.record(tx, p.id, r.path.join(','), dm, new Date(this.d.now()));
+        return { kept, tell: await this.d.flags(tx, p.id, m < LINE.tamM ? [LINE_FLAGS.strung, LINE_FLAGS.tam] : [LINE_FLAGS.strung]) };
+      });
+      tell();
       this.d.send(p.id, { type: 'nightLine', event: 'whole', path: [...r.path], dm, best: kept.best, before: kept.before, board: await this.board(p.id), first });
     } finally {
       this.reels.delete(p.id);
@@ -104,16 +107,22 @@ export class NightLine {
     });
   }
 
-  /** Now and then: whoever left, was drawn into something else or forgot the reel does not hold a wire. */
+  /** Now and then: whoever was drawn into something else or forgot the reel does not hold a wire. Null = their connection is gone for a moment: the wire waits (whoever does not come back is dropped by the room). */
   tick(player: (id: string) => Linesman | null): void {
     const now = this.d.now();
     for (const [id, r] of this.reels) {
       if (r.saving) continue;
       const p = player(id);
-      if (p === null) this.drop(id);
-      else if (p.busy) this.end(id, 'left');
+      if (p === null) continue;
+      if (p.busy) this.end(id, 'left');
       else if (now - r.at > LINE.idleMs) this.end(id, 'time');
     }
+  }
+
+  /** No wire for this trainer any more. `say`: their screen may think otherwise, so they hear it either way. */
+  quit(id: string, say = false): void {
+    if (say && !this.reels.has(id)) this.d.send(id, { type: 'nightLine', event: 'end', why: 'left' });
+    this.end(id, 'left');
   }
 
   private end(id: string, why: 'left' | 'time'): void {

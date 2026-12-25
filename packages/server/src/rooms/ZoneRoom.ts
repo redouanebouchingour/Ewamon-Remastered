@@ -107,7 +107,7 @@ import { dayKey, hotspotOpen, hotspotsFor, liveOpsModsFor } from '../liveops/sch
 import { raidCompanionsFor } from '../game/raidCompanions';
 import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../game/weather';
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
-import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
+import type { Flower, Ghost, Nemesis, Tx, WeatherCity } from '@ewa/persist';
 import { isPersistError } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
 import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/companions';
@@ -680,7 +680,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         repos: deps.repos, now: () => this.now(),
         send: (id, m) => this.sendTo(id, m),
         others: (id, m) => { for (const c of this.clients) if (c.userData !== undefined && !c.userData.replaced && c.userData.playerId !== id) this.sendMsg(c, m); },
-        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== undefined) await this.roundFlag(c, steps); },
+        flags: this.stepsIn,
       });
     }
     if (this.zone.id === HOMEWARD.zoneId) {
@@ -688,7 +688,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         repos: deps.repos, now: () => this.now(), night: () => !isDay(this.state.timeOfDay),
         send: (id, m) => this.sendTo(id, m),
         others: (id, m) => { for (const c of this.clients) if (c.userData !== undefined && !c.userData.replaced && c.userData.playerId !== id) this.sendMsg(c, m); },
-        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== undefined) await this.roundFlag(c, steps); },
+        flags: this.stepsIn,
       });
     }
     if (this.zone.id === RING_FORGE.zoneId) {
@@ -697,7 +697,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         send: (id, m) => this.sendTo(id, m),
         others: (id, m) => this.sendNear(RING_FORGE.stand.x, RING_FORGE.stand.z, m, id),
         wear: (id, code) => { const p = this.state.players.get(id); if (p !== undefined) p.ring = code; },
-        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== null && c !== undefined) await this.roundFlag(c, steps); },
+        flags: this.stepsIn,
       });
     }
     this.road = new CompanionRoad({ repos: deps.repos, clock: deps.clock, log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }), zoneId: this.zone.id });
@@ -986,6 +986,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.refreshRealWeather(client);
     // what happened without them: the day's reward, their ghost, their fire, their camp
     void this.welcomeBack(client, playerId, daily);
+    // a new page or a second one knows nothing of a wire, a lantern or iron on the anvil (a connection that comes back does, and keeps them)
+    if (existing !== undefined) for (const w of [this.ringForge, this.nightLine, this.homeward]) w?.quit(playerId);
     // traces: the fires and flowers of this zone
     void this.loadTraces(client, playerId);
     if (loaded.guildId !== null) void this.lookAtGuilds(true);
@@ -4522,14 +4524,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const { repos } = this.deps;
     const now = this.now();
     const r = await repos.db.transaction(async (tx) => {
-      // the row's lock makes two talks in a row one gift
-      await repos.players.lock(tx, ud.playerId);
-      const held = new Set(await repos.progress.flags(tx, ud.playerId));
-      const fresh = steps.filter((s) => !held.has(s));
-      if (fresh.length === 0) return null;
-      await repos.progress.setFlags(tx, ud.playerId, fresh, new Date(now));
-      const qty = gift === null ? null : await repos.inventory.add(tx, ud.playerId, gift, 1);
-      return { fresh, qty, quest: await advanceQuests(tx, repos, ud.playerId, [{ kind: 'flags', flags: fresh }], now) };
+      const took = await this.takeSteps(tx, ud.playerId, steps, now);
+      return took === null ? null : { ...took, qty: gift === null ? null : await repos.inventory.add(tx, ud.playerId, gift, 1) };
     });
     if (r === null) return;
     this.applyFlags(ud, r.fresh);
@@ -4540,6 +4536,28 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     this.sendMsg(client, progressionOnly({ flags: r.fresh, ...(r.quest.length > 0 ? { questProgress: r.quest } : {}) }));
   }
+
+  /** The steps the trainer has not taken yet, written in `tx`; null = none. The row's lock makes two talks in a row one gift. */
+  private async takeSteps(tx: Tx, playerId: string, steps: readonly string[], now: number): Promise<{ readonly fresh: string[]; readonly quest: Awaited<ReturnType<typeof advanceQuests>> } | null> {
+    const { repos } = this.deps;
+    await repos.players.lock(tx, playerId);
+    const held = new Set(await repos.progress.flags(tx, playerId));
+    const fresh = steps.filter((s) => !held.has(s));
+    if (fresh.length === 0) return null;
+    await repos.progress.setFlags(tx, playerId, fresh, new Date(now));
+    return { fresh, quest: await advanceQuests(tx, repos, playerId, [{ kind: 'flags', flags: fresh }], now) };
+  }
+
+  /** The same for the works of the gym towns, whose record goes in the same transaction; what comes back is said to the trainer once that is through. */
+  private readonly stepsIn = async (tx: Tx, playerId: string, steps: readonly string[]): Promise<() => void> => {
+    const r = await this.takeSteps(tx, playerId, steps, this.now());
+    return () => {
+      const c = this.clientOf(playerId);
+      if (r === null || c?.userData === undefined) return;
+      this.applyFlags(c.userData, r.fresh);
+      this.sendMsg(c, progressionOnly({ flags: r.fresh, ...(r.quest.length > 0 ? { questProgress: r.quest } : {}) }));
+    };
+  };
 
   // ─── the ring anvil of Cinderhold (SPEC §3.31) ──────────────────────────────
 
@@ -4575,6 +4593,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const text: Partial<Record<LineRefusalDetail, string>> = {
       noPosts: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
       lineCoil: 'Nothing comes out of it. Two posts, and then it has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
+      lineNone: 'There is no wire in your hand any more. The drum by the coil tower has plenty.',
     };
     if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
     this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });
@@ -4587,6 +4606,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const text: Partial<Record<RingRefusal, string>> = {
       noAnvil: 'The anvil is in Cinderhold.', ringFar: 'Step up to the anvil first.', ringBusy: 'Not right now. Finish what you are doing first.', ringNotYet: RING_NOT_YET,
       ringNoLead: 'Somebody has to work the bellows, and your team is worn out. The healer is open.',
+      ringNone: 'There is no iron on the anvil any more.',
     };
     if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
     this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });

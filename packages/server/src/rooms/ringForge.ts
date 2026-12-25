@@ -5,7 +5,7 @@
 import { RING_FLAGS, RING_FORGE, mayMake, newRing, ringCode, ringDone, ringLook, ringOrder, ringOrderFlags, ringPar, ringStep, ringWrong } from '@ewa/content';
 import type { RingAct, RingWork } from '@ewa/content';
 import type { ContentIndex } from '@ewa/core';
-import type { Db, Repos } from '@ewa/persist';
+import type { Db, Repos, Tx } from '@ewa/persist';
 import type { ClientPayload, RingForgeEvent, RingRefusal, ServerMessage } from '@ewa/protocol';
 
 /** What it needs of a trainer. */
@@ -29,7 +29,8 @@ export interface RingForgeDeps {
   others(playerId: string, m: ServerMessage): void;
   /** the ring round their orbs changed, for everybody to see */
   wear(playerId: string, code: string): void;
-  flags(playerId: string, steps: readonly string[]): Promise<void>;
+  /** the story's steps, in the transaction of what earned them; what comes back tells the trainer, once it is through */
+  flags(tx: Tx, playerId: string, steps: readonly string[]): Promise<() => void>;
 }
 
 interface OnAnvil { w: RingWork; readonly species: string; readonly type: string; at: number; saving: boolean }
@@ -45,13 +46,14 @@ export class RingForge {
   /** One message. A refusal comes back as its reason; null = done. */
   async on(p: Smith, m: ClientPayload<'ringForge'>): Promise<RingRefusal | null> {
     if (m.action === 'rail') { await this.rail(p.id); return null; }
-    if (m.action === 'leave') { this.end(p.id, 'left'); return null; }
+    if (m.action === 'leave') { this.quit(p.id, true); return null; }
     if (Math.hypot(p.x - RING_FORGE.stand.x, p.z - RING_FORGE.stand.z) > (m.action === 'start' ? RING_FORGE.useM : RING_FORGE.leaveM) && m.action !== 'wear') return 'ringFar';
     if (m.action === 'wear') return this.wear(p, m.id);
     if (p.busy) return 'ringBusy';
     if (m.action === 'start') return this.start(p, m.order, m.metal);
     const on = this.works.get(p.id);
-    if (on === undefined || on.saving) return 'ringNone';
+    if (on === undefined) { this.quit(p.id, true); return 'ringNone'; }
+    if (on.saving) return 'ringBusy';
     const act: RingAct = m.action === 'strike' ? { act: 'strike', place: m.place } : { act: m.action };
     // iron that went wrong for an order is not worth another blow: it is melted down (`start` again)
     const next = ringWrong(on.w) >= 0 ? null : ringStep(on.w, act);
@@ -85,15 +87,14 @@ export class RingForge {
     try {
       const { w } = on; const o = ringOrder(w.order); const code = ringCode(w, on.type);
       const first = !p.flags.has(o === null ? RING_FLAGS.own : o.flag);
-      if (o === null) {
-        const { repos } = this.d;
-        await repos.db.transaction(async (tx) => {
-          await repos.players.lock(tx, p.id);
-          await repos.rings.add(tx, p.id, code, on.species, RING_FORGE.keep, new Date(this.d.now()));
-        });
-        this.d.wear(p.id, code);
-      }
-      await this.d.flags(p.id, o === null ? [RING_FLAGS.own] : ringOrderFlags(o, p.flags));
+      const { repos } = this.d;
+      const tell = await repos.db.transaction(async (tx) => {
+        await repos.players.lock(tx, p.id);
+        if (o === null) await repos.rings.add(tx, p.id, code, on.species, RING_FORGE.keep, new Date(this.d.now()));
+        return this.d.flags(tx, p.id, o === null ? [RING_FLAGS.own] : ringOrderFlags(o, p.flags));
+      });
+      if (o === null) this.d.wear(p.id, code);
+      tell();
       this.d.send(p.id, { type: 'ringForge', event: 'made', order: w.order, code, breaths: w.breaths, par: o === null ? null : ringPar(o), first });
     } finally {
       this.works.delete(p.id);
@@ -122,16 +123,22 @@ export class RingForge {
     this.d.send(playerId, m);
   }
 
-  /** Now and then: whoever walked off, was drawn into something else or fell asleep on the bellows has no iron in the fire. */
+  /** Now and then: whoever walked off, was drawn into something else or fell asleep on the bellows has no iron in the fire. Null = their connection is gone for a moment: the iron waits. */
   tick(player: (id: string) => Smith | null): void {
     const now = this.d.now();
     for (const [id, on] of this.works) {
       if (on.saving) continue;
       const p = player(id);
-      if (p === null) this.works.delete(id);
-      else if (p.busy || Math.hypot(p.x - RING_FORGE.stand.x, p.z - RING_FORGE.stand.z) > RING_FORGE.leaveM) this.end(id, 'left');
+      if (p === null) continue;
+      if (p.busy || Math.hypot(p.x - RING_FORGE.stand.x, p.z - RING_FORGE.stand.z) > RING_FORGE.leaveM) this.end(id, 'left');
       else if (now - on.at > RING_FORGE.idleMs) this.end(id, 'time');
     }
+  }
+
+  /** No iron of this trainer's any more. `say`: their screen may think otherwise, so they hear it either way. */
+  quit(id: string, say = false): void {
+    if (say && !this.works.has(id)) this.d.send(id, { type: 'ringForge', event: 'end', why: 'left' });
+    this.end(id, 'left');
   }
 
   private end(id: string, why: 'left' | 'time'): void {
