@@ -77,6 +77,19 @@ describe('the win', () => {
   it('reduced effects: no shot', async () => { const { stage, rig } = await makeStage({ ...ALL_EFFECTS, shake: false }); expect(stage.win('round')).toBe(false); expect(rig.cine.k).toBe(0); });
 });
 
+describe('a wild battle opens', () => {
+  it('nobody and no plate is seen before it enters; whatever cuts the opening short shows them', async () => {
+    for (const how of ['enter', 'resync', 'hurt'] as const) {
+      const { stage } = await makeStage(); const at = new Float32Array(2); const foe = stage.battler(FOE)!;
+      expect(stage.projectBattler(FOE, at)).toBe(true);
+      stage.awaitEntrance(FOE); stage.setPose(FOE, 'idle', 0); expect(foe.object.visible).toBe(false); expect(stage.projectBattler(FOE, at)).toBe(false);
+      if (how === 'resync') stage.syncFrom([{ ref: FOE, hpFrac: 1 }]); else stage.setPose(FOE, how, 400);
+      expect(foe.object.visible, how).toBe(true);
+      if (how !== 'enter') expect(stage.projectBattler(FOE, at), how).toBe(true);      // an `enter` waits for its picture first, and its plate with it
+    }
+  });
+});
+
 describe('what a move is made of', () => {
   it('every type has a thing of its own: no two share a shape in the same colours, and stone is the only shape two types share', () => {
     const shapes = TYPE_NAMES.map((t) => TYPE_MATTER[t].shape); expect(new Set(TYPE_NAMES.map((t) => JSON.stringify([TYPE_MATTER[t].shape, TYPE_MATTER[t].color]))).size).toBe(19);

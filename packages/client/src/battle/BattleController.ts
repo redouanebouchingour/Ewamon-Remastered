@@ -164,6 +164,8 @@ export interface BattleView {
   bossBeat?(beat: Exclude<BossBeat, 'win'> | 'half' | 'clear', clock: (() => number) | null): void;
   /** The last shot of a won trainer battle (render `stage/winShot.ts`) on the timeline's clock; `bossBeat('clear')` ends it too. Optional. */
   winShot?(kind: WinShotKind, clock: () => number): void;
+  /** The battler at `ref` is not seen, nor its plate, until its `enter` pose. Optional. */
+  awaitEntrance?(ref: StageRef): void;
   /** A player opponent's name (the arena, the room), null when unknown. */
   playerName?(id: string): string | null;
   /**
@@ -1189,7 +1191,10 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       const fresh = !isReplayBattle(m.battleId);
       const faceoff = fresh && hasFaceoff(m.format) && !deps.reduced();
       if (fresh && !faceoff) ui().setEncounterFx(encounterFxOf(m.battleId, m.state, m.seat, deps.reduced()));
-      play(buildTimeline(m.events, { ...ctxFor(m.state), faceoff }), m.state, m.events);
+      // a wild battle: neither stands there before it has come out (the wild one first)
+      const wildFirst = fresh && m.format === 'wild';
+      if (wildFirst) for (const side of [0, 1] as const) view?.awaitEntrance?.(stageAt(side, 0));
+      play(buildTimeline(m.events, { ...ctxFor(m.state), faceoff, wildFirst }), m.state, m.events);
     },
 
     check(action) {

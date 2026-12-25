@@ -38,3 +38,26 @@ describe('a won trainer battle', () => {
     expect(says()).toBe(true); expect(says(true)).toBe(true); expect(says(false)).toBe(false);
   });
 });
+
+describe('a wild battle opens', () => {
+  const opening: BattleEvent[] = [
+    { t: 'weatherSet', kind: 'sun', turns: 0, source: null }, { t: 'switchIn', who: { side: 0, slot: 0 } }, { t: 'switchIn', who: { side: 1, slot: 0 } }, { t: 'abilityTrigger', who: { side: 1, slot: 0 }, ability: 'Intimidate', detail: 'lowered Attack' },
+  ] as BattleEvent[];
+  const c = (wildFirst: boolean): TimelineCtx => ctx({ wildFirst, sendOutOf: (r) => r.side === 0, speciesOf: (r) => (r.side === 0 ? 'bramblecub' : 'mossling') });
+  it('with the wild one, then yours; the weather stands in the log and takes no time; abilities still come after both', () => {
+    const f = buildTimeline(opening, c(true)); const enters = f.frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : [])); expect(enters).toEqual([1, 0]);
+    const said = f.frames.flatMap((x) => (x.k === 'log' ? [x.text] : [])); expect(said).toHaveLength(4); expect(said[0]).toMatch(/Mossling/); expect(said[1]).toMatch(/Bramblecub/); expect(said[2]).toMatch(/sunlight/i);
+    expect(f.durationMs).toBeLessThan(buildTimeline(opening, c(false)).durationMs - 600);
+  });
+  it('any other battle keeps its order', () => { expect(buildTimeline(opening, c(false)).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : []))).toEqual([0, 1]); });
+});
+
+describe('the colour of a line', () => {
+  const hit = (side: 0 | 1, effectiveness: number, crit = false): string => {
+    const f = buildTimeline([{ t: 'damage', target: { side, slot: 0 }, amount: 4, hpAfter: 30, maxHp: 40, effectiveness, crit, stab: false, cause: 'move', source: { side: side === 0 ? 1 : 0, slot: 0 }, move: 'Vine Lash' } as BattleEvent], ctx());
+    return f.frames.flatMap((x) => (x.k === 'log' ? [x.tone] : [])).join();
+  };
+  it('a hit that does little to you is good news, to them bad; a strong one the other way round', () => {
+    expect([hit(0, 0.5), hit(1, 0.5), hit(0, 2), hit(1, 2), hit(0, 0.5, true)]).toEqual(['good', 'bad', 'bad', 'good', 'bad']);
+  });
+});

@@ -3669,6 +3669,7 @@ class World implements World3D {
           this.audio.setTheme('victory', 300);
         }
       },
+      awaitEntrance: (ref) => p3?.stage.awaitEntrance(ref),
       winShot: (kind, clock) => { p3?.stage.win(kind, clock); this.audio.setTheme('victory', 300); },
       playerName: (id) => this.arenaFoeLook(id)?.name ?? this.remotes.nameOf(id),
     };

@@ -227,6 +227,8 @@ export interface StageDeps {
 interface Battler {
   readonly ref: BattlerRef; bb: CreatureBillboard; id: string; hpFrac: number; grow: number; growTo: number; growMs: number; base: number;
   h: number; w: number; l: number; card: boolean; x: number; y: number; z: number; tx: number; tz: number; placed: boolean; body: boolean; thudMs: number;
+  /** not seen before it enters (`awaitEntrance`) */
+  waits: boolean;
 }
 
 interface Arena {
@@ -763,7 +765,7 @@ export class Stage implements BattleStage {
     bb.setSharp(true);                      // active battlers are DOF-sharp (Pillar 1)
     this.main.root.add(bb.object);
     const b: Battler = { ref: { side: ref.side, slot: ref.slot }, bb, id: desc.id, hpFrac: 1, grow: 1, growTo: 1, growMs: 1, base: 1,
-      h: 1, w: 1, l: 1, card: true, x: 0, y: 0, z: 0, tx: 0, tz: 0, placed: false, body: false, thudMs: 0 };
+      h: 1, w: 1, l: 1, card: true, x: 0, y: 0, z: 0, tx: 0, tz: 0, placed: false, body: false, thudMs: 0, waits: false };
     this.battlers.set(key, b);
     this.battlerList.push(b);
     this.layout();
@@ -796,9 +798,17 @@ export class Stage implements BattleStage {
     this.layout();
   }
 
+  /** `ref` is not seen, nor its plate, until it enters (its `enter` pose, or any other but `idle`: a timeline cut short never leaves it away). */
+  awaitEntrance(ref: BattlerRef): void {
+    const b = this.battlers.get(refKey(ref));
+    if (b === undefined) return;
+    b.waits = true; b.bb.setShown(false);
+  }
+
   setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void {
     const b = this.battlers.get(refKey(ref));
     if (b === undefined) return;
+    if (b.waits && (pose !== 'idle' || ms > 0)) { b.waits = false; b.bb.setShown(true); }
     if (this.catcher.holding === b.bb) return;   // the catch poses it (an exit into the orb, an enter out of it)
     if (pose === 'faint') { this.faint(ref, ms); return; }
     if (pose === 'lunge') b.bb.setReach(this.reachOf(b));
@@ -1021,6 +1031,7 @@ export class Stage implements BattleStage {
       const b = this.battlers.get(refKey(e.ref));
       if (b === undefined) continue;
       b.hpFrac = e.hpFrac;
+      if (b.waits) { b.waits = false; b.bb.setShown(true); }
       b.bb.setPose('idle', 0);
       b.bb.setFaint(e.hpFrac <= 0 ? 1 : 0);
       b.thudMs = 0;
@@ -1258,7 +1269,7 @@ export class Stage implements BattleStage {
   /** Projects battler `ref`'s sprite top to CSS px (HUD bar anchor). */
   projectBattler(ref: BattlerRef, out: Float32Array, offset = 0): boolean {
     const b = this.battlers.get(refKey(ref));
-    if (b === undefined || b.bb.dissolve >= 1) return false;
+    if (b === undefined || b.waits || b.bb.dissolve >= 1) return false;
     if (this.catcher.holding === b.bb && this.catcher.inside) return false;   // it is in the orb: no plate over the empty floor
     b.bb.topWorld(_v).project(this.d.camera);
     if (_v.z < -1 || _v.z > 1) return false;

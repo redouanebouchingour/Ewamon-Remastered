@@ -10,7 +10,7 @@
 import { Color, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, PointsNodeMaterial, Sprite, Vector3 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
 import {
-  Discard, Fn, If, abs, atan, cos, exp, float, floor, fract, instancedBufferAttribute, length, max, min, mix, sin, smoothstep, step, uv, varying, vec2, vec3, vec4,
+  Discard, Fn, If, abs, atan, cameraPosition, cos, exp, float, floor, fract, instancedBufferAttribute, length, max, min, mix, sin, smoothstep, step, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { MoveStyle, TypeName } from '../contracts.js';
 import { LAYERS } from '../descriptors.js';
@@ -158,7 +158,9 @@ export class MatterMarks {
     m.positionNode = O.xyz.add(V.xyz.mul(float(1).sub(exp(drag.mul(age).negate())).div(drag))).add(vec3(0, S.z.mul(age).mul(age).mul(-0.5), 0));
     // a piece pops up a little too large, holds, and shrinks away
     const pop = smoothstep(0, 0.1, k).mul(mix(float(1.25), float(1), smoothstep(0.1, 0.25, k))).mul(smoothstep(1, 0.7, k));
-    m.sizeNode = C.w.mul(pop).mul(alive).mul(this.sizeScale);
+    // near the lens a piece keeps to a share of the picture: one that flew past it filled a quarter of the frame
+    const far = max(length(cameraPosition.sub(O.xyz.add(V.xyz.mul(age)))), float(0.2));
+    m.sizeNode = min(C.w, far.mul(0.12)).mul(pop).mul(alive).mul(this.sizeScale);
     const vS = varying(N(S.y)); const vA = varying(N(S.w.add(step(0.01, S.w).mul(age).mul(fract(S.w.mul(7.31)).sub(0.5)).mul(9)))); const vKv = varying(k);
     const c1 = varying(N3(C.rgb)); const c2 = varying(N3(D.rgb)); const solid = varying(N(D.w)); const vSeed = varying(N(fract(O.w.mul(17.17).add(O.x.mul(3.1)))));
     m.colorNode = Fn(() => {

@@ -147,6 +147,8 @@ export interface TimelineCtx {
   readonly boss?: { readonly turn: boolean; readonly partySize: number };
   /** Any other battle against a trainer: its win ends on a short shot (`winShot.ts`). Default: no shot. */
   readonly winShot?: boolean;
+  /** These events open a wild battle: the wild one enters first. */
+  readonly wildFirst?: boolean;
   /** The other side is a person who picks a replacement in their own time. Default true. */
   readonly foeChooses?: boolean;
   /** Spectator mode: a side's player name; the end then names the winner instead of "You won / lost". Absent: a player's view. */
@@ -325,6 +327,12 @@ function benchLevels(events: readonly BattleEvent[], standsOn: (r: Ref) => boole
   return [...to.values()].join(', ');
 }
 
+/** The opening of a wild battle in the order it is seen: theirs, yours, and the rest as it came. */
+function wildFirst(events: readonly BattleEvent[], seat: 0 | 1): readonly BattleEvent[] {
+  const ins = events.filter((e) => e.t === 'switchIn');
+  return [...ins.filter((e) => e.t === 'switchIn' && e.who.side !== seat), ...ins.filter((e) => e.t === 'switchIn' && e.who.side === seat), ...events.filter((e) => e.t !== 'switchIn')];
+}
+
 function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, fOther: number): Timeline {
   const frames: Keyframe[] = [];
   const seat = ctx.seat ?? 0;
@@ -495,7 +503,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     while (thrown < events.length && events[thrown]!.t === 'switchIn') thrown++;
   }
 
-  for (const [n, e] of events.entries()) {
+  // a wild one was there first: it comes out of the grass, then you send yours; what the sky does stands in the log and costs no time
+  const opens = ctx.wildFirst === true && field === null;
+  const list = opens ? wildFirst(events, seat) : events;
+  for (const [n, e] of list.entries()) {
     switch (e.t) {
       case 'turnStart':
         flush();
@@ -658,8 +669,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
             if (e.effectiveness >= 2) parts.push('It’s super effective!');
             else if (e.effectiveness > 0 && e.effectiveness < 1) parts.push('It’s not very effective…');
             // in doubles it is written down as it lands: the callout over the arena says it, nobody waits for the line
-            if (parts.length > 0 && field !== null) push({ at: t, k: 'log', text: parts.join(' '), tone: tone(e.target, false) });
-            else if (parts.length > 0) log(parts.join(' '), tone(e.target, false));
+            // a hit that does little is good news for whom it hits
+            const news = tone(e.target, e.effectiveness < 1 && !e.crit);
+            if (parts.length > 0 && field !== null) push({ at: t, k: 'log', text: parts.join(' '), tone: news });
+            else if (parts.length > 0) log(parts.join(' '), news);
           } else {
             push({ at: t, k: 'callout', who: e.target, kinds: ['immune'], type: moveDef(e.move)?.type ?? typeOf(e.source) });
             hpFrame(e.target, e.hpAfter, e.maxHp, 0);
@@ -786,6 +799,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
       }
       case 'weatherSet':
         push({ at: t, k: 'weather', kind: e.kind });
+        if (opens && e.source === null && e.turns === 0 && e.kind !== 'none') {
+          push({ at: t, k: 'log', text: WEATHER_TEXT[e.kind].tick, tone: 'neutral' });
+          break;
+        }
         if (e.kind !== 'none') {
           push({ at: t, k: 'vfx', id: `weather_${e.kind}`, from: null, to: null, ms: WEATHER_MS, type: 'Normal' });
           push({ at: t, k: 'sfx', id: `weather_${e.kind}`, at3d: null });

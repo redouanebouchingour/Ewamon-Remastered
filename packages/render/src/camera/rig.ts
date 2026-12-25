@@ -87,8 +87,8 @@ export const SPRING_MAX_STEP_S = 1 / 60;
 export const CUE_FIT_STEPS = 6;
 /** A shake uses at most 1 / this of the band's remaining room (off-centre points move more than the axis). */
 export const SHAKE_BAND_SAFETY = 1.5;
-/** A leaning cue keeps the middle of both battlers inside this NDC |x|. */
-export const FRAME_SIDE_NDC = 0.94;
+/** A leaning cue keeps both battlers, to their outer edge, inside this NDC |x|. */
+export const FRAME_SIDE_NDC = 0.985;
 /** A final tilt correction smaller than this (NDC) is skipped. */
 export const TILT_EPS_NDC = 1e-4;
 // #endregion
@@ -287,6 +287,7 @@ function nominalSubjects(nearH: number, farH: number, nearAlong: number, farAlon
 const UP = new Vector3(0, 1, 0);
 
 const _pos = new Vector3();
+const _sideAt = new Vector3();
 const _feet = new Vector3();
 const _spring = { x: 0, v: 0 };
 const _dolly = new Vector3();
@@ -976,7 +977,9 @@ export class DioramaRig implements CameraRig {
       const y = c.y + (s.y ?? 0);
       _band.set(x, y, z).project(this.camera);
       if (_band.y < _rows.feet) _rows.feet = _band.y;
-      _rows.side = Math.max(_rows.side, Math.abs(_band.x));
+      // its whole width, not its middle: a lens leaning in cut the near one off at the frame's edge
+      const half = (s.card ? s.w : Math.abs(Math.sin(this.shown.yaw)) * s.l + Math.abs(Math.cos(this.shown.yaw)) * s.w) / 2;
+      _rows.side = Math.max(_rows.side, Math.abs(_band.x) + (half * this.camera.projectionMatrix.elements[0]!) / Math.max(this.camera.near, _sideAt.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse).z * -1));
       _band.set(x, y + s.h, z).project(this.camera);
       if (_band.y > _rows.top) _rows.top = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
