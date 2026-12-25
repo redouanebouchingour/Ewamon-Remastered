@@ -106,7 +106,7 @@ Do not tell how it goes on. Whoever asks gets: "Go and sit with them."
 
 ### 5. The umbrella
 
-Picture, to be made: Gampire hanging between umbrellas in the rain in Stormrook, one eye open.
+Picture, to be made: Gampire in the rain in Stormrook. The words do not say how it hangs or looks, so any good one will do.
 
 > Somebody left an umbrella in Stormrook.
 >
@@ -146,7 +146,7 @@ Picture, to be made in photo mode by the owner of the team, not staged: six of t
 
 ### 10. Bring a towel
 
-Picture, to be made: a battle in Maren's hall at high water.
+Picture, to be made as a still from a filmed battle (photo mode is shut during one): Maren's hall at high water.
 
 > The third gym leader fights in a hall with a tide. Two turns dry, two turns under water.
 >
