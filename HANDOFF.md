@@ -11,6 +11,9 @@ This file is the single entry point for whoever continues the build. Read it, th
 green before it. The server has the `infra/server/` files of that tag (the ones before stand in `/opt/ewamon/vorige`), and the deploy took a minute and a half without the
 game going away: the model rests while the site is built.
 
+**v0.8.28 (`205cfc99`) followed the same day at 18:31**: the objective can be hidden (SPEC §20.9.2i). Client only. The server did not answer for some ten seconds while it
+was replaced.
+
 Thirteen sessions and five readers, some 350 commits. Most pieces have a part of their own below; the ones without one stand here.
 
 | What | Read |
