@@ -5,7 +5,11 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
-## Start here: the night of 25 December 2026 (after v0.8.26)
+## Start here: the night of 25 December 2026 (v0.8.27, live since that afternoon)
+
+**v0.8.27 (`64c626d4`) is on ewamon.com since 25 December, 16:36.** All tests, lint, the build, the whole story walk and a rehearsal of the release with a new player were
+green before it. The server has the `infra/server/` files of that tag (the ones before stand in `/opt/ewamon/vorige`), and the deploy took a minute and a half without the
+game going away: the model rests while the site is built.
 
 Thirteen sessions and five readers, some 350 commits. Most pieces have a part of their own below; the ones without one stand here.
 
