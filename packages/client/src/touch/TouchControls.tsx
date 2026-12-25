@@ -1,8 +1,8 @@
 /**
  * The buttons on the glass (SPEC §20.2.3a), while a finger holds the game and the live world listens: what E would do now, by its
- * name, under the right thumb; Jump beside it; and Actions, which opens a small ring of the rest. The stick has no place of its own: it comes
+ * name, under the right thumb; Jump beside it; and Actions, which opens a small block of the rest. The stick has no place of its own: it comes
  * up where the left thumb lands (touch/world.ts). Every button does what the controller's does (`worldAction`), and what makes no sense
- * here (no bicycle, no roamer to throw at) is not in the ring.
+ * here (no bicycle, no roamer to throw at) is not in it.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -23,7 +23,6 @@ import { useSessionStore } from '../state/session';
 import { useThrowUiStore } from '../state/throwUi';
 import { useUiStore } from '../state/ui';
 import { useViewStore } from '../state/view';
-import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
 import { startTouchWorld, watchStick } from './world';
 import s from './TouchControls.module.css';
@@ -89,7 +88,7 @@ function Stick() {
 
 interface Item { readonly label: string; readonly does: PadAction | (() => void); readonly on?: boolean; readonly stays?: boolean }
 
-/** Two arcs round the thumb: what the feet do, then the rest. */
+/** The rest of what a hand can do, in a block beside the thumb. */
 function Ring({ close }: { readonly close: () => void }) {
   const zoneId = useSessionStore((st) => st.zoneId);
   const items = useSessionStore((st) => st.inventory?.items);
@@ -104,21 +103,21 @@ function Ring({ close }: { readonly close: () => void }) {
     ...(wild || (items?.[BIKE_ITEM] ?? 0) > 0 ? [{ label: 'Ride', does: 'bike' as const }] : []),
     ...(power ? [{ label: 'Power', does: 'fieldPower' as const }] : []),
   ];
-  const menu: Item = { label: 'Menu', does: () => pressAction('pause') };
-  // four and the menu are what fits near the thumb
-  const inner: Item[] = [...feet.slice(0, 4), menu];
-  const outer: Item[] = [
-    ...feet.slice(4),
-    { label: 'Emotes', does: () => useEmoteWheelStore.getState().setOpen(true) },
+  // from the thumb outwards, a row at a time: the feet, then the menu, then the rest
+  const all: Item[] = [
+    ...feet,
+    { label: 'Menu', does: () => pressAction('pause') },
     { label: 'Chat', does: 'chat' },
+    { label: 'Emotes', does: () => useEmoteWheelStore.getState().setOpen(true) },
     ...(lead ? [{ label: 'Talk', does: 'buddyTalk' as const }] : []),
     { label: 'Picture', does: openPhotoMode },
     { label: 'View', does: () => useViewStore.getState().toggle(), stays: true },
   ];
-  const arc = (list: readonly Item[], r: number): ReactNode =>
-    list.map((it, i) => (
-      <span key={it.label} className={s.spot} style={cssVars({ '--a': list.length === 1 ? 0.5 : i / (list.length - 1), '--r': r })}>
+  return (
+    <div className={s.ring} role="group" aria-label="Actions" data-testid="touch-ring">
+      {all.map((it) => (
         <Press
+          key={it.label}
           className={cx(s.small, it.on === true && s.on)}
           on={it.on}
           does={it.stays === true ? () => {
@@ -133,12 +132,7 @@ function Ring({ close }: { readonly close: () => void }) {
         >
           {it.label}
         </Press>
-      </span>
-    ));
-  return (
-    <div className={s.ring} role="group" aria-label="Actions" data-testid="touch-ring">
-      {arc(inner, 150)}
-      {arc(outer, 212)}
+      ))}
     </div>
   );
 }
@@ -165,10 +159,11 @@ function World() {
   const [ring, setRing] = useState(false);
   return (
     <>
-      {/* a finger beside the ring closes it */}
+      {/* a finger beside the block closes it */}
       {ring && <div className={s.beside} onPointerDown={() => setRing(false)} aria-hidden />}
       <div className={s.cluster}>
-        {prompt !== null && (
+        {ring && <Ring close={() => setRing(false)} />}
+        {!ring && prompt !== null && (
           <Press does="interact" className={s.main} label={`${prompt.verb} ${prompt.target}`}>
             <span className={s.verb}>{prompt.verb}</span>
             <span className={s.target}>{prompt.target}</span>
@@ -183,7 +178,6 @@ function World() {
           <Press does="jump" hold className={s.square}>Jump</Press>
         </div>
       </div>
-      {ring && <Ring close={() => setRing(false)} />}
     </>
   );
 }
