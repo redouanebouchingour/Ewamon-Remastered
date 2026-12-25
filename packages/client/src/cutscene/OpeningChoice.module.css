@@ -106,3 +106,29 @@
   color: var(--danger);
   font-size: var(--t-body-lg);
 }
+
+/* a phone: name and types on one line, so that the words stand under the three and not over them */
+:global(:root[data-phone]) .partners {
+  inset-block-end: calc(var(--s-1) + var(--safe-b));
+  gap: var(--s-1);
+}
+
+:global(:root[data-phone]) .trio {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .partner {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 0 var(--s-3);
+  padding: var(--s-1) var(--s-2);
+}
+
+:global(:root[data-phone]) .partnerName {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .partner .line {
+  flex: 1 0 100%;
+  font-size: var(--t-body);
+}
