@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { matchMaker } from '@colyseus/core';
-import { BADGE_ORDER, FALLEN_RIBBON, LEAGUE, POSTGAME_FLAG, UTOPIA_CAMPS, arrivalPoint, getHeightfield, interiorAt, interiorLeaders, isWalkable, nearestWalkable, restHealer, restLanding, restWhere, utopiaCampFlag, visitedFlag } from '@ewa/content';
+import { BADGE_ORDER, FALLEN_RIBBON, LEAGUE, POSTGAME_FLAG, UTOPIA_CAMPS, arrivalPoint, getHeightfield, interiorAt, interiorLeaders, isWalkable, nearestWalkable, restHealer, restLanding, restWhere, towerWeek, utopiaCampFlag, visitedFlag } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { SeatReservation, ServerMessage } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
@@ -229,6 +229,7 @@ describe('rest after a defeat', () => {
       for (const index of [1, 2]) await s.repos.creatures.insert(tx, newCreature(content, 'glimfin', 10, { ownerId: acc.id }), { kind: 'party', index });
       const team = await s.repos.creatures.party(tx, acc.id);
       await s.repos.streaks.recordWin(tx, acc.id, new Date(s.time.clock()));
+      await s.repos.champion.towerReached(tx, acc.id, towerWeek(s.time.clock()), 1, new Date(s.time.clock()));
       await s.repos.streaks.openRun(tx, acc.id, { runId: run, zoneId: 'solenne', picks: team.map((c) => c.id) }, new Date(s.time.clock()));
     });
     const zeon = interiorLeaders('solenne').find((l) => l.leagueId === 'zeon')!;

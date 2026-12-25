@@ -5,6 +5,9 @@
  *
  * `BANDS` hold the measured rate (240 runs per player on fresh seeds, 2026-12-24) with about 17 points either way: one leg's change moves the
  * next arrivals, so look at the whole table before widening one.
+ *
+ * 2026-12-25, Nyx fell out of hers: 0.633. 240 runs on fresh seeds (c1000 to c1079) gave 0.746, the same without the four new species (0.738) and
+ * 0.850 without her hall's dark: the rule had cost ten points. Her last creature came down a level (36 to 35): 0.796. The band stands.
  */
 import { describe, expect, it } from 'vitest';
 import { climbOnce, rates } from '../scripts/climb-sim';

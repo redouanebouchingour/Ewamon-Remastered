@@ -166,7 +166,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: 'The whispers are getting louder. Half of them are mine. Listen.',
       lastStand: 'The last voice in the field. It will not go quietly.',
     },
-    team: [m('nerohat', 31, 'Velvet Hex'), m('nettlewisp', 32, 'Phantom Nett'), m('fedoraith', 33, 'Last Bow'), m('mismagmen', 36, 'Mindveil')],
+    team: [m('nerohat', 31, 'Velvet Hex'), m('nettlewisp', 32, 'Phantom Nett'), m('fedoraith', 33, 'Last Bow'), m('mismagmen', 35, 'Mindveil')],
     reward: 2700,
     setsFlags: [],
   },
