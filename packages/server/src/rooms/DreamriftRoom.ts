@@ -74,7 +74,7 @@ import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { rollWild } from './spawnDirector';
 import { RoomLoop } from './timestep';
-import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT } from './crew';
+import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT, shareText } from './crew';
 import { HeldSeats, KICK_TOPIC } from './seat';
 import type { KickPush, Reconnection } from './seat';
 
@@ -1259,6 +1259,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
         for (const [pid, r] of results) {
           this.run.setResult(pid, r.result);
           for (const m of r.messages) this.sendTo(pid, m);
+          if (this.run.member(pid)?.work.sentHome === true) this.tellAtHome(pid, r);
         }
       } else {
         for (const m of this.run.crew) this.run.setResult(m.playerId, { reason: outcome.reason, depth: outcome.depth, cleared: outcome.cleared, timeMs: outcome.timeMs, rank: null, rewards: null });
@@ -1266,6 +1267,13 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     }
     this.broadcastState();
     this.clock.setTimeout(() => void this.disconnect().catch(() => undefined), this.test.lingerMs ?? DREAM_LINGER_MS);
+  }
+
+  /** Whoever the crew sent home is in the world by now, or anywhere: their share finds them there, with a word on what it is. */
+  private tellAtHome(playerId: string, r: { readonly result: { readonly rewards: RewardsSummary | null }; readonly messages: readonly ServerMessage[] }): void {
+    if (r.result.rewards === null || this.clientOf(playerId) !== undefined) return;
+    void this.presence.publish(arenaTopic(playerId), { type: 'toast', level: 'success', text: shareText('dream', r.result.rewards) } satisfies ServerMessage);
+    for (const m of r.messages) void this.presence.publish(arenaTopic(playerId), m);
   }
 
   /**

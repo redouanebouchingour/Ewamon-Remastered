@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Who was sent home hears of their share
+Why: the money came without a word, and the counter on screen stood still until the next login.
+Evidence: server `fair-play-rooms.test`.
+Affects: `packages/server/src/rooms/{crew,DenRoom,DreamriftRoom}.ts`.
+
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Nobody is set down where no path leads away
 Why: a visit and a reload in the air asked only whether one can stand there, and a crag in the sky is such a place.
 Evidence: server `together.test`, `wind-round-room.test`.

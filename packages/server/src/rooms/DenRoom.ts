@@ -46,7 +46,7 @@ import type { RejectReason } from './movement';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { RoomLoop } from './timestep';
-import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT } from './crew';
+import { CREW_ACTS, CREW_WORDS, SENT_HOME_TEXT, shareText } from './crew';
 import { HeldSeats, KICK_TOPIC } from './seat';
 import type { KickPush, Reconnection } from './seat';
 
@@ -986,11 +986,19 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
         if (r !== undefined) {
           this.run.setResult(m.playerId, r.result);
           for (const msg of r.messages) this.sendTo(m.playerId, msg);
+          if (m.work.sentHome) this.tellAtHome(m.playerId, r);
         } else this.run.setResult(m.playerId, { reason: outcome.reason, depth: outcome.depth, cleared: outcome.cleared, timeMs: outcome.timeMs, caught: [...m.caught], rewards: null });
       }
     }
     this.broadcastState();
     this.clock.setTimeout(() => void this.disconnect().catch(() => undefined), this.test.lingerMs ?? DEN_LINGER_MS);
+  }
+
+  /** Whoever the crew sent home is in the world by now, or anywhere: their share finds them there, with a word on what it is. */
+  private tellAtHome(playerId: string, r: { readonly result: { readonly rewards: RewardsSummary | null }; readonly messages: readonly ServerMessage[] }): void {
+    if (r.result.rewards === null || this.clientOf(playerId) !== undefined) return;
+    void this.presence.publish(arenaTopic(playerId), { type: 'toast', level: 'success', text: shareText('den', r.result.rewards) } satisfies ServerMessage);
+    for (const m of r.messages) void this.presence.publish(arenaTopic(playerId), m);
   }
 
   /** The end transaction: the run and its crew; for each member still in it, the depths not yet paid today. */

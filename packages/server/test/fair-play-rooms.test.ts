@@ -261,6 +261,33 @@ describe('the zone room', () => {
   }, 60_000);
 });
 
+describe('sent home by the crew', () => {
+  it('their share finds them where they are, with a word on what it is', async () => {
+    const [leader, home] = [await at('mirevale', 0, 6), await at('mirevale', 2, 6)];
+    const row = (await tx((t) => s.repos.players.byId(t, leader.acc.id)))!;
+    const opened = await s.booted.runtime.dreamrift.open({ playerId: leader.acc.id, name: leader.acc.username, body: row.body, dayKey: dreamDayKey(s.time.clock()), test: { echoesPerFloor: 1, echoLevel: 5, descendMs: 0, lingerMs: 60_000 } });
+    const dream = await joinSeat(s, leader.acc.access, opened!.seat);
+    const room = matchMaker.getLocalRoomById(dream.room.roomId) as unknown as DreamriftRoom;
+    type Run = { phase: string; floor: number; deepest: number; join(p: object): string; member(id: string): { left: boolean; work: { sentHome: boolean } }; acted(id: string, now: number): void };
+    const run = (room as unknown as { run: Run }).run;
+    expect(run.join({ playerId: home.acc.id, name: home.acc.username, body: row.body })).toBe('ok');
+    run.phase = 'floor';
+    for (run.floor = 0; run.floor < 2; run.floor++) for (const p of [leader.acc.id, home.acc.id]) run.acted(p, s.time.clock());
+    const m = run.member(home.acc.id);
+    m.work.sentHome = true;
+    m.left = true;
+    run.deepest = 1;
+    room.onBeforeShutdown();
+    const pay = dreamRewardFor([1], 0); // the first depth is made, the second only begun
+    const share = () => ofType(home.j.msgs, 'toast').map((x) => x.text).filter((x) => x.startsWith('Your crew'));
+    await waitFor(() => share().length > 0 && ofType(home.j.msgs, 'inventoryDelta').some((x) => x.money !== null), 10_000);
+    await sleep(200);
+    expect(share()).toEqual([`Your crew is out of the dream. Your share: ${pay.money.toLocaleString('en-GB')} money.`]);
+    expect(ofType(home.j.msgs, 'inventoryDelta').at(-1)!.money).toBe((await tx((t) => s.repos.players.byId(t, home.acc.id)))!.money);
+    await home.j.room.leave(true);
+  }, 90_000);
+});
+
 describe('one player, one seat', () => {
   it('a ban ends it at once: nothing more is heard, and the old connection does not come back', async () => {
     const [a, b] = [await at('mirevale', 0, 6), await at('mirevale', 1, 6)];
