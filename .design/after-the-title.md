@@ -24,6 +24,9 @@ Nothing here is a story gate and no zone layout moved.
   to 5 in one climb. A climb can be tried as often as one likes; a floor pays once a week.
 - **What the tower is worth.** All five floors: 20,000 money, three Rare Candies, two Max Revives and one Big Nugget a week. That is a cap where there was none.
   One table decides it (`TOWER_REWARDS`).
+- **A rematch pays in full once a week.** The first win over a leader keeps the half as much again, the next ones that week pay a third of it, on the tower's Monday
+  clock (`leagueRematchPay`). Twelve a day in full were 48 % of all money after the title, now they are 29 % (`sim:money`). The box says it before the fight.
+- **A keeper's fight is a leader's fight**: the hall stands ready before the first throw, and it turns and ends in front of the camera (`isBoss`).
 - **A studied team answers what beat it, not who you are.** The server replays the last won battle. The first rematch is always the authored team, never the last creature
   is changed, and no more than two. In the simulation a careful player loses 0 to 18 points of their chance (Karn loses most).
 - **The hall of a rematch** starts at 40 % of its second half, ten more for each win, never past 70 %: the turning point still has to be one (`rematchPower`).

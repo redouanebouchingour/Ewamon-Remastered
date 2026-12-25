@@ -29,7 +29,8 @@ export function HallGauge() {
   }
   const v = held.current?.view;
   if (v === undefined || intro || (battle.beat ?? null) !== null) return null;
-  const first = battle.authoritative.turn === 0;
+  // not over the send-outs: from the first command's choice on
+  const first = battle.authoritative.turn === 0 && battle.phase !== 'playing';
   const told = open || first;
   return (
     <div className={s.layer}>
