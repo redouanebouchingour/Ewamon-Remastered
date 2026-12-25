@@ -43,6 +43,12 @@ is down.
 What stays: a murmink that says good evening, a sign in Stormrook, Wat at the pithead beside the mole, a third cup, Hob Tarrant at the soup stall and a note on his
 tent, and people in the queue reading. Two or three people in each town speak of it from then on (`Townsperson.since`).
 
+### They hear of each other
+
+Only for somebody who finished both, and nothing asks for it: once the queue has its book, **Hob Tarrant** goes to Solenne to look himself up, and finds that his
+family's siege never cost anybody a thing (his note and the town's board say where he is). Once the murmink says good evening, **Wat** gets a bun from Lin. Once the night line
+burns (`stormrook.md`), **Mrs Harrow** is waved at from the pole.
+
 ## What makes one work
 
 1. Somebody wants something small, and says it in their first breath.

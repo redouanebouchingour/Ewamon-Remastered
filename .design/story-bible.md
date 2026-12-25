@@ -730,7 +730,7 @@ moves the plot. What they make true:
 - **The Quiet Siege** (Siege Road and Forgewall, after the siege). **Hob Tarrant** inherited a siege of Forgewall in the fourth generation. The white flag was the
   washing. The siege is suspended on Tuesdays, sealed with a potato. Whose war it was stays unknown.
 - **The Queue** (Solenne, from Act III on). A queue with nothing at the end of it, begun over a shoelace. It gets the public ledger at its end, and reads it. This is
-  why the book has readers before Quill adds his column.
+  why the book has readers before Quill adds his column. The siege of Forgewall by the Tarrants is not in it: it never cost anybody anything.
 
 ## 6. ZONE BIBLE
 
