@@ -12,6 +12,8 @@ import { habitatsOf } from '../data/dexInfo';
 import { itemInfo, species, speciesName } from '../data/content';
 import { questStatus, storyQuests } from '../data/quests';
 import { storyFlagSet } from '../scene/dialogue';
+import { trailHere } from '../state/roamerTrail';
+import type { RoamerTrailView } from '../state/roamerTrail';
 import type { Inventory, Progression } from '../state/session';
 import { minimapIcons } from '../world/minimapDraw';
 import type { IconName } from '../ui/Icon';
@@ -34,6 +36,9 @@ export interface SideInput {
   readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items'>>) | null;
   readonly zoneId: ZoneId;
   readonly now: number;
+  /** the trainer's own trail of the season's roamer */
+  readonly trail?: RoamerTrailView | null;
+  readonly playerId?: string;
 }
 
 const MINUTE = 60_000;
@@ -99,6 +104,13 @@ export function sidesFor(g: SideInput): readonly Side[] {
   for (const s of staticsFor(zoneId)) {
     if (s.interior !== undefined || flags.has(s.flag) || !awake(s.when, flags)) continue;
     out.push({ id: `static:${s.species}`, icon: 'star', title: 'Something old has woken here', note: `Lv ${s.level}. Bring orbs`, ...staticSpot(s), rank: 1, within: null });
+  }
+  const trail = trailHere(g.trail ?? null, g.playerId ?? '', zoneId);
+  if (trail !== null) {
+    // the first track is named from anywhere; from there on the tracks themselves say where to look
+    const first = trail.open === 1 && !trail.lair;
+    const at = trail.lair ? trail.plan.lair : trail.plan.tracks[trail.open - 1]!;
+    out.push({ id: `trail:${g.trail!.leg}:${trail.lair ? 'lair' : trail.open}`, icon: 'star', title: trail.lair ? `${speciesName(g.trail!.species)}, right here` : first ? 'Tracks beside the road' : 'More tracks', note: first ? 'nothing you know walks like that' : trail.lair ? 'bring orbs' : null, x: at.x, z: at.z, rank: 1, within: first ? null : TRAIL_WITHIN_M });
   }
   if (zoneId === ROUND.zoneId) {
     const next = roundNext(flags);

@@ -648,7 +648,7 @@ function originText(o: Origin): string {
     case 'static':
       return `Waits once in ${zoneName(o.zoneId)}, at level ${o.level}.`;
     case 'roamer':
-      return `Roams one season in ${o.zones.length} zones; it flees and moves on.`;
+      return `Walks the routes one season in three, from the sixth badge on. Follow its tracks.`;
     case 'quest':
       return `The reward of the quest "${o.title}", at level ${o.level}.`;
     case 'raid':

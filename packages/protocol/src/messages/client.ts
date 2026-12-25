@@ -67,7 +67,7 @@ export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
  * Phase D10 adds `obstacle` (a Cut tree / Strength boulder of `ZoneDef.obstacles`, by id); 2026-12-24 `fire` (rest at another trainer's fire,
  * content `fireTarget`) and `camp` (sat down at a fire with the team: content `campSeat`, or a `fireTarget`).
  */
-export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp'] as const;
+export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp', 'trail'] as const;
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });

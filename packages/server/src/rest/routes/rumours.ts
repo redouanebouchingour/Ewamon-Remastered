@@ -10,7 +10,8 @@ import type { ZoneId } from '@ewa/content';
 import { RumourParams, RumoursRes } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { dayKey } from '../../liveops/schedule';
-import { RumourBoard, buildRumours, gatherWorld, gossipRumours, placeName } from '../../game/rumours';
+import { RumourBoard, buildRumours, gatherWorld, gossipRumours, placeName, trailRumour } from '../../game/rumours';
+import { readTrail } from '../../game/roamerTrail';
 import { HttpError, out, rateLimit, requireAuth } from '../http';
 import type { RestDeps } from '../http';
 
@@ -31,7 +32,8 @@ export function registerRumourRoutes(app: FastifyInstance, deps: RestDeps, on: b
     );
     const mine = await repos.db.transaction(async (tx) => {
       const me = await repos.players.byId(tx, id);
-      return gossipRumours(town, me?.username ?? 'a traveller', await repos.npcMemory.inZone(tx, id, town));
+      const trail = await readTrail(tx, repos, id, await repos.progress.badges(tx, id), now);
+      return [...trailRumour(trail), ...gossipRumours(town, me?.username ?? 'a traveller', await repos.npcMemory.inZone(tx, id, town))];
     });
     return out(deps, RumoursRes, { zoneId: town, town: placeName(town), day: dayKey(now), facts: [...world, ...mine] });
   });

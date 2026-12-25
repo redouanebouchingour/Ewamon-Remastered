@@ -203,6 +203,7 @@ export type { SeasonStanding, SeasonWindow } from './seasons';
 export type { ZoneHonor } from './worldHonor';
 export type { FactionSide, FactionTotals } from './factions';
 export type { SeasonLegend } from './legends';
+export type { RoamerTrail, TowerWeek } from './champion';
 export type { Ghost, GhostDeed, GhostFight } from './ghosts';
 export type { Flower } from './traces';
 export type { CompanionFoe, CompanionGain, CompanionMemory, CompanionMemoryDetail } from './companions';

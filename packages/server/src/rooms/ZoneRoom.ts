@@ -50,9 +50,11 @@ import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../re
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { AoiGrid, cellOf } from './aoi';
 import type { Cell } from './aoi';
-import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly, toInstance } from './battleSession';
+import { BattleCoordinator, TERRAIN_BY_BIOME, isRoamerSpawn, progressionOnly, toInstance } from './battleSession';
 import { newCreature, withSyntheticId } from '../game/creatures';
 import { healParty } from '../game/rest';
+import { readTrail, roamerSpawn, trailMsg, trailTarget } from '../game/roamerTrail';
+import type { Trail } from '../game/roamerTrail';
 import { isFallen, restLanding, restWhere } from '@ewa/content';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
@@ -121,7 +123,7 @@ import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
 import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
-import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
+import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_TRAIL, ghostReport, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
   DIVE_LOOT,
@@ -242,6 +244,8 @@ export interface ZoneUserData {
   resting: { readonly zoneId: ZoneId; readonly x: number; readonly z: number; readonly angle: number } | null;
   /** the healing being written; leaving waits for it */
   mending: Promise<unknown> | null;
+  /** their own trail of the season's roamer (game/roamerTrail.ts); null: none yet */
+  trail: Trail | null;
   /** grass encounters: metres still to walk before the grass or the water can roll (after arriving, after a battle) */
   encounterGraceM: number;
   /** battles won and creatures caught, up to `GENTLE_WINS`: under it the grass goes easy (game/kindEncounter.ts) */
@@ -444,9 +448,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private fishCounter = 0;
   /** tall-grass / surf encounters: their own stream (seeded like the fishing one) and the zone plan's grass patches */
   private wildRng: Rng | null = null;
-  /** one roaming legendary per season: its own stream (the grass rolls stay as they were) and whether it was caught */
-  private roamRng: Rng | null = null;
-  private roamerCaught: { season: number; caught: boolean } | null = null;
   /** ghost trainers: this zone's recent ghosts (read with the shadow, once a minute) and their own stream */
   private ghosts: readonly Ghost[] = [];
   /** traces: the fires (ghosts whose owners are away) and flowers this zone shows, read with the ghosts; what each player was last sent */
@@ -545,7 +546,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.fishRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:fish`);
     // grass encounters: their own seed too, so the root's forks (spawns, battles, raids) stay what they were
     this.wildRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:wild`);
-    this.roamRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:roam`);
     this.ghostRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:ghost`);
     this.nemesisRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:nemesis`);
     this.kindRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:kind`);
@@ -835,6 +835,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       fastTravelReadyAt: arrival !== null ? this.now() + FAST_TRAVEL_COOLDOWN_MS : 0,
       resting: null,
       mending: null,
+      trail: null,
       encounterGraceM: ENCOUNTER_GRACE_M,
       wins: loaded.wins,
       spotted: null,
@@ -888,6 +889,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.welcomeBack(client, playerId, daily);
     // traces: the fires and flowers of this zone
     void this.loadTraces(client, playerId);
+    void this.loadTrail(client);
     // a recurring rival: now and then, on a route, the rival is here (it shows itself after a walk)
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
     // breeding: the eggs the player carries count the steps walked here
@@ -1102,31 +1104,52 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.blockPeers.delete(playerId);
   }
 
-  /**
-   * One roaming legendary per season: while the season's roamer is on this route and nobody has caught it, an encounter
-   * meets it with ROAMER_CHANCE (drawn from its own stream); null otherwise.
-   */
-  roamerEncounter(medium: 'land' | 'water', x: number, z: number): SpawnRecord | null {
-    const now = this.now();
-    const season = seasonAt(now).number;
-    if (season < 1 || roamerZoneAt(season, now) !== this.zone.id) return null;
-    if (this.roamerCaught === null || this.roamerCaught.season !== season || this.roamerCaught.caught) return null;
-    if (this.roamRng!.next() >= ROAMER_CHANCE) return null;
-    const speciesId = roamerOf(season);
-    return {
-      id: `${this.zone.id}:roamer:${season}:${this.wildCounter}`,
-      speciesId,
-      level: ROAMER_LEVEL,
-      isAlpha: false,
-      ability: this.deps.content.species(speciesId).abilities[0]!,
-      medium,
-      x,
-      z,
-      bornAt: now,
-      engagedBy: null,
-      engagedAt: null,
-      despawnAt: now + 60_000,
-    };
+  /** The trainer's own trail of the season's roamer (SPEC §3.32), read on joining and after every fight with it; the client lays it out. */
+  private async loadTrail(client: ZoneClient): Promise<void> {
+    const ud = client.userData;
+    if (ud === undefined || this.deps.env.ROAMING_ENCOUNTERS !== 'on') return;
+    try {
+      const deps = this.deps;
+      const t = await deps.repos.db.transaction((tx) => readTrail(tx, deps.repos, ud.playerId, ud.badges, this.now()));
+      if (client.userData === undefined) return;
+      ud.trail = t;
+      if (t !== null) this.sendMsg(client, trailMsg(t));
+    } catch (e) {
+      this.deps.log.warn({ err: e, playerId: ud.playerId }, 'roamer trail read failed');
+    }
+  }
+
+  /** `interact { kind: 'trail' }`: the next track is read, or the roamer at the end of them met. */
+  private async onTrail(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
+    const deps = this.deps;
+    const t = ud.trail;
+    const target = t === null ? null : trailTarget(t, ud.playerId, this.zone.id, targetId);
+    if (t === null || target === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (!this.near(ps, target.at.x, target.at.z, ROAMER_TRAIL.reachM + 1)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    if (seasonAt(this.now()).number !== t.season) return this.loadTrail(client);
+    if (target.track !== null) {
+      ud.trail = { ...t, found: target.track + 1 };
+      await deps.repos.db.transaction((tx) => deps.repos.champion.setTrail(tx, ud.playerId, t.season, ud.trail!, new Date(this.now())));
+      return this.sendMsg(client, trailMsg(ud.trail));
+    }
+    ud.battleId = 'pending';
+    ps.moving = false;
+    try {
+      const res = await this.battles.startWild({ playerId: ud.playerId, sessionId: client.sessionId }, roamerSpawn(t, this.zone.id, target.at, deps.content, this.now()), { x: ps.x, z: ps.z });
+      if (!res.ok) this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
+    } finally {
+      if (ud.battleId === 'pending') ud.battleId = null;
+    }
+  }
+
+  /** After a fight with the roamer: where its tracks go on now, told in one line. */
+  private async trailMoved(client: ZoneClient): Promise<void> {
+    const before = client.userData?.trail ?? null;
+    await this.loadTrail(client);
+    const t = client.userData?.trail ?? null;
+    if (before === null || t === null || t.leg === before.leg || t.zoneId === null) return;
+    const name = this.deps.content.species(t.species).name;
+    this.sendMsg(client, { type: 'toast', level: 'info', text: `${name} is off again, toward ${zoneById(t.zoneId).name}. ${t.hpPct < 100 ? 'It has not shaken off what you did to it.' : 'It will be itself again by the time you find it.'}` });
   }
 
   /** Honor shapes the world: the zone's shadow level this season (state.shadow, written only when it changes). */
@@ -1138,9 +1161,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const t = await deps.repos.db.transaction((tx) => deps.repos.worldHonor.of(tx, season, this.zone.id));
       const level = shadowLevel(t.light, t.shadow);
       if (this.state.shadow !== level) this.state.shadow = level;
-      // one roaming legendary per season: whether the season's roamer has been caught (read on the same minute)
-      const legend = await deps.repos.db.transaction((tx) => deps.repos.legends.of(tx, season));
-      this.roamerCaught = { season, caught: legend !== null };
       // ghost trainers: this zone's recent ghosts
       this.ghosts = await deps.repos.db.transaction((tx) => deps.repos.ghosts.recent(tx, this.zone.id, new Date(now - GHOST_DAYS * 86_400_000), GHOSTS_PER_ZONE));
       await this.readTraces(now);
@@ -1743,6 +1763,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (spotted) return this.startSpotted(client, ud, ps, m.targetId);
     if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
     if (m.kind === 'camp') return this.onSitDown(client, ud, ps, m.targetId);
+    if (m.kind === 'trail') return this.onTrail(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
@@ -2362,10 +2383,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       void this.startGhostEncounter(client, ud, ps, ghost, id, medium);
       return;
     }
-    // one roaming legendary per season: on its route, now and then, the encounter is the roamer
-    const roamer = roaming ? this.roamerEncounter(medium, ps.x, ps.z) : null;
     // nemeses: now and then (more often in a darker zone) one of the player's nemeses born elsewhere ambushes them
-    if (seasoned && roamer === null && this.nemesisAmbushRoll()) {
+    if (seasoned && this.nemesisAmbushRoll()) {
       ud.encounterGraceM = ENCOUNTER_GRACE_M;
       ud.battleId = 'pending';
       ps.moving = false;
@@ -2373,7 +2392,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       return;
     }
     // weather from real life: the player's own weather favours its types (no bias without a city)
-    const rec = roamer ?? rollWild(this.wildTable(), medium, this.wildRng!, this.deps.content, this.state.timeOfDay, { x: ps.x, z: ps.z }, id, this.now(), this.spawns?.liveOps, ud.realWeather, this.state.shadow);
+    const rec = rollWild(this.wildTable(), medium, this.wildRng!, this.deps.content, this.state.timeOfDay, { x: ps.x, z: ps.z }, id, this.now(), this.spawns?.liveOps, ud.realWeather, this.state.shadow);
     if (rec === null) return;
     ud.encounterGraceM = ENCOUNTER_GRACE_M;
     ud.battleId = 'pending';
@@ -2943,6 +2962,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (session.tower !== true && session.format !== 'pvp') void this.nightEgg(c, c.userData);
       }
       this.deps.presenceMirror.setBattle(seat.playerId, null);
+      if (c?.userData !== undefined && isRoamerSpawn(session.spawnId)) void this.trailMoved(c);
     }
     if (session.spawnId !== null && (this.spawns !== null || this.wild !== null)) {
       const release =

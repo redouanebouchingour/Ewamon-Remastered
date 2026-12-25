@@ -48,6 +48,7 @@ import { SHINY_RESEARCH_LEVEL, battleResearchBumps, catchBonusOpt, researchLevel
 import { completeBeatInTx } from './storyBeats';
 import { FACTION_POINTS, deedsOf, ecoWeek, seasonAt } from '@ewa/content';
 import { countsForEcosystem, takeOf } from '../game/ecosystem';
+import { endTrailFight } from '../game/roamerTrail';
 import { claimGhostBounties, claimNemesisBounty } from '../game/bounties';
 import type { BroughtIn } from '../game/bounties';
 import { ghostReward, ghostTrainerId } from '@ewa/content';
@@ -1823,6 +1824,11 @@ export class BattleCoordinator {
           if (badge !== null) await repos.creatures.addEvent(tx, partyIds, { kind: 'badge', badge }, now);
           if (flagsToSet.includes(CHAMPION_FLAG)) await repos.creatures.addEvent(tx, partyIds, { kind: 'champion' }, now);
           if (won && session.staticSpecies !== null) await repos.creatures.addEvent(tx, partyIds, { kind: 'legendary', species: session.staticSpecies, caught: outcome.winner === 'caught' }, now);
+          // the trainer's own trail of the season's roamer: caught, or away with what is left of it
+          if (side === 0 && isRoamerSpawn(session.spawnId)) {
+            const foe = next.sides[1].party[0];
+            await endTrailFight(tx, repos, pid, outcome, foe === undefined ? 0 : foe.creature.hp / Math.max(1, foe.maxHp), now);
+          }
           // one roaming legendary per season: the first catch of the season's roamer is recorded for good
           if (outcome.winner === 'caught' && isRoamerSpawn(session.spawnId)) {
             const species = before.sides[1].party[0]?.creature.speciesId ?? null;

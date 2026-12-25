@@ -1045,6 +1045,8 @@ export const LegendsRes = z.object({
   movesAt: IsoDate.nullable(),
   caught: LegendCatchSchema.nullable(),
   past: z.array(LegendCatchSchema).max(50),
+  /** the caller's own trail of it (2026-12-25); null with fewer than six badges */
+  mine: z.object({ leg: z.number().int().min(0), found: z.number().int().min(0), hpPct: z.number().int().min(0).max(100), caught: z.boolean() }).nullable().optional(),
 });
 export type LegendsView = z.infer<typeof LegendsRes>;
 

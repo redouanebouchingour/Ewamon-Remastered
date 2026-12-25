@@ -36,6 +36,7 @@ import {
   weeklyCup,
   zone as zoneById,
 } from '@ewa/content';
+import { ROAMER_TALES } from '@ewa/content';
 import type { Ecosystem, SeasonalEvent, ZoneId } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { Bounty, NewsBadge, NewsCampTakeover, NewsNemesis, NewsSale, NewsSplit, NpcMemory, Repos, Tx } from '@ewa/persist';
@@ -368,6 +369,13 @@ export function gossipRumours(town: ZoneId, username: string, memories: readonly
   }
   if (standing && memories.length > 0) out.push(fact('standing', town, standing(name, username), { zoneId: town }));
   return out.slice(0, RUMOUR_GOSSIP_MAX);
+}
+
+/** The season's roamer: somebody saw what it does, on the road where this trainer's own trail of it begins. */
+export function trailRumour(t: { readonly species: string; readonly zoneId: string | null; readonly found: number } | null): RumourFact[] {
+  if (t === null || t.zoneId === null || t.found > 0) return [];
+  const tale = ROAMER_TALES[t.species];
+  return tale === undefined ? [] : [fact('gossip', `trail:${t.species}`, tale.rumour(placeName(t.zoneId)), { zoneId: t.zoneId, speciesId: t.species })];
 }
 
 // ---- reads and the cache ------------------------------------------------------------------------------------------

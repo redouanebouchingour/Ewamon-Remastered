@@ -71,6 +71,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   eggHatched: { type: 'eggHatched', eggId: U3, creature: creature({ level: 1, bandborn: true }), placement: 'party', parents: ['Badlander', 'Rex'], zoneId: 'mirevale' },
   nemesisAmbush: { type: 'nemesisAmbush', battleId: U3, nemesisId: U1, name: 'Scarjaw', title: 'the Unbroken', speciesId: 'dustcub', scar: 'burn', rank: 2, taunt: 'Scarjaw remembers your Pyrekit. It remembers Ember.' },
   nemesisNews: { type: 'nemesisNews', event: 'rose', nemesisId: U1, name: 'Scarjaw', title: 'the Unbroken', speciesId: 'dustcub', scar: 'torn_ear', rank: 1, level: 9 },
+  roamerTrail: { type: 'roamerTrail', season: 4, species: 'raikitsune', leg: 2, found: 1, hpPct: 55, caught: false, zoneId: 'hollow_route' },
   traces: { type: 'traces', zoneId: 'mire_route', fires: [{ name: 'misty', x: 1.5, z: -2, at: 1_798_000_000_000, team: ['mossling'], rested: false }], flowers: [{ id: 3, name: 'brock', x: 4, z: 5, at: 1_798_000_000_000, speciesId: 'glimp', level: 6 }] },
   whileAway: { type: 'whileAway', lines: ['misty rested at your fire.'] },
   nightEgg: { type: 'nightEgg', eggId: U3, readyAt: 1_798_000_000_000 },
@@ -147,7 +148,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(41); // + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(42); // + roamerTrail, + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

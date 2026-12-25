@@ -311,6 +311,8 @@ export type ServerMessage =
   | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }
   /** The day's egg was found (SPEC §3.25): it hatches from `readyAt` (unix ms) on. */
   | { readonly type: 'nightEgg'; readonly eggId: string; readonly readyAt: number }
+  /** The trainer's own trail of the season's roamer (SPEC §3.32), on joining and whenever it changes; no `zoneId` once it is caught. */
+  | { readonly type: 'roamerTrail'; readonly season: number; readonly species: string; readonly leg: number; readonly found: number; readonly hpPct: number; readonly caught: boolean; readonly zoneId: ZoneId | null }
   /** On coming back: what happened without the player (their ghost, their fire, their camp, the day's reward), best first. */
   | { readonly type: 'whileAway'; readonly lines: readonly string[] }
   /** arena PvP (../arena.ts): the queue state, a friend's invite, the invite's fate, the arena room's phase */
@@ -409,6 +411,7 @@ export const SERVER_MESSAGE_TYPES = [
   'nemesisNews',
   'fieldPower',
   'traces',
+  'roamerTrail',
   'whileAway',
   'nightEgg',
   'arenaStatus',
@@ -660,6 +663,10 @@ export const TracesMsg = z.object({
   fires: z.array(z.object({ name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), team: z.array(z.string().min(1).max(32)).max(3), rested: z.boolean() })).max(12),
   flowers: z.array(z.object({ id: z.number().int().min(0), name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), speciesId: z.string().min(1).max(32), level: z.number().int().min(1).max(100) })).max(12),
 });
+export const RoamerTrailMsg = z.object({
+  type: z.literal('roamerTrail'), season: z.number().int().min(1), species: z.string().min(1).max(32), leg: z.number().int().min(0), found: z.number().int().min(0).max(9),
+  hpPct: z.number().int().min(0).max(100), caught: z.boolean(), zoneId: z.enum(ZONE_IDS).nullable(),
+});
 export const NightEggMsg = z.object({ type: z.literal('nightEgg'), eggId: z.string().min(1), readyAt: z.number() });
 export const WhileAwayMsg = z.object({ type: z.literal('whileAway'), lines: z.array(z.string().min(1).max(240)).min(1).max(8) });
 export const ErrorMsg = z.object({
@@ -791,6 +798,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   NemesisNewsMsg,
   FieldPowerServerMsg,
   TracesMsg,
+  RoamerTrailMsg,
   WhileAwayMsg,
   NightEggMsg,
   ArenaStatusMsg,
@@ -836,6 +844,7 @@ export const SERVER_MESSAGES = {
   nemesisNews: NemesisNewsMsg,
   fieldPower: FieldPowerServerMsg,
   traces: TracesMsg,
+  roamerTrail: RoamerTrailMsg,
   whileAway: WhileAwayMsg,
   nightEgg: NightEggMsg,
   arenaStatus: ArenaStatusMsg,

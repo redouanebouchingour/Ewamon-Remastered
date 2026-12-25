@@ -16,6 +16,7 @@ import { useMomentsStore } from '../state/moments';
 import { foundMoment } from '../state/nightEgg';
 import { useReturnStore } from '../state/returnVisit';
 import { useTraceStore } from '../state/traces';
+import { useTrailStore } from '../state/roamerTrail';
 import { useNemesisStore } from '../state/nemesis';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { rankedStatusText, useRankedStore } from '../state/ranked';
@@ -176,6 +177,9 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
     case 'traces':
       // before the world is there to listen, as a rule
       useTraceStore.setState({ traces: m });
+      return;
+    case 'roamerTrail':
+      useTrailStore.setState({ trail: m });
       return;
     case 'whileAway':
       useReturnStore.getState().hear(m.lines);

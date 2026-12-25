@@ -6,7 +6,7 @@
  */
 import type { HudPrompt } from './HudWriter';
 
-export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'fire' | 'flower' | 'campfire' | 'companion';
+export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'fire' | 'flower' | 'campfire' | 'companion' | 'track';
 
 /**
  * Client ranges stay inside the server's (3 m for npc / item / warp / switch, 4 m for a league trainer at its
@@ -46,6 +46,8 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   // companions (.design/companions.md): a camp of Ewa Utopia to sit down at (the server allows COMPANION.campSlackM more), and one's own Ewamon
   campfire: 3.5,
   companion: 1,
+  // the season's roamer (content ROAMER_TRAIL.reachM; the server allows a metre more)
+  track: 3,
 };
 /** `C` challenges the nearest player within this (the walk-up challenge). */
 export const PLAYER_RANGE = 6;

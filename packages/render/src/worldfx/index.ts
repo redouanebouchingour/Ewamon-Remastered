@@ -25,6 +25,7 @@ import { FishShadows } from './fish.js';
 import { LifeFx } from './life.js';
 import { Meadow } from './meadow.js';
 import type { SharedUniforms } from '../materials/harvest.js';
+import { Tracks } from './tracks.js';
 import { WindBells } from './windBells.js';
 import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
@@ -118,6 +119,8 @@ export class WorldFx {
   readonly orbs: ThrownOrbs;
   /** the bells of Skyrend (set by the client; nothing in any other zone) */
   readonly bells: WindBells;
+  /** the tracks of a roaming legendary (set by the client for its own player) */
+  readonly tracks: Tracks;
   private weather: WeatherKind = 'none';
   private biome: Biome | null = null;
   /** a wild zone's regions (null elsewhere) and the one the focus stood in at the last frame (-1 = none yet) */
@@ -140,8 +143,9 @@ export class WorldFx {
     this.life = new LifeFx(this.particles.light, d.camera, d.shared?.windDir ?? null);
     this.orbs = new ThrownOrbs();
     this.bells = new WindBells(this.orbs.material);
+    this.tracks = new Tracks(this.orbs.material);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root);
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.tracks.root);
     this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
@@ -164,6 +168,7 @@ export class WorldFx {
     this.grass.clear();
     this.orbs.clear();
     this.bells.set([], null);
+    this.tracks.clear();
     this.meadow?.onZone(h);
     this.life.onZone(h, this.ground);
   }
@@ -348,6 +353,7 @@ export class WorldFx {
     this.fish.dispose();
     this.life.dispose();
     this.bells.dispose();
+    this.tracks.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();
     this.root.removeFromParent();

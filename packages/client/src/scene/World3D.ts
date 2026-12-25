@@ -169,6 +169,7 @@ import { noNotice, noticed } from '../state/tales';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
+import { RoamerViews } from './RoamerViews';
 import { CompanionViews, nearFire } from './CompanionViews';
 import type { CompanionFrame } from './CompanionViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
@@ -334,6 +335,8 @@ class World implements World3D {
   });
   private spawns: SpawnViews | null = null;
   /** Phase B1: legendary statics (the director syncs them on load / flags / unload) */
+  /** the season's roamer: this trainer's own trail of it */
+  private roamer: RoamerViews | null = null;
   private legendaries: LegendaryViews | null = null;
   /** Phase C1: the open raid's den (synced from the patch handler) */
   private raidDen: RaidDen | null = null;
@@ -789,6 +792,18 @@ class World implements World3D {
         onTouch: (id) => { if (this.ready && useUiStore.getState().battle === null && !this.input.flying) this.ws.send('engageSpawn', { spawnId: id }); },
       });
       this.throws = this.makeThrowDirector(p3);
+      this.roamer = new RoamerViews({
+        parent: group,
+        targets: this.targets,
+        selfId: () => this.ws.selfId,
+        interactKey: () => this.keyLabel('interact'),
+        acquire: (d) => p3.sprites.acquire(d),
+        descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
+        height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
+        marks: (list) => p3.worldFx.tracks.set(list, (x, z) => this.director.handle?.collider.sample(x, z) ?? 0),
+        send: (id) => this.ws.send('interact', { targetId: id, kind: 'trail' }),
+      });
       this.legendaries = new LegendaryViews({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
@@ -1938,6 +1953,7 @@ class World implements World3D {
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
+    this.roamer?.onZone(h === null || z === null || this.inArena ? null : z.id);
     this.ownEwamon?.onZone(h === null || z === null || this.inArena || this.dreamFloor() !== null ? null : z);
     this.tales?.onZone(h === null ? null : z);
     this.folk?.onZone(h === null ? null : z);
@@ -2793,6 +2809,12 @@ class World implements World3D {
         if (read.rest) this.ws.send('interact', { targetId: t.id, kind: 'fire' });
         return;
       }
+      case 'track': {
+        if (t.id.endsWith('lair') && this.teamOut(t.prompt.target, t.id, true)) return;
+        const read = this.roamer?.read(t.id) ?? null;
+        if (read !== null) ui.setDialogue(read);
+        return;
+      }
       case 'companion':
         this.ownEwamon?.activate(t.id, this.companionFrame);
         return;
@@ -3354,6 +3376,7 @@ class World implements World3D {
         if (s.format === 'raid') this.raidDen?.setHidden(true);
         // the legendary statics step aside too: a static's battle copy stands on the stage (in a hall, on the same spot)
         this.legendaries?.setHidden(true);
+        this.roamer?.setHidden(true);
         this.pocketPets?.setHidden(true);
         this.partners?.setHidden(true);
         this.ambient?.setHidden(true);
@@ -3385,6 +3408,7 @@ class World implements World3D {
         this.foe.end();
         this.raidDen?.setHidden(false);
         this.legendaries?.setHidden(false);
+        this.roamer?.setHidden(false);
         this.pocketPets?.setHidden(false);
         this.partners?.setHidden(false);
         this.ambient?.setHidden(false);
@@ -4346,6 +4370,7 @@ class World implements World3D {
     this.photo?.dispose();
     this.campViews.dispose();
     this.traceViews.dispose();
+    this.roamer?.dispose();
     setSitDown(null);
     this.capture.dispose();
     this.battle.reset();

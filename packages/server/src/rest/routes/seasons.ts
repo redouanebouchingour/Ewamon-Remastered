@@ -4,13 +4,14 @@
  * titles; the live arena matches and one match's feed; the zones under a shadow this season (honor shapes the world,
  * content worldHonor.ts). A banned trainer is left out of every list.
  */
-import { GHOST_DAYS, SEASON_FINALISTS, roamerMovesAt, roamerOf, roamerZoneAt, seasonAt, seasonByNumber, seasonTitle, shadowLevel } from '@ewa/content';
+import { GHOST_DAYS, SEASON_FINALISTS, roamerOf, seasonAt, seasonByNumber, seasonTitle, shadowLevel } from '@ewa/content';
 import type { Season } from '@ewa/content';
 import type { SeasonStanding } from '@ewa/persist';
 import { LiveFeedRes, LiveListRes, LiveParams, PageQuery, SeasonParams, SeasonStandingsRes, SeasonTitlesRes, SeasonsRes, LegendsRes, GhostRes, UsernameParams, WorldShadowRes } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { HttpError, out, rateLimit, requireAuth } from '../http';
 import type { RestDeps } from '../http';
+import { readTrail } from '../../game/roamerTrail';
 
 /** How many closed seasons GET /seasons shows. */
 export const SEASONS_SHOWN = 6;
@@ -70,20 +71,25 @@ export function registerSeasonRoutes(app: FastifyInstance, deps: RestDeps): void
     return out(deps, WorldShadowRes, { season, zones });
   });
 
-  // one roaming legendary per season: where the season's roamer is (until caught) and every season's first catcher
-  app.get('/legends', bearer, async () => {
+  // one roaming legendary per season: where the caller's own trail of it leads (until they caught it) and every season's first catcher
+  app.get('/legends', bearer, async (req) => {
     const now = clock();
     const season = seasonAt(now).number;
-    const v = await repos.db.transaction(async (tx) => ({ caught: season >= 1 ? await repos.legends.of(tx, season) : null, past: await repos.legends.all(tx) }));
+    const id = req.user.sub;
+    const v = await repos.db.transaction(async (tx) => ({
+      caught: season >= 1 ? await repos.legends.of(tx, season) : null,
+      past: await repos.legends.all(tx),
+      trail: await readTrail(tx, repos, id, await repos.progress.badges(tx, id), now),
+    }));
     const view = (l: { season: number; species: string; playerName: string; caughtAt: Date }) => ({ season: l.season, species: l.species, username: l.playerName, at: l.caughtAt.toISOString() });
-    const roaming = season >= 1 && v.caught === null;
     return out(deps, LegendsRes, {
       season,
       species: roamerOf(Math.max(1, season)),
-      zoneId: roaming ? roamerZoneAt(season, now) : null,
-      movesAt: roaming ? iso(roamerMovesAt(now)) : null,
+      zoneId: v.trail?.zoneId ?? null,
+      movesAt: null, // a trail waits for whoever follows it
       caught: v.caught === null ? null : view(v.caught),
       past: v.past.map(view),
+      mine: v.trail === null ? null : { leg: v.trail.leg, found: v.trail.found, hpPct: v.trail.hpPct, caught: v.trail.caughtAt !== null },
     });
   });
 

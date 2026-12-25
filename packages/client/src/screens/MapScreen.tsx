@@ -162,7 +162,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
   const visited = visitedSet(flags, current);
   // honor shapes the world: this season's shadowed zones (a failed read shows none)
   const [shadows, setShadows] = useState<ReadonlyMap<string, number>>(new Map());
-  // one roaming legendary per season: the route the roamer is on (none once caught)
+  // the season's roamer: the route this trainer's own trail of it leads over (none once they caught it)
   const [roamer, setRoamer] = useState<{ readonly zoneId: string; readonly name: string } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
@@ -257,7 +257,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
                       </span>
                     )}
                     {roams !== null && (
-                      <span className={s.roamerMark} title={`${roams} roams here`}>
+                      <span className={s.roamerMark} title={`Tracks of ${roams}`}>
                         <span aria-hidden>!</span>
                         <span className="visually-hidden">{roams} seen here</span>
                       </span>
@@ -408,8 +408,8 @@ function PlaceCard({
             </span>
           )}
           {roamer !== null && (
-            <span className={s.roamer} title={`${roamer} roams here until it moves on. The first trainer to catch it this season is remembered.`}>
-              {roamer} seen here
+            <span className={s.roamer} title={`Three tracks, and ${roamer} at the end of them. They wait for you.`}>
+              Tracks of {roamer}
             </span>
           )}
         </div>

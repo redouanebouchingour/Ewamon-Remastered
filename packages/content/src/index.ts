@@ -712,7 +712,9 @@ export {
 export type { EcoCause, EcoInput, EcoSpecies, Ecosystem, FoodLink, MigrationRoute, SpeciesTake } from './data/ecosystem';
 export { FACTIONS, FACTION_LABELS, FACTION_POINTS, FACTION_SKY_ZONE, chronicleLine, factionWinner } from './data/factions';
 export type { Faction } from './data/factions';
-export { ROAMERS, ROAMER_CHANCE, ROAMER_LEVEL, ROAM_PERIOD_MS, ROAM_ZONES, roamerMovesAt, roamerOf, roamerZoneAt } from './data/roamer';
+export { ROAMERS, ROAMER_LEVEL, ROAM_ZONES, roamerOf } from './data/roamer';
+export { ROAMER_TALES, ROAMER_TRAIL, roamerTrail, trailMends, trailZone, windOf } from './roamerTrail';
+export type { RoamerTale, RoamerTrailPlan, TrailSpot } from './roamerTrail';
 export { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ghostOwner, ghostReport, ghostReward, ghostTrainerId, isGhostTrainer } from './data/ghosts';
 export {
   BREED_REFUSAL_TEXT,

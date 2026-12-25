@@ -12,6 +12,7 @@ import { storyFlagSet } from '../scene/dialogue';
 import { isDreamZone } from '../data/dreamrift';
 import { lossesOf } from '../state/losses';
 import { useQuestTracking } from '../state/questTracking';
+import { useTrailStore } from '../state/roamerTrail';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { hallStep } from './hall';
@@ -140,16 +141,17 @@ const cutOff = new Set<string>();
 export const isNight = (timeOfDay: number): boolean => timeOfDay < 0.25 || timeOfDay >= 0.75;
 
 function sideTick(zoneId: ZoneId, x: number, z: number, now: number, timeOfDay: number, goal: Place | null): Pick<GuideState, 'side' | 'wanted'> {
-  const { progression, inventory } = useSessionStore.getState();
+  const { progression, inventory, profile } = useSessionStore.getState();
+  const { trail } = useTrailStore.getState();
   const night = isNight(timeOfDay);
-  const key = [zoneId, progression, inventory, night, Math.floor(now / SIDES_MS)];
+  const key = [zoneId, progression, inventory, trail, night, Math.floor(now / SIDES_MS)];
   if (key.some((v, i) => v !== sidesMemo[i])) {
     if (sidesMemo[0] !== zoneId) {
       cutOff.clear();
       sideWay = null;
     }
     sidesMemo = key;
-    sides = progression === null ? [] : sidesFor({ progression, inventory, zoneId, now });
+    sides = progression === null ? [] : sidesFor({ progression, inventory, zoneId, now, trail, playerId: profile?.id ?? '' });
     const fishes = ((inventory?.items['old_rod'] ?? 0) + (inventory?.items['HM Surf'] ?? 0)) > 0;
     wanted = progression === null ? null : questSpeciesHere(progression, zoneId, night, fishes);
   }
