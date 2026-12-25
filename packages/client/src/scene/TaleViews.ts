@@ -114,8 +114,9 @@ export class TaleViews {
     const row = taleTalk(id, this.d.flags());
     if (row === null) return true;
     if (row.still !== undefined) { this.quietRow = { row, post: v.p, s: 0, next: 0, x: Number.NaN, z: 0 }; this.d.send(id); return true; }
-    this.speak(v.p, row);
+    // the step first: whatever a picture or a sound does, what was done is done
     if (row.sets !== null) this.d.send(id);
+    this.speak(v.p, row);
     return true;
   }
 

@@ -256,7 +256,7 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
   say('tale:minute.clockmaker', [F.minuteAsked], [F.minuteHers], null, ["Start with the coil tower. Then the houses. If everybody's lost nineteen, somebody's nineteen up."]),
   say('tale:minute.clockmaker', [], [F.minuteAsked], F.minuteAsked, [
     'Every storm, every clock in Stormrook loses a minute. All of them the same minute. Nineteen storms, so that makes nineteen.',
-    "I've had eleven of them open on this bench. Nothing's broken. They just weren't there for it.",
+    "I've had seven of them open on this bench. Nothing's broken. They just weren't there for it.",
     "A minute's a thing, same as a spoon. If it's not here it's somewhere. Have a look at the clocks for me? I've stopped trusting mine.",
   ]),
   say('tale:minute.tower', [F.minuteAsked], [F.minuteRead], F.minuteRead, [
@@ -264,7 +264,7 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
   ]),
   say('tale:minute.tower', [F.minuteRead], [], null, ["Nineteen minutes slow. A third hand has added: 'ask at the house on the west side'."]),
   say('tale:minute.wife', [F.minuteLeft], [], null, [
-    'There were nine of them on my step in the last storm. With soup. He came down and thought somebody had died.',
+    'There were a dozen of them on my step in the last storm. With soup. He came down and thought somebody had died.',
   ]),
   say('tale:minute.wife', [F.minuteHers], [F.minuteLeft], null, ["Tell him they can have them back. I've kept them nice."]),
   say('tale:minute.wife', [F.minuteRead], [F.minuteHers], F.minuteHers, [
@@ -285,21 +285,21 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     'There is half a sandwich in the tin. Cheese and onion. The bread is this morning\'s.',
   ]),
   say('tale:lunch.cook', [F.lunchShared], [], null, ["Two lunches for the pithead. I've put more onion in. One of them asked and one of them licked the hatch."]),
-  say('tale:lunch.cook', [F.lunchCook], [F.lunchShared], null, ["The end bench. He'll be sat in the sun. He's no trouble, he just doesn't know what day it was."]),
+  say('tale:lunch.cook', [F.lunchCook], [F.lunchShared], null, ["The end bench. You'll see him, he's the one sat with his back to it. He says he can't look."]),
   say('tale:lunch.cook', [F.lunchSeen], [F.lunchCook], F.lunchCook, [
-    "Three years it's come up with the shift, and sat, and gone down again at dark. It won't take stew off me. I've tried stew.",
+    "Three years it's come up with the shift, and sat there till the last man's gone home. It won't take stew off me. I've tried stew.",
     "That's my bread, yes. Two lunches for the end bench, every morning. He eats the one and asks me who the other's for.",
     "And I can't tell him. My hands just make two. So he gives it to the mole, because he's a kind man, and the mole won't eat till...",
     '...No. You ask him. I only do lunch.',
   ]),
   say('tale:lunch.cook', [], [F.lunchSeen], null, ["Stew's on. It's been on since spring. You just keep adding."]),
   say('tale:lunch.wat_bench', [F.lunchCook], [F.lunchBench], F.lunchBench, [
-    "The mole? Breaks my heart. Thirty steps off, and whoever it's waiting for can't be bothered to fetch it. I'd box his ears.",
+    "The mole? I sit with my back to it. It breaks my heart. Whoever it's waiting for can't even be bothered to come. I'd box his ears.",
     'Good tin, mind. I had one just like it. It got that dent in the lid when I dropped it on... when I...',
     '...',
     "Has it got room on that side? Only my knees are bad. I'd be a while getting there. Would you go with me?",
   ]),
-  say('tale:lunch.wat_bench', [], [F.lunchBench], null, ["All my working life underground. Now I sit in the sun and squint at it. That mole's here again, look. Every day. Poor thing."]),
+  say('tale:lunch.wat_bench', [], [F.lunchBench], null, ["All my working life underground. Now I sit and look at the sky. That mole's behind me again, isn't it? I can't look. Poor thing."]),
   say('tale:lunch.wat_pit', [F.lunchBench], [F.lunchShared], F.lunchShared, [
     "I was one of the sixty-one. They got us out, and something had to go for it. I'd thought it was only props and lamps I'd lost.",
     "I don't know its name. I'd like to tell you it came back to me just now. It didn't.",
@@ -317,7 +317,7 @@ export const TALE_TALK: readonly TaleTalk[] = Object.freeze([
     "There. He's finished it. He never finishes it. He must have liked you.",
     "My husband? Goodness, no. I never married. I haven't the faintest idea who he is.",
     "He came in out of the rain one night and stood there, so politely, by the door. You can't leave a person standing.",
-    "That was eleven years ago. I've told him all about you, by the way. I did it while you were being quiet.",
+    "That was fourteen years ago. I've told him all about you, by the way. I did it while you were being quiet.",
   ]),
   say('tale:tea.gran', [F.teaAsked], [F.teaSat], null, ["On the step, there. Don't help. Don't look round. You've come all this way, the least you can do is nothing."]),
   say('tale:tea.gran', [], [F.teaAsked], F.teaAsked, [
