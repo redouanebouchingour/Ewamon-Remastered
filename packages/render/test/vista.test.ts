@@ -52,4 +52,16 @@ describe('the far land', () => {
     expect(at(0.75, 0.1)[1]).toBeGreaterThan(150); expect(at(0.75, 0.1)[0]).toBe(0); expect(at(0.75, 0.4)[0]).toBeGreaterThan(150); expect(at(0.75, 0.8)[3]).toBe(0);
     expect(at(0, 0.1)[2]).toBeGreaterThan(150); expect(at(0.999, 0.1)[2]).toBeGreaterThan(150); expect(at(0.25, 0.1)[3]).toBe(0);
   });
+
+  it('its thin air and its glow stay there: an arena, which is no zone, has its own', async () => {
+    const { ZoneSystem } = await import('../src/zone/system.js');
+    let air = 0; const glow = new Map<string, number>();
+    const sys = new ZoneSystem({ day: { setAirClear: (k: number) => { air = k; } }, materials: { setGlow: (id: string, g: number) => glow.set(id, g) } } as never);
+    const inside = sys as unknown as { thinAir: boolean; glow: number };
+    air = 0.8; inside.thinAir = true; inside.glow = 0.3;   // as `farLand` leaves them
+    sys.update();
+    expect(air).toBe(0); expect(glow.size).toBeGreaterThan(0); expect([...glow.values()].every((g) => g === 1)).toBe(true);
+    air = 0.5; sys.update();
+    expect(air).toBe(0.5);                                  // once: from then on it is somebody else's
+  });
 });

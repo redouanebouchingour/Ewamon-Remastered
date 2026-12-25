@@ -193,11 +193,20 @@ export class ZoneSystem implements FrameHook {
   /** Scatter / static chunks at the impostor tier in the last frame (ZoneDump.culledChunks). */
   culledChunks(): number { return this.culled; }
 
+  private thinAir = false;
+  /** Air and glow as everywhere else. */
+  private plainAir(): void {
+    this.thinAir = false;
+    this.ctx.day.setAirClear?.(0);
+    if (this.glow !== -1) { this.glow = -1; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, 1); }
+  }
+
   /** The far land's light, and how clear the air is for whoever looks at it: clearer the higher they are (`vista.ts`). */
   private farLand(z: ZoneHandleImpl, up: number, dtMs: number): void {
     const def = vistaOf(z.id); const day = this.ctx.day;
     if (this.mirrorOf !== z) { this.mirrorOf = z; showMirror((z.group.getObjectByName('ewa:vista') as Mesh | undefined)?.geometry.userData['ewaMirror'] as Parameters<typeof showMirror>[0] ?? null); }
-    if (def === null) { day.setAirClear?.(0); if (this.glow !== -1) { this.glow = -1; for (const id of BY_NIGHT) this.ctx.materials.setGlow?.(id, 1); } return; }
+    if (def === null) { this.plainAir(); return; }
+    this.thinAir = true;
     const t = Math.min(1, Math.max(0, (up - 10) / 38)); const high = t * t * (3 - 2 * t); day.setAirClear?.(def.clear + (1 - def.clear) * 0.75 * high, high);
     const L = VistaLight; const sun = this.ctx.lighting.sun; const hemi = this.ctx.lighting.hemi; const sky = this.ctx.sky.dress; const lit = day.sample.daylight;
     const s = sun.intensity / Math.PI; const h = hemi.intensity / Math.PI;
@@ -228,7 +237,11 @@ export class ZoneSystem implements FrameHook {
 
   update(_dtMs = 0, dtRealMs = 16): void {
     const z = this.current;
-    if (z === null || z.disposed) { this.stream = null; return; }
+    if (z === null || z.disposed) {   // an arena stands in no zone: a far land's air does not go with the player
+      this.stream = null;
+      if (this.thinAir) this.plainAir();
+      return;
+    }
     const cam = this.ctx.camera3;
     this.culled = z.updateLod(cam.position, cam);
     const up = cam.position.y - z.collider.sampleClamped(cam.position.x, cam.position.z);
