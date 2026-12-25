@@ -254,6 +254,8 @@ export function buildCss(t: TokenSource): string {
   lines.push(
     '/* phones and tablets (touch/device.ts): room for a notch and the bar at the bottom, what the keyboard covers, and a flat battle deck on a phone */',
     ':root[data-touch] { --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); }',
+    // 12pt is 16 px that the interface size leaves alone: an iPhone zooms the page into a field with smaller letters
+    ':root[data-touch] { --t-input: max(var(--t-body-lg), 12pt); }',
     ':root[data-touch] { --deck-h: calc(200px + 80px * var(--ui-scale)); }',
     ':root[data-phone] { --deck-h: calc(94px + 56px * var(--ui-scale)); }',
     '',

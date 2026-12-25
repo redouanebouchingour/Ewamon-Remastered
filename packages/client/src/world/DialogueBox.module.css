@@ -266,6 +266,7 @@
 
 :global(:root[data-touch]) .input {
   min-block-size: 44px;
+  font-size: var(--t-input);
 }
 
 :global(:root[data-phone]) .slab {

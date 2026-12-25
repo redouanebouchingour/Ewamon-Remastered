@@ -221,7 +221,7 @@
 
 :global(:root[data-touch]) .input {
   block-size: var(--control-lg);
-  font-size: var(--t-body-lg);
+  font-size: var(--t-input);
 }
 
 :global(:root[data-touch]) .dexLink {
