@@ -2,6 +2,7 @@
  * The player's own Ewamon (.design/companions.md): habits that never change, a hand on every temperament's head that lets go again, and an evening
  * at a fire where nobody lies in the fire, in a neighbour or in their trainer.
  */
+import { SPECIES } from '@ewa/content';
 import { describe, expect, it } from 'vitest';
 import { CampMind } from '../src/companion/campMind';
 import type { CampOne } from '../src/companion/campMind';
@@ -43,6 +44,12 @@ describe('habits', () => {
     let n = 0;
     for (let a = 0; a < 40; a++) for (let b = a + 1; b < 40; b++) { expect(friends(id(a), id(b))).toBe(friends(id(b), id(a))); if (friends(id(a), id(b))) n++; }
     expect(n / 780).toBeGreaterThan(0.2); expect(n / 780).toBeLessThan(0.45);
+  });
+
+  it('one that cannot be put to sleep keeps the watch at a camp, whoever it is', () => {
+    const snails = SPECIES.filter((s) => s.abilities.includes('Long Watch'));
+    expect(snails.length).toBeGreaterThan(0);
+    for (const s of snails) for (let n = 0; n < 50; n++) expect(habitsOf(id(n), s.id).camp).toBe('watch');
   });
 });
 

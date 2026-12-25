@@ -233,13 +233,23 @@ export function createPhotoHost(d: PhotoHostDeps): PhotoHost | null {
     let best = -1; let at0 = 0; let at1 = 0;
     search: for (const pitch of [0.16, 0.3, 0.45, 0.65]) for (const off of info?.fire === true && !framed ? [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 3.1] : [0]) {
       put(off, pitch);
-      const seen = cast.filter((b) => inSight(c.position, b)).length + (d.clearLine(c.position.x, c.position.z, c.target.x, c.target.z) ? 0.5 : 0);
+      const seen = cast.filter((b) => inSight(c.position, b) && !cast.some((o) => o !== b && hides(c.position, o, b))).length + (d.clearLine(c.position.x, c.position.z, c.target.x, c.target.z) ? 0.5 : 0);
       if (seen > best) { best = seen; at0 = off; at1 = pitch; }
       if (seen > cast.length) break search;
     }
     put(at0, at1);
     usePhotoStore.getState().set({ roll: 0 });
     framed = true; shape = `${s.aspect}:${s.frame}:${s.fov}`;
+  }
+
+  /** `o` stands before `b` for a lens at `from`, over more than half of them. */
+  function hides(from: Vector3, o: CastBox, b: CastBox): boolean {
+    const od = Math.hypot(o.x - from.x, o.z - from.z); const bd = Math.hypot(b.x - from.x, b.z - from.z);
+    if (od >= bd || od < 0.1) return false;
+    const apart = Math.abs(Math.sin(Math.atan2(o.x - from.x, o.z - from.z) - Math.atan2(b.x - from.x, b.z - from.z))) * bd;
+    // how wide `o` is where `b` stands, and how high it reaches there
+    const k = bd / od;
+    return apart < o.r * k && from.y + (o.y + o.h - from.y) * k > b.y + b.h * 0.6;
   }
 
   /** No hill, and no grass on it, between the lens and somebody (their knees, or they are a head in the green). */

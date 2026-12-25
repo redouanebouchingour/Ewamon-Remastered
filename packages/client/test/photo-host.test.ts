@@ -123,6 +123,15 @@ describe('while it is open', () => {
     expect(at.z < 4 || (y(4.1) > 2 && y(6.9) > 2)).toBe(true);
   });
 
+  it('at a fire no big one stands before its trainer', () => {
+    // a wide one between the trainer (2, 2) and the side the lens would take
+    t.team.cast.mockReturnValue([{ x: 2, y: 0, z: 4, r: 1, h: 2.6 }]); t.w.fire = true;
+    opened(); t.host.frame(16); t.host.frame(16);
+    const p = t.camera.position; const near = Math.hypot(2 - p.x, 2 - p.z) < Math.hypot(2 - p.x, 4 - p.z);
+    const off = Math.abs((2 - p.x) * (2 - p.z) - (4 - p.z) * (2 - p.x)) / Math.hypot(2 - p.x, 4 - p.z);
+    expect(near || off > 0.9, 'before it, or well beside it').toBe(true);
+  });
+
   it('calls the one that walks along to the trainer\'s side, alone', () => {
     opened(); photoStage()!.gather(); t.host.frame(16);
     expect(t.team.gather).toHaveBeenLastCalledWith(2, 2, expect.any(Number), 'a');

@@ -22,6 +22,8 @@ const LEAN: Readonly<Partial<Record<TypeName, Partial<Record<IdleHabit | CampHab
   Normal: { you: 4, people: 2 }, Fighting: { rounds: 3, circles: 2 }, Electric: { rounds: 3, circles: 2 }, Poison: { smells: 2, dawdle: 2 }, Dragon: { watch: 3, sky: 2 }, Steel: { watch: 3 },
 };
 
+/** An ability that keeps its owner awake (the lighthouse snails): at a camp it is the one on watch, always. */
+const AWAKE = 'Long Watch';
 /** Those who are up at night never go to sleep first. */
 const NIGHT: ReadonlySet<TypeName> = new Set(['Ghost', 'Dark']);
 
@@ -40,7 +42,7 @@ export function habitsOf(creatureId: string, speciesId: string): Habits {
   if (h === undefined) {
     const types = speciesDef(speciesId)?.types ?? ['Normal'];
     // the road and the pause are its own for life; an evolution may only change what its new type leans it to
-    const camps = types.some((t) => NIGHT.has(t)) ? CAMP_HABITS.filter((x) => x !== 'early') : CAMP_HABITS;
+    const camps: readonly CampHabit[] = speciesDef(speciesId)?.abilities.includes(AWAKE) === true ? ['watch'] : types.some((t) => NIGHT.has(t)) ? CAMP_HABITS.filter((x) => x !== 'early') : CAMP_HABITS;
     h = { road: draw(ROAD_HABITS, types, seedOf(`${creatureId}:road`)), idle: draw(IDLE_HABITS, types, seedOf(`${creatureId}:idle`)), camp: draw(camps, types, seedOf(`${creatureId}:camp`)) };
     cache.set(key, h);
   }

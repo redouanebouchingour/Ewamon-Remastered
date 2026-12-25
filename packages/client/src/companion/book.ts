@@ -64,7 +64,7 @@ export function eventPage(e: CreatureEvent): string | null {
     case 'badge': return `It was in the team that won the ${badgeDisplay(e.badge as Parameters<typeof badgeDisplay>[0])?.name ?? e.badge} Badge.`;
     case 'champion': return 'It was in the team that beat the Champion.';
     case 'legendary': return `It was there when you ${e.caught ? 'caught' : 'beat'} ${speciesName(e.species)}.`;
-    case 'nemesis': return e.how === 'beaten' ? `It ended ${e.name}, who had been after you.` : `It was ${e.name}, and after you, until you caught it.`;
+    case 'nemesis': return e.how === 'beaten' ? `It saw off ${e.name}, who had been after you.` : `It was ${e.name}, and after you, until you caught it.`;
     case 'bounty': return `It led the team that brought in ${e.target}.`;
   }
 }

@@ -56,6 +56,11 @@
   line-height: 1;
 }
 
+/* on the glass the lower edge is the thumbs': the line comes in from the top */
+:global(:root[data-touch]) .layer {
+  inset-block: calc(var(--hud-top) + var(--safe-t) + var(--s-3)) auto;
+}
+
 @keyframes come {
   from {
     opacity: 0;
