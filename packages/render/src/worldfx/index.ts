@@ -191,7 +191,6 @@ export class WorldFx {
     this.ambient.update(dtScaledMs, focus, daylight, this.d.camera);
     this.fish.update(dtScaledMs / 1000, focus, daylight);
     this.bells.update(dtScaledMs / 1000, this.d.camera, daylight);
-    this.ringForge.update(dtScaledMs / 1000);
     this.braziers.update(dtScaledMs, focus, !this.d.effects().shake);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
