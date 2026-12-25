@@ -264,7 +264,7 @@ Every night and drone layer names "one soft event on the first beat of every bar
 
 ## 5. AMBIENCE BEDS — 11
 
-5.1 **Rules.** One bed per biome, looped on the music bus at −12 dB under the theme (SPEC §20.7.4). Requested 62 s; `process` bakes a 2 s equal-power cross-fade from the tail into the head, giving a **60 s loop** that starts at 0 (beds have no pulse, so the loop is made, not found — IMPLEMENTATION-NOTES D2). Each prompt ends "Continuous and even from start to end so it can loop, no single event louder than the rest; any tonal element (chimes, hum) sits in `<the biome theme's key>`" and carries `key` so a wind chime cannot clash with the score. Negative for all beds: "music, melody, speech, words, voices, crowd chatter, sudden loud events, fade-in, fade-out, clipping, distortion". Target −16 LUFS, true peak ≤ −1 dBTP, loop: yes. No bed contains people: in Ewa the crowd is the players.
+5.1 **Rules.** One bed per biome, looped on the surroundings' own bus (§13; it was written for the music bus at −12 dB, and until 2026-12-25 nothing played it). Requested 62 s; `process` bakes a 2 s equal-power cross-fade from the tail into the head, giving a **60 s loop** that starts at 0 (beds have no pulse, so the loop is made, not found — IMPLEMENTATION-NOTES D2). Each prompt ends "Continuous and even from start to end so it can loop, no single event louder than the rest; any tonal element (chimes, hum) sits in `<the biome theme's key>`" and carries `key` so a wind chime cannot clash with the score. Negative for all beds: "music, melody, speech, words, voices, crowd chatter, sudden loud events, fade-in, fade-out, clipping, distortion". Target −16 LUFS, true peak ≤ −1 dBTP, loop: yes. No bed contains people: in Ewa the crowd is the players.
 
 5.2 **The beds.**
 
@@ -452,6 +452,25 @@ Amended 2026-12-10: the legendary trio of Body, Mind and Soul replaced Galaxion,
 | `anvil_strike` | sfx | 2 | 1.2 | -8 | 2 | P1 | S | One hammer strike on an anvil with a long bright metallic ring. | cinder and forge smithies (positional emitter) |
 | `bell_toll` | sfx | 1 | 3.5 | -8 | 1 | P1 | S | One distant, deep town bell toll with a long natural decay. | vesper and capital on the hour |
 | `pylon_crackle` | sfx | 2 | 1.5 | -10 | 2 | P1 | S | High-voltage crackle and buzz from a power line insulator, erratic. | storm biome pylons (positional emitter) |
+| `body_fall` | sfx | 2 | 0.8 | -3 | 2 | P1 | S | A heavy body goes down on earth: two dull contacts and a little dust. | a creature faints or is thrown |
+| `herd_run` | sfx | 2 | 2.6 | -8 | 1 | P1 | S | A small herd bolts over soft ground: many feet of small and middle animals, swelling fast, then going away. | a wild group flees |
+| `herd_stir` | sfx | 3 | 0.9 | -10 | 2 | P1 | S | A few animals shift in the grass: a hoof on soft ground, a rustle, a mouthful of grass torn off. | a wild group at rest |
+| `hit_body` | sfx | 4 | 0.35 | -0.5 | 3 | P1 | S | The weight under a hit: a dull low thump falling in pitch, a short soft slap of air at its front, no click, no ring. | under every damaging hit |
+| `loop_bike` | sfx | 1 | 4 (loop) | 0 | 1 | P1 | S | A bicycle rolling along a dirt road, seamless loop: an even tyre hum under soft regular freewheel ticks, no bell, no squeak. | riding the bike; the client changes the speed |
+| `loop_brook` | sfx | 1 | 12 (loop) | 0 | 2 | P1 | S | A small stream running over stones, seamless loop: a bright even trickle with many tiny bubbles, no birds, no splash. | near running water |
+| `loop_fire` | sfx | 1 | 10 (loop) | 0 | 2 | P1 | S | A camp fire up close, seamless loop: a soft low flame with dry irregular crackles over it, no voices, no wind. | near a camp fire or a hearth |
+| `loop_flight` | sfx | 1 | 8 (loop) | 0 | 1 | P1 | S | Air rushing past the ears in flight, seamless loop: full, low and buffeting, no whistle, no engine. | free flight and gliding |
+| `loop_hail` | sfx | 1 | 8 (loop) | 0 | 1 | P1 | S | Hail coming down, seamless loop: many small hard pellets on ground, dense and even, no thunder. | weather: hail |
+| `loop_lava` | sfx | 1 | 10 (loop) | 0 | 2 | P1 | S | A pool of lava, seamless loop: thick slow bubbles opening over a low rumble, dark, no hiss of steam. | near lava |
+| `loop_night` | sfx | 1 | 16 (loop) | 0 | 1 | P1 | S | A summer night outdoors, seamless loop: field crickets near and far over soft night air, no birds, no wind gusts. | the open air at night |
+| `loop_rain` | sfx | 1 | 12 (loop) | 0 | 1 | P1 | S | Steady rain on leaves and earth, seamless loop: even, close, single drops on leaves, no thunder, no wind. | weather: rain |
+| `loop_sand` | sfx | 1 | 10 (loop) | 0 | 1 | P1 | S | A sandstorm, seamless loop: a rough hiss of sand and grit in bursts over a low steady wind, no whistle. | weather: sandstorm |
+| `loop_shore` | sfx | 1 | 16 (loop) | 0 | 2 | P1 | S | A lake or sea shore, seamless loop: three small waves come up slowly, break softly and run back hissing over the sand, no gulls. | near a lake or the sea |
+| `loop_wind` | sfx | 1 | 14 (loop) | 0 | 1 | P1 | S | Open wind over a field, seamless loop: the full band, gentle slow swells, no whistle, no leaves. | the open air; the client filters it by slope and height |
+| `orb_land` | sfx | 2 | 0.55 | -1.5 | 1 | P1 | S | A small hard ball drops on ground: one dull knock and one small bounce. | the catch, as the orb lands |
+| `orb_pull` | sfx | 1 | 1.1 | -6 | 1 | P1 | S | A creature is drawn into a small orb: air sucked in with a rising shimmer, then a soft closing clack at 0.95 s. | the catch, as the creature goes in |
+| `wing_flap` | sfx | 3 | 0.5 | -7 | 3 | P1 | S | One stroke of big wings: a soft low whoomp of air with feathers on the way back. | a wing beat of a large flier |
+| `wings_burst` | sfx | 2 | 1 | -9 | 2 | P1 | S | A few small birds burst out of the grass: a rustle, many quick soft wing beats, thinning out as they go. | wild birds take off |
 | `raid_roar` | sfx | 1 | 2.5 | 0 | 1 | P2 | S | An enormous monster roar, deep and long, with a ground-shaking low end. | raid boss appears / phase change |
 | `raid_phase` | sfx | 1 | 2 | -4 | 1 | P2 | S | A massive impact boom with a shattering crack and a rising rumble, signalling a boss growing stronger. | raid phase ≥ 1 begins |
 | `sig_bankai_sever` | sfx | 1 | 2 | 6 | 1 | P2 | S | A low pressure drone, a blade drawn, a glint, a whoosh, a beat of silence, two razor cuts and an eerie ring. | bankaiser's signature (Bankai Sever), from the charge |
@@ -527,16 +546,17 @@ Amended 2026-12-10: the legendary trio of Body, Mind and Soul replaced Galaxion,
 | Bus / parameter | Value | How this bible uses it |
 |---|---|---|
 | master | 0 dB; compressor −12 dB threshold, knee 6, ratio 4, attack 3 ms, release 250 ms | catches stinger + battle peaks; nothing is mastered louder to fight it |
-| music | −6 dB | the four stems and the ambience bed (bed at a further −12 dB) |
+| music | −6 dB | the four stems |
+| surroundings | −9 dB, a slider of its own | the beds and the `loop_*` layers (§13) |
 | sfx | −3 dB | everything not `ui_*`, positional through the HRTF panner |
 | ui | −8 dB | `ui_*` including every stinger; non-positional |
 | duck | music −9 dB while dialogue or a modal is open; 250 ms attack, 600 ms release | `ui_stinger_beat` plays inside a duck, so it is written soft (§6.5) |
 | battle swap | world theme out 400 ms, battle theme in 400 ms; victory cue on the ui bus | intro stinger covers the swap; victory stingers resolve into the `victory` loop (§3.6) |
 | stems | threat 0 world / 1 battle / 1 raid phase ≥ 1; night by time of day; biome 1, 0 during handover; base 1 | the layer roles of §3.1 are written for exactly these gains |
 | harvested | all stems low-passed 1 200 Hz, Q 0.7; night 0 | §2.2 |
-| panner, listener | HRTF, inverse, ref 4, max 60, rolloff 1.5; listener = camera | sfx are mono and dry so the panner and reverb place them |
+| panner, listener | HRTF, inverse, ref 4, max 60, rolloff 1.5; the ears 3.2 m from the trainer toward the lens (§13) | sfx are mono and dry so the panner and reverb place them |
 | reverb send | outdoor 0.12, plaza 0.18, interior 0.35, cave/shrine/rift 0.50; algorithmic IRs 0.5 / 1.2 / 2.4 s | every sfx prompt asks for "dry, no room reverb" — the room comes from here, per zone |
-| polyphony | 24 voices, 40 ms per-id cooldown, ≤ 4 per id, quietest stolen | `maxConcurrent` per id ≤ 4 (§6.5) |
+| polyphony | 24 voices, 40 ms per-id cooldown, ≤ 4 per id, least important then softest stolen (§13.6) | `maxConcurrent` per id ≤ 4 (§6.5) |
 | ui levels | hover 0 (silent — no `ui_hover` clip exists), click −14, error −10, toast −12 dB | transcribed as those ids' `gainDb` |
 | loudness | stems −16 LUFS, sfx peaks ≤ −3 dBTP | §40.4.3 in `process`; sfx/ui at −20 LUFS |
 
@@ -664,3 +684,57 @@ pnpm --filter @ewa/audio-pipeline process               # then listen (§11) and
 - **Client (`packages/client`, not owned here):** implement `AudioDirector` per SPEC §20.7; the sfx hooks of §6.4; legendary battles keep the world theme with threat on and the harvest filter lifted (§2.5, §3.6), falling back to `raid`; stingers per §3.6; `step_flat` in harvested zones.
 - **SPEC proposals (§20.7.2), none built:** a `thinning` step (§2.3); the ambience bed rides the harvest filter (§2.3); constant layer trims (§7.3); start the incoming theme on the outgoing theme's next beat (§3.5).
 - **User:** supply `EWA_AUDIO_API_KEY` for Stability AI and approve the ~$100 spend (§9.3); then run §9.4 and the §11 listening pass.
+
+---
+
+## 13. THE WORLD IS HEARD (2026-12-25)
+
+13.1 **What was wrong.** On the default sliders the music arrives at about −66 LUFS, and out in the world it was the only sound there was. The
+eleven beds of §5 were built, shipped and never played; no footstep of §6 was ever asked for; rain fell without a sound. This chapter says
+what the world sounds like now. Where it differs from §5.1 and §7.1 (the beds on the music bus), this chapter wins.
+
+13.2 **The place** (`packages/client/src/audio/soundscape.ts`, levels in `LEVEL`). A bed carries the country, layers carry what changes.
+
+| what changes | what is heard |
+|---|---|
+| the hour | dusk (19 to 21) takes the birds out of the grove's bed (open to 900 Hz) and thins every other; crickets come in by country, an owl calls. The birds start again before the light does (from 4.5 h), two and a half times as often until eight |
+| the ground | wind by how far the spot stands over the ground 14 and 24 m round it: a hollow has a third of the wind of a plain, a ridge more than twice, and only there the high of it |
+| water | a brook runs, a lake or the sea laps, lava turns over: from the nearest open water, from about 40 m |
+| the weather | rain, hail and sand have a layer each; birds and crickets stop; thunder over storm country, far off anywhere it rains |
+| a fire | crackles where it stands, from about 30 m; the braziers of the forge towns from 12 m |
+| a wall | the same world, a third of it, without its top; a door is heard; the room answers (reverb) |
+| a battle | the same weather at 0.6: one listens to the battle |
+| a harvested place | keeps its air and loses its birds, its crickets and everything over 1.3 kHz (§1.2: thinning is subtraction from the top) |
+| wheels, wings | what one makes oneself: a freewheel, the air past the ears, a stroke of the wings while they climb |
+
+13.3 **A foot** (`steps.ts`). Render says when and where it lands, on the frame its dust goes up. One recording for the ground and at most one
+for what lies on it: turf is grass over earth, a dune is salt over sand, a deck over water is planks. A walk −2 dB, a run +2 dB and a little
+higher, a creep 11 dB down and dull. An Ewamon at the heel patters or treads by its height; one of 2 m and more is felt. Coming down from a
+hop is both feet and a thud.
+
+13.4 **A voice** (`cries.ts`, `cryVoices.ts`). See 13.7.
+
+13.5 **A blow** weighs what it takes. The hit's own sound from −10 to 0 dB and up to a seventh lower, under it `hit_body` from −17 to −1 dB,
+lower still on something big, and `impact_<type>` for what it was made of. A hit that takes a third brings a voice out.
+
+13.6 **Who wins.** The table of §7.1 with four classes: 0 texture (a stranger's step, a bird), 1 the world (your own step, a herd), 2 a
+creature or a move, 3 what the player waits for (a hit, the orb). A class 3 sound pushes the surroundings down 7 dB for its length. From an
+orb's first wobble to its answer the surroundings go down 17 dB: the silence is the sound.
+
+13.7 **How a voice is made.** The type clips of §6.5 are the raw material, never the cry itself: what kind of throat it is (from what the
+creature is, `CRY_OVERRIDES`, else from its types) chooses the recording; an evolution line shares one recording and one melody; the height
+sets pitch and length, about two octaves between 0.2 m and 4 m, with a low layer under most giants; stats and types set the temper, hard, falling and
+rough against soft, rising and clean; the id's seed shifts rhythm, interval and formant so that no two are alike. Six moods from the
+same throat: `call`, `glad`, `hurt`, `faint`, `alarm`, `small`. A new species needs nothing: its row is enough, an override says it better.
+
+| measured over all species (`cc0-tools/cries.py`) | before | after |
+|---|---|---|
+| pairs with the identical sound | 501 | 0 |
+| rank correlation of pitch / length with height | −0.04 / +0.13 | −0.69 / +0.66 |
+| attack, gentle against fierce (ms) | 78 / 96 | 65 / 27 |
+| centroid, gentle against fierce (Hz) | 1347 / 866 | 1132 / 662 |
+
+13.8 **What is measured and what is not.** `node scripts/sound-render.mjs` plays scenes through the game's own code into WAV files and
+`mixcheck.py` reads loudness, peaks, clicks and what stands over what. No human has heard any of it. Listen first to: `status_*` borrowed as
+throats (`dreambud`, `zaptus`, `gravelwisp`, `vespera`, `raikitsune`, `glowtent`, `meteorb`), the wind on a ridge (wind or noise?), and whether the
+held breath of a catch feels tense or broken.
