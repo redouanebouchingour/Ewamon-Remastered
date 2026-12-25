@@ -4,7 +4,7 @@
  */
 export type UiSound =
   | 'ui_click' | 'ui_tab' | 'ui_open' | 'ui_close' | 'ui_back' | 'ui_confirm' | 'ui_error' | 'ui_toast' | 'ui_notify'
-  | 'ui_shop_buy' | 'ui_shop_sell' | 'ui_shop_deny' | 'ui_item_use' | 'ui_heal' | 'ui_quest_done';
+  | 'ui_shop_buy' | 'ui_shop_sell' | 'ui_shop_deny' | 'ui_item_use' | 'ui_heal' | 'ui_quest_done' | 'ui_trade';
 
 let player: ((id: UiSound) => void) | null = null;
 
