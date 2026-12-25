@@ -415,3 +415,78 @@
     display: none;
   }
 }
+
+/* ---- by finger ---- */
+
+/* the selected card says so with its ring and its bar; on a phone the lift would push it under the header */
+:global(:root[data-touch]) .card:not(.selected):hover {
+  background: var(--bg-2);
+}
+
+:global(:root[data-touch]) .emptySlot:hover {
+  background: var(--bg-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+/* where it walks in the row: the two buttons that stand in for dragging */
+.order {
+  display: inline-flex;
+  gap: var(--s-3);
+}
+
+/* a phone: the six in one low row, the picture beside nothing, the detail right under them */
+:global(:root[data-phone]) .screen {
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .lineup {
+  padding-top: 0;
+}
+
+:global(:root[data-phone]) .selected,
+:global(:root[data-phone]) .selected:hover {
+  transform: none;
+}
+
+:global(:root[data-phone]) .art {
+  block-size: 72px;
+}
+
+:global(:root[data-phone]) .slotNo {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .info {
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+}
+
+:global(:root[data-phone]) .nameRow {
+  margin-block-end: auto;
+}
+
+:global(:root[data-phone]) .name {
+  min-block-size: 0;
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-phone]) .statusRow {
+  min-block-size: 0;
+}
+
+:global(:root[data-phone]) .hpRow {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) :is(.fieldPower, .fieldNone, .leadsTag) {
+  letter-spacing: 0.03em;
+}
+
+:global(:root[data-phone]) .emptySlot {
+  min-block-size: 150px;
+  padding: var(--s-3);
+}
+
+:global(:root[data-phone]) .emptyNo {
+  font-size: var(--t-h2);
+}

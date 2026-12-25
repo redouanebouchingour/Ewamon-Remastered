@@ -132,3 +132,36 @@
   justify-content: flex-end;
   text-align: right;
 }
+
+/* ---- by finger: a description is never cut, there is no tip to read the rest in ---- */
+
+:global(:root[data-touch]) .itemDesc {
+  display: block;
+  overflow: visible;
+}
+
+:global(:root[data-touch]) .item:hover {
+  background: none;
+}
+
+:global(:root[data-touch]) .item {
+  min-block-size: 56px;
+}
+
+:global(:root[data-phone]) .toolbar {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+:global(:root[data-phone]) .toolbar > [role='tablist'] {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+:global(:root[data-phone]) .search {
+  flex: 1 0 196px;
+}
+
+:global(:root[data-phone]) .item {
+  grid-template-columns: auto minmax(0, 1fr) 48px auto;
+}

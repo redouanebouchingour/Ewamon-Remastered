@@ -248,3 +248,27 @@
 
 .band[data-band='majin'] { color: #ff3048; }
 .band[data-band='tenjin'] { color: #f5c84c; }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .option:not(.on):hover:not(:disabled, :active) {
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+/* a phone: the banner small beside the choices, which are part of the page (no list within the list) */
+:global(:root[data-phone]) .editor {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .preview {
+  position: sticky;
+  inline-size: 240px;
+  padding: 0;
+}
+
+:global(:root[data-phone]) .pane {
+  max-block-size: none;
+  overflow: visible;
+}

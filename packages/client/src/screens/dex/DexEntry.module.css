@@ -1093,3 +1093,63 @@
     opacity: 0;
   }
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .chip {
+  position: relative;
+  min-inline-size: 60px;
+  min-block-size: 32px;
+  justify-content: center;
+}
+
+:global(:root[data-touch]) .chip::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+:global(:root[data-touch]) .switcher {
+  gap: var(--s-4);
+}
+
+:global(:root[data-touch]) .switchRow {
+  gap: var(--s-4) var(--s-3);
+}
+
+:global(:root[data-touch]) .chip:not(.chipOn):hover {
+  color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+/* a task is never cut: there is no tip to read the rest in */
+:global(:root[data-touch]) .taskTitle {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* a phone: the entry is the screen */
+:global(:root[data-phone]) .entry {
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+
+:global(:root[data-phone]) .hero {
+  gap: var(--s-5);
+}
+
+:global(:root[data-phone]) .name {
+  font-size: var(--t-h1);
+}
+
+:global(:root[data-phone]) .title {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .overview {
+  gap: var(--s-5);
+}
+
+:global(:root[data-phone]) .panel {
+  min-block-size: 0;
+}

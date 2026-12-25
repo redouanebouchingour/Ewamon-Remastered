@@ -240,3 +240,34 @@
   line-height: var(--lh-body);
   font-weight: 700;
 }
+
+/* ---- by finger: what a reward is, in full; a phone keeps the level and the bar on one line ---- */
+
+:global(:root[data-touch]) .summary {
+  display: block;
+  overflow: visible;
+}
+
+:global(:root[data-phone]) .track {
+  block-size: 248px;
+}
+
+:global(:root[data-phone]) .art {
+  block-size: 44px;
+}
+
+:global(:root[data-phone]) .hero {
+  gap: var(--s-5);
+  margin-bottom: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+}
+
+:global(:root[data-phone]) .levelBlock {
+  flex-direction: row;
+  gap: var(--s-3);
+  min-inline-size: 0;
+}
+
+:global(:root[data-phone]) .levelValue {
+  font-size: var(--t-h1);
+}

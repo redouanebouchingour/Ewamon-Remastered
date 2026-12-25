@@ -192,3 +192,28 @@
   animation: none;
   opacity: 0.8;
 }
+
+/* ---- by finger: 44 px high, or a small one that listens a little beyond its slab ---- */
+
+:global(:root[data-touch]) .button {
+  min-inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .sm {
+  block-size: 36px;
+}
+
+:global(:root[data-touch]) .sm::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+:global(:root[data-touch]) .button:hover:not(:disabled, :active) {
+  transform: none;
+}
+
+:global(:root[data-touch]) .ghost:hover:not(:disabled, :active)::before {
+  background: transparent;
+}

@@ -90,3 +90,52 @@ describe('TooltipHost', () => {
     expect(button.getAttribute('title')).toBe('Trainer level 13');
   });
 });
+
+describe('TooltipHost by finger', () => {
+  /** jsdom has no PointerEvent: a plain event that carries what the host reads */
+  const finger = (type: string, el: Element, at: { readonly clientY?: number } = {}): void => {
+    fireEvent(el, Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerType: 'touch', isPrimary: true, clientX: 20, clientY: 20, ...at }));
+  };
+
+  it('shows on a hold, stays after the lift, whose click presses nothing, and goes with the next touch', () => {
+    const pressed = vi.fn();
+    render(
+      <>
+        <TooltipHost />
+        <button type="button" title="Trainer level 12" onClick={pressed}>
+          Lv 12
+        </button>
+      </>,
+    );
+    const button = screen.getByRole('button');
+    finger('pointerdown', button);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => vi.advanceTimersByTime(60));
+    expect(screen.getByRole('tooltip').textContent).toBe('Trainer level 12');
+    finger('pointerup', button);
+    finger('pointerout', button);
+    fireEvent.click(button, { detail: 1 });
+    expect(pressed).not.toHaveBeenCalled();
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    finger('pointerdown', document.body);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(button.getAttribute('title')).toBe('Trainer level 12');
+  });
+
+  it('a tap only presses, and a finger that moves on scrolls', () => {
+    mount();
+    const button = screen.getByRole('button');
+    finger('pointerdown', button);
+    act(() => vi.advanceTimersByTime(120));
+    finger('pointerup', button);
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(button.getAttribute('title')).toBe('Trainer level 12');
+
+    finger('pointerdown', button);
+    finger('pointermove', button, { clientY: 60 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+});

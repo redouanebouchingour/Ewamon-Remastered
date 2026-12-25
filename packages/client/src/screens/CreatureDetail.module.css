@@ -288,3 +288,54 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+/* ---- a phone: less air, the same three columns ---- */
+
+:global(:root[data-phone]) .band {
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .bandCol {
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+
+:global(:root[data-phone]) .bandName {
+  font-size: var(--t-h1);
+}
+
+:global(:root[data-phone]) .stat {
+  grid-template-columns: 36px 40px minmax(0, 1fr);
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .statValue {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .tool {
+  padding: 0 var(--s-4) var(--s-4);
+}
+
+:global(:root[data-phone]) .tool > section > h4:first-child {
+  margin-inline-start: calc(var(--s-4) * -1);
+}
+
+:global(:root[data-phone]) .footer {
+  flex-wrap: wrap;
+}
+
+/* the moves carry their descriptions there: a row of their own, two beside each other */
+:global(:root[data-phone]) .bandMain {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:global(:root[data-phone]) .bandCol:last-child {
+  grid-column: 1 / -1;
+  box-shadow: inset 0 1px 0 var(--line-1);
+}
+
+:global(:root[data-phone]) .bandCol:last-child > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

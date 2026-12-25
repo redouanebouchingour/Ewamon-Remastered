@@ -81,3 +81,18 @@
   background: var(--accent);
   transform: translateX(20px);
 }
+
+/* by finger: the switch keeps its size and listens around it; the words beside it are its label too */
+:global(:root[data-touch]) .switch::before {
+  content: '';
+  position: absolute;
+  inset: -11px -9px;
+}
+
+:global(:root[data-touch]) .switch:hover:not(:disabled, :active) {
+  transform: none;
+}
+
+:global(:root[data-touch]) .toggle {
+  min-block-size: var(--control-lg);
+}

@@ -151,3 +151,19 @@
   align-items: center;
   gap: var(--s-3);
 }
+
+:global(:root[data-touch]) .name {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:global(:root[data-touch]) .pvpLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-lg);
+}

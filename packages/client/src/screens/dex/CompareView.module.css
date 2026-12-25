@@ -201,3 +201,12 @@
   font-weight: 700;
   text-transform: uppercase;
 }
+
+:global(:root[data-touch]) .card:hover:not(:active) {
+  background: var(--bg-1);
+}
+
+:global(:root[data-phone]) .compare {
+  gap: var(--s-4);
+  padding: var(--s-4);
+}

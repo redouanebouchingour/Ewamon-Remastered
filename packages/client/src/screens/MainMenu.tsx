@@ -13,6 +13,7 @@ import { openPhotoMode } from '../photo/state';
 import { panelHref } from '../state/panelMemory';
 import { useSessionStore } from '../state/session';
 import type { InputAction } from '../state/settings';
+import { touchView } from '../touch/device';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { cx } from '../ui/cx';
@@ -73,7 +74,10 @@ export function MainMenu() {
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key && !locked.has(n.to)) })).filter((g) => g.items.length > 0);
   const soon = [...locked.values()][0];
 
-  useEffect(() => grid.current?.querySelector<HTMLElement>('a')?.focus(), []);
+  // by finger there is nothing to walk with the arrows, and no entry stands out as chosen
+  useEffect(() => {
+    if (!touchView().touch) grid.current?.querySelector<HTMLElement>('a')?.focus();
+  }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const pos = (e.target as HTMLElement).closest<HTMLElement>('[data-at]')?.dataset['at']?.split(',').map(Number);
@@ -88,7 +92,7 @@ export function MainMenu() {
     <Panel title="Menu" eyebrow={zoneName(zoneId)} onClose={close}>
       <div ref={grid} className={s.grid} onKeyDown={onKeyDown}>
         {groups.map((g, c) => (
-          <section key={g.key} className={s.group} aria-label={g.label}>
+          <section key={g.key} className={cx(s.group, g.key === PHOTO_GROUP && s.longest)} aria-label={g.label}>
             <h3 className={s.heading}>{g.label}</h3>
             <ul className={s.list}>
               {g.items.map((n, r) => {

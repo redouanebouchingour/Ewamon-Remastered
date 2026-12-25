@@ -53,3 +53,15 @@
   gap: var(--s-3);
   margin-top: var(--s-4);
 }
+
+/* a phone has no height for the air around it */
+:global(:root[data-phone]) .empty {
+  gap: var(--s-2);
+  padding: var(--s-5);
+}
+
+:global(:root[data-phone]) .icon {
+  inline-size: 44px;
+  block-size: 44px;
+  margin-bottom: var(--s-2);
+}

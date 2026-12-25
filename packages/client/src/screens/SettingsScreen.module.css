@@ -262,3 +262,33 @@
   color: var(--text-hi);
   font-weight: 600;
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .moreHead {
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .key {
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-phone]) .control {
+  gap: var(--s-5);
+  padding: var(--s-2) 0;
+}
+
+:global(:root[data-phone]) .group + .group {
+  margin-block-start: var(--s-4);
+}
+
+/* a link in a sentence listens a little around itself */
+:global(:root[data-touch]) .tab a {
+  position: relative;
+}
+
+:global(:root[data-touch]) .tab a::after {
+  content: '';
+  position: absolute;
+  inset: -14px -4px;
+}

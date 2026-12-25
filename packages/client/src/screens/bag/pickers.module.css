@@ -70,3 +70,11 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--s-3);
 }
+
+:global(:root[data-touch]) .target:hover {
+  background: var(--bg-2);
+}
+
+:global(:root[data-phone]) .target {
+  padding: var(--s-2) var(--s-3);
+}

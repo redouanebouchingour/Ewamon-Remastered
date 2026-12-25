@@ -75,3 +75,8 @@
   font-size: var(--t-body);
   line-height: var(--lh-body);
 }
+
+:global(:root[data-phone]) .withDetail {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--s-4);
+}

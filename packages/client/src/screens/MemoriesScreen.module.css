@@ -97,3 +97,19 @@
     grid-column: 2;
   }
 }
+
+:global(:root[data-touch]) .row:hover:not(:active) {
+  background: transparent;
+}
+
+:global(:root[data-phone]) .screen {
+  gap: var(--s-5);
+}
+
+:global(:root[data-phone]) .row {
+  padding-block: var(--s-3);
+}
+
+:global(:root[data-touch]) .row {
+  min-block-size: 48px;
+}

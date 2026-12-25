@@ -607,3 +607,12 @@
   font-size: var(--t-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* a tablet: a finger high */
+:global(:root[data-touch]) :is(.link, .accountBtn) {
+  block-size: 44px;
+}
+
+:global(:root[data-touch]) .menuItem {
+  min-block-size: 44px;
+}

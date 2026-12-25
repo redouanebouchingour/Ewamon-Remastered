@@ -99,3 +99,25 @@
 .input:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent);
 }
+
+/* by finger: a larger knob, and a lane 44 px high that takes the touch while the page still scrolls up and down */
+:global(:root[data-touch]) .input {
+  block-size: var(--control-lg);
+  margin-block: calc(-1 * var(--s-3));
+  touch-action: pan-y;
+}
+
+:global(:root[data-touch]) .input::-webkit-slider-thumb {
+  inline-size: 26px;
+  block-size: 26px;
+  margin-top: calc(-1 * var(--s-3) - var(--s-1));
+}
+
+:global(:root[data-touch]) .input::-moz-range-thumb {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+:global(:root[data-touch]) .input:hover:not(:active)::-webkit-slider-thumb {
+  transform: none;
+}

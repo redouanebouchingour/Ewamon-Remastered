@@ -14,6 +14,7 @@ import type { BlockView } from '@ewa/protocol';
 import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { toast } from '../state/notifications';
+import { useTouchView } from '../touch/device';
 import { REDUCED_LOCKED } from '../state/effective';
 import { useEffectiveSettings } from '../state/applySettings';
 import { useUiStore } from '../state/ui';
@@ -146,6 +147,7 @@ export function keyLabel(code: string): string {
 }
 
 function PictureTab() {
+  const { touch, phone } = useTouchView();
   const g = useSettingsStore((st) => st.graphics);
   const set = useSettingsStore((st) => st.set);
   const eff = useEffectiveSettings();
@@ -154,7 +156,7 @@ function PictureTab() {
   const gl = api?.backend === 'webgl2';
   return (
     <div className={s.tab}>
-      <Row label="Quality" line="Low is made for laptops. Auto chooses for you.">
+      <Row label="Quality" line={touch ? 'Low is made for older phones. Auto chooses for you.' : 'Low is made for laptops. Auto chooses for you.'}>
         <Segmented<GraphicsQualitySetting>
           label="Quality"
           value={g.quality}
@@ -167,7 +169,7 @@ function PictureTab() {
           onChange={(v) => set('graphics', { quality: v })}
         />
       </Row>
-      <Row label="Frame rate cap" line="Lower keeps the computer cool and quiet. Unlimited draws more than the screen can show.">
+      <Row label="Frame rate cap" line={touch ? 'Lower keeps it cool and saves the battery. Unlimited draws more than the screen can show.' : 'Lower keeps the computer cool and quiet. Unlimited draws more than the screen can show.'}>
         <Segmented<'30' | '60' | '0' | '-1'>
           label="Frame rate cap"
           value={String(g.frameCap) as '30' | '60' | '0' | '-1'}
@@ -181,7 +183,8 @@ function PictureTab() {
         />
       </Row>
       <LookRow which="creaturesWorld" />
-      <Toggle label="Show FPS" description="Frames per second in the top bar." checked={g.showFps} onChange={(v) => set('graphics', { showFps: v })} />
+      {/* a phone has no top bar to show it in */}
+      {!phone && <Toggle label="Show FPS" description="Frames per second in the top bar." checked={g.showFps} onChange={(v) => set('graphics', { showFps: v })} />}
       <details className={s.more}>
         <summary className={s.moreHead}>Fine tuning</summary>
         <Row label="Render scale" line="75 % draws fewer pixels, for smoother frames.">
@@ -372,7 +375,26 @@ function ComfortPreview() {
   );
 }
 
+function HeldKeysRow() {
+  const held = useSettingsStore((st) => st.accessibility.heldKeys);
+  const set = useSettingsStore((st) => st.set);
+  return (
+    <Row label="Run and sneak" line="Hold the key, or press once to start and once more to stop.">
+      <Segmented<HeldKeys>
+        label="Run and sneak"
+        value={held}
+        options={[
+          { value: 'hold', label: 'Hold' },
+          { value: 'toggle', label: 'Press once' },
+        ]}
+        onChange={(v) => set('accessibility', { heldKeys: v })}
+      />
+    </Row>
+  );
+}
+
 function ComfortTab() {
+  const { touch } = useTouchView();
   const a = useSettingsStore((st) => st.accessibility);
   const set = useSettingsStore((st) => st.set);
   const eff = useEffectiveSettings();
@@ -451,19 +473,12 @@ function ComfortTab() {
         </Row>
         <Toggle label="Flashes" description="Bright flashes on hits and big moments. There are never more than three in a second; off, there are none." checked={a.screenFlash} onChange={(v) => put({ screenFlash: v })} />
       </Group>
-      <Group title="Hands">
-        <Row label="Run and sneak" line="Hold the key, or press once to start and once more to stop.">
-          <Segmented<HeldKeys>
-            label="Run and sneak"
-            value={a.heldKeys}
-            options={[
-              { value: 'hold', label: 'Hold' },
-              { value: 'toggle', label: 'Press once' },
-            ]}
-            onChange={(v) => put({ heldKeys: v })}
-          />
-        </Row>
-      </Group>
+      {/* the glass's own buttons are always a press; the keys of a keyboard are under Controls there */}
+      {!touch && (
+        <Group title="Hands">
+          <HeldKeysRow />
+        </Group>
+      )}
     </div>
   );
 }
@@ -527,6 +542,7 @@ export const BIND_GROUPS: readonly { readonly title: string; readonly actions: r
 ];
 
 function ControlsTab() {
+  const { touch } = useTouchView();
   const binds = useSettingsStore((st) => st.keybinds);
   const set = useSettingsStore((st) => st.set);
   const reset = useSettingsStore((st) => st.resetKeybinds);
@@ -602,10 +618,10 @@ function ControlsTab() {
     </table>
   );
 
-  return (
-    <div className={s.tab}>
+  const keys = (
+    <>
       <div className={l.rowBetween}>
-        <p className={l.muted}>Click a key, then press the new one. Esc cancels, Backspace clears.</p>
+        <p className={l.muted}>{touch ? 'Tap a key here, then press the new one. Esc cancels, Backspace clears.' : 'Click a key, then press the new one. Esc cancels, Backspace clears.'}</p>
         <Button size="sm" variant="ghost" icon="refresh" onClick={reset}>
           Reset the keys
         </Button>
@@ -622,8 +638,25 @@ function ControlsTab() {
           </Group>
         ),
       )}
-    </div>
+    </>
   );
+
+  // by finger the buttons on the glass are the controls; the keys wait, folded, for a keyboard
+  if (touch) {
+    return (
+      <div className={s.tab}>
+        <p className={l.muted}>The buttons on the screen are your controls. With a keyboard connected, these keys work too.</p>
+        <details className={s.more}>
+          <summary className={s.moreHead}>Keys of a keyboard</summary>
+          <div className={s.tab}>
+            {keys}
+            <HeldKeysRow />
+          </div>
+        </details>
+      </div>
+    );
+  }
+  return <div className={s.tab}>{keys}</div>;
 }
 
 /**

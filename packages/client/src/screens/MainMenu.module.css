@@ -173,3 +173,70 @@ button.entry {
     display: none;
   }
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .entry:hover:not(:focus-visible, :active) {
+  background: var(--bg-2);
+  color: var(--text-1);
+}
+
+:global(:root[data-touch]) .closed:hover:not(:focus-visible) {
+  background: var(--bg-1);
+}
+
+/* the keys of the world are the buttons on the glass */
+:global(:root[data-touch]) .keys {
+  display: none;
+}
+
+:global(:root[data-touch]) .entry kbd {
+  display: none;
+}
+
+/* a phone: everything on one screen. The longest group stands in two columns, so none is more than five high */
+:global(:root[data-phone]) .grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .longest {
+  grid-column: span 2;
+}
+
+:global(:root[data-phone]) .longest .list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2) var(--s-3);
+}
+
+:global(:root[data-phone]) .heading {
+  font-size: var(--t-caption);
+  letter-spacing: 0.05em;
+}
+
+:global(:root[data-phone]) .group {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .list {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .entry {
+  min-block-size: var(--control-lg);
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+}
+
+:global(:root[data-phone]) .label {
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-phone]) .note {
+  line-height: 1.15;
+}
+
+:global(:root[data-phone]) .soon {
+  margin-block-start: var(--s-4);
+}

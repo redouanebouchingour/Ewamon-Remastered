@@ -138,3 +138,21 @@
   line-height: var(--lh-body-lg);
   overflow-wrap: anywhere;
 }
+
+:global(:root[data-touch]) .member {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-phone]) .layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--s-4);
+}
+
+/* taller than the screen, so it goes with the page */
+:global(:root[data-phone]) .create {
+  position: static;
+  padding: var(--s-4);
+}

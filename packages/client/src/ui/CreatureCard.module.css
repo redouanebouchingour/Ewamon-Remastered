@@ -277,3 +277,19 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* by finger: what was tapped last does not stay enlarged */
+:global(:root[data-touch]) .interactive:hover:not(:active) {
+  transform: none;
+  background: var(--bg-2);
+  z-index: auto;
+}
+
+:global(:root[data-touch]) .interactive:not(.selected):hover:not(:active) {
+  border-color: var(--line-1);
+}
+
+:global(:root[data-phone]) .row {
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3);
+}

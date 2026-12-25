@@ -146,3 +146,13 @@
 .note p {
   margin: 0;
 }
+
+/* a line of the day is never cut: by finger there is no tip */
+:global(:root[data-touch]) .chipText {
+  white-space: normal;
+}
+
+:global(:root[data-phone]) .page {
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+}

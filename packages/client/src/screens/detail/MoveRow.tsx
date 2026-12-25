@@ -1,10 +1,12 @@
 /**
  * The one move row of the creature detail, its Teach lists and the learn-move prompt: the type icon, the name, then
  * type · power · accuracy, and PP or an action on the right. Its description shows in the app's tooltip on hover and
- * on keyboard focus: the row takes focus itself unless its action does (give that button the same `title`).
+ * on keyboard focus: the row takes focus itself unless its action does (give that button the same `title`). By finger
+ * there is no hover, so there it stands in the row.
  */
 import type { ReactNode } from 'react';
 import type { MoveDef } from '@ewa/core';
+import { useTouchView } from '../../touch/device';
 import { cx } from '../../ui/cx';
 import { TypeBadge } from '../../ui/TypeBadge';
 import s from './MoveRow.module.css';
@@ -35,13 +37,15 @@ export interface MoveRowProps {
 
 export function MoveRow({ move, pp, notes = [], action, focusable = true }: MoveRowProps) {
   const facts = [moveFacts(move), ...(pp === undefined ? [`${move.pp} PP`] : []), ...notes].join(' · ');
+  const { touch } = useTouchView();
   const low = pp !== undefined && pp.ppMax > 0 && pp.pp / pp.ppMax <= 0.25;
   return (
-    <li data-testid="moverow" className={s.row} title={move.description} tabIndex={focusable ? 0 : undefined}>
+    <li data-testid="moverow" className={s.row} title={touch ? undefined : move.description} tabIndex={focusable ? 0 : undefined}>
       <TypeBadge type={move.type} size="sm" compact />
       <span className={s.text}>
         <span className={s.name}>{move.id}</span>
         <span className={s.facts}>{facts}</span>
+        {touch && <span className={s.does}>{move.description}</span>}
       </span>
       {pp !== undefined && (
         <span className={cx(s.pp, low && s.low, pp.pp <= 0 && s.empty)}>

@@ -226,3 +226,16 @@
   background: var(--shiny-gold);
   color: var(--bg-0);
 }
+
+:global(:root[data-touch]) .fold {
+  align-items: center;
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .row:hover:not(:disabled, :active) {
+  box-shadow: none;
+}
+
+:global(:root[data-phone]) .panel {
+  padding-block: var(--s-1);
+}

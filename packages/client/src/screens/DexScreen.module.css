@@ -595,3 +595,73 @@
     font-size: var(--t-h3);
   }
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .search {
+  min-inline-size: 196px;
+}
+
+:global(:root[data-touch]) .entry:hover {
+  background: var(--bg-2);
+}
+
+:global(:root[data-touch]) .entry.unknown:hover {
+  background: var(--bg-1);
+}
+
+:global(:root[data-touch]) .row {
+  min-block-size: var(--control-lg);
+}
+
+/* a phone: the head is one line, and an open entry has the screen to itself (DexScreen.tsx) */
+:global(:root[data-phone]) .hero {
+  gap: var(--s-5);
+  margin-bottom: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+}
+
+:global(:root[data-phone]) .barWrap {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .legend {
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .views {
+  margin-bottom: var(--s-3);
+}
+
+:global(:root[data-phone]) .withDetail {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:global(:root[data-phone]) .rail {
+  display: none;
+}
+
+:global(:root[data-phone]) .grid {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .entry {
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-2) var(--s-3);
+}
+
+/* the number in the corner of a narrow tile stands over the picture, not behind it */
+:global(:root[data-phone]) .entry :is(.num, .newTag) {
+  z-index: 1;
+}
+
+:global(:root[data-phone]) .entry .num {
+  inset-block-start: 1px;
+  inset-inline-start: 1px;
+  padding-inline: var(--s-2);
+  background: var(--bg-2);
+}
+
+:global(:root[data-phone]) .entry .newTag {
+  inset-block-start: 1px;
+}

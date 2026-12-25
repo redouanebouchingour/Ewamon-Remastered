@@ -129,3 +129,57 @@
   font-size: var(--t-body);
   line-height: var(--lh-body);
 }
+
+/* ---- by finger: nothing is dragged, a creature is tapped and moved with its button ---- */
+
+/* the team is pinned to be dropped on; here it scrolls away */
+:global(:root[data-touch]) .partyStrip {
+  position: static;
+}
+
+:global(:root[data-touch]) .detailCol {
+  /* its own column to push up and down, beside a grid that stays where it is */
+  inset-block-start: 0;
+  max-block-size: calc(100vh - 310px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* a phone: the team scrolls away with the filters; the grid and the chosen creature side by side */
+:global(:root[data-phone]) .toolbar {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .search {
+  flex-basis: 180px;
+}
+
+:global(:root[data-phone]) .partyStrip {
+  gap: var(--s-4);
+  margin-bottom: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+}
+
+:global(:root[data-phone]) .partyTiles {
+  grid-template-columns: repeat(6, 60px);
+}
+
+:global(:root[data-phone]) .body {
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .withDetail {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+
+:global(:root[data-phone]) .withDetail .grid {
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+}
+
+:global(:root[data-phone]) .detailCol {
+  max-block-size: calc(100vh - 56px);
+}
+
+:global(:root[data-phone]) .moveBar {
+  padding: var(--s-3) var(--s-4);
+}

@@ -238,3 +238,65 @@
   font-size: var(--t-caption);
   text-decoration: line-through;
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .itemDesc {
+  display: block;
+  overflow: visible;
+}
+
+:global(:root[data-touch]) .quickBtn {
+  min-inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .quickBtn:hover:not(:disabled, :active) {
+  background: none;
+  color: var(--text-1);
+}
+
+:global(:root[data-phone]) .toolbar {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+:global(:root[data-phone]) .toolbar > [role='tablist'] {
+  flex: none;
+}
+
+:global(:root[data-phone]) .filters {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+:global(:root[data-phone]) .category {
+  flex-basis: 150px;
+}
+
+:global(:root[data-phone]) .item {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .buyCell {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .deal {
+  margin-block-end: var(--s-3);
+}
+
+/* a phone's row: what it costs and what you have, with the item */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+:global(:root[data-phone]) .qty {
+  flex-wrap: nowrap;
+}

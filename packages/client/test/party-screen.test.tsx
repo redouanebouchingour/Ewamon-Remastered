@@ -29,6 +29,7 @@ vi.mock('../src/net/api', async (importOriginal) => {
 import { partyAction } from '../src/app/actions';
 import { PartyScreen } from '../src/screens/PartyScreen';
 import { useSessionStore } from '../src/state/session';
+import { startTouchDevice } from '../src/touch/device';
 import { creature, meFixture } from './fixtures';
 
 function open() {
@@ -80,5 +81,21 @@ describe('the party lineup', () => {
     expect(screen.getAllByText('Catch another to walk with you')).toHaveLength(1);
     expect(screen.queryByText('Fill from your box')).toBeNull();
     expect(order()).toEqual(['A']);
+  });
+
+  it('by finger two buttons move the creature along the row, nothing is dragged, and it stays the one in hand', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('coarse'), addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const stop = startTouchDevice();
+    try {
+      open();
+      expect(document.querySelector('li[draggable="true"]')).toBeNull();
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move one place forward' }).disabled).toBe(true);
+      await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Move one place back' })));
+      expect(order().slice(0, 2)).toEqual(['B', 'A']);
+      expect(rove('A').getAttribute('aria-pressed')).toBe('true');
+    } finally {
+      stop();
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -15,6 +15,7 @@ import type { CreatureInstance } from '@ewa/core';
 import { displayName, itemInfo, maxHpOf, typesOf, wornForm } from '../data/content';
 import { openBuddyTalk } from '../state/buddy';
 import { useSessionStore } from '../state/session';
+import { useTouchView } from '../touch/device';
 import { Button } from '../ui/Button';
 import { badgesOf } from '../ui/CreatureCard';
 import type { CreatureBadge } from '../ui/CreatureCard';
@@ -143,6 +144,8 @@ function LineupCard({ creature: c, slot, selected, leads, tabIndex, onSelect }: 
 export function PartyScreen() {
   const close = useClosePanel();
   const navigate = useNavigate();
+  // by finger a held card would start the browser's own drag: there two buttons move it along the row
+  const { touch } = useTouchView();
   const party = useSessionStore((st) => st.inventory?.party ?? EMPTY);
   const boxEmpty = useSessionStore((st) => (st.inventory?.box.length ?? 0) === 0);
   const zoneId = useSessionStore((st) => st.zoneId);
@@ -216,7 +219,7 @@ export function PartyScreen() {
     <Panel
       title="Party"
       eyebrow={`${ordered.length} / 6 slots`}
-      subtitle="Drag to reorder, or Alt + arrow keys. The first creature leads every battle and walks with you; its type gives it a field power."
+      subtitle={`${touch ? '' : 'Drag to reorder, or Alt + arrow keys. '}The first creature leads every battle and walks with you; its type gives it a field power.`}
       onClose={close}
       actions={
         <>
@@ -254,7 +257,7 @@ export function PartyScreen() {
               <li
                 key={c.id}
                 className={cx(s.slot, dragFrom === i && s.dragging, dragOver === i && dragFrom !== i && s.dropTarget)}
-                draggable
+                draggable={!touch}
                 onDragStart={(e) => {
                   setDragFrom(i);
                   e.dataTransfer.effectAllowed = 'move';
@@ -318,6 +321,26 @@ export function PartyScreen() {
                   >
                     Talk
                   </Button>
+                  {touch && ordered.length > 1 && (
+                    <span className={s.order} role="group" aria-label={`Move ${displayName(selected)} in the row`}>
+                      {([-1, 1] as const).map((step) => (
+                        <Button
+                          key={step}
+                          size="sm"
+                          icon={step < 0 ? 'chevronLeft' : 'chevronRight'}
+                          ariaLabel={step < 0 ? 'Move one place forward' : 'Move one place back'}
+                          disabled={!fetcher.idle || selectedIndex + step < 0 || selectedIndex + step >= ordered.length}
+                          onClick={() => {
+                            // it stays the one in hand, also when nothing was picked yet (then the first is)
+                            select(selected.id);
+                            commit(moveInOrder(ordered.map((c) => c.id), selectedIndex, selectedIndex + step));
+                          }}
+                        >
+                          {null}
+                        </Button>
+                      ))}
+                    </span>
+                  )}
                   {selectedIndex > 0 ? (
                   <Button
                     variant="primary"

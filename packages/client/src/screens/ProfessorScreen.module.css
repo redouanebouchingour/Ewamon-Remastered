@@ -206,3 +206,27 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .chip {
+  min-block-size: var(--control-lg);
+  padding-inline: var(--s-4);
+}
+
+:global(:root[data-touch]) .chip:hover:not(:active) {
+  background: transparent;
+  color: var(--text-1);
+}
+
+:global(:root[data-touch]) .input {
+  block-size: var(--control-lg);
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-touch]) .dexLink {
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+}

@@ -66,3 +66,17 @@
   font-size: var(--t-caption);
   font-weight: 700;
 }
+
+/* by finger nothing hovers: the description stands in the row, under what it costs */
+.does {
+  margin-block-start: var(--s-1);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+:global(:root[data-touch]) .name {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

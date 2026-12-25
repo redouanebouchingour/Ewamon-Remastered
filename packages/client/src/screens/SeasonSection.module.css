@@ -102,3 +102,10 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+
+:global(:root[data-touch]) .factions {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+}

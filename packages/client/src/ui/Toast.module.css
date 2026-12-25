@@ -82,3 +82,15 @@
 .danger .mark {
   background: var(--danger);
 }
+
+/* by finger: the cross keeps its size and listens around it */
+:global(:root[data-touch]) .dismiss {
+  position: relative;
+}
+
+:global(:root[data-touch]) .dismiss::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+

@@ -11,6 +11,7 @@
  * on buy and sell (`dealBuyPrice` / `dealSellPrice`), the client never sends a price.
  */
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useLoaderData, useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { tmMoveOf } from '@ewa/content';
@@ -24,6 +25,7 @@ import { nearestShop } from '../guide/zones';
 import { useSessionStore } from '../state/session';
 import { dealLabel, liveDeal, openHaggle, useHaggleStore } from '../state/haggle';
 import { useUiStore } from '../state/ui';
+import { useTouchView } from '../touch/device';
 import { noDashes } from '../talk/llm';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -96,7 +98,8 @@ function PriceCell({ r }: { readonly r: Row }) {
   );
 }
 
-function ItemName({ info }: { readonly info: ItemInfo }) {
+/** `children`: what stands under the description (a phone's price and how many you have) */
+function ItemName({ info, children }: { readonly info: ItemInfo; readonly children?: ReactNode }) {
   return (
     <span className={s.item}>
       <span className={s.itemIcon} data-kind={info.kind} aria-hidden>
@@ -107,6 +110,7 @@ function ItemName({ info }: { readonly info: ItemInfo }) {
         <span className={s.itemDesc} title={info.description}>
           {info.description}
         </span>
+        {children}
       </span>
     </span>
   );
@@ -181,6 +185,7 @@ export function ShopScreen() {
   const money = useSessionStore((st) => st.inventory?.money ?? 0);
   const items = useSessionStore((st) => st.inventory?.items);
   const badges = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
+  const { phone } = useTouchView();
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'sell' ? 'sell' : 'buy';
   const [qty, setQty] = useState<Readonly<Record<string, number>>>({});
@@ -317,6 +322,29 @@ export function ShopScreen() {
     },
   ];
 
+  // a phone is too narrow for five columns: the price and what you have stand with the item
+  const fold = (columns: TableColumn<Row>[]): TableColumn<Row>[] =>
+    !phone
+      ? columns
+      : columns
+          .filter((c) => c.key !== 'owned' && c.key !== 'price')
+          .map((c) =>
+            c.key === 'qty'
+              ? { ...c, width: 284 }
+              : c.key !== 'item'
+              ? { ...c, width: 140 }
+              : {
+                  ...c,
+                  render: (r) => (
+                    <ItemName info={r.info}>
+                      <span className={s.facts}>
+                        <PriceCell r={r} /> each <span aria-hidden>·</span> you have {r.owned}
+                      </span>
+                    </ItemName>
+                  ),
+                },
+          );
+
   return (
     <Panel
       title="Shop"
@@ -369,7 +397,7 @@ export function ShopScreen() {
       <Table
         key={tab}
         caption={tab === 'buy' ? 'Items for sale' : 'Items you can sell'}
-        columns={tab === 'buy' ? buyColumns : sellColumns}
+        columns={fold(tab === 'buy' ? buyColumns : sellColumns)}
         rows={rows}
         rowKey={(r) => r.info.id}
         sort={sort}

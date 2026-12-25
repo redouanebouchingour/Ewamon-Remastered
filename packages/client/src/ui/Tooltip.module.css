@@ -49,6 +49,12 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
+/* by finger a tip is held out of a thing, not a word selected in it */
+:global(:root[data-touch] :is([title], [data-held])) {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 @keyframes tip-in {
   from {
     opacity: 0;

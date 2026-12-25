@@ -76,3 +76,38 @@
   background: var(--bg-0);
   color: var(--text-hi);
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .tab {
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .tab:hover:not(:active) {
+  transform: none;
+}
+
+:global(:root[data-touch]) .tab:not(.selected):hover {
+  color: var(--text-2);
+}
+
+/* one row that is pushed along with a finger; the slanted slab keeps its corners inside it */
+:global(:root[data-touch]) .tabs {
+  max-inline-size: 100%;
+  padding-inline: var(--s-2);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+:global(:root[data-touch]) .tabs::-webkit-scrollbar {
+  display: none;
+}
+
+:global(:root[data-touch]) .tab {
+  flex: none;
+}
+
+:global(:root[data-phone]) .tab {
+  padding-block: var(--s-3);
+}

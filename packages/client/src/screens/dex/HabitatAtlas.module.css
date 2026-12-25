@@ -141,3 +141,16 @@
   line-height: var(--lh-caption);
   font-variant-numeric: tabular-nums;
 }
+
+:global(:root[data-touch]) .mon:hover:not(:active) {
+  background: var(--bg-1);
+}
+
+:global(:root[data-phone]) .atlas {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .zone {
+  gap: var(--s-3);
+  padding: var(--s-4);
+}

@@ -142,3 +142,80 @@
   opacity: 0.6;
   pointer-events: none;
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .close {
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .close:hover:not(:active) {
+  transform: none;
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+/* what the on-screen keyboard covers is no part of the page */
+:global(:root[data-touch]) .body {
+  border-block-end: var(--keyboard) solid transparent;
+  overscroll-behavior: contain;
+}
+
+/* a phone: the panel is the screen, and height is what is scarce. One line for the title; the toolbar scrolls with the rest */
+:global(:root[data-phone]) .panel {
+  /* clear of the notch and the round corners; the bar at the bottom lies over the last bit of padding */
+  border: solid var(--bg-1);
+  border-width: var(--safe-t) var(--safe-r) 0 var(--safe-l);
+  border-radius: 0;
+  box-shadow: none;
+  block-size: 100%;
+}
+
+:global(:root[data-phone]) .header {
+  align-items: center;
+  flex: none;
+  min-block-size: var(--control-lg);
+  gap: var(--s-4);
+  padding: 0 0 0 var(--s-5);
+}
+
+:global(:root[data-phone]) .heading {
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .title {
+  flex: none;
+  gap: var(--s-3);
+  font-size: var(--t-h2);
+  white-space: nowrap;
+}
+
+/* the line under the title, or else the small line over it, stands beside it */
+:global(:root[data-phone]) .eyebrow {
+  order: 1;
+  font-size: var(--t-caption);
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+}
+
+:global(:root[data-phone]) .eyebrow:has(~ .subtitle) {
+  display: none;
+}
+
+:global(:root[data-phone]) .subtitle {
+  line-height: 1.15;
+}
+
+:global(:root[data-phone]) .toolbar {
+  padding: 0 0 var(--s-4);
+  border-bottom: 0;
+}
+
+/* no heavier than .body itself: a screen that has its own padding keeps it */
+:where(:global(:root[data-phone])) .body {
+  padding: var(--s-4) var(--s-5) var(--s-6);
+}

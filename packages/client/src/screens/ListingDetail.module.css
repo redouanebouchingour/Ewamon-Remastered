@@ -42,3 +42,13 @@
   padding: var(--s-2) 0;
   border-bottom: 1px solid var(--line-1);
 }
+
+:global(:root[data-touch]) .close {
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .close:hover:not(:active) {
+  background: var(--bg-3);
+  color: var(--text-2);
+}

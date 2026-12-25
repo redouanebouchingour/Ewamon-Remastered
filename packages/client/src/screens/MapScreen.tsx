@@ -10,7 +10,7 @@
  * move the cursor along the road that leaves that way, or else to the nearest place in that direction.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { SHADOW_MAX, allZones } from '@ewa/content';
 import type { Biome, LinkDir, UtopiaCamp, ZoneId } from '@ewa/content';
@@ -26,6 +26,7 @@ import { speciesName } from '../data/content';
 import { getWorldSession } from '../net/WorldSession';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
+import { useTouchView } from '../touch/device';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
@@ -38,6 +39,12 @@ import { EmptyState } from '../ui/EmptyState';
 import s from './MapScreen.module.css';
 import { useClosePanel } from './shared';
 
+/** on a phone's small map two names stand at another side of their town, clear of the next one's */
+const PHONE_LABEL: Partial<Record<ZoneId, string>> = { stormrook: 'e', skyrend: 's' };
+/** east of this (map pixels) a name ends at the map's edge instead of running over it */
+const PHONE_EDGE = 235;
+/** px round a tap in which a place counts as meant */
+const FINGERTIP = 48;
 const NO_FLAGS: readonly string[] = [];
 const NO_BADGES: readonly BadgeId[] = [];
 
@@ -152,6 +159,7 @@ export function MapScreen() {
 
 function WorldMap({ close }: { readonly close: () => void }) {
   const navigate = useNavigate();
+  const { touch, phone } = useTouchView();
   const current = useSessionStore((st) => st.zoneId);
   const flags = useSessionStore((st) => st.progression?.flags ?? NO_FLAGS);
   const earned = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
@@ -203,6 +211,18 @@ function WorldMap({ close }: { readonly close: () => void }) {
   const camps = useMemo(() => campsFound(byId.get('ewa_utopia')!, flags), [flags]);
   const node = byId.get(selected)!;
 
+  /** by finger: the place nearest to the tap, when there is one within a fingertip */
+  const pickNearest = (e: MouseEvent<HTMLOListElement>): void => {
+    const box = e.currentTarget.getBoundingClientRect();
+    let best: { readonly id: ZoneId; readonly d: number } | null = null;
+    for (const n of MAP_NODES) {
+      const spot = REGION_SPOTS[n.id];
+      const d = Math.hypot(box.left + (spot.x / REGION_W) * box.width - e.clientX, box.top + (spot.y / REGION_H) * box.height - e.clientY);
+      if (d < FINGERTIP && (best === null || d < best.d)) best = { id: n.id, d };
+    }
+    if (best !== null) select(best.id, false);
+  };
+
   return (
     <Panel title="World map" eyebrow={`${visited.size} of ${MAP_NODES.length} explored`} onClose={close} bodyClassName={s.body}>
       <div className={s.layout}>
@@ -216,7 +236,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
               const p = CAMP_SPOTS.get(c.id)!;
               return <span key={c.id} className={s.camp} style={cssVars({ '--x': pct(p.x, REGION_W), '--y': pct(p.y, REGION_H) })} title={c.name} aria-hidden />;
             })}
-            <ol className={s.markers} aria-label="Zones">
+            <ol className={s.markers} aria-label="Zones" onClick={touch ? pickNearest : undefined}>
               {MAP_NODES.map((n) => {
                 const spot = REGION_SPOTS[n.id];
                 const isVisited = visited.has(n.id);
@@ -246,8 +266,8 @@ function WorldMap({ close }: { readonly close: () => void }) {
                     >
                       <span className="visually-hidden">{n.name}</span>
                     </button>
-                    <span className={cx(s.label, s[`label_${spot.label}`])} aria-hidden>
-                      {n.name}
+                    <span className={cx(s.label, s[`label_${(phone ? PHONE_LABEL[n.id] : undefined) ?? spot.label}`], phone && spot.x > PHONE_EDGE && s.labelEdge)} aria-hidden>
+                      {phone ? n.name.split(',')[0] : n.name}
                     </span>
                     {n.id === selected && <span className={s.cursor} aria-hidden />}
                     {n.id === goal && (
@@ -290,7 +310,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
             <span className={s.legendItem}>
               <span className={cx(s.swatch, s.swatchShadow)} /> Shadow
             </span>
-            <span className={s.legendHint}>Arrow keys move the cursor</span>
+            <span className={s.legendHint}>{touch ? 'Tap a place' : 'Arrow keys move the cursor'}</span>
           </div>
         </div>
         <PlaceCard

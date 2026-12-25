@@ -274,3 +274,29 @@
   font-size: var(--t-body);
   line-height: var(--lh-body);
 }
+
+/* ---- a phone: less air ---- */
+
+:global(:root[data-phone]) .split {
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .splitNarrow {
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .stackLg {
+  gap: var(--s-4);
+}
+
+/* taller than the screen: it goes with the page */
+:global(:root[data-phone]) .detail {
+  position: static;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+
+:global(:root[data-phone]) .toolbar {
+  gap: var(--s-3);
+}

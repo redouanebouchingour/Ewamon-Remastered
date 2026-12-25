@@ -72,3 +72,14 @@
   display: inline-flex;
   gap: var(--s-2);
 }
+
+:global(:root[data-touch]) .link {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .strong {
+  white-space: normal;
+}

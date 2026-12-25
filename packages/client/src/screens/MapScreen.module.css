@@ -672,3 +672,90 @@
   font-size: var(--t-body);
   line-height: var(--lh-body);
 }
+
+/* ---- by finger: a tap anywhere on the map picks the place nearest to it (MapScreen.tsx), so no marker has to be hit ---- */
+
+:global(:root[data-touch]) .markers {
+  cursor: pointer;
+}
+
+:global(:root[data-touch]) .marker:hover {
+  transform: translate(-50%, -50%);
+}
+
+:global(:root[data-touch]) .route .marker:hover {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+:global(:root[data-touch]) .route:not(.selected):hover .label {
+  display: none;
+}
+
+:global(:root[data-touch]) .road {
+  min-inline-size: var(--control-lg);
+  min-block-size: 36px;
+  padding-inline: var(--s-3);
+}
+
+:global(:root[data-touch]) .roads {
+  gap: var(--s-3);
+}
+
+:global(:root[data-touch]) .road {
+  position: relative;
+}
+
+:global(:root[data-touch]) .road::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+:global(:root[data-touch]) .road:hover:not(:active) {
+  border-color: var(--line-2);
+  color: var(--text-1);
+}
+
+/* a phone: the whole map as high as the screen leaves room for, the chosen place beside it */
+:global(:root[data-phone]) .layout {
+  grid-template-columns: minmax(0, calc((100vh - 76px) * 1.6)) minmax(220px, 1fr);
+  gap: var(--s-4);
+}
+
+:global(:root[data-phone]) .card {
+  gap: var(--s-3);
+  min-block-size: 0;
+  padding: var(--s-4);
+}
+
+/* the way there is what the card is for: right under the name */
+:global(:root[data-phone]) .cardFoot {
+  order: -1;
+  margin-block-start: 0;
+  padding-block-start: 0;
+}
+
+:global(:root[data-phone]) :is(.cardHead, .cardName) {
+  order: -2;
+}
+
+:global(:root[data-phone]) .fact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-1);
+}
+
+/* the names of the towns; a landmark tells its own once it is picked, like a route does */
+:global(:root[data-phone]) .label {
+  /* over the road signs beside it */
+  z-index: 1;
+  letter-spacing: 0;
+}
+
+:global(:root[data-phone]) .story:not(.selected, .current) .label {
+  display: none;
+}
+
+:global(:root[data-phone]) .labelEdge {
+  inset-inline: auto -34px;
+  transform: none;
+}

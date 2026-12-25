@@ -231,3 +231,11 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+:global(:root[data-touch]) .ghost:hover:not(:active) {
+  background: var(--bg-2);
+}
+
+:global(:root[data-phone]) .screen {
+  gap: var(--s-4);
+}

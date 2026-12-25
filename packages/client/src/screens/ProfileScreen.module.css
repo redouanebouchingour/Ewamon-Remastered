@@ -220,3 +220,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+:global(:root[data-touch]) .publicLink {
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .characterName {
+  white-space: normal;
+}

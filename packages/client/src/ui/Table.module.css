@@ -108,3 +108,32 @@
 .empty {
   padding: var(--s-7) var(--s-6);
 }
+
+/* by finger: every column that sorts says so, and the heading's whole cell is the button */
+:global(:root[data-touch]) .sortBtn {
+  position: relative;
+  min-block-size: 28px;
+}
+
+:global(:root[data-touch]) .sortBtn::after {
+  content: '';
+  position: absolute;
+  inset: -8px -12px;
+}
+
+:global(:root[data-touch]) .sortIcon {
+  opacity: 0.6;
+}
+
+:global(:root[data-touch]) .sortActive .sortIcon {
+  opacity: 1;
+}
+
+:global(:root[data-touch]) .clickable:not(.selected):hover:not(:active) {
+  background: none;
+}
+
+:global(:root[data-phone]) .th,
+:global(:root[data-phone]) .td {
+  padding-inline: var(--s-4);
+}

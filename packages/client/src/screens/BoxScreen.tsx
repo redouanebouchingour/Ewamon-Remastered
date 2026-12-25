@@ -12,6 +12,7 @@ import { TYPE_NAMES } from '@ewa/core';
 import type { CreatureInstance, TypeName } from '@ewa/core';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
+import { useTouchView } from '../touch/device';
 import { Button } from '../ui/Button';
 import type { CardPress } from '../ui/CreatureCard';
 import { EmptyState } from '../ui/EmptyState';
@@ -68,6 +69,8 @@ export function BoxScreen() {
   /** the ids picked in Select mode, in the order they were picked; null = not selecting */
   const [picks, setPicks] = useState<readonly string[] | null>(null);
   const drag = useTileDrag();
+  // by finger a creature is tapped, then moved with its button: a held tile would start the browser's own drag
+  const { touch } = useTouchView();
 
   const q = params.get('q') ?? '';
   const type = (params.get('type') ?? '') as TypeName | '';
@@ -167,7 +170,7 @@ export function BoxScreen() {
       tabIndex={(side === 'party' ? partyRove : gridRove).tabIndexOf(c.id)}
       onPress={press}
       drag={{
-        ...(selecting ? {} : drag.source(c.id, side)),
+        ...(selecting || touch ? {} : drag.source(c.id, side)),
         ...(side === 'party' ? drag.target(c.id, 'box', (id) => withdraw(id, c.id)) : {}),
       }}
     />
@@ -179,7 +182,7 @@ export function BoxScreen() {
     <Panel
       title="Box"
       eyebrow={`${box.length} stored`}
-      subtitle="Everything you catch with a full party waits here. Drag a creature to or from your party."
+      subtitle={`Everything you catch with a full party waits here. ${touch ? 'Tap a creature to move it to or from your party.' : 'Drag a creature to or from your party.'}`}
       onClose={close}
       actions={
         <Button icon="party" onClick={() => void navigate('/play/party')}>
@@ -208,7 +211,7 @@ export function BoxScreen() {
               ]}
               onChange={(v) => setParam('sort', v)}
             />
-            <Button icon="check" pressed={selecting} title="Pick several creatures (or Ctrl / Shift + click one)" onClick={() => setPicks(selecting ? null : [])}>
+            <Button icon="check" pressed={selecting} title={touch ? 'Pick several creatures' : 'Pick several creatures (or Ctrl / Shift + click one)'} onClick={() => setPicks(selecting ? null : [])}>
               Select
             </Button>
           </div>

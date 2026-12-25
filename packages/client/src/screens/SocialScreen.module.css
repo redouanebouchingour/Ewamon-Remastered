@@ -173,3 +173,35 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .remove {
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .msgLink {
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .convLink {
+  min-block-size: var(--control-lg);
+  justify-content: center;
+}
+
+:global(:root[data-touch]) .friend:hover {
+  background: var(--bg-2);
+}
+
+:global(:root[data-touch]) .friendActions {
+  flex-wrap: wrap;
+}
+
+:global(:root[data-phone]) .friend {
+  padding: var(--s-3) var(--s-4);
+}
+
+:global(:root[data-phone]) .right {
+  min-block-size: 280px;
+}

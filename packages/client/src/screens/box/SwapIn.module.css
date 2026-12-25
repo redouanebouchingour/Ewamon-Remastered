@@ -27,3 +27,18 @@
 .member:active {
   transform: scale(0.95);
 }
+
+:global(:root[data-touch]) .members {
+  flex-wrap: wrap;
+}
+
+:global(:root[data-touch]) .member {
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+  place-items: center;
+  background: var(--bg-3);
+}
+
+:global(:root[data-touch]) .member:hover:not(:active) {
+  box-shadow: none;
+}

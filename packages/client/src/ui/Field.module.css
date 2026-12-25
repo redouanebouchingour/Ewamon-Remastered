@@ -222,3 +222,41 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- by finger: 16 px letters (a phone zooms the page into a smaller field), 44 px to press ---- */
+
+:global(:root[data-touch]) .input,
+:global(:root[data-touch]) .stepInput {
+  font-size: var(--t-body-lg);
+}
+
+:global(:root[data-touch]) .segmented {
+  max-inline-size: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+:global(:root[data-touch]) .segment {
+  flex: none;
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .segment:not(.segmentOn):hover {
+  color: var(--text-2);
+}
+
+:global(:root[data-touch]) .stepBtn {
+  inline-size: var(--control-lg);
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .stepBtn:hover:not(:disabled, :active) {
+  background: none;
+  color: var(--text-1);
+}
+
+:global(:root[data-touch]) .stepInput {
+  inline-size: 48px;
+  block-size: var(--control-lg);
+}

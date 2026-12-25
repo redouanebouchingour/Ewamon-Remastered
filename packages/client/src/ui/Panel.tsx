@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import s from './Panel.module.css';
 import { rememberScroll, scrollOf } from '../state/panelMemory';
+import { useTouchView } from '../touch/device';
 import { cx } from './cx';
 import { ghostExit } from './ghostExit';
 import { Icon } from './Icon';
@@ -25,6 +26,8 @@ export function Panel({ title, subtitle, actions, onClose, children, className, 
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // a phone has no height for a bar that stays: there it scrolls away with what is under it
+  const { phone } = useTouchView();
   // an opened panel takes the keyboard: its body, so the arrows and Page Down scroll and Tab starts inside
   useFocusTrap(ref, onClose !== undefined, { first: () => body.current });
 
@@ -77,8 +80,9 @@ export function Panel({ title, subtitle, actions, onClose, children, className, 
           )}
         </div>
       </header>
-      {toolbar !== undefined && <div className={s.toolbar}>{toolbar}</div>}
+      {toolbar !== undefined && !phone && <div className={s.toolbar}>{toolbar}</div>}
       <div ref={body} tabIndex={-1} className={cx(s.body, refreshing && s.refreshing, bodyClassName)} aria-busy={refreshing || undefined}>
+        {toolbar !== undefined && phone && <div className={s.toolbar}>{toolbar}</div>}
         {children}
       </div>
     </section>

@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import s from './Tabs.module.css';
+import { touchView } from '../touch/device';
 import { cx } from './cx';
 
 export interface TabsProps<K extends string> {
@@ -14,6 +15,16 @@ export interface TabsProps<K extends string> {
 
 export function Tabs<K extends string>({ tabs, value, onChange, className, label }: TabsProps<K>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const strip = useRef<HTMLDivElement>(null);
+  // by finger the strip is one row that may be wider than the screen: the open tab is in sight, with a bit of its neighbour
+  const at = tabs.findIndex((t) => t.key === value);
+  useEffect(() => {
+    const row = strip.current;
+    const tab = refs.current[at];
+    if (!touchView().touch || row === null || tab === null || tab === undefined) return;
+    const left = tab.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+    row.scrollLeft = left - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [at]);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const i = tabs.findIndex((t) => t.key === value);
     let next = -1;
@@ -28,7 +39,7 @@ export function Tabs<K extends string>({ tabs, value, onChange, className, label
     refs.current[next]?.focus();
   };
   return (
-    <div data-testid="tabs" role="tablist" aria-label={label} className={cx(s.tabs, className)} onKeyDown={onKeyDown}>
+    <div ref={strip} data-testid="tabs" role="tablist" aria-label={label} className={cx(s.tabs, className)} onKeyDown={onKeyDown}>
       {tabs.map((t, i) => {
         const selected = t.key === value;
         return (

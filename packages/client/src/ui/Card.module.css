@@ -33,3 +33,8 @@
 .selected.interactive:hover {
   border-color: var(--accent-hi);
 }
+
+:global(:root[data-touch]) .interactive:not(.selected):hover:not(:active) {
+  border-color: var(--line-1);
+  background: var(--bg-2);
+}

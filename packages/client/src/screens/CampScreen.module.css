@@ -210,3 +210,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+:global(:root[data-touch]) .earnedOne {
+  min-block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .earnedOne:hover:not(:active) {
+  background: var(--bg-3);
+}
+
+:global(:root[data-touch]) .name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:global(:root[data-phone]) .screen {
+  gap: var(--s-4);
+}

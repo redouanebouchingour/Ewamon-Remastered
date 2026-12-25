@@ -6,7 +6,7 @@
  * folds the list into a rail of rows beside the entry (screens/dex/DexEntry.tsx). Filters, sort and density live in the
  * URL (screens/dex/dexList.ts); arrow keys walk the tiles, `[` / `]` the entries.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import type { BadgeId, Stage, ZoneId } from '@ewa/content';
@@ -18,6 +18,7 @@ import type { DexState } from '../data/dexInfo';
 import { buddyPlace } from '../state/buddy';
 import { seenSights } from '../scene/wild/memory';
 import { toProgressionDelta, useSessionStore } from '../state/session';
+import { useTouchView } from '../touch/device';
 import { apiFetch } from '../net/api';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
@@ -196,6 +197,25 @@ export function DexScreen() {
   const prev = at > 0 ? rows[at - 1] : undefined;
   const next = at !== -1 && at < rows.length - 1 ? rows[at + 1] : undefined;
 
+  // a phone shows either the list or one entry, never both beside each other: an entry begins at its top, and the way
+  // back leads to where the list was left
+  const { phone } = useTouchView();
+  const reading = phone && selected !== null && cmp.length === 0 && view === 'entries';
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const listTop = useRef(0);
+  useLayoutEffect(() => {
+    const page = bodyRef.current?.parentElement ?? null;
+    if (!reading || page === null) return undefined;
+    page.scrollTop = 0;
+    return () => {
+      page.scrollTop = listTop.current;
+    };
+  }, [reading]);
+  const openRow = (id: string): void => {
+    if (!reading) listTop.current = bodyRef.current?.parentElement?.scrollTop ?? 0;
+    open(id);
+  };
+
   // `[` / `]` walk the entries while one is open
   const step = useRef<{ prev?: string; next?: string }>({});
   step.current = { prev: prev?.sp.id, next: next?.sp.id };
@@ -362,8 +382,15 @@ export function DexScreen() {
       title="Dex"
       eyebrow="The record"
       onClose={close}
+      actions={
+        reading ? (
+          <Button variant="ghost" icon="chevronLeft" onClick={() => open('')}>
+            All entries
+          </Button>
+        ) : undefined
+      }
       toolbar={
-        <div className={s.toolbars}>
+        reading ? undefined : <div className={s.toolbars}>
           <div className={l.toolbar}>
             <TextField
               label="Search"
@@ -521,7 +548,7 @@ export function DexScreen() {
         </div>
       }
     >
-      <header className={cx(s.hero, selected !== null && s.heroCompact)}>
+      {!reading && <header className={cx(s.hero, selected !== null && s.heroCompact)}>
         <div className={s.count}>
           <span className={s.countLabel}>Met</span>
           <span className={s.countValue}>
@@ -552,7 +579,7 @@ export function DexScreen() {
             )}
           </div>
         </div>
-      </header>
+      </header>}
 
       {cmp.length > 0 ? (
         <CompareView
@@ -567,13 +594,15 @@ export function DexScreen() {
         />
       ) : (
         <>
-          <Tabs<DexView>
-            tabs={claimedRewards === undefined ? VIEWS.filter((v) => v.key !== 'rewards') : VIEWS}
-            value={view}
-            onChange={(v) => setParam('view', v === 'entries' ? '' : v)}
-            label="Dex view"
-            className={s.views}
-          />
+          {!reading && (
+            <Tabs<DexView>
+              tabs={claimedRewards === undefined ? VIEWS.filter((v) => v.key !== 'rewards') : VIEWS}
+              value={view}
+              onChange={(v) => setParam('view', v === 'entries' ? '' : v)}
+              label="Dex view"
+              className={s.views}
+            />
+          )}
           {view === 'rewards' ? (
             <RewardsView caught={caughtSet} research={researchMap ?? {}} claimed={claimedRewards ?? []} onClaim={claimDexReward} />
           ) : view === 'notes' ? (
@@ -598,7 +627,7 @@ export function DexScreen() {
             <>
               {selected === null && <EcosystemPanel onPick={open} />}
 
-              <div className={cx(s.body, selected !== null && s.withDetail)}>
+              <div ref={bodyRef} className={cx(s.body, selected !== null && s.withDetail)}>
                 {rows.length === 0 ? (
                   <EmptyState
                     icon="dex"
@@ -618,7 +647,7 @@ export function DexScreen() {
                         qy.sort === k ? (qy.dir === 'asc' ? 'desc' : 'asc') : undefined,
                       )
                     }
-                    onRowClick={(r) => open(r.sp.id)}
+                    onRowClick={(r) => openRow(r.sp.id)}
                     empty={null}
                     caption="Dex entries"
                     className={s.list}
@@ -643,7 +672,7 @@ export function DexScreen() {
                               research === 5 && st === 'caught' && s.goldTile,
                             )}
                             data-type={st === 'unknown' ? undefined : sp.types[0]}
-                            onClick={() => open(isSel ? '' : sp.id)}
+                            onClick={() => openRow(isSel ? '' : sp.id)}
                             aria-pressed={isSel}
                             aria-current={isSel ? 'true' : undefined}
                             aria-label={entryLabel(sp, st)}

@@ -635,3 +635,16 @@
 
 .heroForm[data-band='majin'] { color: #ff3048; }
 .heroForm[data-band='tenjin'] { color: #f5c84c; }
+
+/* a phone: the banner is narrower, its three numbers keep their names */
+:global(:root[data-phone]) .foot {
+  padding-inline: var(--s-4);
+}
+
+:global(:root[data-phone]) .trackers {
+  gap: var(--s-2);
+}
+
+:global(:root[data-phone]) .trackerLabel {
+  letter-spacing: 0;
+}

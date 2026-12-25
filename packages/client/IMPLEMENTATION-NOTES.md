@@ -3662,6 +3662,19 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - The end of a plain wild fight is `BattleResult.plain`; the store still goes through `phase: 'ended'` with a result, so whoever watches for a win
   (tutorial, losses, moments) sees it as before.
 
+## A phone and a tablet (2026-12-25, SPEC §20.2.3a)
+
+- **A new screen or card:** write it for the desktop, then look at it at 844 × 390 and give it rules under `:global(:root[data-phone])` or
+  `[data-touch]`. A rule without that mark changes the desktop. Things to press are 44 px high, nothing may wait for a hover.
+- **Something new to do in the world:** an action in `pad/driver.ts` `worldAction` is what the controller and the glass share; its button goes in
+  `touch/TouchControls.tsx`, its name in `pad/glyphs.ts` `TOUCH_WORDS`.
+- A press on the glass counts on `click`, when the finger leaves. Done on `pointerdown`, the browser's own mouse press that follows lands on
+  whatever came up under the finger: the chat field lost its focus that way and closed.
+- On a phone the battle plates stand in the corners (`HudLayer.setGlass`), so the camera may use the height they had over the heads.
+- **To try it without a phone:** Chrome over CDP with `Emulation.setTouchEmulationEnabled`, `setDeviceMetricsOverride { mobile: true }` and
+  `Input.dispatchTouchEvent`; `(pointer: coarse)` follows from the first. A drag has to start in the left 42 % to be the stick.
+- Never tried on a real phone: heat, a notch, a real on-screen keyboard, Safari.
+
 ## The words of the interface (2026-12-24, voice: `.design/voice.md`)
 
 - Every string a player can read was gone through. No text names a server, a session, a queue or an error code any more; what an engineer

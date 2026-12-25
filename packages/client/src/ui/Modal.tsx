@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import s from './Modal.module.css';
+import { touchView } from '../touch/device';
 import { cx } from './cx';
 import { ghostExit } from './ghostExit';
 import { Icon } from './Icon';
@@ -24,8 +25,14 @@ function ModalDialog({ title, onClose, size = 'md', children, footer, descriptio
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
-  // the first choice in the dialog, else its first answer; the close button only when there is nothing else
-  useFocusTrap(ref, true, { first: () => (ref.current === null ? null : (ref.current.querySelector<HTMLElement>('[data-first]:not(:disabled)') ?? focusablesIn(ref.current).find((el) => el.closest('header') === null) ?? null)) });
+  // the first choice in the dialog, else its first answer; the close button only when there is nothing else.
+  // By finger never a field: that would bring the keyboard up over the dialog before it is read
+  useFocusTrap(ref, true, {
+    first: () => {
+      const el = ref.current === null ? null : (ref.current.querySelector<HTMLElement>('[data-first]:not(:disabled)') ?? focusablesIn(ref.current).find((x) => x.closest('header') === null) ?? null);
+      return touchView().touch && el !== null && el.matches('input, textarea') ? ref.current : el;
+    },
+  });
   // the world leaves the keys alone while a dialog is up; a short exit when it goes
   useLayoutEffect(() => {
     const pop = pushDialog();
@@ -56,6 +63,7 @@ function ModalDialog({ title, onClose, size = 'md', children, footer, descriptio
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description !== undefined ? descId : undefined}
+        tabIndex={touchView().touch ? -1 : undefined}
         className={cx(s.dialog, s[size])}
       >
         <header className={s.header}>

@@ -577,3 +577,33 @@
     display: none;
   }
 }
+
+/* ---- by finger ---- */
+
+:global(:root[data-touch]) .codeInput {
+  block-size: var(--control-lg);
+}
+
+:global(:root[data-touch]) .codeChip {
+  min-block-size: var(--control-lg);
+  padding-inline: var(--s-4);
+}
+
+/* a phone: the day and its boss beside each other, as on a large screen, with less air */
+:global(:root[data-phone]) .day {
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+
+:global(:root[data-phone]) .dayMain {
+  gap: var(--s-3);
+}
+
+:global(:root[data-phone]) .title {
+  font-size: var(--t-h1);
+}
+
+:global(:root[data-phone]) .box {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}

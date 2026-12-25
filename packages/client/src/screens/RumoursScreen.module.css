@@ -206,3 +206,26 @@
 .note p {
   margin: 0;
 }
+
+/* ---- by finger: one row of towns to push along ---- */
+
+:global(:root[data-touch]) .town {
+  min-inline-size: var(--control-lg);
+  min-block-size: var(--control-lg);
+  padding-inline: var(--s-4);
+}
+
+:global(:root[data-touch]) .town:not(.townOn):hover {
+  background: transparent;
+  color: var(--text-1);
+}
+
+:global(:root[data-phone]) .towns {
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+:global(:root[data-phone]) .town {
+  flex: none;
+}
