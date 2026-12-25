@@ -164,6 +164,20 @@
     },
     {
       "bus": "sfx",
+      "gainDb": -3,
+      "id": "body_fall",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2639032481,
+        "text": "A heavy body goes down on earth: two dull contacts and a little dust."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
       "gainDb": 6,
       "id": "bond_majin",
       "maxConcurrent": 1,
@@ -539,6 +553,48 @@
         "text": "Walking through tall grass: a single brushing rustle of long stems against legs."
       },
       "variants": 3
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -8,
+      "id": "herd_run",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3750159610,
+        "text": "A small herd bolts over soft ground: many feet of small and middle animals, swelling fast, then going away."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -10,
+      "id": "herd_stir",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 0.9,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2877325835,
+        "text": "A few animals shift in the grass: a hoof on soft ground, a rustle, a mouthful of grass torn off."
+      },
+      "variants": 3
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -0.5,
+      "id": "hit_body",
+      "maxConcurrent": 3,
+      "prompt": {
+        "durationSec": 0.35,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3666963417,
+        "text": "The weight under a hit: a dull low thump falling in pitch, a short soft slap of air at its front, no click, no ring."
+      },
+      "variants": 4
     },
     {
       "bus": "sfx",
@@ -1144,6 +1200,171 @@
     },
     {
       "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_bike",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 4,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 399662683,
+        "text": "A bicycle rolling along a dirt road, seamless loop: an even tyre hum under soft regular freewheel ticks, no bell, no squeak."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_brook",
+      "loop": true,
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 12,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2367718665,
+        "text": "A small stream running over stones, seamless loop: a bright even trickle with many tiny bubbles, no birds, no splash."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_fire",
+      "loop": true,
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 10,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3501412864,
+        "text": "A camp fire up close, seamless loop: a soft low flame with dry irregular crackles over it, no voices, no wind."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_flight",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1254439936,
+        "text": "Air rushing past the ears in flight, seamless loop: full, low and buffeting, no whistle, no engine."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_hail",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 8,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1821716336,
+        "text": "Hail coming down, seamless loop: many small hard pellets on ground, dense and even, no thunder."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_lava",
+      "loop": true,
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 10,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3041202996,
+        "text": "A pool of lava, seamless loop: thick slow bubbles opening over a low rumble, dark, no hiss of steam."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_night",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 16,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3766028696,
+        "text": "A summer night outdoors, seamless loop: field crickets near and far over soft night air, no birds, no wind gusts."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_rain",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 12,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 750988488,
+        "text": "Steady rain on leaves and earth, seamless loop: even, close, single drops on leaves, no thunder, no wind."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_sand",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 10,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 302512738,
+        "text": "A sandstorm, seamless loop: a rough hiss of sand and grit in bursts over a low steady wind, no whistle."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_shore",
+      "loop": true,
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 16,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3022307330,
+        "text": "A lake or sea shore, seamless loop: three small waves come up slowly, break softly and run back hissing over the sand, no gulls."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 0,
+      "id": "loop_wind",
+      "loop": true,
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 14,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 4220074655,
+        "text": "Open wind over a field, seamless loop: the full band, gentle slow swells, no whistle, no leaves."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
       "gainDb": -10,
       "id": "lore_tablet",
       "maxConcurrent": 1,
@@ -1447,6 +1668,34 @@
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
         "seed": 860152806,
         "text": "A small orb locking shut: a firm mechanical click, a tiny spark crackle and a soft settling tone."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -1.5,
+      "id": "orb_land",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 0.55,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3907305972,
+        "text": "A small hard ball drops on ground: one dull knock and one small bounce."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -6,
+      "id": "orb_pull",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.1,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3592227741,
+        "text": "A creature is drawn into a small orb: air sucked in with a rising shimmer, then a soft closing clack at 0.95 s."
       },
       "variants": 1
     },
@@ -2856,6 +3105,34 @@
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
         "seed": 2773278361,
         "text": "A single strong wind gust rising and falling."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -7,
+      "id": "wing_flap",
+      "maxConcurrent": 3,
+      "prompt": {
+        "durationSec": 0.5,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 14732685,
+        "text": "One stroke of big wings: a soft low whoomp of air with feathers on the way back."
+      },
+      "variants": 3
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -9,
+      "id": "wings_burst",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 1,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2739675395,
+        "text": "A few small birds burst out of the grass: a rustle, many quick soft wing beats, thinning out as they go."
       },
       "variants": 2
     }

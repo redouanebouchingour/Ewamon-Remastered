@@ -76,7 +76,7 @@ export function estimateBytes(m: AudioSourceManifest): ByteEstimate {
   let sfxSec = 0;
   for (const s of m.sfx) {
     for (let i = 0; i < s.variants; i++) {
-      sfx += add('sfx', s.prompt.durationSec);
+      sfx += add(s.loop === true ? 'loop' : 'sfx', s.prompt.durationSec);
       sfxSec += s.prompt.durationSec;
     }
   }

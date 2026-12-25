@@ -88,6 +88,10 @@ RPG Sound Pack: cloth-heavy - artisticdude
   https://opengameart.org/content/rpg-sound-pack
   Licence: CC0-1.0
 
+RPG Sound Pack: cloth - artisticdude
+  https://opengameart.org/content/rpg-sound-pack
+  Licence: CC0-1.0
+
 RPG Sound Pack: coin - artisticdude
   https://opengameart.org/content/rpg-sound-pack
   Licence: CC0-1.0
@@ -265,6 +269,10 @@ Impact Sounds: footstep_carpet_001 - Kenney (kenney.nl)
   Licence: CC0-1.0
 
 Impact Sounds: footstep_carpet_002 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: footstep_carpet_003 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
@@ -536,7 +544,27 @@ Impact Sounds: impactSoft_medium_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
+Impact Sounds: impactSoft_medium_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactSoft_medium_002 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactSoft_medium_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
 Impact Sounds: impactWood_heavy_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactWood_light_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactWood_light_002 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
@@ -696,6 +724,10 @@ RPG Audio: doorOpen_2 - Kenney (kenney.nl)
   https://kenney.nl/assets/rpg-audio
   Licence: CC0-1.0
 
+RPG Audio: dropLeather - Kenney (kenney.nl)
+  https://kenney.nl/assets/rpg-audio
+  Licence: CC0-1.0
+
 RPG Audio: footstep00 - Kenney (kenney.nl)
   https://kenney.nl/assets/rpg-audio
   Licence: CC0-1.0
@@ -721,6 +753,14 @@ RPG Audio: footstep05 - Kenney (kenney.nl)
   Licence: CC0-1.0
 
 RPG Audio: footstep06 - Kenney (kenney.nl)
+  https://kenney.nl/assets/rpg-audio
+  Licence: CC0-1.0
+
+RPG Audio: footstep07 - Kenney (kenney.nl)
+  https://kenney.nl/assets/rpg-audio
+  Licence: CC0-1.0
+
+RPG Audio: footstep08 - Kenney (kenney.nl)
   https://kenney.nl/assets/rpg-audio
   Licence: CC0-1.0
 
@@ -1072,6 +1112,14 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
+80 CC0 RPG SFX: spell_fire_03 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
+80 CC0 RPG SFX: spell_fire_04 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
 80 CC0 RPG SFX: spell_fire_05 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
@@ -1093,6 +1141,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 80 CC0 RPG SFX: stones_03 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
+80 CC0 RPG SFX: stones_04 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
@@ -1408,6 +1460,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/30-cc0-sfx-loops
   Licence: CC0-1.0
 
+30 CC0 SFX loops: rolling - rubberduck
+  https://opengameart.org/content/30-cc0-sfx-loops
+  Licence: CC0-1.0
+
 30 CC0 SFX loops: water_boiling - rubberduck
   https://opengameart.org/content/30-cc0-sfx-loops
   Licence: CC0-1.0
@@ -1428,7 +1484,23 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 
+40 CC0 water / splash / slime SFX: loop_bubbles_02 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: loop_bubbles_1 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
 40 CC0 water / splash / slime SFX: loop_rain - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: loop_water_01 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: loop_water_03 - rubberduck
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 

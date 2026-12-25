@@ -798,6 +798,853 @@ for _n in [n for n in RECIPES if n.startswith(('sig_', 'bond_'))]:
     RECIPES[_n] = _sig_loud(RECIPES[_n])
 
 
+# ─── the living world (2026-12-25): loops, wild animals, weight ───────────────────────────────────────────────────
+# Mono designs, partly synthesised. Two kinds of building blocks: recordings cut into overlapping grains (`_texture`), so
+# a three-second file never repeats itself in a sixteen-second loop, and small physical models (bubbles, damped modes,
+# stick and slip, wing beats) where there is no recording. A loop recipe returns its length + LOOP_FADE seconds: `process`
+# folds the last second into the head. What swells slowly in a loop has the loop's own period, so it meets itself.
+import functools
+from scipy import signal as _sig
+
+LOOP_FADE = 1.0
+_rec = {}
+
+
+def _n(sec):
+    return int(round(sec * SR))
+
+
+def _st(x):
+    """a mono design as the stereo buffer `write` takes, its first and last 3 ms faded, without DC"""
+    x = np.asarray(x, np.float64)
+    x = _sig.sosfiltfilt(_HP20, x) if len(x) > 4800 else x - np.mean(x)
+    k = _n(0.003)
+    x = x.copy()
+    x[:k] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(k) / k)
+    x[-k:] *= 0.5 + 0.5 * np.cos(np.pi * (np.arange(k) + 1) / k)
+    w = np.hanning(len(x))
+    x -= w * (x.sum() / w.sum())
+    return np.stack([x, x]).astype(np.float32)
+
+
+def _loop(x, top=3.4):
+    """a mono loop: DC out, single peaks rounded at `top` x RMS, nothing faded (`process` makes the ends meet)"""
+    x = top * np.tanh(_unit(_sig.sosfiltfilt(_HP20, np.asarray(x, np.float64))) / top)
+    return np.stack([x, x]).astype(np.float32)
+
+
+_HP20 = _sig.butter(2, 25, 'highpass', fs=SR, output='sos')
+
+
+def rec(path, rate=1.0, af='', trim=None, lead=True):
+    """a recording, mono, peak 1, its leading silence cut (`lead`); decoded once per run"""
+    USED.setdefault(_cur, set()).add(path)
+    key = (path, rate, af, trim, lead)
+    if key not in _rec:
+        x = load(path, rate, af, trim).mean(axis=0).astype(np.float64)
+        x = x / (np.max(np.abs(x)) + 1e-12)
+        if lead:
+            x = x[max(0, int(np.argmax(np.abs(x) > 0.02)) - 24):]
+        _rec[key] = x
+    return _rec[key].copy()
+
+
+def _add(dst, src, t, g=0.0):
+    i = _n(t)
+    if i < 0:
+        src, i = src[-i:], 0
+    n = min(len(src), len(dst) - i)
+    if n > 0:
+        dst[i:i + n] += src[:n] * db(g)
+
+
+def _unit(x, target=1.0):
+    return x * (target / (np.sqrt(np.mean(x ** 2)) + 1e-12))
+
+
+def _peak(x, target=1.0):
+    return x * (target / (np.max(np.abs(x)) + 1e-12))
+
+
+def _curve(f, points):
+    """a spectrum in dB from [(Hz, dB), ...], straight lines over log frequency"""
+    hz, g = zip(*points)
+    return np.interp(np.log(np.maximum(f, 1.0)), np.log(hz), g)
+
+
+def _bell(f, fc, octaves):
+    """gain in dB of a band around fc, `octaves` wide (one sigma)"""
+    return -4.34 * (np.log2(np.maximum(f, 1.0) / fc) / octaves) ** 2
+
+
+def _color(rng, sec, points):
+    """noise with a spectrum: as even in time as noise gets; RMS 1"""
+    n = _n(sec)
+    X = np.fft.rfft(rng.standard_normal(n))
+    return _unit(np.fft.irfft(X * db(_curve(np.fft.rfftfreq(n, 1 / SR), points)), n))
+
+
+def _tv(x, fn, win=1024):
+    """a filter that moves: fn(f, t) → gain in dB for every bin and frame (t in seconds)"""
+    f, t, X = _sig.stft(x, SR, nperseg=win, noverlap=win * 3 // 4)
+    X *= db(fn(f[:, None], t[None, :]))
+    return _sig.istft(X, SR, nperseg=win, noverlap=win * 3 // 4)[1][:len(x)]
+
+
+@functools.lru_cache(None)
+def _butter(kind, hz, order):
+    return _sig.butter(order, hz, kind, fs=SR, output='sos')
+
+
+def _filt(x, lo=None, hi=None, order=2):
+    if lo:
+        x = _sig.sosfilt(_butter('highpass', int(round(lo, -1)), order), x)
+    if hi:
+        x = _sig.sosfilt(_butter('lowpass', int(round(hi, -1)), order), x)
+    return x
+
+
+def _env(n, points):
+    """gain from [(sec, 0..1), ...], eased between the points"""
+    t = np.arange(n) / SR
+    ts, vs = (np.array(v, float) for v in zip(*points))
+    i = np.clip(np.searchsorted(ts, t, 'right') - 1, 0, len(ts) - 2)
+    u = np.clip((t - ts[i]) / np.maximum(ts[i + 1] - ts[i], 1e-9), 0, 1)
+    return vs[i] + (vs[i + 1] - vs[i]) * (0.5 - 0.5 * np.cos(np.pi * u))
+
+
+def _hit(n, attack, tau):
+    """a soft attack and an exponential decay"""
+    t = np.arange(n) / SR
+    return np.where(t < attack, 0.5 - 0.5 * np.cos(np.pi * t / attack), np.exp(-(t - attack) / tau))
+
+
+def _swell(rng, sec, period, cycles=(1, 2, 3)):
+    """a slow curve in -1..1 that repeats after `period` seconds"""
+    t = np.arange(_n(sec)) / SR
+    y = sum(np.cos(2 * np.pi * (k * t / period + rng.uniform())) / k ** 0.5 for k in cycles)
+    return y / np.max(np.abs(y))
+
+
+def _flutter(rng, n, lo, hi):
+    """a random curve with its movement between lo and hi Hz; RMS 1"""
+    X = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    return _unit(np.fft.irfft(X * np.exp(-0.5 * ((f - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2) * (f > 0), n))
+
+
+def _texture(rng, srcs, sec, win=0.8, even=0.6):
+    """an endless texture from short recordings: windows from random places, half overlapping, at equal power"""
+    n, w = _n(sec), _n(win)
+    out = np.zeros(n + 2 * w)
+    shape = np.sin(np.pi * (np.arange(w) + 0.5) / w)
+    srcs = [_unit(s) for s in srcs]
+    last = None
+    for i in range(0, n + w, w // 2):
+        k = int(rng.integers(len(srcs)))
+        s = srcs[k if len(srcs) == 1 or k != last else (k + 1) % len(srcs)]
+        last = k
+        if len(s) <= w:
+            s = np.tile(s, w // len(s) + 2)
+        a = int(rng.integers(len(s) - w))
+        g = s[a:a + w]
+        out[i:i + w] += g * shape * (1 / (np.sqrt(np.mean(g ** 2)) + 1e-3)) ** even
+    return _unit(out[w // 2:w // 2 + n])
+
+
+def _modes(sec, partials, attack=0.0005):
+    """something struck: damped sines [(Hz, tau, gain), ...]"""
+    n = _n(sec)
+    t = np.arange(n) / SR
+    y = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / tau) for f, tau, a in partials)
+    k = max(1, _n(attack))
+    y[:k] *= np.linspace(0, 1, k)
+    return y
+
+
+def _tap(rng, f, tau, width=0.6):
+    """a tiny soft knock: a few milliseconds of noise around f"""
+    n = _n(max(0.004, tau * 7))
+    t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    x = _filt(x, max(40, f * 2 ** -width), min(20000, f * 2 ** width), 1)
+    return x * np.exp(-t / tau) * np.minimum(1, t / 0.0004)
+
+
+def _bubble(f, rise=0.1):
+    """a bubble in water (Minnaert): the smaller the higher and the shorter, its pitch rising as it nears the surface"""
+    r = 3.0 / f
+    d = 0.13 / r + 0.0072 * r ** -1.5
+    t = np.arange(_n(min(0.6, 7 / d))) / SR
+    return np.sin(2 * np.pi * f * (t + 0.5 * rise * d * t ** 2)) * np.exp(-d * t) * np.minimum(1, t / 0.0006)
+
+
+def _poisson(rng, sec, rate):
+    """times of independent events, `rate` per second"""
+    return np.sort(rng.uniform(0, sec, rng.poisson(sec * rate)))
+
+
+def _seam(t, L):
+    """gain of a short sound that repeats with the loop, so that the cross-fade neither doubles nor dims it: in the folded
+    second every stroke stands in one of the two copies only, raised by what the fade takes from it"""
+    if t < LOOP_FADE:
+        return 0.0 if t < LOOP_FADE / 2 else 1 / np.sin(t / LOOP_FADE * np.pi / 2)
+    if t >= L:
+        return 0.0 if t >= L + LOOP_FADE / 2 else 1 / np.cos((t - L) / LOOP_FADE * np.pi / 2)
+    return 1.0
+
+
+def _soft(x, knee=0.5):
+    """round the peaks above `knee` × peak: the loudness pass then reaches its level under the true-peak ceiling"""
+    x = _peak(x)
+    a = np.abs(x)
+    return np.where(a <= knee, x, np.sign(x) * (knee + (1 - knee) * np.tanh((a - knee) / (1 - knee))))
+
+
+def _room(rng, x, t60, wet, lo=150, hi=3500, pre=0.012):
+    """a room around x (same length): noise that dies in t60 seconds, `wet` dB under it"""
+    n = _n(min(t60 * 1.2, len(x) / SR))
+    ir = rng.standard_normal(n) * 10 ** (-3 * np.arange(n) / SR / t60)
+    ir = _filt(ir, lo, hi, 1)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    y = _sig.fftconvolve(x, np.concatenate([np.zeros(_n(pre)), ir]))[:len(x)]
+    return x + y * db(wet)
+
+
+# ── loops ──
+
+@recipe
+def loop_wind_1(rng):
+    # open air: the full band (the client darkens it by slope and height); a gust is louder and brighter, never a tone
+    L, sec = 14.0, 14.0 + LOOP_FADE
+    x = _color(rng, sec, [(30, -9), (70, 0), (220, 0), (500, -4), (1000, -8), (2000, -13), (4000, -19), (8000, -27), (16000, -40)])
+    g = _swell(rng, sec, L, (1, 2, 3)) * 0.8 + 0.18 * np.clip(_flutter(rng, len(x), 0.3, 2.5), -2, 2)
+    return _loop(_tv(x, lambda f, t: np.interp(t, np.arange(len(g))[::480] / SR, g[::480]) * np.interp(np.log2(np.maximum(f, 20)), np.log2([20, 150, 700, 3000, 9000]), [1.2, 1.8, 3.0, 4.2, 5.0])))
+
+
+@recipe
+def loop_brook_1(rng):
+    sec = 12.0 + LOOP_FADE
+    # (the recordings hum under 600 Hz, and one of them sings at 5.5 kHz: both are cut away)
+    hp = 'highpass=f=700,highpass=f=700'
+    x = 1.0 * _texture(rng, [rec(R6 + 'loop_water_01.ogg', 1.0, hp), rec(R6 + 'loop_water_03.ogg', 1.0, hp), rec(R6 + 'loop_water_03.ogg', 0.9, hp)], sec, 0.7, 0.85)
+    x += 0.4 * _texture(rng, [rec(R8 + 'water_flowing.ogg', 1.0, hp + ',bandreject=f=5480:width_type=h:w=500')], sec, 0.5, 0.9)
+    x += 0.6 * _texture(rng, [rec(R5 + 'sfx100v2_loop_water_02.ogg'), rec(R5 + 'sfx100v2_loop_water_01.ogg')], sec, 1.1, 0.8)
+    # the trickle: many small bubbles, a few round ones between the stones
+    b = np.zeros(len(x))
+    for t in _poisson(rng, sec, 85):
+        _add(b, _bubble(float(np.exp(rng.uniform(np.log(1100), np.log(5200)))), rng.uniform(0, 0.15)), t, rng.normal(-9, 5))
+    for t in _poisson(rng, sec, 7):
+        _add(b, _bubble(float(rng.uniform(480, 1100)), rng.uniform(0.05, 0.25)), t, rng.normal(-9, 3))
+    return _loop(x + 0.6 * _unit(b))
+
+
+@recipe
+def loop_shore_1(rng):
+    # three small waves in sixteen seconds, none of them near the seam: a dark swell comes up, breaks brighter, and the
+    # water runs back hissing over the sand
+    L, sec = 16.0, 16.0 + LOOP_FADE
+    n = _n(sec)
+    t = np.arange(n) / SR
+    x = 0.14 * _color(rng, sec, [(40, -4), (120, 0), (400, -5), (1500, -14), (6000, -28), (16000, -45)])
+    x += 0.05 * _texture(rng, [rec(R5 + 'sfx100v2_loop_water_03.ogg', 0.8, 'lowpass=f=1500')], sec, 1.4, 0.8)
+    swell = _color(rng, sec, [(40, -3), (110, 0), (300, -2), (800, -10), (3000, -26), (16000, -50)])
+    crash = _color(rng, sec, [(60, -14), (250, -4), (700, 0), (1800, -3), (5000, -10), (12000, -22), (18000, -36)])
+    hiss = _color(rng, sec, [(200, -40), (900, -14), (2500, 0), (6000, -2), (12000, -10), (18000, -26)])
+    files = [BW % 1, BW % 4, BW % 3, BW % 2]
+    for i, (at, g) in enumerate(((3.6, -1.0), (8.7, 0.0), (13.4, -2.0))):
+        def wave(up, hold, down, lag=0.0):
+            u = np.zeros(n)
+            for w in (at - L, at, at + L):
+                u += _env(n, [(w - up + lag - 1e-3, 0), (w + lag, 1), (w + hold + lag, 0.86), (w + hold + down + lag, 0)]) if w + hold + down + lag > 0 and w - up + lag < sec else 0
+            return u * db(g)
+        x += 0.75 * swell * wave(2.4, 0.3, 1.6, -0.3) ** 1.3 + 0.8 * crash * wave(1.1, 0.25, 1.9) ** 1.5 + 0.34 * hiss * wave(0.9, 0.7, 2.8, 0.5) ** 1.4
+        s = rec(files[i], 0.82, 'lowpass=f=7000')
+        k = len(s)
+        s = _unit(s) * _env(k, [(0, 0), (0.9, 1), (k / SR - 1.0, 0.8), (k / SR, 0)])
+        _add(x, s, at - 1.6, g - 4)
+    return _loop(x, 6)
+
+
+@recipe
+def loop_rain_1(rng):
+    sec = 12.0 + LOOP_FADE
+    x = _texture(rng, [rec(R6 + 'loop_rain.ogg'), rec(R6 + 'loop_rain.ogg', 0.93)], sec, 0.9, 0.95)
+    x += 0.6 * _texture(rng, [rec(A3, 1.0, 'highpass=f=500,highpass=f=500', (178, 226))], sec, 1.3, 0.95)
+    x += 0.16 * _color(rng, sec, [(80, -12), (250, 0), (900, -6), (3000, -14), (12000, -30)])
+    drops = np.zeros(len(x))
+    for t in _poisson(rng, sec, 150):  # on leaves: small dry taps
+        _add(drops, _tap(rng, float(np.exp(rng.uniform(np.log(1600), np.log(6500)))), rng.uniform(0.0008, 0.003)), t, rng.normal(-10, 4))
+    for t in _poisson(rng, sec, 26):  # on earth and wide leaves: rounder ones
+        _add(drops, _tap(rng, float(rng.uniform(380, 1100)), rng.uniform(0.004, 0.009), 0.4), t, rng.normal(-8, 3))
+    return _loop(x + 0.5 * np.tanh(_unit(drops) / 3) * 3)
+
+
+@recipe
+def loop_hail_1(rng):
+    sec = 8.0 + LOOP_FADE
+    x = np.zeros(_n(sec))
+    stones = [rec(R3 + 'stones_04.ogg', r, 'highpass=f=1200') for r in (1.0, 1.25)] + [rec(R5 + f'sfx100v2_stones_0{i}.ogg', 1.2, 'highpass=f=1200') for i in (1, 2, 3)]
+    for t in _poisson(rng, sec, 105):
+        g = min(rng.normal(-13, 4.5), -4)
+        f = float(np.exp(rng.uniform(np.log(1900), np.log(5600))))
+        for k, (dt, dg) in enumerate(((0, 0), (rng.uniform(0.045, 0.1), -8), (rng.uniform(0.12, 0.17), -15))):
+            if k and rng.uniform() > 0.45:
+                break
+            hit = _modes(0.03, [(f, rng.uniform(0.002, 0.005), 1), (f * rng.uniform(1.5, 1.9), 0.0018, 0.5)])
+            _add(x, hit, t + dt, g + dg)
+            _add(x, _tap(rng, float(rng.uniform(260, 620)), 0.006, 0.4), t + dt, g + dg - 7)
+    x = _unit(x) + 0.45 * _texture(rng, stones, sec, 0.16, 0.9)
+    x += 0.35 * _color(rng, sec, [(100, -14), (400, -6), (1500, -2), (4000, 0), (9000, -8), (16000, -24)])
+    return _loop(np.tanh(_unit(x) / 3.2) * 3.2)
+
+
+@recipe
+def loop_sand_1(rng):
+    L, sec = 10.0, 10.0 + LOOP_FADE
+    n = _n(sec)
+    s = _swell(rng, sec, L, (1, 2, 3))
+    low = _color(rng, sec, [(40, -6), (90, 0), (260, -1), (600, -9), (1500, -24), (8000, -60)]) * db(1.6 * s + 0.8 * _flutter(rng, n, 0.5, 4))
+    hiss = _color(rng, sec, [(400, -34), (1200, -14), (2600, -3), (5000, 0), (9000, -4), (15000, -16)])
+    hiss *= db(2.4 * np.roll(s, _n(0.25)) + 1.2 * _flutter(rng, n, 1, 7)) * np.clip(1 + 0.45 * _flutter(rng, n, 14, 60), 0.1, 3)
+    grit = np.zeros(n)
+    for t in _poisson(rng, sec, 420):
+        _add(grit, _tap(rng, float(rng.uniform(3200, 9500)), 0.0009), t, rng.normal(-10, 4))
+    return _loop(0.85 * low + 0.62 * hiss + 0.3 * np.tanh(_unit(grit) / 3) * 3)
+
+
+@recipe
+def loop_fire_1(rng):
+    L, sec = 10.0, 10.0 + LOOP_FADE
+    n = _n(sec)
+    flame = _color(rng, sec, [(40, -10), (90, 0), (260, -1), (600, -9), (1500, -20), (5000, -36), (16000, -60)])
+    flame *= np.clip(1 + 0.34 * _flutter(rng, n, 3, 10), 0.2, 2.2) * db(1.5 * _swell(rng, sec, L, (1, 2, 3, 5)))
+    air = _color(rng, sec, [(200, -20), (700, -4), (1500, 0), (4000, -5), (10000, -16)]) * np.clip(1 + 0.5 * _flutter(rng, n, 2, 8), 0.1, 3)
+    crackle = np.zeros(n)
+    for t in _poisson(rng, sec, 9):  # a twig gives way: a few clicks close together, one body each
+        g, f = min(rng.normal(-14, 5), -5), float(np.exp(rng.uniform(np.log(900), np.log(4200))))
+        for k in range(1 + int(rng.geometric(0.4))):
+            _add(crackle, _tap(rng, f * rng.uniform(0.8, 1.3), rng.uniform(0.0006, 0.0024), 0.8), t + k * rng.exponential(0.011), g + rng.normal(-1, 3))
+    for t in _poisson(rng, sec, 1.6):  # a deeper pop
+        _add(crackle, _tap(rng, float(rng.uniform(420, 900)), 0.006, 0.5), t, rng.uniform(-13, -7))
+    dust = _texture(rng, [rec(R3 + f'spell_fire_0{i}.ogg', 1.0, 'highpass=f=700') for i in (1, 2, 3, 4)], sec, 0.35, 0.5)
+    return _loop(0.62 * flame + 0.05 * air + 0.55 * np.tanh(_unit(crackle) / 5.5) * 5.5 + 0.12 * dust, 5.5)
+
+
+@recipe
+def loop_lava_1(rng):
+    L, sec = 10.0, 10.0 + LOOP_FADE
+    n = _n(sec)
+    x = 0.62 * _color(rng, sec, [(30, -4), (55, 0), (110, -2), (220, -10), (500, -22), (2000, -50)]) * db(1.5 * _swell(rng, sec, L, (1, 2, 3)))
+    x += 0.4 * _texture(rng, [rec(R6 + 'loop_bubbles_02.ogg', 0.42, 'lowpass=f=700'), rec(R6 + 'loop_bubbles_1.ogg', 0.4, 'lowpass=f=700')], sec, 0.9, 0.85)
+    x += 0.16 * _texture(rng, [rec(R8 + 'water_boiling.ogg', 0.45, 'lowpass=f=900')], sec, 1.0, 0.9)
+    blop = np.zeros(n)
+    for t in _poisson(rng, sec, 4.5):  # thick bubbles: slow, dark, a wet lip as they open
+        f = float(np.exp(rng.uniform(np.log(75), np.log(230))))
+        d = rng.uniform(0.05, 0.13)
+        k = np.arange(_n(d * 5)) / SR
+        b = np.sin(2 * np.pi * f * (k + 0.9 * k ** 2 / (2 * d) * 0.35)) * (1 - np.exp(-k / 0.012)) * np.exp(-k / d)
+        b += 0.16 * _filt(rng.standard_normal(len(k)), 200, 900, 1) * _hit(len(k), 0.008, 0.02)
+        _add(blop, b, t, rng.normal(-5, 2.2))
+    return _loop(x + 0.95 * np.tanh(_unit(blop) / 2.5) * 2.5)
+
+
+def _cricket(rng, dst, f, every, pulses, rate, gain, length, phase=0.0, tau=0.0055):
+    """a field cricket: `pulses` strokes of a wing per chirp, `every` seconds a chirp, on a grid that fits the loop"""
+    for i in range(int(np.ceil(length / every)) + 1):
+        t0, fk = phase + i * every + rng.normal(0, 0.006), f * (1 + rng.normal(0, 0.003))
+        for k in range(pulses):
+            m = _n(0.017)
+            u = np.arange(m) / SR
+            shape = np.sin(np.pi * np.minimum(1, u / 0.0165)) ** 1.4
+            p = np.sin(2 * np.pi * (fk * u - 900 * u ** 2) + rng.uniform(0, 6.28)) * shape * (0.62 + 0.38 * k / max(1, pulses - 1))
+            _add(dst, p, t0 + k / rate + rng.normal(0, 0.0006), gain + rng.normal(0, 0.8))
+
+
+@recipe
+def loop_night_1(rng):
+    L, sec = 16.0, 16.0 + LOOP_FADE
+    n = _n(sec)
+    x = 0.5 * _texture(rng, [rec(A5, 1.0, 'highpass=f=1500'), rec(A5, 0.94, 'highpass=f=1500')], sec, 1.7, 0.9)
+    near = np.zeros(n)
+    _cricket(rng, near, 4350, L / 34, 4, 33, 0, sec)
+    _cricket(rng, near, 4720, L / 27, 3, 29, -5, sec, 0.21)
+    far = np.zeros(n)
+    for f, k, p, g in ((3900, 41, 3, -3), (5050, 24, 5, -5), (4520, 37, 3, -6), (5600, 30, 4, -9)):
+        _cricket(rng, far, f, L / k, p, 31, g, sec, rng.uniform(0, 0.4))
+    far = _room(rng, far, 0.5, 2, 1500, 6500, 0.03)
+    air = _color(rng, sec, [(40, -8), (120, 0), (350, -4), (900, -12), (2500, -24), (8000, -42)]) * db(1.4 * _swell(rng, sec, L, (1, 2, 3)))
+    return _loop(x + 0.42 * _unit(near) + 0.34 * _unit(far) + 0.26 * air)
+
+
+@recipe
+def loop_bike_1(rng):
+    # 4 s: eight turns of the wheel, twelve ticks a second; two pawls, so every other tick is a little darker
+    L, sec = 4.0, 4.0 + LOOP_FADE
+    n = _n(sec)
+    t = np.arange(n) / SR
+    tyre = _color(rng, sec, [(50, -14), (110, -1), (220, 0), (420, -5), (900, -14), (2500, -26), (9000, -46)]) * (1 + 0.16 * np.cos(2 * np.pi * 2 * t) + 0.07 * np.cos(2 * np.pi * 4 * t + 1))
+    grain = _color(rng, sec, [(300, -20), (900, -3), (2000, 0), (4500, -9), (10000, -24)]) * np.clip(1 + 0.35 * _flutter(rng, n, 8, 40), 0.1, 3)
+    roll = _texture(rng, [rec(R8 + 'rolling.ogg', 0.8, 'lowpass=f=900'), rec(R8 + 'rolling.ogg', 0.9, 'lowpass=f=900')], sec, 0.4, 0.9)
+    tick = np.zeros(n)
+    for i in range(int(sec * 12)):
+        at = (i + 0.5) / 12
+        s = _seam(at, L)
+        for f, tau, g in ((2300, 0.0034, 0), (3700, 0.0024, -2), (5900, 0.0014, -6)):
+            _add(tick, s * _unit(_tap(rng, f * (1.02 if i % 2 else 0.98), tau, 0.16)), at + rng.normal(0, 0.0007), g + (0 if i % 2 else -1.5) + rng.normal(0, 0.5))
+        _add(tick, s * _unit(_tap(rng, 620, 0.005, 0.4)), at, -5)
+    return _loop(tyre + 0.16 * grain + 0.2 * roll + 0.85 * _unit(tick))
+
+
+@recipe
+def loop_flight_1(rng):
+    # air past the ears: full and low, the gusts are pressure, not pitch
+    L, sec = 8.0, 8.0 + LOOP_FADE
+    n = _n(sec)
+    s = _swell(rng, sec, L, (1, 2, 3)) + 0.35 * np.clip(_flutter(rng, n, 0.8, 5), -2, 2)
+    body = _color(rng, sec, [(30, -12), (65, -2), (140, 0), (320, -2), (700, -9), (1500, -17), (3500, -28), (8000, -42), (16000, -60)])
+    buffet = _color(rng, sec, [(25, -8), (45, 0), (90, 0), (170, -8), (400, -30)]) * np.clip(0.8 + 0.55 * _flutter(rng, n, 4, 11), 0.05, 2.4)
+    rush = _color(rng, sec, [(300, -18), (800, -3), (1800, 0), (4000, -7), (9000, -20)]) * np.clip(1 + 0.28 * _flutter(rng, n, 5, 24), 0.2, 2.5)
+    return _loop(body * db(1.2 * s) + 0.5 * buffet + 0.09 * rush * db(2.2 * s))
+
+# ── wings, herds, bodies and the orb ──
+
+def _birds(rng, sec, birds, away):
+    """small birds leaving the grass: every bird a run of soft wing beats, 14 to 21 a second, further off with each beat"""
+    x = np.zeros(_n(sec))
+    for b in range(birds):
+        t = 0.004 + 0.02 * b + rng.uniform(0, 0.012 * b + 0.001)
+        beat, level, tone = 1 / rng.uniform(14, 21), rng.normal(-1, 1.5), rng.uniform(520, 1050)
+        for k in range(int(rng.integers(7, 15))):
+            far = max(0.0, t - 0.05 * b) / sec
+            n = _n(beat * 0.7)
+            puff = _filt(rng.standard_normal(n + 480), tone * 0.5, tone * (2.4 - 1.1 * far), 2)[480:]
+            puff *= _env(n, [(0, 0), (0.007, 1), (0.015, 0.4), (n / SR, 0)])
+            _add(x, _unit(puff), t, level - away * far ** 1.3 + rng.normal(0, 1.2) - (2.5 if k % 2 else 0))
+            t += beat * rng.uniform(0.92, 1.1)
+            if t > sec - 0.05:
+                break
+    return x
+
+
+def _wings_burst(birds, away, cloth, rate):
+    def fn(rng):
+        n = _n(1.0)
+        x = 0.8 * _unit(_birds(rng, 1.0, birds, away))
+        for i, t in enumerate((0.0, 0.07, 0.15, 0.24)):  # the first beats have some body: cloth, short and dark
+            c = _peak(_filt(rec(cloth, rate + 0.13 * i), 250, 3200, 1)[:_n(0.11)])
+            _add(x, c * _env(len(c), [(0, 0), (0.012, 1), (len(c) / SR, 0)]), t, -2 - 3 * i)
+        _add(x, _peak(rec(KX + 'footstep_grass_002.ogg', 1.05, 'highpass=f=700,lowpass=f=5000')), 0.0, 0)
+        _add(x, _peak(rec(KX + 'footstep_grass_004.ogg', 1.2, 'highpass=f=900,lowpass=f=5000')), 0.09, -6)
+        return _st(_soft(x * _env(n, [(0, 1), (0.45, 1), (1.0, 0)]), 0.4))
+    return fn
+
+
+for _i, _a in enumerate(((6, 15, AP + 'inventory/cloth.wav', 1.25), (5, 17, KR + 'cloth2.ogg', 1.4)), start=1):
+    RECIPES[f'wings_burst_{_i}'] = _wings_burst(*_a)
+
+
+def _wing_flap(low, open_, rate, late):
+    def fn(rng):
+        n = _n(0.5)
+        t = np.arange(n) / SR
+        # one stroke: the air opens and closes again, a push you feel under it, feathers on the way back
+        air = _tv(rng.standard_normal(n + 2048), lambda f, u: _bell(f, 130 + open_ * np.exp(-((u - 0.10) / 0.06) ** 2), 1.05), 512)[:n]
+        x = _unit(air) * _env(n, [(0, 0), (0.085, 1), (0.16, 0.62), (0.4, 0.05), (0.5, 0)])
+        x += 1.5 * np.sin(2 * np.pi * (low * t - 22 * t ** 2)) * _env(n, [(0, 0), (0.07, 1), (0.15, 0.5), (0.32, 0)])
+        c = _filt(rec(AP + 'inventory/cloth-heavy.wav', rate), None, 900, 1)
+        _add(x, _peak(c) * _env(len(c), [(0, 0), (0.05, 1), (len(c) / SR, 0)]), 0.0, 2)
+        _add(x, 0.13 * _color(rng, 0.22, [(900, -20), (2200, 0), (6000, -4), (14000, -24)]) * _env(_n(0.22), [(0, 0), (0.06, 1), (0.22, 0)]), late, 0)
+        return _st(_soft(x, 0.35))
+    return fn
+
+
+for _i, _a in enumerate(((78, 420, 0.72, 0.14), (70, 350, 0.64, 0.17), (86, 520, 0.8, 0.12)), start=1):
+    RECIPES[f'wing_flap_{_i}'] = _wing_flap(*_a)
+
+
+def _thud(rng, f, tau, soil=0.35):
+    """a foot on soft ground: a short low push, a little earth on top"""
+    n = _n(tau * 6 + 0.02)
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * (f * t + 0.012 * f * (1 - np.exp(-t / 0.02)))) * _hit(n, 0.004, tau)
+    return y + soil * _filt(rng.standard_normal(n), 180, 1100, 1) * _hit(n, 0.003, 0.014) * 1.6
+
+
+def _herd_run(big, small):
+    def fn(rng):
+        sec = 2.6
+        n = _n(sec)
+        feet = [rec(KR + f'footstep0{i}.ogg', r, 'lowpass=f=900') for i, r in ((0, 0.8), (3, 0.75), (5, 0.85), (7, 0.7))]
+        grass = [rec(KX + f'footstep_grass_00{i}.ogg', 1.1, 'highpass=f=700') for i in (0, 1, 2, 3, 4)]
+        x = np.zeros(n)
+        for a in range(big + small):
+            large = a < big
+            stride = rng.uniform(0.36, 0.46) if large else rng.uniform(0.2, 0.29)
+            t, f = rng.uniform(0, 0.12) if a else 0.0, rng.uniform(62, 95) if large else rng.uniform(120, 190)
+            level, off = (0, 0) if large else (-7, 0)
+            level += rng.normal(0, 1.5)
+            while t < sec - 0.12:
+                for k, d in enumerate((0, 0.21, 0.36)):  # a gallop: three feet and a breath
+                    at = t + d * stride * 1.6 + rng.normal(0, 0.008)
+                    g = level + (0, -3, -1)[k] + rng.normal(0, 1.5)
+                    _add(x, _thud(rng, f * rng.uniform(0.92, 1.08), 0.045 if large else 0.022, 0.6), at, g)
+                    if rng.uniform() < 0.55:
+                        _add(x, feet[rng.integers(4)][:_n(0.2)], at, g - 4)
+                    if rng.uniform() < 0.4:
+                        _add(x, grass[rng.integers(5)][:_n(0.25)], at + 0.01, g - 5)
+                t += stride * rng.uniform(0.95, 1.06)
+        x += 0.10 * _color(rng, sec, [(200, -12), (900, 0), (2600, -2), (8000, -16)]) * np.clip(1 + 0.5 * _flutter(rng, n, 5, 14), 0.1, 3)
+        # up in a third of a second, then away: quieter, and only the low end carries
+        x = _tv(x, lambda f, u: -np.clip((u - 0.8) / 1.8, 0, 1) * 7 * np.maximum(0, np.log2(np.maximum(f, 60) / 160)) * 0.55)
+        return _st(_soft(x * _env(n, [(0, 0.25), (0.34, 1), (0.85, 0.9), (1.7, 0.33), (2.6, 0)]), 0.35))
+    return fn
+
+
+for _i, _a in enumerate(((4, 3), (3, 5)), start=1):
+    RECIPES[f'herd_run_{_i}'] = _herd_run(*_a)
+
+
+def _rip(rng, sec, pulls):
+    """grass torn off: fibres giving way one after another, faster and faster"""
+    x = np.zeros(_n(sec))
+    for t in sec * 0.92 * np.sort(rng.uniform(0, 1, pulls)) ** 0.7:
+        _add(x, _tap(rng, float(np.exp(rng.uniform(np.log(1300), np.log(5200)))), rng.uniform(0.0015, 0.005), 0.7), t, rng.normal(-3, 3) + 4 * t / sec)
+    return x
+
+
+def _herd_stir(steps, rip, cloth):
+    def fn(rng):
+        x = np.zeros(_n(0.9))
+        for t, f, g in steps:
+            _add(x, _thud(rng, f, 0.03, 0.5), t, g)
+            _add(x, rec(KR + f'footstep0{int(rng.integers(3, 8))}.ogg', 0.85, 'lowpass=f=1100')[:_n(0.22)], t, g - 3)
+            _add(x, rec(KX + f'footstep_grass_00{int(rng.integers(5))}.ogg', 0.95, 'highpass=f=600')[:_n(0.4)], t + 0.015, g - 1)
+        _add(x, _rip(rng, rip[1], 46), rip[0], rip[2])
+        c = _filt(rec(KR + cloth, 0.8), 300, 3500, 1)
+        _add(x, _peak(c) * _env(len(c), [(0, 0), (0.08, 1), (len(c) / SR, 0)]), 0.1, -8)
+        return _st(_soft(x * _env(len(x), [(0, 1), (0.72, 1), (0.9, 0)]), 0.22))
+    return fn
+
+
+for _i, _a in enumerate((
+    (((0.0, 105, 0), (0.52, 92, -4)), (0.2, 0.2, -6), 'cloth4.ogg'),
+    (((0.0, 128, -2), (0.16, 118, -5), (0.6, 124, -6)), (0.33, 0.24, -5), 'cloth2.ogg'),
+    (((0.0, 90, 0), (0.44, 98, -3)), (0.62, 0.17, -7), 'cloth4.ogg'),
+), start=1):
+    RECIPES[f'herd_stir_{_i}'] = _herd_stir(*_a)
+
+
+def _fall(n, f0, f1, tau_f, attack, tau):
+    """a low body whose pitch falls from f0 to f1, with some second harmonic so that small speakers have it too"""
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * (f1 * t + (f0 - f1) * tau_f * (1 - np.exp(-t / tau_f)))
+    y = np.sin(ph) + 0.2 * np.sin(2 * ph + 0.4) + 0.06 * np.sin(3 * ph)
+    return np.tanh(1.3 * y) * _hit(n, attack, tau)
+
+
+def _hit_body(f0, f1, tau, slap, wet, soft):
+    def fn(rng):
+        n = _n(0.35)
+        x = _fall(n, f0, f1, 0.045, 0.004, tau)
+        s = _filt(rng.standard_normal(n), slap * 0.5, slap * 1.8, 1) * _hit(n, 0.0025, 0.016)
+        x += wet * _peak(s)
+        _add(x, _filt(rec(KX + f'impactSoft_medium_00{soft}.ogg', 0.85), None, 300, 1), 0.0, -10)
+        _add(x, _filt(rec(KX + 'footstep_carpet_00%d.ogg' % soft, 0.8), 150, 1500, 1), 0.0, -13)
+        return _st(_soft(x * _env(n, [(0, 1), (0.2, 1), (0.35, 0)]), 0.45))
+    return fn
+
+
+for _i, _a in enumerate(((95, 45, 0.085, 700, 0.30, 0), (88, 42, 0.10, 560, 0.24, 1), (102, 49, 0.075, 850, 0.32, 2), (91, 46, 0.09, 620, 0.36, 3)), start=1):
+    RECIPES[f'hit_body_{_i}'] = _hit_body(*_a)
+
+
+def _body_fall(gap, f, leather):
+    def fn(rng):
+        n = _n(0.8)
+        x = np.zeros(n)
+        for t, g, k in ((0.0, 0, 1.0), (gap, -4, 0.86)):
+            m = _n(0.42)
+            _add(x, _fall(m, f * 1.5 * k, f * 0.72 * k, 0.05, 0.006, 0.095), t, g)
+            _add(x, _filt(rec(KR + leather, 0.62 * k), 60, 1400, 1), t, g - 5)
+            _add(x, _filt(rec(KR + 'footstep08.ogg', 0.6 * k), None, 900, 1), t, g - 8)
+            dust = _color(rng, 0.4, [(200, -8), (600, 0), (1800, -5), (5000, -18)]) * _hit(_n(0.4), 0.01, 0.07)
+            _add(x, 0.05 * dust, t + 0.01, g)
+        return _st(_soft(x * _env(n, [(0, 1), (0.5, 1), (0.8, 0)]), 0.5))
+    return fn
+
+
+for _i, _a in enumerate(((0.21, 62, 'dropLeather.ogg'), (0.17, 56, 'dropLeather.ogg')), start=1):
+    RECIPES[f'body_fall_{_i}'] = _body_fall(*_a)
+
+
+@recipe
+def orb_pull_1(rng):
+    # drawn into the orb: air sucked in, narrower and higher to 0.90 s, glints rising with it, then the lid at 0.95 s
+    n = _n(1.1)
+    t = np.arange(n) / SR
+    rise = _env(n, [(0, 0.10), (0.3, 0.24), (0.72, 0.8), (0.885, 1), (0.925, 0), (1.1, 0)])
+    air = _tv(rng.standard_normal(n + 2048), lambda f, u: _bell(f, 260 * (13 ** np.clip(u / 0.9, 0, 1)), 0.75 - 0.25 * np.clip(u / 0.9, 0, 1)), 512)[:n]
+    x = _unit(air) * rise
+    low = _color(rng, 1.1, [(40, -8), (90, 0), (240, -3), (700, -20)])
+    x += 0.5 * low * rise
+    for k in range(7):  # the shimmer: thin voices that climb an octave, each with its own tremble
+        f = 1050 * 2 ** (k * 0.23) * rng.uniform(0.985, 1.015)
+        ph = 2 * np.pi * np.cumsum(f * 2 ** (0.95 * (t / 0.9) ** 1.4)) / SR
+        x += 0.2 * np.sin(ph + rng.uniform(0, 6)) * rise * (0.65 + 0.35 * np.sin(2 * np.pi * rng.uniform(7, 13) * t + k)) * _env(n, [(0, 0.2), (0.5, 0.8), (1.1, 1)])
+    clack = _modes(0.12, [(410, 0.016, 1), (930, 0.010, 0.7), (1730, 0.006, 0.4), (3100, 0.003, 0.2)]) + 0.5 * _fall(_n(0.12), 170, 90, 0.01, 0.002, 0.02)
+    _add(x, _peak(clack), 0.945, 7)
+    _add(x, _peak(_filt(rec(R3 + 'lock_02.ogg', 0.9), 200, 4000, 1)[:_n(0.1)]), 0.948, -3)
+    return _st(_soft(x, 0.5))
+
+
+def _orb_land(f, second, grass):
+    def fn(rng):
+        x = np.zeros(_n(0.55))
+        for t, g, k in ((0.0, 0, 1.0), (second, -10, 1.05)):
+            ball = _modes(0.12, [(f * k, 0.014, 1), (f * 2.36 * k, 0.007, 0.45), (f * 4.1 * k, 0.0035, 0.18)], 0.0012)
+            _add(x, _peak(ball), t, g - 2)
+            _add(x, _fall(_n(0.2), 150 * k, 85 * k, 0.018, 0.003, 0.032), t, g)
+            _add(x, _filt(rec(KX + f'impactWood_light_00{grass}.ogg', 0.9 * k), None, 1500, 1), t, g - 6)
+            _add(x, rec(KX + f'footstep_grass_00{grass}.ogg', 1.2, 'highpass=f=900')[:_n(0.16)] * _hit(_n(0.16), 0.002, 0.04), t + 0.002, g - 9)
+        return _st(_soft(x * _env(len(x), [(0, 1), (0.4, 1), (0.55, 0)]), 0.25))
+    return fn
+
+
+for _i, _a in enumerate(((540, 0.20, 1), (480, 0.235, 2)), start=1):
+    RECIPES[f'orb_land_{_i}'] = _orb_land(*_a)
+
+# ── a hand on the fur, a meal, and the voices of small wild things ──
+
+def _pet_stroke(sec, tone, press):
+    def fn(rng):
+        n = _n(0.7)
+        # one slow brush: brighter where the hand moves fastest, single hairs in it, the palm's low rub under it
+        move = _env(n, [(0, 0.05), (0.15, 0.7), (press, 1), (sec, 0), (0.7, 0)])
+        fur = _tv(rng.standard_normal(n + 2048), lambda f, u: _bell(f, tone * (0.8 + 0.45 * np.exp(-((u - press) / 0.16) ** 2)), 0.9), 512)[:n]
+        x = _unit(fur) * np.clip(1 + 0.45 * _flutter(rng, n, 30, 130), 0.1, 3) * move
+        x += 0.5 * _unit(_filt(rng.standard_normal(n), 170, 620, 1)) * np.clip(1 + 0.4 * _flutter(rng, n, 6, 20), 0.1, 3) * move ** 1.3
+        c = _filt(rec(KR + 'cloth4.ogg', 0.75), 250, 4000, 1)
+        _add(x, _unit(c) * _env(len(c), [(0, 0), (0.12, 1), (len(c) / SR, 0)]), 0.05, -9)
+        return _st(_soft(x, 0.6))
+    return fn
+
+
+for _i, _a in enumerate(((0.62, 2300, 0.27), (0.68, 1950, 0.34), (0.56, 2700, 0.22)), start=1):
+    RECIPES[f'pet_stroke_{_i}'] = _pet_stroke(*_a)
+
+
+@recipe
+def purr_1(rng):
+    # the throat opens and shuts 24 times a second and every pulse rings a small warm chest; one swell, then it lets go
+    n = _n(2.6)
+    t = np.arange(n) / SR
+    rate = 24 + 1.1 * np.sin(2 * np.pi * 0.42 * t - 0.6) - 1.6 * np.clip((t - 1.7) / 0.9, 0, 1)
+    turns = np.cumsum(rate) / SR
+    x = np.zeros(n)
+    for k in range(int(turns[-1])):
+        at = np.searchsorted(turns, k) / SR + rng.normal(0, 0.0012)
+        g = rng.normal(0, 0.9)
+        _add(x, _modes(0.05, [(92, 0.014, 1.0), (178, 0.010, 0.8), (318, 0.007, 0.55), (560, 0.0045, 0.32), (980, 0.0025, 0.14)], 0.002), at, g)
+        _add(x, _unit(_tap(rng, 420, 0.006, 0.9)), at + 0.002, g - 17)
+        _add(x, _modes(0.03, [(140, 0.008, 1.0), (260, 0.005, 0.5)], 0.002), at + 0.019, g - 9)  # and shuts, softer
+    roll = 0.5 + 0.5 * np.cos(2 * np.pi * turns)
+    hum = sum(np.sin(2 * np.pi * 3 * k * turns + k) / k ** 1.2 for k in range(1, 6)) * (0.3 + 0.7 * roll)
+    breath = _color(rng, 2.6, [(120, -10), (300, 0), (900, -6), (2500, -18), (8000, -36)]) * (0.45 + 0.55 * roll)
+    x = _unit(x) + 0.34 * _unit(hum) + 0.16 * breath
+    return _st(_soft(x * _env(n, [(0, 0.05), (0.55, 0.72), (1.2, 1), (1.75, 0.8), (2.6, 0)]), 0.5))
+
+
+def _chew(bites, tone, eat):
+    def fn(rng):
+        x = np.zeros(_n(0.8))
+        for t, sec, g in bites:
+            _add(x, _rip(rng, sec, int(330 * sec)) * _env(_n(sec), [(0, 0.5), (sec * 0.35, 1), (sec, 0.2)]), t, g)
+            for c in _poisson(rng, sec * 0.7, 45):
+                _add(x, _tap(rng, float(rng.uniform(0.7, 1.5) * tone), rng.uniform(0.002, 0.005), 0.5), t + c, g - 3 + rng.normal(0, 2))
+            _add(x, _thud(rng, 165, 0.013, 0.2), t + 0.012, g - 9)
+        _add(x, _filt(rec(eat), 250, 4500, 1) * 0.9, 0.0, -7)
+        return _st(_soft(_filt(x, None, 6500, 1) * _env(len(x), [(0, 1), (0.6, 1), (0.8, 0)]), 0.3))
+    return fn
+
+
+for _i, _a in enumerate((
+    (((0.0, 0.10, 0), (0.23, 0.09, -2), (0.46, 0.12, -4)), 1300, R1 + 'eat_01.ogg'),
+    (((0.0, 0.08, 0), (0.18, 0.08, -3), (0.36, 0.09, -2), (0.55, 0.10, -6)), 1650, R1 + 'eat_04.ogg'),
+), start=1):
+    RECIPES[f'chew_{_i}'] = _chew(*_a)
+
+
+def _glide(n, points):
+    """a pitch from [(sec, Hz), ...], eased, in octaves"""
+    ts, fs = zip(*points)
+    return 2 ** _env(n, [(t, np.log2(f)) for t, f in zip(ts, fs)])
+
+
+def _whistle(rng, dst, t, pitch, loud, g=0.0, h2=0.07, air=0.10, shake=0.004):
+    """one whistled note: pitch and loudness both curved, a second harmonic, some breath that follows the pitch"""
+    n = _n(pitch[-1][0])
+    f = _glide(n, pitch) * (1 + shake * np.clip(_flutter(rng, n, 18, 70), -2, 2))
+    ph = 2 * np.pi * np.cumsum(f) / SR + rng.uniform(0, 6.28)
+    y = np.sin(ph) + h2 * np.sin(2 * ph + 1) + 0.25 * h2 * np.sin(3 * ph)
+    b = _filt(rng.standard_normal(n + 960), None, 420, 1)[960:]
+    y = y * (1 + 0.10 * np.clip(_flutter(rng, n, 25, 110), -2, 2)) + air * 3 * b / (np.std(b) + 1e-9) * np.sin(ph + 0.7)
+    _add(dst, y * _env(n, loud), t, g)
+
+
+def _outside(rng, x, t60=0.4, wet=-15, hi=4500, slap=0.09):
+    """the open air around a call: one far wall of trees and a thin tail"""
+    y = x + _filt(np.concatenate([np.zeros(_n(slap)), x])[:len(x)], None, hi * 0.6, 1) * db(wet - 3)
+    return _room(rng, y, t60, wet, 400, hi, 0.03)
+
+
+def _owl(calls, f0):
+    def fn(rng):
+        n = _n(1.6)
+        x = np.zeros(n)
+        for t, sec, k, g in calls:
+            f = f0 * k
+            _whistle(rng, x, t, [(0, f * 0.93), (0.07, f), (sec * 0.6, f * 0.985), (sec, f * 0.93)], [(0, 0), (0.075, 1), (sec * 0.55, 0.85), (sec, 0)], g, 0.05, 0.05, 0.0025)
+            m = _n(sec)
+            _add(x, _unit(_filt(rng.standard_normal(m), f * 0.8, f * 2.2, 1)) * _env(m, [(0, 0), (0.05, 1), (sec, 0)]), t, g - 27)
+        x = _filt(x, 180, 1500, 1)
+        for d, g in ((0.19, -15), (0.36, -20)):
+            x += np.concatenate([np.zeros(_n(d)), _filt(x, None, 700, 1)])[:n] * db(g)
+        return _st(_soft(_room(rng, x, 0.9, -15, 200, 1200, 0.05) * _env(n, [(0, 1), (1.3, 1), (1.6, 0)]), 0.7))
+    return fn
+
+
+for _i, _a in enumerate(((((0.0, 0.34, 1.0, -2), (0.62, 0.55, 0.985, 0)), 392), (((0.0, 0.22, 1.02, -4), (0.36, 0.62, 1.0, 0)), 338)), start=1):
+    RECIPES[f'owl_{_i}'] = _owl(*_a)
+
+
+def _bird(sec, song):
+    def fn(rng):
+        x = np.zeros(_n(sec))
+        song(rng, x)
+        return _st(_soft(_outside(rng, x) * _env(len(x), [(0, 1), (sec * 0.88, 1), (sec, 0)]), 0.6))
+    return fn
+
+
+def _chip(rng, x, t, sec, f0, f1, g=0.0, up=None):
+    pts = [(0, f0), (sec, f1)] if up is None else [(0, f0), (sec * 0.35, up), (sec, f1)]
+    _whistle(rng, x, t, pts, [(0, 0), (min(0.012, sec * 0.3), 1), (sec * 0.55, 0.7), (sec, 0)], g)
+
+
+def _bird_falling(rng, x):  # a finch: three steps down, each quicker, and a flourish
+    t = 0.0
+    for f, sec, times, gap in ((4500, 0.075, 3, 0.115), (3700, 0.06, 4, 0.085), (3000, 0.05, 3, 0.07)):
+        for k in range(times):
+            _chip(rng, x, t, sec, f * 1.13, f * 0.86, -3 + 2 * t + rng.normal(0, 0.7))
+            t += gap * rng.uniform(0.95, 1.05)
+    _whistle(rng, x, t + 0.02, [(0, 2700), (0.06, 4900), (0.12, 3500), (0.19, 3900)], [(0, 0), (0.05, 1), (0.13, 0.7), (0.19, 0)], 0)
+
+
+def _bird_two_tones(rng, x):  # a tit: high, low, high, low, like a small pump
+    for k in range(3):
+        t = k * 0.265 + rng.normal(0, 0.004) * (k > 0)
+        _whistle(rng, x, t, [(0, 5250), (0.03, 5050), (0.085, 4950)], [(0, 0), (0.014, 1), (0.05, 0.75), (0.085, 0)], -2)
+        _whistle(rng, x, t + 0.115, [(0, 3950), (0.04, 3720), (0.12, 3660)], [(0, 0), (0.018, 1), (0.07, 0.8), (0.12, 0)], 0)
+
+
+def _bird_trill(rng, x):  # a wren: a rattle that swells, and a kick upwards
+    for k in range(11):
+        _chip(rng, x, k * 0.053, 0.046, 5700 - 50 * k, 4050 - 30 * k, -8 + 0.75 * k + rng.normal(0, 0.6))
+    _whistle(rng, x, 0.62, [(0, 3100), (0.08, 4700), (0.13, 4500)], [(0, 0), (0.05, 1), (0.13, 0)], 0)
+
+
+def _bird_flute(rng, x):  # a blackbird: three round slow notes and a thin afterthought
+    _whistle(rng, x, 0.0, [(0, 2250), (0.06, 2480), (0.19, 2400)], [(0, 0), (0.035, 1), (0.13, 0.8), (0.19, 0)], -1, 0.10, 0.07)
+    _whistle(rng, x, 0.22, [(0, 2850), (0.08, 2760), (0.21, 2130)], [(0, 0), (0.03, 1), (0.14, 0.85), (0.21, 0)], 0, 0.10, 0.07)
+    _whistle(rng, x, 0.48, [(0, 2150), (0.09, 2950), (0.2, 2520), (0.32, 2620)], [(0, 0), (0.05, 0.9), (0.18, 1), (0.32, 0)], 0, 0.10, 0.07, 0.007)
+    for k in range(4):
+        _chip(rng, x, 0.86 + 0.05 * k, 0.04, 5300 - 500 * (k % 2), 4500 + 300 * (k % 2), -13)
+
+
+def _bird_tsip(rng, x):  # two needle calls in passing
+    _chip(rng, x, 0.0, 0.055, 6100, 4600, 0, 6300)
+    _chip(rng, x, 0.17, 0.05, 5700, 4500, -4, 5900)
+
+
+def _bird_rising(rng, x):  # a warbler asks: hoo-eet, and once more, higher
+    _whistle(rng, x, 0.0, [(0, 2300), (0.09, 2450), (0.24, 4100)], [(0, 0), (0.06, 0.6), (0.18, 1), (0.24, 0)], -2, 0.08, 0.08)
+    _whistle(rng, x, 0.34, [(0, 2550), (0.08, 2750), (0.25, 4800)], [(0, 0), (0.05, 0.6), (0.19, 1), (0.25, 0)], 0, 0.08, 0.08)
+
+
+for _i, _a in enumerate(((1.15, _bird_falling), (0.9, _bird_two_tones), (0.85, _bird_trill), (1.2, _bird_flute), (0.4, _bird_tsip), (0.7, _bird_rising)), start=1):
+    RECIPES[f'bird_call_{_i}'] = _bird(*_a)
+
+
+def _frog(croaks, f):
+    def fn(rng):
+        x = np.zeros(_n(0.5))
+        for t, sec, r0, r1, k, g in croaks:
+            u, i, count = 0.0, 0, (r0 + r1) / 2 * sec
+            while u < sec:  # the pouch claps faster as the croak goes on
+                shape = np.sin(np.pi * min(1, (i + 0.8) / (count + 0.8))) ** 0.6
+                _add(x, shape * _modes(0.03, [(f * k * (1 + 0.1 * u / sec), 0.0046, 1), (f * 2.07 * k, 0.0026, 0.45), (f * 0.34, 0.007, 0.35)], 0.0008), t + u, g + rng.normal(0, 0.8))
+                _add(x, shape * _unit(_tap(rng, f * k * 1.4, 0.002, 0.6)), t + u, g - 20)
+                u += 1 / (r0 + (r1 - r0) * u / sec) * rng.uniform(0.96, 1.04)
+                i += 1
+        return _st(_soft(_outside(rng, _filt(x, 250, 5000, 1), 0.3, -16, 3500, 0.06) * _env(len(x), [(0, 1), (0.4, 1), (0.5, 0)]), 0.45))
+    return fn
+
+
+for _i, _a in enumerate(((((0.0, 0.3, 40, 62, 1.0, 0),), 1250), (((0.0, 0.12, 52, 60, 0.82, -3), (0.17, 0.17, 48, 74, 1.12, 0)), 1150), (((0.0, 0.2, 58, 84, 1.0, 0),), 1680)), start=1):
+    RECIPES[f'frog_{_i}'] = _frog(*_a)
+
+
+def _voice(rng, sec, pitch, loud, formants, rough=(70, 0.3), noise=0.15, top=9000, jitter=0.008):
+    """a throat: harmonics under formants [(Hz, octaves, gain), ...], a rough beat on it, noise through the same mouth"""
+    n = _n(sec)
+    f = _glide(n, pitch) * (1 + jitter * np.clip(_flutter(rng, n, 12, 60), -2, 2))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    def mouth(hz):
+        return sum(g * np.exp(-0.5 * (np.log2(np.maximum(hz, 1) / c) / w) ** 2) for c, w, g in formants) + 0.02
+    y = sum(mouth(k * f) * np.sin(k * ph + 0.7 * k * k) for k in range(1, int(top / f.min()) + 1))
+    F = np.fft.rfftfreq(n, 1 / SR)
+    hiss = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * mouth(F), n)
+    beat = 2 * np.pi * np.cumsum(rough[0] * (1 + 0.12 * np.clip(_flutter(rng, n, 5, 25), -2, 2))) / SR
+    grain = 1 - rough[1] + rough[1] * (0.5 + 0.5 * np.cos(beat)) ** 1.5 * 1.6
+    return (_unit(y) + noise * _unit(hiss)) * grain * _env(n, loud)
+
+
+def _gull(calls, hi):
+    def fn(rng):
+        n = _n(1.2)
+        x = np.zeros(n)
+        for t, sec, f, g in calls:
+            v = _voice(rng, sec, [(0, f * 0.72), (sec * 0.22, f * 1.12), (sec * 0.5, f), (sec, f * 0.7)], [(0, 0), (sec * 0.18, 1), (sec * 0.6, 0.7), (sec, 0)],
+                       ((1500, 0.35, 1.0), (2700, 0.3, 0.7), (900, 0.4, 0.5)), (58, 0.18), 0.10)
+            _add(x, v, t, g)
+        # far off over the water: no top, no bottom, some air
+        x = _filt(x, 600, hi, 2)
+        return _st(_soft(_outside(rng, x, 0.8, -10, 2800, 0.14) * _env(n, [(0, 1), (0.95, 1), (1.2, 0)]), 0.6))
+    return fn
+
+
+for _i, _a in enumerate((
+    (((0.0, 0.30, 980, -1), (0.36, 0.26, 1040, 0), (0.67, 0.24, 1000, -3)), 3000),
+    (((0.0, 0.52, 1120, 0), (0.62, 0.22, 930, -5)), 2700),
+), start=1):
+    RECIPES[f'gull_{_i}'] = _gull(*_a)
+
+
+def _raven(calls):
+    def fn(rng):
+        n = _n(0.7)
+        x = np.zeros(n)
+        for t, sec, f, g in calls:
+            _add(x, _voice(rng, sec, [(0, f * 0.88), (sec * 0.3, f * 1.06), (sec, f * 0.8)], [(0, 0), (sec * 0.14, 1), (sec * 0.65, 0.8), (sec, 0)],
+                           ((1150, 0.3, 1.0), (1900, 0.25, 0.55), (560, 0.4, 0.45), (3100, 0.25, 0.2)), (82, 0.55), 0.38, 6500, 0.02), t, g)
+        return _st(_soft(_outside(rng, _filt(x, 280, 4500, 1), 0.45, -14, 3000, 0.11) * _env(n, [(0, 1), (0.55, 1), (0.7, 0)]), 0.5))
+    return fn
+
+
+for _i, _a in enumerate((((0.0, 0.25, 262, 0), (0.33, 0.24, 250, -2)), ((0.0, 0.46, 205, 0),)), start=1):
+    RECIPES[f'raven_{_i}'] = _raven(_a)
+
+
 def main():
     global _cur
     names = sys.argv[1:] or sorted(RECIPES)

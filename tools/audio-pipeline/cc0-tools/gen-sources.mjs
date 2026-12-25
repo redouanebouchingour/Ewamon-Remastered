@@ -96,6 +96,7 @@ const AP = 'subs/rpg-sound-pack/pack/';
 const MS = 'subs/magic-spell-sfx/';
 const CM = 'subs/cure-magic/';
 const MIX = (n) => `mix/${n}.wav`;
+const mixed = (counts) => Object.fromEntries(Object.entries(counts).map(([id, n]) => [id, Array.from({ length: n }, (_, i) => MIX(`${id}_${i + 1}`))]));
 
 /** themes: base track, loop window [s, s+L) of whole bars at the track's own tempo (see Phase E4 notes) */
 const THEMES = {
@@ -337,6 +338,11 @@ const SFX = {
   impact_fairy: [KX + 'impactBell_heavy_002.ogg', KX + 'impactBell_heavy_003.ogg'],
   move_cosmic: [MIX('move_cosmic_1')],
   impact_cosmic: [MIX('impact_cosmic_1')],
+  // the living world (mix.py, recipes <id>_<n>): loops, wild animals, weight, the orb
+  ...mixed({
+    loop_bike: 1, loop_brook: 1, loop_fire: 1, loop_flight: 1, loop_hail: 1, loop_lava: 1, loop_night: 1, loop_rain: 1, loop_sand: 1, loop_shore: 1, loop_wind: 1,
+    wings_burst: 2, wing_flap: 3, herd_run: 2, herd_stir: 3, hit_body: 4, body_fall: 2, orb_pull: 1, orb_land: 2,
+  }),
 };
 
 // ─── build ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -349,6 +355,8 @@ function entry(file, extra = {}) {
   if (file.startsWith('mix/')) {
     const parts = mixes[path.posix.basename(file)];
     if (!parts) throw new Error(`no MIXES.json record for ${file}`);
+    // nothing but synthesis: an empty `parts`, nobody to credit
+    if (parts.length === 0) return { file, licence: 'CC0-1.0', author: 'Ewamon Remastered (synthesised by mix.py)', url: 'https://ewamon.com/', title: `Synthesis: ${path.posix.basename(file, '.wav')}`, ...extra, parts: [] };
     const ps = parts.map((p) => ({ file: p, ...attribution(p) }));
     const authors = [...new Set(ps.map((p) => p.author))];
     return { file, licence: 'CC0-1.0', author: authors.join('; '), url: ps[0].url, title: `Premix: ${path.posix.basename(file, '.wav')}`, ...extra, parts: ps };

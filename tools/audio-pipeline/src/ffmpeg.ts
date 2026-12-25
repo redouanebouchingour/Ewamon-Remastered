@@ -97,26 +97,32 @@ export async function filterWav(inWav: string, outWav: string, af: string, sampl
   await run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', inWav, '-af', af, '-ar', String(sampleRate), '-ac', String(channels), '-c:a', 'pcm_f32le', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1', '-f', 'wav', outWav]);
 }
 
-/** `voice`: one person talking, the clips of tools/voice-pipeline (§40.4.9). */
-export type EncodeProfile = 'stem' | 'ambience' | 'sfx' | 'voice';
+/**
+ * `voice`: one person talking, the clips of tools/voice-pipeline (§40.4.9). `loop`: an sfx loop, mono texture without
+ * attacks (wind, water, fire), which needs fewer bits than a hit and lasts ten times as long. It is encoded in Opus'
+ * `lowdelay` mode, which is CELT at every bitrate: under 56 kb/s `audio` turns to SILK for the low end, and SILK makes
+ * noise 1 to 5 dB quieter band by band (rain measured -22.4 LUFS where -20 went in).
+ */
+export type EncodeProfile = 'stem' | 'ambience' | 'sfx' | 'voice' | 'loop';
 
 /**
  * §40.4.5 + §40.4.7 bitrates. Opus runs constrained VBR (the §40.4.5 table says `-vbr on`; unconstrained VBR measured
  * 123 kb/s on tonal material at a 96 k target, which the 80 MB budget cannot absorb — IMPLEMENTATION-NOTES D4).
  * `-fflags +bitexact -flags:a +bitexact` so the bytes are hash-stable.
  */
-export const ENCODE: Readonly<Record<EncodeProfile, { readonly opusKbps: number; readonly aacKbps: number; readonly channels: 1 | 2 }>> = {
+export const ENCODE: Readonly<Record<EncodeProfile, { readonly opusKbps: number; readonly aacKbps: number; readonly channels: 1 | 2; readonly application?: 'lowdelay' }>> = {
   stem: { opusKbps: 96, aacKbps: 112, channels: 2 },
   ambience: { opusKbps: 80, aacKbps: 96, channels: 2 },
   sfx: { opusKbps: 64, aacKbps: 80, channels: 1 },
   voice: { opusKbps: 48, aacKbps: 64, channels: 1 },
+  loop: { opusKbps: 40, aacKbps: 48, channels: 1, application: 'lowdelay' },
 };
 
 const BITEXACT = ['-fflags', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1'];
 
 export async function encodeWebm(inWav: string, outWebm: string, profile: EncodeProfile): Promise<void> {
   const p = ENCODE[profile];
-  await run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', inWav, '-ac', String(p.channels), '-c:a', 'libopus', '-b:a', `${p.opusKbps}k`, '-vbr', 'constrained', '-application', 'audio', '-frame_duration', '20', ...BITEXACT, '-f', 'webm', outWebm]);
+  await run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', inWav, '-ac', String(p.channels), '-c:a', 'libopus', '-b:a', `${p.opusKbps}k`, '-vbr', 'constrained', '-application', p.application ?? 'audio', '-frame_duration', '20', ...BITEXACT, '-f', 'webm', outWebm]);
 }
 
 export async function encodeM4a(inWav: string, outM4a: string, profile: EncodeProfile): Promise<void> {

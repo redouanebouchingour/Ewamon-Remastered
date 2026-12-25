@@ -19,11 +19,12 @@ import { runGenerate, skipMessage } from '../src/generate.js';
 import { expandJobs, expectedJobCount } from '../src/jobs.js';
 import { findLoop } from '../src/loop.js';
 import { withoutBuiltAt } from '../src/output-manifest.js';
-import { DEFAULT_PATHS } from '../src/paths.js';
+import { DEFAULT_INGEST_PATHS, DEFAULT_PATHS } from '../src/paths.js';
 import { buildPlan, loadSourceManifest, runPlan } from '../src/plan.js';
 import { FfmpegMissingError, listFiles, normaliseClip, runProcess } from '../src/process.js';
 import { createProvider } from '../src/providers/index.js';
 import { ManifestError, THEME_IDS, validateSourceManifest } from '../src/schema.js';
+import { applySourceOverrides, loadSources } from '../src/sources.js';
 import { mulberry32 } from '../src/placeholder.js';
 import { SR, TINY_VALIDATE, clickTrack, logSink, tempPaths, tinyManifest } from './helpers.js';
 
@@ -228,8 +229,8 @@ describe.skipIf(!FF.ok)(`process determinism (§40.4.7)${FF.ok ? '' : ` — SKIP
 });
 
 describe('budget (≤ 80 MB, §40.4.7)', () => {
-  it('the manifest\'s encoded-size estimate fits 83 886 080 bytes', () => {
-    const e = estimateBytes(manifest);
+  it('the encoded-size estimate of the manifest as it ships (re-timed by sources.json) fits 83 886 080 bytes', () => {
+    const e = estimateBytes(applySourceOverrides(manifest, loadSources(DEFAULT_INGEST_PATHS.sources, manifest).entries));
     expect(e.total).toBeLessThanOrEqual(AUDIO_BUDGET_BYTES);
     expect(e.webm + e.m4a).toBe(e.total);
   });

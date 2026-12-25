@@ -182,7 +182,7 @@ async function encodeClip(finalWav: string, outDir: string, relBase: string, pro
   const webmBytes = readFileSync(webm);
   const hash = sha256Bytes(webmBytes);
   const v = hash.slice(0, 8);
-  const preSkip = profile === 'sfx' ? 0 : await opusPreSkip(webm);
+  const preSkip = profile === 'sfx' || profile === 'loop' ? 0 : await opusPreSkip(webm);
   return { webmBytes, hash, url: `${urlBase}${relBase}.webm?v=${v}`, urlFallback: `${urlBase}${relBase}.m4a?v=${v}`, preSkip };
 }
 
@@ -395,7 +395,7 @@ export async function runProcess(opts: ProcessOptions): Promise<ProcessResult> {
       return;
     }
     if (n.clamped && !src.placeholder) flagged.push({ id: job.id, reason: `gain clamped to the ${TP_CEILING[kind]} dBTP ceiling; lufs ${n.lufs}` });
-    const enc = await encodeClip(f, paths.out, job.id, 'sfx', urlBase);
+    const enc = await encodeClip(f, paths.out, job.id, job.meta.loop ? 'loop' : 'sfx', urlBase);
     clips.set(job.id, { id: job.id, ref: { url: enc.url, urlFallback: enc.urlFallback, durationSec: round(frames(audio) / SAMPLE_RATE, 3), bytes: enc.webmBytes.byteLength, hash: enc.hash }, loop: null });
   });
 
