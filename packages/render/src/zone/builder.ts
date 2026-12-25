@@ -42,7 +42,7 @@ import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet, type ScatterTree } fr
 import { REGION_LOOKS, lookSurfaces } from './generators/looks.js';
 import { buildCloudSea } from './cloudSea.js';
 import {
-  FIELD_SIZE, HOUSING_LOCAL, createSplatContext, footprintDistance, inEllipse, inPocket, inSetPiece, layoutOf, roadEdge, scatterClear, splatAt, toWorld, wetAround, within,
+  FIELD_SIZE, HOUSING_LOCAL, SET_PIECE_LIGHTS, createSplatContext, footprintDistance, inEllipse, inPocket, inSetPiece, layoutOf, roadEdge, scatterClear, splatAt, toWorld, wetAround, within,
   type PocketRect, type SplatContext, type SplatFields, type ZoneLayoutPlan,
 } from './layout.js';
 import { BUILDING_LOD_LEVELS, CHUNK_SIZE, chunkGrid, type ChunkGrid } from './lod.js';
@@ -385,6 +385,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       }
       lod.position.set(sp.x, y0, sp.z);
       lod.rotation.y = sp.yaw;
+      const fires = SET_PIECE_LIGHTS[sp.id].filter((l) => l.kind === 'fire').map((l) => l.local);
+      if (fires.length > 0) lod.userData['ewaFires'] = fires;      // flames over its bowls (worldfx/braziers.ts)
       root.add(lod); lods.push(lod); lodChunks.push(chunks.at(sp.x, sp.z));
       record(geo.lod0); record(geo.lod1); record(geo.lod2);
       if (sp.id === 'grove_heart_tree') collider.addFootprint({ kind: 'circle', x: sp.x, z: sp.z, r: 4.45 + MOVER_R });
@@ -493,6 +495,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     const g = heightClamped(h, x, z);
     const castHousing = gen === 'beacon' || gen === 'brazier';
     placeProp(geo, x, base, z, 0, 1, castHousing);
+    // fire over the coals (worldfx/braziers.ts)
+    if (gen === 'brazier') ((root.userData['ewaFires'] ??= []) as [number, number, number][]).push([x, y, z]);
     const glow = emissivePartBounds(geo);
     if (glow) housingTags.push({ id: `${l.id}:housing`, min: [glow[0] + x, glow[1] + base, glow[2] + z], max: [glow[3] + x, glow[4] + base, glow[5] + z] });
     disposeProp(geo);

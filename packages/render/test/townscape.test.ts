@@ -4,7 +4,7 @@
  * the boats lie on water nobody walks, and the horizon stands outside the walkable square.
  */
 import { describe, expect, it } from 'vitest';
-import { Box3, Object3D, Vector3, type BufferGeometry } from 'three/webgpu';
+import { Box3, Object3D, Scene, Vector3, type BufferGeometry } from 'three/webgpu';
 import { linearRgb } from '../src/materials/graph.js';
 import { SURFACES } from '../src/materials/surfaces.js';
 import { heightClamped, walkableAt, waterAt } from '../src/terrain/field.js';
@@ -19,8 +19,9 @@ import { drain } from '../src/steps.js';
 import { BIOME_GENERATORS } from '../src/zone/generators/index.js';
 import { setSurfaces } from '../src/zone/generators/set.js';
 import { CLEAR_M, HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildTownLine, townLines, type Tiers } from '../src/zone/generators/townscape.js';
-import { layoutOf } from '../src/zone/layout.js';
-import { realSpec } from './zone-helpers.js';
+import { SET_PIECE_LIGHTS, layoutOf } from '../src/zone/layout.js';
+import { buildZone } from '../src/zone/builder.js';
+import { mockLibrary, realSpec } from './zone-helpers.js';
 
 const NEW: ZoneId[] = ['cinderhold', 'vesperveil', 'forgewall', 'solenne'];
 const TOWNS: ZoneId[] = ['saltmourn', 'skyrend', 'stormrook', 'marrowdig', ...NEW];
@@ -174,6 +175,17 @@ describe('the landmarks of the last four towns', () => {
     for (let u = 0; u < 3; u += 0.01) { expect(at(u)).toBeGreaterThanOrEqual(0); expect(at(u)).toBeLessThanOrEqual(1); }
     expect(toAndFro(0, 10, 0.1)).toBe(0); expect(toAndFro(5.5, 10, 0.1)).toBe(1); expect(toAndFro(3, 10, 0.1)).toBeCloseTo(toAndFro(8, 10, 0.1), 5);
   });
+});
+
+describe('fire in the open', () => {
+  it('every bowl of Forgewall is noted for the flames: the lamps on the zone, the Great Gate\'s two on the gate', async () => {
+    const spec = realSpec('forgewall'); const h = buildZone(spec, { materials: await mockLibrary(), lighting: null, scene: new Scene() });
+    const lamps = spec.lights.filter((l) => l.housing.kind === 'generated' && l.housing.generator === 'brazier');
+    expect((h.group.userData['ewaFires'] as unknown[]).length).toBe(lamps.length);
+    const gate = h.group.getObjectByName('ewa:setpiece:forge_great_gate')!;
+    expect(gate.userData['ewaFires']).toEqual(SET_PIECE_LIGHTS.forge_great_gate.map((l) => l.local));
+    h.dispose();
+  }, 60_000);
 });
 
 describe('where a town ends', () => {
