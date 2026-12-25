@@ -166,7 +166,8 @@ export class RainDance extends Sight {
 export class Procession extends Sight {
   mood: 'walk' | 'out' = 'walk';
   private at: number; private fade = 0; private readonly way: number; private readonly line: Habitat['line']; private readonly len: number[] = [0]; private off = 1.15;
-  /** `lead`: the evolved form goes ahead of its young; that one goes on foot. The others drift a hand above the road. */
+  /** `lead`: the evolved form goes ahead of its young; that one goes on foot, and carries lamps: only a shimmer on the skin. The others drift a hand above
+   *  the road and glow themselves. */
   constructor(sp: SpeciesDef, from: number, way: number, seed: number, land: Habitat, private readonly lead: string | null = null) {
     super('procession', sp.id, sp, 6, land.line[from]![0], land.line[from]![1], seed, land);
     this.line = land.line; this.way = way; if (lead !== null) this.m[0]!.species = lead;
@@ -181,7 +182,7 @@ export class Procession extends Sight {
       const ox = (-(b[1] - a[1]) / l) * this.off; const oz = ((b[0] - a[0]) / l) * this.off;
       m.x = a[0] + (b[0] - a[0]) * u + ox; m.z = a[1] + (b[1] - a[1]) * u + oz;
       this.turn(m, Math.atan2((b[0] - a[0]) * this.way, (b[1] - a[1]) * this.way), dt, 1);
-      m.lift = this.lead !== null ? 0 : 0.12 + 0.07 * Math.sin(this.t * 1.7 + i * 0.9); m.nodTo = 0.05 * Math.sin(this.t * 0.8 + i); m.lit = Math.max(0, 1 - this.fade * 1.4) * (0.82 + 0.18 * Math.sin(this.t * 2.3 + i * 1.7)); m.size = Math.max(0.02, (1 - this.fade) * (i === 0 && this.lead !== null ? 1 : Math.max(1.1, 0.6 / this.sp.heightM)));
+      m.lift = this.lead !== null ? 0 : 0.12 + 0.07 * Math.sin(this.t * 1.7 + i * 0.9); m.nodTo = 0.05 * Math.sin(this.t * 0.8 + i); m.lit = (this.lead !== null ? 0.28 : 1) * Math.max(0, 1 - this.fade * 1.4) * (0.82 + 0.18 * Math.sin(this.t * 2.3 + i * 1.7)); m.size = Math.max(0.02, (1 - this.fade) * (i === 0 && this.lead !== null ? 1 : Math.max(1.1, 0.6 / this.sp.heightM)));
       m.flying = this.lead === null;
     }
   }
