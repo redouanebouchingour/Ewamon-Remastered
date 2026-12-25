@@ -583,3 +583,11 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `stellaria` | 25,417 | 194 | The gown is closed all round: a plain long dress under the overskirt. Faint lilac pupils. No separate long scarf end on her left. |
 | `meteorb` | 17,710 | 137 | Both eyes sit on one plate, so the seam between them is gone. Eight pebbles instead of six. |
 | `craterhulk` | 26,524 | 182 | Eyes longer and narrower. More cracks in the stone. Same lava bands on both fists. |
+
+## New since the last wave (2026-12-25)
+
+| creature | triangles | KB | what differs from the art |
+| --- | --- | --- | --- |
+| `periwick` | 15,264 | 132 | Skin on the back of the eyes, so it can shut them. The shell opens on the side away from the camera. |
+| `glowhelk` | 19,225 | 159 | The lantern hangs beside the face, not before it: the game looks down from 30 degrees. Two short feelers under the chin, a moustache one day. |
+| `beaconch` | 27,765 | 205 | One shell from the surf to the lamp instead of a tower on a rock. New: three lit windows, a brass rail, barnacles along the tide mark. |

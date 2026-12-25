@@ -39,7 +39,8 @@ node src/build.mjs <id>                                                       # 
 4. **Rig it** and look at it **in the game's renderer** (below). The game's light is flatter and its camera higher (about
    30 degrees down) than `look`'s, the type colour adds a rim, and glowing parts bloom. So: paint more contrast than
    looks right in `look`, keep whites white, and keep glow small.
-5. **Look at every clip.** Arms up, mouth open, bowed head and deep crouch show what the rest pose hides.
+5. **Look at every clip.** `node src/pose.mjs <id>` shows twenty moments of all clips in the software renderer, in 15 seconds and without the GPU
+   (`--clip faint:8` steps through one). Arms up, mouth open, bowed head and deep crouch show what the rest pose hides.
 6. **Test the motion:** `node src/check/motion.mjs <id>` finds loops that jump where they close and joints that snap within a
    frame. Stills never show either (it caught backward-snapping knees in three rigs that had passed every sheet).
 7. Two or three rounds in the renderer is normal. Stop when it reads as the sprite come alive, not when it builds.
@@ -291,6 +292,9 @@ each other: editing one of those files changes its importers, so rebuild and com
 - A second skin over a body that squeezes or ducks: paint the body under it with the same paint function, up to the edge. The layers will cross.
 - Loose strips under a skirt hang on the skirt's joint, not the body's, or they part from the cloth when it swings.
 - What hangs swings the other way from a nod: `rx > 0` takes its lower end back.
+- **A snail with a lamp** (`rigs/lib/snail.mjs`, `sculpt/lib/snail.mjs`): every clip for a body on a creeping sole, with weight as a setting. In the sculpt kit:
+  `whorls` + `shellSkin` (a shell wound from one tube, its stripe cut into the mesh so the edge is a line), `skirt` (a ruffled hem or surf), `lathe` and `lantern`,
+  `ballEye` (an eye on a stalk with a lid that turns over it, and a shut and a happy face). A helix that fills its own gaps: `core`.
 - More whole-body rigs: `tusker` (`rigs/tuskling.mjs`), `boxer` (`rigs/joeyjab.mjs`), `winged` (`rigs/gustuff.mjs`), `scorpion` (`rigs/scorpit.mjs`), `blazing`
   (a lava saurian, `rigs/coalette.mjs`), `burning` (a fire beast on four legs, `rigs/moflame.mjs`).
 

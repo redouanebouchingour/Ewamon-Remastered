@@ -71,6 +71,8 @@ are the same.
 - `node src/look.mjs <id> [--views 30:10,0:5,210:10] [--span 15 --centre 0,-5,32]` draws it in software in a few
   seconds: use it for every pass, then check in the sandbox. The game's light is flatter than the preview's, so paint
   the contrast stronger than looks right in `look`.
+- `node src/pose.mjs <id> [--clip walk:8] [--view 40:18]` poses the sculpt with its rig in the same software renderer: every clip on one sheet
+  without a build, a browser or the GPU.
 - Every part gives its skin weights itself (`skin(p, info) => [[joint, weight], …]`), so limbs and tails bend smoothly.
   They travel in the static GLB (`_SKINJ` / `_SKINW`) and the rig file has no `assign`. Pivots are exported from the
   sculpt and imported by the rig, so the two cannot drift apart.
