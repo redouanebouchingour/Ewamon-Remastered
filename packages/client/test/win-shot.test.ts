@@ -56,6 +56,15 @@ describe('a wild battle opens', () => {
   it('any other battle keeps its order', () => { expect(buildTimeline(opening, c(false)).frames.flatMap((x) => (x.k === 'pose' && x.pose === 'enter' ? [x.who.side] : []))).toEqual([0, 1]); });
 });
 
+describe('doubles: a position nobody can fill', () => {
+  const faint = { t: 'faint', who: { side: 1, slot: 0 } } as BattleEvent;
+  const poses = (fell: boolean, ev: BattleEvent[]): number => buildTimeline(ev, ctx({ activesOf: () => [0, 1], standing: (r) => !(fell && r.side === 1 && r.slot === 0) })).frames.filter((x) => x.k === 'pose' && x.pose === 'faint').length;
+  it('who fell in an earlier turn does not fall again; who falls now does, once; who was revived may', () => {
+    expect([poses(true, [faint]), poses(false, [faint]), poses(false, [faint, faint])]).toEqual([0, 1, 1]);
+    expect(poses(true, [{ t: 'heal', target: { side: 1, slot: 0 }, amount: 20, hpAfter: 20, cause: 'item', item: null } as BattleEvent, faint])).toBe(1);
+  });
+});
+
 describe('the end of a turn in a storm', () => {
   const A = { side: 0 as const, slot: 0 }; const B = { side: 1 as const, slot: 0 };
   const chip = (target: typeof A | typeof B, cause = 'sand'): BattleEvent => ({ t: 'damage', target, amount: 2, hpAfter: 30, maxHp: 40, effectiveness: 1, crit: false, stab: false, cause, source: null, move: null }) as BattleEvent;

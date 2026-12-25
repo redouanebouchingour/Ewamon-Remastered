@@ -711,6 +711,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         log(`Hit ${e.count} time${e.count === 1 ? '' : 's'}!`, 'neutral');
         break;
       case 'heal': {
+        if (e.hpAfter > 0) down.delete(key(e.target));      // a revive: it may fall again
         const max = maxHp(e.target);
         const foe: Ref = field !== null ? (lastHit.get(key(e.target)) ?? { side: e.target.side === 0 ? 1 : 0, slot: field[e.target.side === 0 ? 1 : 0][0] }) : { side: e.target.side === 0 ? 1 : 0, slot: active[e.target.side === 0 ? 1 : 0] };
         push({ at: t, k: 'vfx', id: e.cause === 'drain' || e.cause === 'absorb' ? 'drain' : 'heal', from: e.target, to: e.cause === 'drain' ? foe : e.target, ms: 500, type: typeOf(e.target) });
@@ -872,6 +873,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         break;
       case 'faint': {
         flush();
+        // doubles: the core reports whoever lies on a position nobody can fill again every turn; it falls once
+        if (field !== null && down.has(key(e.who))) break;
         const drained = hpEnd.get(key(e.who)) ?? t;
         if (drained > t) t = drained;
         push({ at: t, k: 'pose', who: e.who, pose: 'faint' });
