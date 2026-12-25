@@ -8,7 +8,8 @@ import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
 import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
 import { CALL, VISIT_COOLDOWN_MS, WAVE, WaveBook } from '../src/rooms/meeting';
-import { api, enter, joinSeat, ofType, placePlayer, register, startServer, uniqueName, waitFor } from './helpers';
+import type { ZoneRoom } from '../src/rooms/ZoneRoom';
+import { api, enter, joinSeat, ofType, placePlayer, register, startServer, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
 let s: TestServer;
@@ -180,7 +181,7 @@ describe('going to a friend', () => {
     const jb = await at(b, 'mirevale', 0, 6);
     const ja = await at(a, 'mirevale', 10, 6);
     const you = jb.room.state.players.get(b.id)!;
-    const room = (await import('@colyseus/core')).matchMaker.getLocalRoomById(jb.room.roomId) as unknown as import('../src/rooms/ZoneRoom').ZoneRoom;
+    const room = (await import('@colyseus/core')).matchMaker.getLocalRoomById(jb.room.roomId) as unknown as ZoneRoom;
     const real = room.state.players.get(b.id)!;
     real.x = hall.at.x;
     real.z = hall.at.z;
