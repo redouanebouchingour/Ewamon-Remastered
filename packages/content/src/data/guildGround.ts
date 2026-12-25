@@ -20,10 +20,10 @@ export const GUILD_GROUND = Object.freeze({
   reachM: 4,
 });
 
-export type GuildDeed = 'catch' | 'wildWin' | 'trainerWin' | 'raid' | 'find' | 'dream' | 'evolve' | 'bells' | 'trade';
+export type GuildDeed = 'catch' | 'wildWin' | 'trainerWin' | 'raid' | 'find' | 'dream' | 'evolve' | 'bells' | 'trade' | 'fire';
 
 /** What a deed adds to the week's work. */
-export const DEED_POINTS: Readonly<Record<GuildDeed, number>> = Object.freeze({ wildWin: 1, trade: 1, catch: 2, evolve: 2, find: 2, trainerWin: 3, dream: 3, bells: 4, raid: 6 });
+export const DEED_POINTS: Readonly<Record<GuildDeed, number>> = Object.freeze({ wildWin: 1, trade: 1, catch: 2, evolve: 2, find: 2, trainerWin: 3, dream: 3, fire: 3, bells: 4, raid: 6 });
 
 /** A trainer adds at most this much a day (UTC). */
 export const GUILD_DAY_CAP = 40;

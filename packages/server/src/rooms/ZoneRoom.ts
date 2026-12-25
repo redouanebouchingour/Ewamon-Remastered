@@ -114,6 +114,7 @@ import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/co
 import { Fireside } from './fireside';
 import { GuildLook } from './guildLook';
 import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, VISIT_PAIR_MS, WAVE, WaveBook, besideAngles, callKey, waitKey } from './meeting';
+import { guildDay } from '@ewa/content';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -2773,7 +2774,16 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const theirs = decodeCompany(other?.company ?? '');
       if (other === undefined || theirs === null || this.blockedBetween(ud.playerId, id)) continue;
       await deps.repos.db.transaction((tx) => satTogether(tx, deps.repos, me, { id, name: other.name, team: theirs.team.map((g) => g[0]) }, this.zone.id, new Date(this.now())));
+      for (const who of [ud.playerId, id]) await this.eveningCounts(who);
     }
+  }
+
+  /** An evening at one fire with somebody counts for the week of a trainer's guild, once a day (UTC) whoever it was with. */
+  private async eveningCounts(playerId: string): Promise<void> {
+    const now = this.now();
+    if ((await this.presence.hincrbyex(waitKey.fires(guildDay(now)), playerId, 1, 172_800)) !== 1) return;
+    const work = await this.deps.repos.db.transaction((tx) => advanceQuests(tx, this.deps.repos, playerId, [{ kind: 'fire' }], now));
+    if (work.length > 0) this.sendTo(playerId, progressionOnly({ questProgress: work }));
   }
 
   /** `interact { kind: 'picture' }`: the player kept a picture of one of theirs (it stays with them); its book says so. */

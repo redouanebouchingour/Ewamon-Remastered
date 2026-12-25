@@ -15,6 +15,7 @@ else's. A fire burns in its middle from the day the guild exists. Round it is ro
 | wild battle won, trade, market stall | 1 | | battle won against a trainer or leader | 3 |
 | catch, evolution, something dug up, dived for or burnt free | 2 | | a floor of the Dreamrift or the Giant Den that paid | 3 |
 | a raid giant | 6 | | the bells of Skyrend, all eight | 4 |
+| an evening at one fire with another trainer, once a day | 3 | | | |
 
 The week's own deed counts double. A trainer adds at most 40 a day. Battles against other players add nothing: two friends could trade wins all evening.
 

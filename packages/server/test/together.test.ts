@@ -3,7 +3,10 @@
  * and a wave that is answered.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GUILD_DAY_CAP, GUILD_GROUND, GUILD_STAGES, GUILD_WORK, GUILD_WORKS, badgeFlag, guildDay, guildWeek, guildWeekEnds, guildWorkOf, interiorsFor, visitedFlag } from '@ewa/content';
+import {
+  DEED_POINTS, GUILD_DAY_CAP, GUILD_GROUND, GUILD_STAGES, GUILD_WORK, GUILD_WORKS, badgeFlag, campOf, campSeat, campWith, getHeightfield, guildDay, guildWeek, guildWeekEnds,
+  guildWorkOf, interiorsFor, nearestWalkable, visitedFlag,
+} from '@ewa/content';
 import { addGuildDeeds, deedOf } from '../src/game/guildWork';
 import type { QuestEvent } from '../src/game/quests';
 import { GUILD_LOOK_MS } from '../src/rooms/guildLook';
@@ -135,6 +138,32 @@ describe("the guild's week", () => {
     expect(ofType(away.msgs, 'guildWork').at(-1)!.up).toBe(true);
     await here.room.leave(true);
     await away.room.leave(true);
+  }, 60_000);
+
+  it('an evening at one fire counts for both, once a day', async () => {
+    const [a, b] = [await register(s), await register(s)];
+    await guild(a, b);
+    const fire = campOf('mire_route')!.fire;
+    const [x, z] = nearestWalkable(getHeightfield('mire_route'), fire.x + 2, fire.z, 6)!;
+    const [ja, jb] = [await at(a, 'mire_route', x, z), await at(b, 'mire_route', x, z)];
+    const room = (await import('@colyseus/core')).matchMaker.getLocalRoomById(ja.room.roomId) as unknown as ZoneRoom;
+    const hands = async (): Promise<number[]> => (await mine(a)).week.hands.map((h: { points: number }) => h.points);
+    ja.room.send('interact', { kind: 'camp', targetId: campSeat('mire_route') });
+    await waitFor(() => room.state.players.get(a.id)!.company !== '', 5000);
+    // alone at a fire is a rest, not an evening together
+    expect(await hands()).toEqual([]);
+    const sit = async (n: number): Promise<void> => {
+      jb.room.send('interact', { kind: 'camp', targetId: campWith(a.id) });
+      await waitFor(() => room.state.players.get(b.id)!.company !== '', 5000);
+      for (let i = 0; i < 60 && (await hands()).length < n; i++) await new Promise((r) => setTimeout(r, 50));
+    };
+    await sit(2);
+    const first = await hands();
+    expect(first).toEqual([DEED_POINTS.fire, DEED_POINTS.fire]);
+    s.time.advance(5_000);
+    await sit(3);
+    expect(await hands()).toEqual(first);
+    for (const j of [ja, jb]) await j.room.leave(true);
   }, 60_000);
 
   it('the ground has room: every work stands clear of the fire and of the others', () => {

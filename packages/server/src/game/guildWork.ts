@@ -26,6 +26,7 @@ export function deedOf(e: QuestEvent): GuildDeed | null {
     case 'find':
     case 'dream':
     case 'bells':
+    case 'fire':
       return e.kind;
     default:
       return null;

@@ -21,6 +21,11 @@ Why: two who start together should be able to swap an Ewamon on the first evenin
 Evidence: server `first-badge.test`, `market-routes.test`, `bounties.test`; client `trade-window.test`.
 Affects: `packages/content/src/data/{purse,bounties}.ts`; `packages/protocol/src/messages/server.ts`; `packages/server/src/{rest/routes/{market,bounties},rooms/{tradeSession,ZoneRoom}}.ts`; `packages/client/src/{state/{purse,ui}.ts,net/messageRouter.ts,world/TradeModal.tsx,screens/{MarketScreen,ListingDetail,BountyScreen}.tsx}`.
 
+## 2026-12-25 · `00-spine.md` §3.36 · An evening at one fire counts for the guild
+Why: sitting down together is what a guild is for, and it was the one thing two mates could do that added nothing to their week.
+Evidence: server `together.test` (both get it, once a day, alone at a fire none).
+Affects: `packages/content/src/data/guildGround.ts`; `packages/server/src/{game/{guildWork,quests},rooms/{meeting,ZoneRoom}}.ts`.
+
 ## 2026-12-25 · `00-spine.md` §3.36, §4.7 · Who may come to me, and waiting times that last
 Why: going to a friend had no "rather not", and a waiting time should go with the trainer from zone to zone.
 Evidence: server `together.test` (a first meeting is once, a full stack, a visit and a call across a new login, the setting), `talk-watch.test`, `social.test`; `migrations.test`.

@@ -67,6 +67,8 @@ export type QuestEvent =
   | { readonly kind: 'find' }
   | { readonly kind: 'dream' }
   | { readonly kind: 'bells' }
+  /** a guild's week only: the first time that day at one fire with another trainer */
+  | { readonly kind: 'fire' }
   /** the first hour: how many walk with the player now (absolute, `partySize`) */
   | { readonly kind: 'party'; readonly size: number };
 

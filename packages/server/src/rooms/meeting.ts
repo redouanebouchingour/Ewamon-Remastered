@@ -25,6 +25,8 @@ export const waitKey = Object.freeze({
   call: (id: string): string => `ewa:called:${id}`,
   visit: (id: string): string => `ewa:visited:${id}`,
   pair: (from: string, to: string): string => `ewa:visit:${from}:${to}`,
+  /** a hash per day: who has sat at a fire with somebody, so an evening counts for the guild's week once a day */
+  fires: (day: number): string => `ewa:fires:${day}`,
 });
 
 /** `ewa:call:<playerId>`: the guild this trainer calls now, for `CALL.lastsMs`. Being in a guild is no consent to visitors, calling it is. */
