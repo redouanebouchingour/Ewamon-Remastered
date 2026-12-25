@@ -160,6 +160,8 @@ export { ARENA_DAILY, ARENA_TRAINING, CUP_PARTY_SIZE, STARTER_ROOTS, WEEKLY_CUPS
 export type { ActiveCup, CupMember } from './data/arena';
 export { QUESTS } from './data/quests';
 export { ACHIEVEMENTS, ACHIEVEMENT_IDS, isAchievement } from './data/achievements';
+export { REMATCH_LINE_MAX, REMATCH_TALK, rematchClosing, rematchHolds, rematchOpening, rematchStudied } from './data/rematchTalk';
+export type { RematchKnown, RematchOpening, RematchTalk, RematchWhen } from './data/rematchTalk';
 export { FIRST_DAY, FIRST_DAY_ID, FIRSTS } from './data/firstDay';
 export { attackWorth, bestAttack, hardHits, wildAnswer } from './counter';
 export type { FoeMember, WildAnswer } from './counter';
