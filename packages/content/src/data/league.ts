@@ -111,7 +111,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     pre: ['Zia. Fast hands, faster voltage. Keep up if you can.', "Circuit Badge's on the line. Don't blink."],
     post: [
       'The Circuit Badge. Overclocked and outclassed. Me, this time.',
-      "You out-ran a current. That's not speed, that's a recollection that's sure of itself.",
+      "A hundred and four per cent, that last hit. There is no hundred and four. That recollection was lightning once and never got over it.",
       "Right. No more pretending it's a telescope. When you find out what I've been feeding, send me the number.",
     ],
     mid: {

@@ -101,6 +101,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.28 The bells of Skyrend](#3.28-the-bells-of-skyrend)
     - [3.29 Wildlife and sights](#3.29-wildlife-and-sights)
     - [3.30 After a defeat](#3.30-after-a-defeat)
+    - [3.35 Side stories](#3.35-side-stories)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -1692,7 +1693,7 @@ export interface QuestDef {
   readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null;
     readonly choice?: readonly { readonly species: string; readonly level: number }[] };   // the claim names one (`choice`) <!-- added 2026-12-24 -->
 }
-export const QUESTS: readonly QuestDef[];            // the 18 story quests <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
+export const QUESTS: readonly QuestDef[];            // the 18 story quests and the 6 side stories (§3.35, `TALE_QUESTS`) <!-- amended 2026-12-25: side stories --> <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
 export const ACHIEVEMENTS: readonly QuestDef[];      // Phase D5: dex 10/30/60/90/191 <!-- amended 2026-12-25: gampire (#191) --> <!-- amended 2026-12-25: the lighthouse line (#188 to #190) --> <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) --> <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-24: cryptorb, ultraze, vysion (#139–141) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> (all species; id `ach_dex_130` kept), catches 1/10/50/200, alpha, shiny, wins 10/100/500, trainer 50, PvP 1/25, 8 badges, 12 league trainers, champion, 10 statics <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-26: astaroth (#180) -->, the three mythicals that answer the bands (`ach_mythic_bands`: the `mythical_morning`, `mythical_night`, `mythical_divided` flags) <!-- amended 2026-12-10: the mythic band forms -->, trades 1/10/50, raids 1/10/50, streaks 7/30/100
 export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements and the checklist
 export const FIRST_DAY: QuestDef;                    // the new trainer's checklist, last in QUESTS <!-- added 2026-12-24 -->
@@ -2426,6 +2427,25 @@ A trainer whose whole team is out is never left before a fight nobody can fight 
 - **What it costs**: nothing. No money, no progress, no flag; the Wardens already beaten stay beaten and a tower run waits as it was. In a challenge run the fallen stay fallen.
 - **Who may**: only a party in which nobody can fight, so it is neither a free potion nor a way to travel. Staying is always the other choice.
 - **On offer**: a trainer, a leader or a legendary in front of such a party offers this instead of the fight (§20.9.2).
+
+### 3.35 Side stories <!-- added 2026-12-25: side stories -->
+
+Six small stories between the second badge and the Champion (content `data/tales.ts`, rules `tales.ts`, server `game/tales.ts`, client
+`scene/TaleViews.ts`). Each has a person who wants something, a turn, and something that is different afterwards for good. The words are canon in the
+story bible, §5.6.
+
+- **A layer of its own**: no plan, sculpt or heightfield reads it, `ZoneDef` does not know it, and no gate, beat, league row or other quest reads a flag of
+  it (`tales.test`). Its people stand where a player can walk round them.
+- **`TALES`**: `id` (= the quest's), `need` (flags before it may begin), `steps` in order: each a flag `tale:<story>:<step>`, the journal's line, the guide's
+  line, and who or what takes it (`at`: a `TalePost` or an `NpcDef`). `TALE_QUESTS` puts them in `QUESTS`; the journal lists one from its first step on.
+- **`TALE_POSTS`**: `person`, `creature`, `thing` (render `TaleThing`) or `spot`, with `need` / `not` flags and `night`. Two posts with the same `who` are one
+  person: when the second appears they walk to it. `call`: a line that is heard from some way off.
+- **`TALE_TALK`**: who says what, the first row that fits. `sets` is the step. For an `NpcDef` these go before their quest, their reactions and their lines, and
+  after a story beat. `{partner}` is the player's own Ewamon in front.
+- **`still`**: nothing is asked but to stay where one is. `interact` once to sit down and once when the time is over; the room measures it on its own clock and
+  against where they sat (`judgeTale`). Whoever moves begins again.
+- **On the wire**: `interact { kind: 'npc', targetId: 'tale:…' }`, within 3 m, judged by the flags and the hour of the room. The client never names a step.
+- **What the town says**: `Townsperson.since` holds one or more `{ flag, lines }`, the first that fits; `quest:<id>` stands for a quest whose reward was taken.
 
 ## §4 @ewa/protocol WIRE
 

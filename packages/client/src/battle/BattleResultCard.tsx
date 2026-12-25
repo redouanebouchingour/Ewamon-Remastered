@@ -8,6 +8,7 @@
  * LLM feature 3: the battle's closing commentary (ResultCommentary) under the concession.
  * LLM feature 5: a lost battle (not a replay, not a watched match) offers "Why did I lose?" (LossReview).
  */
+import { challengeActive } from '@ewa/content';
 import { badgeDisplay } from '../data/badgeIcon';
 import { itemInfo } from '../data/content';
 import { rest, restLabel, restLine, restOffer } from '../world/rest';
@@ -76,6 +77,7 @@ export function BattleResultCard() {
     battleActions()?.dismissResult();
   };
   // the leader hands it over in the hall once the card is gone (scene `won_<id>`): the card leaves the badge and their words to that
+  const run = challengeActive(useSessionStore.getState().progression?.flags ?? []);
   const badge = r.badge === null || handover ? null : badgeDisplay(r.badge);
   const won = o.winner === seat;
   const lost = typeof o.winner === 'number' && o.winner !== seat && watched === null && !replay;
@@ -164,7 +166,7 @@ export function BattleResultCard() {
             ))}
           </ul>
         ) : (
-          <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : 'No rewards this time.'}</p>
+          <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : lost && run === null ? 'Nothing is lost. What you held, you still hold.' : 'No rewards this time.'}</p>
         )}
         {research.length > 0 && (
           <ul className={s.research} data-testid="battleresult-research">

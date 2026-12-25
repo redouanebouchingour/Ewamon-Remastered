@@ -16,6 +16,8 @@ pnpm voices --takes 3                    # 2 by default; lines that are settled 
 Ctrl+C, or cleanly between two lines with an empty file `STOP` in `output/`. Start it again and it goes on; the same command
 also packs what there is.
 
+Lines that were worded differently than before stand in `CHANGED-LINES.md`, one list, kept up to date in the commit that changes one.
+
 ## How it goes
 
 1. `src/script.ts`: the lines of every scene; `spoken` is the text as a voice needs it (numbers and ellipses written out, no word changed).

@@ -713,6 +713,25 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `q16_hands_word_name` (2026-12-10) | 29 (offered at celestial_spire once `holds_loosed` is set; no giver) | §7.2: witness the three statics of §2.10; its flag `holds_held` is terminal |
 
 ---
+### 5.6 The side stories
+
+Six, optional, outside the beats (`packages/content/src/data/tales.ts` has every word; SPEC §3.35). No beat, gate or legendary waits for one, and nothing in them
+moves the plot. What they make true:
+
+- **Over Here** (Tide Route, from the Ember Badge). A murmink came down from Hollow Road on a reed-cart and lives alone in the marsh. Nine winters ago the
+  marsh-warden's sister **Lin** went off the boards at night and was found by her voice. The murmink heard it work, and has said the same words every night since. The
+  player's own Ewamon stops them at the water. Now it says good evening. Lin has the bakery in Saltmourn.
+- **The Same Minute** (Stormrook, from the Current Badge). Every clock loses a minute in a storm, nineteen so far: the minute in which the street looks up at the
+  night linesman on his pole. **Mrs Harrow**, his wife, has them all. Stormrook is nineteen minutes slow and means to stay so.
+- **Two Lunches** (Marrowdig, from the Circuit Badge). A caldermole waits at the pithead with a lunch tin. **Wat**, a retired digger, one of the sixty-one, pities it
+  from his bench: the trade went for the rescue, and it was part of the trade. He does not get the memory back. He starts from the beginning. (The hands keep it longest,
+  §2.10: the pit cook makes two lunches a day and could not say for whom.)
+- **Tea for Two** (Vesperveil, from the Fault Badge). Somebody's grandmother lays tea for a ghost she has never been introduced to. The player's part is to sit still.
+- **The Quiet Siege** (Siege Road and Forgewall, after the siege). **Hob Tarrant** inherited a siege of Forgewall in the fourth generation. The white flag was the
+  washing. The siege is suspended on Tuesdays, sealed with a potato. Whose war it was stays unknown.
+- **The Queue** (Solenne, from Act III on). A queue with nothing at the end of it, begun over a shoelace. It gets the public ledger at its end, and reads it. This is
+  why the book has readers before Quill adds his column.
+
 ## 6. ZONE BIBLE
 
 ### 6.0 Conventions

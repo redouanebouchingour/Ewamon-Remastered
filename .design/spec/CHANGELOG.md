@@ -6,6 +6,14 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `00-spine.md` §3.4, §3.35 · Side stories
+Why: a reviewer gave the words a 7: right, and nothing one repeats to a friend. The errands between the badges had an objective and a price, and nobody in them
+wanted anything.
+Evidence: content `tales.test`, `counts.test`, `townsfolk.test`; server `tales.test`; played in the real client from the first word to the last.
+Affects: `packages/content/src/{tales,flags,validate,index}.ts`, `data/{tales,quests,townsfolk}.ts`; `packages/server/src/{game/tales,rooms/ZoneRoom}.ts`;
+`packages/client/src/{scene/{TaleViews,World3D,TownsfolkViews,dialogue},guide/{sides,objective},data/quests,world/TaleNotice,state/tales}`;
+`packages/render/src/stage/{taleThings,broom}.ts`.
+
 ## 2026-12-25 · `00-spine.md` §2.3 SpeciesDef dexNumber, §3.4 ACHIEVEMENTS, §3.10 counts; `20-client.md` §20.9.5 Dex header; `40-pipelines.md` §40.1 species set, accounting, §40.6 creatures row; `50-verification-budget.md` §50.1 rule 11, counts / coverage / budget.test rows, acceptance 22 · gampire (#191)
 Why: no species was Water/Flying yet. Gampire is an umbrella that is a bat, a single stage with existing moves and abilities and no battle form. It spawns on galvan_route (rare 3, any time, L16 to 20) and dances the rain dance there; in Ewa Utopia it is in the Thunderhead only while it rains. It takes dex 175, so the legendaries and mythicals move up one. The sprites are drawn in code. galvan_route already bound 8 atlases and the sprite planner's own answer broke two migration routes, so the build ran once against a baseline edited by hand. The creatures/ ceiling stays 56 MiB.
 Evidence: `tools/sprite-pipeline/test/{budget,zones,plan-stability}.test.ts` (220 entries, 114 atlases, none duplicated, 58 166 529 B); `encoding.test.ts` over the two atlases that changed; client `ecosystem-sprites.test.ts`; the content roster tests.
