@@ -11,6 +11,7 @@ import type { WorldSession } from '../src/net/WorldSession';
 import { setWorldCapabilityOverride } from '../src/scene/worldHost';
 import { canKick } from '../src/screens/MyGuild';
 import { useSessionStore } from '../src/state/session';
+import { heardTogether, useTogether } from '../src/state/together';
 import { inOneHour, json, makeJwt, meFixture } from './fixtures';
 
 beforeAll(async () => {
@@ -40,6 +41,9 @@ let roles: readonly Role[] | null;
 let friends: string[];
 let calls: { path: string; body: unknown }[];
 let motd: string;
+let week: object | undefined;
+let online: object[];
+let met: object[];
 /** the next POST answers this instead (a refusal) */
 let refuse: { status: number; code: string } | null;
 
@@ -48,10 +52,11 @@ function guild() {
   const me = meFixture({});
   return roles === null ? null : {
     id: GUILD, name: 'The Mire Wardens', tag: 'MIRE', leaderId: ID(1), motd, memberCount: roles.length, createdAt: at,
+    ...(week === undefined ? {} : { week, online }),
     members: roles.map((role, i) => ({ playerId: i === 0 ? me.id : ID(i), username: i === 0 ? me.username : `mate_${i}`, role, joinedAt: at })),
   };
 }
-const lists = () => ({ friends: friends.map((username, i) => ({ id: ID(i + 1), username, title: '', body: 'ranger_m', online: false, zoneId: null, inBattle: false, lastSeenAt: at })), incoming: [], outgoing: [] });
+const lists = () => ({ friends: friends.map((username, i) => ({ id: ID(i + 1), username, title: '', body: 'ranger_m', online: false, zoneId: null, inBattle: false, lastSeenAt: at, ...(username === 'misty' ? { online: true, zoneId: 'mire_route' } : {}) })), incoming: [], outgoing: [], met });
 
 function respond(url: string, init?: RequestInit): Response {
   const path = url.replace(/^\/api/, '').split('?')[0]!;
@@ -63,6 +68,7 @@ function respond(url: string, init?: RequestInit): Response {
       refuse = null;
       return json({ code }, status);
     }
+    if (path.endsWith('/collect')) return json({ paid: { money: 1000, items: { crest_orb: 1 } }, inventoryDelta: { items: { crest_orb: 3 }, money: 9000, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] } });
     if (path.endsWith('/motd')) motd = body.motd!;
     if (path.endsWith('/demote')) roles = roles!.map((r) => (r === 'officer' ? 'member' : r));
     if (path === '/friends/remove') {
@@ -82,6 +88,10 @@ function respond(url: string, init?: RequestInit): Response {
 }
 
 beforeEach(() => {
+  week = undefined;
+  online = [];
+  met = [];
+  useTogether.setState({ work: null, waver: null, call: null });
   localStorage.clear();
   __resetApiForTests();
   useSessionStore.getState().clearSession();
@@ -233,5 +243,47 @@ describe('friends', () => {
     await waitFor(() => expect(within(panel).queryByText('ace')).toBeNull(), LONG);
     expect(calls).toEqual([{ path: '/friends/remove', body: { username: 'ace' } }]);
     expect(within(panel).getByText('bea')).toBeTruthy();
+  });
+});
+
+describe("the guild's week", () => {
+  const WEEK = { week: 2920, endsAt: Date.now() + 3 * 86_400_000, work: 'well', points: 120, stage: 2, built: ['table'], hands: [{ playerId: ID(1), points: 80 }], owed: { money: 1000, items: { crest_orb: 1 } } };
+
+  it('says what is built, how far it is and what is owed; collecting pays, and the call goes out only when somebody can hear it', async () => {
+    roles = ['leader', 'member'];
+    week = WEEK;
+    await mount('/play/guild', 'Guild');
+    const w = await screen.findByLabelText('This week');
+    expect(w.textContent).toContain('This week: the well');
+    expect(w.textContent).toContain('120 points, 80 to go.');
+    expect(w.textContent).toContain('mate_1 80');
+    expect((within(w).getByRole('button', { name: /Call the guild/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(w).getByRole('button', { name: 'Collect 1,000, a Crest Orb' }));
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/guilds/collect'));
+  });
+
+  it('a guild mate can be gone to while they call, not otherwise', async () => {
+    roles = ['leader', 'member'];
+    week = WEEK;
+    online = [{ playerId: ID(1), zoneId: 'mire_route' }];
+    await mount('/play/guild', 'Guild');
+    await screen.findByLabelText('This week');
+    expect(screen.getByText('Mire Route')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Go to mate_1' })).toBeNull();
+    act(() => heardTogether({ type: 'guildCall', fromId: ID(1), from: 'mate_1', zoneId: 'mire_route', raid: null, until: Date.now() + 60_000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to mate_1' }));
+    expect(fakeWorld.send).toHaveBeenCalledWith('fastTravel', { zoneId: 'mire_route', beside: ID(1) });
+    expect(useTogether.getState().call).toBeNull();
+  });
+});
+
+describe('friends who are in the world, and people you met', () => {
+  it('one press to a friend; somebody who waved back can be asked', async () => {
+    friends = ['misty', 'brock'];
+    met = [{ id: ID(7), username: 'erika', body: 'ranger_m', zoneId: 'saltmourn', at }];
+    await mount('/play/social', 'Friends');
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to misty' }));
+    expect(fakeWorld.send).toHaveBeenCalledWith('fastTravel', { zoneId: 'mire_route', beside: ID(1) });
+    expect(screen.queryByRole('button', { name: 'Go to brock' })).toBeNull();
   });
 });

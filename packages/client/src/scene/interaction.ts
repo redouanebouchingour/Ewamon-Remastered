@@ -6,7 +6,7 @@
  */
 import type { HudPrompt } from './HudWriter';
 
-export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'anvil' | 'post' | 'fire' | 'flower' | 'campfire' | 'companion' | 'track';
+export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'anvil' | 'post' | 'fire' | 'flower' | 'guild' | 'campfire' | 'companion' | 'track';
 
 /**
  * Client ranges stay inside the server's (3 m for npc / item / warp / switch, 4 m for a league trainer at its
@@ -47,6 +47,8 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   // traces of other trainers (content TRACE.reachM; the server allows a metre more)
   fire: 3,
   flower: 3,
+  // the guild's ground (content GUILD_GROUND.reachM)
+  guild: 4,
   // companions (.design/companions.md): a camp of Ewa Utopia to sit down at (the server allows COMPANION.campSlackM more), and one's own Ewamon
   campfire: 3.5,
   companion: 1,

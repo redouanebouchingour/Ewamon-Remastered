@@ -182,6 +182,8 @@ import { noNotice, noticed } from '../state/tales';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
+import { GuildViews } from './GuildViews';
+import { heardTogether, setWaveAction, useTogether } from '../state/together';
 import { RoamerViews } from './RoamerViews';
 import { CompanionViews, nearFire } from './CompanionViews';
 import type { CompanionDeps, CompanionFrame } from './CompanionViews';
@@ -499,6 +501,7 @@ class World implements World3D {
   private readonly campViews: CampViews;
   /** traces: other trainers' fires and flowers */
   private readonly traceViews: TraceViews;
+  private readonly guildViews: GuildViews;
   /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
   private readonly dream: DreamViews;
   /**
@@ -540,6 +543,15 @@ class World implements World3D {
     // nobody left to send out: a trainer is somebody to talk to, not a fight
     this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p !== null && p.verb === 'Challenge' && restOffer() !== null ? { ...p, verb: 'Talk to' } : p));
     this.campViews = new CampViews({ targets: this.targets, interactKey: () => this.keyLabel('interact'), camps: () => (this.director as SceneDirector | undefined)?.handle?.camps ?? null });
+    this.guildViews = new GuildViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      ground: () => (this.director as SceneDirector | undefined)?.handle?.guildGround ?? null,
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      fx: (kind, x, y, z) => part3Of(this.renderer)?.worldFx.field(kind, x, y, z),
+      glow: (at) => part3Of(this.renderer)?.followers.setFire(at, 0.2 + 0.7 * (1 - (rendererInternals(this.renderer)?.day.sample.daylight ?? 1))),
+      sitting: () => useCompanionStore.getState().camping,
+    });
     this.traceViews = new TraceViews({
       targets: this.targets,
       interactKey: () => this.keyLabel('interact'),
@@ -602,6 +614,7 @@ class World implements World3D {
     });
     setFishingActions({ press: () => this.fishing.press(), cancel: () => this.fishing.cancel() });
     setEmoteAction((n) => this.emote(n));
+    setWaveAction((id) => this.waveAt(id));
     setStrikeHook((kind, npcId, by, onHit) => (by === 'player' ? this.playerStrike(kind, npcId, onHit) : this.npcStrike(kind, npcId, onHit)));
     this.input = new LocalPlayerController({
       held: this.capture.held,
@@ -2009,6 +2022,7 @@ class World implements World3D {
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
+    this.guildViews.onZone(h === null || z === null ? null : z.id);
     this.roamer?.onZone(h === null || z === null || this.inArena ? null : z.id);
     this.ownEwamon?.onZone(h === null || z === null || this.inArena || this.dreamFloor() !== null ? null : z);
     this.tales?.onZone(h === null ? null : z);
@@ -2284,6 +2298,10 @@ class World implements World3D {
       case 'petted':
         if (this.ready && this.zoneLoaded) this.company?.petted(m.by, m.creatureId, m.speciesId, m.stage);
         return;
+      case 'waved':
+        heardTogether(m);
+        if (m.back) this.waveBack(m.fromId);
+        return;
       case 'windRound':
         if (this.ready && this.zoneLoaded) this.bells?.onMessage(m, performance.now());
         return;
@@ -2541,6 +2559,27 @@ class World implements World3D {
    * fanfare, the whip / nae nae its song, the high five its slap, "you, me, battle" the spotted sting; for the dances every villager within
    * DANCE_ALONG_M hops along. First person stays on: the eye rides the emoting head (render `emoteHead`).
    */
+  /** A wave meant for one trainer: the player's own turns to them and waves, the server tells them. */
+  private waveAt(id: string): void {
+    if (!this.ready || this.inArena) return;
+    const p = this.room?.state.players.get(id);
+    if (p === undefined) return toast('info', 'They have gone.');
+    if (useTogether.getState().waver?.id === id) useTogether.setState({ waver: null });
+    this.input.pose.angle = Math.atan2(p.x - this.input.pose.x, p.z - this.input.pose.z);
+    this.ws.send('interact', { targetId: id, kind: 'wave' });
+    this.renderer.actors.setEmote(this.ws.selfId, 1);
+  }
+
+  /** The wave was answered: both cheer, or high five when they stand close (as the server showed it to everybody else). */
+  private waveBack(id: string): void {
+    const p = this.room?.state.players.get(id);
+    if (!this.ready || p === undefined || this.director.battleFrame !== null) return;
+    const near = Math.hypot(p.x - this.input.pose.x, p.z - this.input.pose.z) <= 3.5;
+    this.input.pose.angle = Math.atan2(p.x - this.input.pose.x, p.z - this.input.pose.z);
+    this.renderer.actors.setEmote(this.ws.selfId, near ? 8 : 2);
+    if (near) setTimeout(() => { if (this.ready) this.audio.play('hit_normal', null); }, HIGH_FIVE_SLAP_MS);
+  }
+
   private emote(n: WheelEmote): void {
     // a battle does not hold it: the trainers stand in the ring with the crowd round them, and may cheer or taunt
     if (!this.ready || this.inArena || this.worldBlocked({ battle: false })) return;
@@ -2955,9 +2994,14 @@ class World implements World3D {
           if (!this.playFirst(`meet_${species}`, meet)) meet();
         }
         return;
+      case 'guild':
+        navigateTo('/play/guild');
+        return;
       case 'player': {
         // talking to other players: the player card (friend, message, challenge, trade, watch, block)
         const id = t.id.slice(PLAYER_PREFIX.length);
+        // somebody who has just waved is waved back at, with the same key
+        if (useTogether.getState().waver?.id === id) return this.waveAt(id);
         const p = this.room?.state.players.get(id);
         if (p === undefined) return;
         ui.openModal('player', { id, name: p.name } satisfies PlayerCardPayload);
@@ -3750,6 +3794,7 @@ class World implements World3D {
     this.spawns?.frame(frameDt, this.input.renderX, this.input.renderZ, now);
     if (this.zoneLoaded) this.throws?.frame(now);
     if (this.zoneLoaded && this.director.battleFrame === null) this.traceViews.frame(now, this.input.renderX, this.input.renderZ);
+    if (this.zoneLoaded && this.director.battleFrame === null) this.guildViews.frame(now, this.input.renderX, this.input.renderZ);
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;
@@ -4570,6 +4615,8 @@ class World implements World3D {
     this.photo?.dispose();
     this.campViews.dispose();
     this.traceViews.dispose();
+    this.guildViews.dispose();
+    setWaveAction(null);
     this.roamer?.dispose();
     setSitDown(null);
     this.capture.dispose();

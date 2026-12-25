@@ -15,6 +15,7 @@ import { useDaycareStore } from '../state/daycare';
 import { useMomentsStore } from '../state/moments';
 import { foundMoment } from '../state/nightEgg';
 import { useReturnStore } from '../state/returnVisit';
+import { heardTogether } from '../state/together';
 import { useTraceStore } from '../state/traces';
 import { useTrailStore } from '../state/roamerTrail';
 import { useNemesisStore } from '../state/nemesis';
@@ -187,6 +188,10 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       return;
     case 'roamerTrail':
       useTrailStore.setState({ trail: m });
+      return;
+    case 'guildWork':
+    case 'guildCall':
+      heardTogether(m);
       return;
     case 'whileAway':
       useReturnStore.getState().hear(m.lines);

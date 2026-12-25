@@ -24,7 +24,7 @@
  * Camp bases: `spec.camps` is a route's travellers' camp (content `campOf`: its banner pole and trophy slots round the
  * fire), present only on routes; what it shows is the zone room's (`CampsHandle.set`).
  */
-import { SET_PIECE_BY_ZONE, TRACE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, regionBoxes, regionIndexIn, regionMapOf, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { GUILD_GROUND, GUILD_WORK, SET_PIECE_BY_ZONE, TRACE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, regionBoxes, regionIndexIn, regionMapOf, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { HarvestState, LinkDir, ZoneDef, ZoneId } from '@ewa/content';
 import { INTERIOR_SIZE, edgePoint, lightsFromPlan, waterBodies } from '@ewa/render';
 import { isRunFloor } from '../data/giantDen';
@@ -135,6 +135,8 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
     ...(camp !== null ? { camps: [{ id: zone.id, banner: camp.banner, slots: camp.slots }] } : {}),
     // traces: only where there is a road or a wild to camp in (server tracesHere)
     ...(zone.encounterTable !== null ? { traces: { fires: TRACE.fires, flowers: TRACE.flowers } } : {}),
+    // the guild's ground: built with Mirevale, shown to whoever has a guild
+    ...(zone.id === GUILD_GROUND.zoneId ? { guildGround: { x: GUILD_GROUND.x, z: GUILD_GROUND.z, works: Object.values(GUILD_WORK).map((w) => ({ id: w.id, x: GUILD_GROUND.x + w.x, z: GUILD_GROUND.z + w.z, yaw: w.yaw })) } } : {}),
     ...regionsFor(zone.id),
   };
 }

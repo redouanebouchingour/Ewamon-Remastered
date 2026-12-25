@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { SPECTATE_RANGE_M } from '@ewa/protocol';
 import type { PublicProfile, Relation } from '@ewa/protocol';
 import { navigateTo } from '../app/navigation';
+import { wave } from '../state/together';
 import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { getWorldSession } from '../net/WorldSession';
@@ -46,9 +47,6 @@ type Live = {
   /** whether the player stands close enough to that battle to watch it */
   readonly watchable: boolean;
 };
-
-/** `PlayerState.emote` 1: the wave (1..6 are the original emotes) */
-const WAVE = 1;
 
 const GONE: Live = { here: false, body: '', guildTag: '', inBattle: false, battleId: '', watchable: false };
 
@@ -273,11 +271,8 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
               icon="heart"
               variant="ghost"
               onClick={() => {
-                try {
-                  getWorldSession().send('emote', { emote: WAVE });
-                } catch (_e) {
-                  // no room: nothing to wave in
-                }
+                wave(id);
+                close();
               }}
             >
               Wave

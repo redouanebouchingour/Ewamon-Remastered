@@ -103,6 +103,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.30 After a defeat](#3.30-after-a-defeat)
     - [3.31 The ring anvil of Cinderhold](#3.31-the-ring-anvil-of-cinderhold)
     - [3.32 The roamer's trail](#3.32-the-roamers-trail)
+    - [3.36 Playing together](#3.36-playing-together)
     - [3.33 The night line of Stormrook](#3.33-the-night-line-of-stormrook)
     - [3.35 Side stories](#3.35-side-stories)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
@@ -185,6 +186,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.13 The bells of Skyrend](#10.7.13-the-bells-of-skyrend)
     - [10.7.14 The ring anvil](#10.7.14-the-ring-anvil)
     - [10.7.15 The night line](#10.7.15-the-night-line)
+    - [10.7.14 The guild's ground](#10.7.14-the-guilds-ground)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -236,6 +238,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.17 The bells of Skyrend](#20.4.17-the-bells-of-skyrend)
     - [20.4.18 The ring anvil](#20.4.18-the-ring-anvil)
     - [20.4.19 The night line](#20.4.19-the-night-line)
+    - [20.4.19 The guild's ground](#20.4.19-the-guilds-ground)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -2504,6 +2507,17 @@ their own (content `roamerTrail.ts`; until 2026-12-25 it was one encounter in si
 - **Caught**: the trail ends for that trainer until the next season, and for nobody else. The season's first catcher is recorded once (`season_legends`, the Dex names them).
 - Kept in `roamer_trails` (migration 0038). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
 
+### 3.36 Playing together <!-- added 2026-12-25: playing together -->
+
+Design and decisions: `.design/together.md`. Content `data/guildGround.ts`, server `game/guildWork.ts`, `rooms/{guildLook,meeting}.ts`, tables `guild_work`, `guild_paid`, `greetings` (migration 0041).
+
+- **The guild's week.** Monday to Monday (UTC) a guild builds one of six works (`GUILD_WORKS`), in an order of its own (`guildWorkOf`). Every deed that passes `advanceQuests` adds `DEED_POINTS` in the same transaction: a wild win or a trade 1, a catch, evolution or find 2, a win against a trainer or leader or a paid floor of the Dreamrift or the Den 3, the bells 4, a raid 6; the week's own kind double; at most `GUILD_DAY_CAP` 40 a day per trainer, over all guilds of that day. PvP adds nothing.
+- **Stages** at 30, 80, 200, 500 and 1,200 points, whatever the size of the guild. Each pays every member with `GUILD_SHARE_MIN` 10 points of their own, once a week per trainer over all guilds (`guild_paid`), this week's and last week's; 6,000 money a week at most. From stage 2 (`GUILD_KEEP_STAGE`) the work stays on the ground for good.
+- **The ground**: `GUILD_GROUND`, a meadow in Mirevale. Everybody sees their own guild's. No `ZoneDef`, walk-through, a layer like the camps.
+- **Going to somebody**: `fastTravel { zoneId, beside }`: to an accepted friend, or to a guild mate who called within `CALL.lastsMs` (5 min). The zone has to be visited and its badge held; into the copy of the zone they are in, 1.8 m beside them, at the door of a hall. Once a minute. Never across a block.
+- **The call**: `interact { kind: 'call' }`, once in ten minutes, tells every guild mate in the world, blocked ones apart.
+- **A wave**: `interact { kind: 'wave', targetId }` within 12 m. Answered within 30 s both cheer (emote 2), or high five (8) within 3.5 m. Unanswered it reaches the same person again after 10 minutes; whoever is blocked is not told. An answered wave puts each in the other's list (`GET /friends` `met`); the first between two people puts a Spark Orb in both bags, three such a day.
+
 ### 3.33 The night line of Stormrook <!-- added 2026-12-25: the night line -->
 
 One street in Stormrook is dark every night, because forty per cent of the power goes east. The town's own old line still has its posts, and a trainer strings it again (design `.design/stormrook.md`; content `data/nightLine.ts`, rules `nightLine.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
@@ -2696,7 +2710,7 @@ export const RaidCatchMsg = z.object({ raidId: z.string().uuid(), orb: z.string(
 export const RaidLeaveMsg = z.object({ raidId: z.string().uuid() });
 export const HandoverAckMsg = z.object({ roomId: z.string().min(1), seat: z.string().min(1) });   // seat = the destination sessionId from the SeatReservation
 export const BattleResyncMsg = z.object({ battleId: z.string().uuid() });                          // §4.5
-export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS) });                               // §4.6; amended 2026-10-06 (Phase C3)
+export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().optional(), beside: z.string().optional() });                               // §4.6; amended 2026-10-06 (Phase C3)
 export const FishMsg = z.object({ angle: z.number() });   // Phase D9: a landed Old Rod bite; the cast heading (refusals FISH_REACH_M = 2.5, FISH_REFUSALS noRod / noWater / nothingBites)
 export const RankedQueueMsg = z.object({ action: z.enum(['join', 'leave']) });   // Phase D13: the ranked queue (30-server-netcode.md §30.4.5a); answered with `rankedStatus`
 export const TowerMsg = z.discriminatedUnion('action', [                          // Phase D14: the battle tower (30-server-netcode.md §30.4.9); answered with `towerState`
@@ -2882,7 +2896,8 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /social/relation/:username` | - | `{ id, username, friend: 'none' \| 'friends' \| 'outgoing' \| 'incoming', blocked, canMessage }` | bearer |
 | `GET /social/blocks` · `POST /social/block` · `POST /social/unblock` | - · `{ username }` | `{ blocked: { id, username, blockedAt }[] }` (409 `self`, `blockLimit` at 200) | bearer |
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
-| `GET /guilds/mine` <!-- amended 2026-12-23: the guild's member view --> | - | `{ guild: (GuildView & { members }) \| null }`: the caller's own guild | bearer |
+| `GET /guilds/mine` <!-- amended 2026-12-23: the guild's member view --> | - | `{ guild: (GuildView & { members, week?, online? }) \| null }`: the caller's own guild, its week and who is in the world (§3.36) | bearer |
+| `POST /guilds/collect` <!-- added 2026-12-25: playing together --> | - | `{ paid, inventoryDelta }`; 409 `nothingOwed` | bearer |
 | `POST /guilds` | `{ name: 3..24, tag: /^[A-Z0-9]{3,4}$/ }` (costs `GUILD.createCost` 5000, 409 `InsufficientFunds`) | `GuildCreateRes` = `GuildView & { inventoryDelta }` (`money` after the charge) | bearer |
 | `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` · `/demote` <!-- amended 2026-12-23: /demote --> | `{ playerId? }` | `GuildView` | bearer |
 | `POST /guilds/:id/motd` <!-- added 2026-12-23 --> | `{ motd: ≤ 200 }` (empty clears it) | `GuildView` | bearer |
@@ -4935,6 +4950,10 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
 
+### 10.7.14 The guild's ground <!-- added 2026-12-25: playing together -->
+
+`ZoneSpec.guildGround?: { x, z, works: { id, x, z, yaw }[] }` builds, hidden, a camp fire, the six works from the set's own props (benches, a well, a bed, a stall, a cart, tents), a building site of crates and a log for each, four lanterns and the camp banner. `ZoneHandle.guildGround.set({ built, work, stage } | null)` shows them: a work once it is built, its site from stage 1 until then, the lanterns from 3, the banner from 4. Walk-through, no light of its own (the lanterns glow), each piece on the ground under it.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)
@@ -5972,6 +5991,10 @@ to climb down mid-air.
 
 `world/NightLineHud.tsx`: a card at the bottom left with the count to three, the lamps, the metres, and the plan of the posts: what the line does so far, where the player is, and a ring round every post that could be next, by the same `lineRefusal` the room uses. `Q` undoes the last knot where it was tied. After the fifth lamp the length and the names, with Tam's under them.
 
+### 20.4.19 The guild's ground <!-- added 2026-12-25: playing together -->
+
+`scene/GuildViews.ts` puts what `guildWork` says on the meadow (render `ZoneHandle.guildGround`, §10.7.14), lets its fire burn within 40 m and gives it the followers' fire light within 24 m (never while the player sits with their team), and opens the guild's page on the interact key within 4 m.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a
@@ -6562,6 +6585,8 @@ or an egg that is ready, is told once: a row on the welcome-back card, else one 
 **20.9.11 Settings** (`/play/settings`). Seven tabs since 2026-12-24, comfort first: Comfort, Battle, Sound, Picture, Controls, Players, World (`?tab=accessibility|battle|audio|graphics|controls|social|world`). One line of explanation per setting; what a player rarely needs (render scale, detail distance, single effects, the graphics API) is folded under Picture › Fine tuning. Every control is a `Toggle`/`Slider`/`Table` from §20.2.4 bound to `useSettingsStore`; changes apply immediately (no Save button) and the graphics tab shows the live `renderer.stats()` (draw calls, GPU ms) under the toggles. Comfort holds a preview under its reading settings (a subtitle line, effectiveness marks, condition chips, the type palette) and the reduced-motion tri-state with the current system value shown. Controls: the remap table (§20.8.5). Empty/loading: none. Error: none (local).
 
 **20.9.12 Admin** (`/admin`). Not a `/play` child (no canvas; admins moderate from a plain page). Stats cards (total, banned, verified, online), a player search `Table` (`?q=&page=`) with `Ban`/`Unban` actions requiring a reason (1..200 chars). 403 → redirect to `/play`. Empty: "No players match." Loading: skeleton. Error: retry. <!-- amended 2026-12-19: the admin page's tools --> Three `Tabs` under the stats (`?tab=players|audit|live`). **Players**: the search table; a row opens the inspector (`?player=<id>`, `GET /admin/players/:id`) beside it: account, online state and zone, money, trainer level, badges, dex caught / seen, shiny, story flags, saved zone, the party as `CreatureCard` rows, the box as sprite cells, the bag with `ItemGlyph`s. Its actions, each a dialog naming the player and the change: Give creature (species search with sprites and type badges, level 1..100, shiny, straight to the box, up to four moves from the learnset, else the moves it knows at that level), Give items (item search, quantity, set exact count, the before / after count), Story jump (a story point and what it holds; replaces the progression and cannot be undone; refused in the dialog while the player is online), Kick (an optional reason the player sees), Ban / Unban. **Audit log**: `GET /admin/audit`, a table of when, action (`Pill`), by, player and the detail JSON folded; filters by action and player; Older / Newest pages. **Live ops**: an announcement (1..200, asks before sending) and the open rooms. Results arrive as toasts; the loader revalidates after each action.
+
+**20.9.16 Playing together** <!-- added 2026-12-25: playing together --> (§3.36; `state/together.ts`). `world/TogetherPrompt.tsx` over the lower edge: somebody waves (one button; the interact key too while they are the target), or a guild mate calls ("Go there", "Not now", the time left). Never over a battle, a dialogue or a film; both leave by themselves. The player card's Wave is meant for that player. The guild page (`GuildWeek.tsx`) shows the work, five stages with what they pay, what the reader added, Collect, the call, who built and what stands. Friends in another zone have "Go to <name>"; **People you met** stand under the friends.
 
 **20.9.13 Empty, loading and error states — the shared vocabulary**
 

@@ -123,6 +123,7 @@ export interface ZoneSpec {
   readonly camps?: readonly CampSpec[];
   /** Traces (§10.7.10): how many fires and flowers can stand here at once; absent in towns. */
   readonly traces?: TraceSlotsSpec;
+  readonly guildGround?: GuildGroundSpec;
   /**
    * Phase E3 (audit M2-link-east-1): the linked neighbours, keyed by the side of THIS zone they lie on. The skirt beyond
    * the field on that side follows the neighbour's terrain (its heightfield and its road / plaza layers, low detail, no
@@ -214,6 +215,17 @@ export interface CampsHandle {
 export interface TraceSlotsSpec { readonly fires: number; readonly flowers: number }
 export interface TracesHandle {
   set(fires: readonly { readonly x: number; readonly z: number }[], flowers: readonly { readonly x: number; readonly z: number }[]): void;
+}
+
+/**
+ * A guild's ground (§10.7.14): a fire, room for six works round it, and what a good week adds. Built hidden with the zone and shown per viewer: everybody
+ * sees their own guild's. Walk-through; the heightfield is untouched. `works`: where each stands (world), the pieces are the builder's.
+ */
+export type GuildPieceId = 'table' | 'well' | 'garden' | 'stall' | 'cart' | 'tents';
+export interface GuildGroundSpec { readonly x: number; readonly z: number; readonly works: readonly { readonly id: GuildPieceId; readonly x: number; readonly z: number; readonly yaw: number }[] }
+export interface GuildGroundHandle {
+  /** `built`: the works that stand; `stage` 1.. = the week's `work` is on its way (crates), 3.. lanterns, 4.. the banner. null = nobody's ground. */
+  set(g: { readonly built: readonly GuildPieceId[]; readonly work: GuildPieceId; readonly stage: number } | null): void;
 }
 
 // ---- Phase A interiors (content `PlacedInterior`, flattened by the client adapter) --------------------------------
@@ -323,6 +335,7 @@ export interface ZoneHandle {
   readonly camps?: CampsHandle;
   /** Traces: other trainers' fires and flowers (absent when the spec has none) */
   readonly traces?: TracesHandle;
+  readonly guildGround?: GuildGroundHandle;
   stats(): RenderStats;
   dispose(): void;                                            // idempotent; §10.5.9
 }

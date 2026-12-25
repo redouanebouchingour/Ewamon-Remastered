@@ -2073,6 +2073,17 @@ their own (content `roamerTrail.ts`; until 2026-12-25 it was one encounter in si
 - **Caught**: the trail ends for that trainer until the next season, and for nobody else. The season's first catcher is recorded once (`season_legends`, the Dex names them).
 - Kept in `roamer_trails` (migration 0038). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
 
+### 3.36 Playing together <!-- added 2026-12-25: playing together -->
+
+Design and decisions: `.design/together.md`. Content `data/guildGround.ts`, server `game/guildWork.ts`, `rooms/{guildLook,meeting}.ts`, tables `guild_work`, `guild_paid`, `greetings` (migration 0041).
+
+- **The guild's week.** Monday to Monday (UTC) a guild builds one of six works (`GUILD_WORKS`), in an order of its own (`guildWorkOf`). Every deed that passes `advanceQuests` adds `DEED_POINTS` in the same transaction: a wild win or a trade 1, a catch, evolution or find 2, a win against a trainer or leader or a paid floor of the Dreamrift or the Den 3, the bells 4, a raid 6; the week's own kind double; at most `GUILD_DAY_CAP` 40 a day per trainer, over all guilds of that day. PvP adds nothing.
+- **Stages** at 30, 80, 200, 500 and 1,200 points, whatever the size of the guild. Each pays every member with `GUILD_SHARE_MIN` 10 points of their own, once a week per trainer over all guilds (`guild_paid`), this week's and last week's; 6,000 money a week at most. From stage 2 (`GUILD_KEEP_STAGE`) the work stays on the ground for good.
+- **The ground**: `GUILD_GROUND`, a meadow in Mirevale. Everybody sees their own guild's. No `ZoneDef`, walk-through, a layer like the camps.
+- **Going to somebody**: `fastTravel { zoneId, beside }`: to an accepted friend, or to a guild mate who called within `CALL.lastsMs` (5 min). The zone has to be visited and its badge held; into the copy of the zone they are in, 1.8 m beside them, at the door of a hall. Once a minute. Never across a block.
+- **The call**: `interact { kind: 'call' }`, once in ten minutes, tells every guild mate in the world, blocked ones apart.
+- **A wave**: `interact { kind: 'wave', targetId }` within 12 m. Answered within 30 s both cheer (emote 2), or high five (8) within 3.5 m. Unanswered it reaches the same person again after 10 minutes; whoever is blocked is not told. An answered wave puts each in the other's list (`GET /friends` `met`); the first between two people puts a Spark Orb in both bags, three such a day.
+
 ### 3.33 The night line of Stormrook <!-- added 2026-12-25: the night line -->
 
 One street in Stormrook is dark every night, because forty per cent of the power goes east. The town's own old line still has its posts, and a trainer strings it again (design `.design/stormrook.md`; content `data/nightLine.ts`, rules `nightLine.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
@@ -2265,7 +2276,7 @@ export const RaidCatchMsg = z.object({ raidId: z.string().uuid(), orb: z.string(
 export const RaidLeaveMsg = z.object({ raidId: z.string().uuid() });
 export const HandoverAckMsg = z.object({ roomId: z.string().min(1), seat: z.string().min(1) });   // seat = the destination sessionId from the SeatReservation
 export const BattleResyncMsg = z.object({ battleId: z.string().uuid() });                          // §4.5
-export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS) });                               // §4.6; amended 2026-10-06 (Phase C3)
+export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().optional(), beside: z.string().optional() });                               // §4.6; amended 2026-10-06 (Phase C3)
 export const FishMsg = z.object({ angle: z.number() });   // Phase D9: a landed Old Rod bite; the cast heading (refusals FISH_REACH_M = 2.5, FISH_REFUSALS noRod / noWater / nothingBites)
 export const RankedQueueMsg = z.object({ action: z.enum(['join', 'leave']) });   // Phase D13: the ranked queue (30-server-netcode.md §30.4.5a); answered with `rankedStatus`
 export const TowerMsg = z.discriminatedUnion('action', [                          // Phase D14: the battle tower (30-server-netcode.md §30.4.9); answered with `towerState`
@@ -2451,7 +2462,8 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /social/relation/:username` | - | `{ id, username, friend: 'none' \| 'friends' \| 'outgoing' \| 'incoming', blocked, canMessage }` | bearer |
 | `GET /social/blocks` · `POST /social/block` · `POST /social/unblock` | - · `{ username }` | `{ blocked: { id, username, blockedAt }[] }` (409 `self`, `blockLimit` at 200) | bearer |
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
-| `GET /guilds/mine` <!-- amended 2026-12-23: the guild's member view --> | - | `{ guild: (GuildView & { members }) \| null }`: the caller's own guild | bearer |
+| `GET /guilds/mine` <!-- amended 2026-12-23: the guild's member view --> | - | `{ guild: (GuildView & { members, week?, online? }) \| null }`: the caller's own guild, its week and who is in the world (§3.36) | bearer |
+| `POST /guilds/collect` <!-- added 2026-12-25: playing together --> | - | `{ paid, inventoryDelta }`; 409 `nothingOwed` | bearer |
 | `POST /guilds` | `{ name: 3..24, tag: /^[A-Z0-9]{3,4}$/ }` (costs `GUILD.createCost` 5000, 409 `InsufficientFunds`) | `GuildCreateRes` = `GuildView & { inventoryDelta }` (`money` after the charge) | bearer |
 | `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` · `/demote` <!-- amended 2026-12-23: /demote --> | `{ playerId? }` | `GuildView` | bearer |
 | `POST /guilds/:id/motd` <!-- added 2026-12-23 --> | `{ motd: ≤ 200 }` (empty clears it) | `GuildView` | bearer |

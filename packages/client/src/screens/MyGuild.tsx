@@ -14,6 +14,10 @@ import { Pill } from '../ui/Pill';
 import { Table } from '../ui/Table';
 import l from './layout.module.css';
 import { GuildMessage } from './GuildMessage';
+import { GuildWeek } from './GuildWeek';
+import { zoneName } from '../data/content';
+import { goTo, useTogether } from '../state/together';
+import { useClosePanel } from './shared';
 import s from './GuildScreen.module.css';
 import { relativeTime } from './shared';
 import type { IntentFetcher } from './shared';
@@ -28,6 +32,9 @@ type Asked = { readonly what: 'kick' | 'promote' | 'demote'; readonly who: Guild
 
 export function MyGuild({ guild, fetcher }: { readonly guild: GuildDetail; readonly fetcher: IntentFetcher }) {
   const me = useSessionStore((st) => st.profile?.id ?? '');
+  const closePanel = useClosePanel();
+  const calling = useTogether((st) => st.call);
+  const online = new Map((guild.online ?? []).map((o) => [o.playerId, o.zoneId]));
   const [asked, setAsked] = useState<Asked>(null);
   const close = (): void => setAsked(null);
   const mine = guild.members.find((m) => m.playerId === me)?.role ?? 'member';
@@ -49,6 +56,7 @@ export function MyGuild({ guild, fetcher }: { readonly guild: GuildDetail; reado
           {mustPromote && <span className={l.caption}>Make someone else the leader before you leave.</span>}
         </span>
       </header>
+      <GuildWeek guild={guild} fetcher={fetcher} />
       <GuildMessage guildId={guild.id} motd={guild.motd} mayWrite={mine !== 'member'} />
       <Table<GuildMemberView>
         caption="Members"
@@ -63,7 +71,17 @@ export function MyGuild({ guild, fetcher }: { readonly guild: GuildDetail; reado
             ),
           },
           { key: 'role', header: 'Role', width: 180, render: (m) => <span className={s.role}><Pill>{ROLE[m.role]}</Pill>{m.playerId === me && <span className={l.caption}>You</span>}</span> },
-          { key: 'joined', header: 'Joined', width: 140, render: (m) => <span className={l.caption}>{relativeTime(m.joinedAt)}</span> },
+          {
+            key: 'where',
+            header: 'In the world',
+            width: 210,
+            render: (m) =>
+              calling?.fromId === m.playerId ? (
+                <Button size="sm" variant="primary" onClick={() => { goTo(m.playerId, calling.zoneId); closePanel(); }}>Go to {m.username}</Button>
+              ) : (
+                <span className={l.caption}>{online.has(m.playerId) ? zoneName(online.get(m.playerId)) : `Joined ${relativeTime(m.joinedAt)}`}</span>
+              ),
+          },
           {
             key: 'actions',
             header: '',

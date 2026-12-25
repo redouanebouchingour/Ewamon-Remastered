@@ -21,6 +21,7 @@ import { useQuestTracking } from '../state/questTracking';
 import { noteTutorialEvent } from '../state/tutorial';
 import { questById } from '../data/quests';
 import { presentItemUse } from './itemUseFeedback';
+import { payText } from '../screens/payText';
 import { requestScene } from '../cutscene/request';
 import { hasSeen } from '../cutscene/seen';
 
@@ -397,6 +398,13 @@ export const socialAction = runner({
 });
 
 export const guildAction = runner({
+  /** every stage of the guild's week that is owed */
+  async collect() {
+    const res = withDelta(await apiFetch('guildCollect', {}));
+    uiSound('ui_quest_done');
+    toast('success', `Your share of the week: ${payText(res.paid)}.`);
+    return res;
+  },
   async create(p) {
     return withDelta(await apiFetch('guildCreate', { body: { name: str(p['name']).trim(), tag: str(p['tag']).trim().toUpperCase() } }));
   },

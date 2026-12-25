@@ -1336,6 +1336,10 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
 
+### 10.7.14 The guild's ground <!-- added 2026-12-25: playing together -->
+
+`ZoneSpec.guildGround?: { x, z, works: { id, x, z, yaw }[] }` builds, hidden, a camp fire, the six works from the set's own props (benches, a well, a bed, a stall, a cart, tents), a building site of crates and a log for each, four lanterns and the camp banner. `ZoneHandle.guildGround.set({ built, work, stage } | null)` shows them: a work once it is built, its site from stage 1 until then, the lanterns from 3, the banner from 4. Walk-through, no light of its own (the lanterns glow), each piece on the ground under it.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)

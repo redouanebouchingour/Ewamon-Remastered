@@ -11,6 +11,7 @@ import { BattleOverlay } from '../battle/BattleOverlay';
 import { WinLine } from '../battle/WinLine';
 import { TouchControls } from '../touch/TouchControls';
 import { ChallengePrompt } from '../world/ChallengePrompt';
+import { TogetherPrompt } from '../world/TogetherPrompt';
 import { ChatInput } from '../world/ChatInput';
 import { DialogueBox } from '../world/DialogueBox';
 import { EmoteWheel } from '../world/EmoteWheel';
@@ -405,6 +406,7 @@ export function PlayShell() {
       <WinLine />
       {worldCapability() && <TouchControls bare={!hasPanel && pendingPanel === null} />}
       <ChallengePrompt />
+      <TogetherPrompt />
       <ArenaInvitePrompt />
       <MatchFoundCard />
       <TradeModal />

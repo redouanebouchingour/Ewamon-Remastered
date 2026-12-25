@@ -27,6 +27,7 @@ import { Panel } from '../ui/Panel';
 import { Pill } from '../ui/Pill';
 import { Tabs } from '../ui/Tabs';
 import { cx } from '../ui/cx';
+import { goTo } from '../state/together';
 import l from './layout.module.css';
 import s from './SocialScreen.module.css';
 import { relativeTime, useClosePanel, useIntent } from './shared';
@@ -99,7 +100,7 @@ function sendWorld(kind: 'challenge' | 'tradeRequest', targetId: string, name: s
   }
 }
 
-function FriendRow({ f, here, unread, active, onRemove }: { readonly f: FriendView; readonly here: boolean; readonly unread: number; readonly active: boolean; readonly onRemove: () => void }) {
+function FriendRow({ f, here, unread, active, onRemove, onGo }: { readonly f: FriendView; readonly here: boolean; readonly unread: number; readonly active: boolean; readonly onRemove: () => void; readonly onGo: () => void }) {
   return (
     <li className={cx(s.friend, active && s.friendActive)}>
       <div className={s.friendTop}>
@@ -117,6 +118,11 @@ function FriendRow({ f, here, unread, active, onRemove }: { readonly f: FriendVi
         <Link to={`/play/social/${f.username}`} className={s.msgLink}>
           <Icon name="social" size="sm" /> Message
         </Link>
+        {f.online && f.zoneId !== null && !here && (
+          <Button size="sm" variant="primary" icon="map" onClick={() => { goTo(f.id, f.zoneId!); onGo(); }}>
+            Go to {f.username}
+          </Button>
+        )}
         <Button size="sm" variant="ghost" icon="sword" disabled={!here || f.inBattle} onClick={() => sendWorld('challenge', f.id, f.username)} title={here ? undefined : 'Only in the same zone'}>
           Challenge
         </Button>
@@ -229,13 +235,33 @@ export function SocialScreen() {
                 </Button>
               </form>
               {lists!.friends.length === 0 ? (
-                <EmptyState icon="party" title="No friends yet" hint="Add someone by username above." />
+                <EmptyState icon="party" title="No friends yet" hint={`Add someone by username above, or walk up to a trainer, press ${keyWord('interact')} and wave.`} />
               ) : (
                 <ul className={s.list}>
                   {lists!.friends.map((f) => (
-                    <FriendRow key={f.id} f={f} here={hereIds.includes(f.id)} unread={unread[f.username] ?? 0} active={openThread === f.username} onRemove={() => setRemoving(f.username)} />
+                    <FriendRow key={f.id} f={f} here={hereIds.includes(f.id)} unread={unread[f.username] ?? 0} active={openThread === f.username} onRemove={() => setRemoving(f.username)} onGo={close} />
                   ))}
                 </ul>
+              )}
+              {(lists!.met ?? []).length > 0 && (
+                <section className={l.section} aria-label="People you met">
+                  <h4 className={l.sectionTitle}>People you met</h4>
+                  <ul className={s.list}>
+                    {lists!.met!.map((m) => (
+                      <li key={m.id} className={s.friend}>
+                        <div className={s.friendTop}>
+                          <span className={s.friendName}>{m.username}</span>
+                        </div>
+                        <p className={s.friendMeta}>You waved at each other in {zoneName(m.zoneId)}, {relativeTime(m.at)}</p>
+                        <div className={s.friendActions}>
+                          <Button size="sm" variant="ghost" icon="plus" disabled={(lists?.outgoing ?? []).some((o) => o.id === m.id)} busy={fetcher.busy((p) => p.intent === 'friendRequest' && p['username'] === m.username)} onClick={() => fetcher.submit({ intent: 'friendRequest', username: m.username })}>
+                            {(lists?.outgoing ?? []).some((o) => o.id === m.id) ? 'Asked' : 'Ask to be friends'}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
             </>
           ) : incoming.length === 0 && (lists?.outgoing.length ?? 0) === 0 ? (
