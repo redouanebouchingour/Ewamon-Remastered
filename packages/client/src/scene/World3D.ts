@@ -39,7 +39,7 @@ import type { BattleState, CreatureInstance } from '@ewa/core';
 import { isFallen } from '@ewa/content';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
-import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of, zoneSurfaces } from '@ewa/render';
+import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of } from '@ewa/render';
 import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, GraphicsQuality, Renderer, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import { WorldSound } from '../audio/worldSound';
@@ -4621,9 +4621,9 @@ class World implements World3D {
     const handle = this.director.handle;
     const z = this.zone;
     if (handle === null || z === null) return;
-    // this zone's only: asked for every surface there is, it was 26 MB of other biomes before the player had taken a step
-    const hero = this.renderer.materials.preloadHero(zoneSurfaces(zoneSpecFor(z, harvestStateFor(z.id, this.flags())))).catch(() => undefined);
-    void hero.then(() => { if (this.zone === z) void this.prefetchNeighbours(); });
+    // what is close to the lens, in the fine size, and a wild zone's other regions as they come near (render `zone/textureStream.ts`)
+    this.renderer.streamTextures?.();
+    void this.prefetchNeighbours();
   }
 
   private prefetchToken: PrefetchToken | null = null;

@@ -86,6 +86,7 @@ export { FIELD_MARGIN, heightAt, heightClamped, playableBounds, walkableAt, wate
 export type { Bounds, WaterBody } from './terrain/field.js';
 export { buildSkirt, buildTerrainChunks } from './terrain/mesh.js';
 export { buildZone, loadZone, zoneSurfaces } from './zone/builder.js';
+export { TEXTURE_STREAM, TextureStream, UNDRAWN, firstSurfaces, surfacesNear } from './zone/textureStream.js';
 export type { ZoneBuildDeps, ZoneHandleImpl } from './zone/builder.js';
 export { ZoneSystem, zoneSystemFor } from './zone/system.js';
 export {

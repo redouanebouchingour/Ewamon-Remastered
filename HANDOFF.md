@@ -121,7 +121,7 @@ Each line is written up under the same heading in the client's or the render pac
 - **The front page** comes before the first-visit notice, and search engines may show it. The trailer and the shorts are local only
   (`marketing/trailer/`, in `.git/info/exclude`).
 - **Tests on a busy machine:** the story walk in parallel parts beside other work fails on waits; one part after the other is green.
-- Still weak: Ewa Utopia alone loads 32 MB of fine textures.
+- Ewa Utopia loads what is near first (render notes "Ewa Utopia, lighter"): 13 MB of textures on `low` where it was 52.
 
 ## The words (2026-12-24)
 

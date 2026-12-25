@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `10-render.md` §10.5.13; `20-client.md` §20.10.3 · Ewa Utopia loads what is near first
+Why: Ewa Utopia asked for 72 surfaces and 52.3 MB before a player had walked a step, 27 of them worn by nothing. What is near loads first, and what nobody can tell apart does not load.
+Evidence: render `texture-stream.test`; client `neighbour-prefetch.test`; the same views in one page, streamed and with everything loaded, at quality low and medium.
+Affects: `packages/render/src/{zone/{textureStream,builder,system}.ts,renderer.ts,defaults.ts}`; `packages/client/src/scene/{prefetch,World3D}.ts`.
+
 ## 2026-12-25 · `00-spine.md` §4.7 · The box for the Healers
 Why: a week after the title a trainer has bought everything there is; money needs somewhere to go that has no end and makes nobody stronger.
 Evidence: server `healers-box.test`; client `healers-box.test`; the amounts from `pnpm --filter @ewa/server sim:money`.

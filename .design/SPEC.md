@@ -201,6 +201,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
   - [NON-NEGOTIABLES (this file)](#non-negotiables-this-file)
   - [OPEN QUESTIONS FOR OTHER SECTIONS — RESOLVED 2026-09-18](#open-questions-for-other-sections-resolved-2026-09-18)
     - [10.5.12 A wild zone's regions](#10.5.12-a-wild-zones-regions)
+    - [10.5.13 What a wild zone loads, and when](#10.5.13-what-a-wild-zone-loads-and-when)
 - **20-client.md** — EWAMON REMASTERED — SPEC §20: @ewa/client
   - [§20.0 THE FIVE RULES OF THE CLIENT](#§20.0-the-five-rules-of-the-client)
   - [§20.1 APP SHELL AND ROUTES](#§20.1-app-shell-and-routes)
@@ -5242,6 +5243,16 @@ about two seconds. `fungal`: a violet spore fog at three times the zone's densit
 at night; `crystal`: a clear air with a faint violet tint (0.8 times the density), glints by day, a prism shimmer of coloured motes at night; `cloud`: a pale wet
 air at 1.6 times the density, wisps of cloud blowing over the isles.
 
+### 10.5.13 What a wild zone loads, and when <!-- added 2026-12-25: Ewa Utopia, lighter -->
+
+`zone/textureStream.ts`. A zone with `regions` no longer binds every region's surfaces before its first picture. `firstSurfaces(spec, focus)` is what a
+load waits for: the surfaces of the regions within `TEXTURE_STREAM.firstM` of the arrival point, and the alpha cards of every region within `regionM`
+(a card without its picture is a solid board). The rest arrives while the player walks: `TextureStream` looks every `everyMs`, brings the normal size of
+each region within `regionM` (past the camera's 220 m, so it is there before it is drawn), and the fine size only of what lies within `fine[tier]` metres
+(low 3 m of ground, medium 14 m of ground and 8 m of solids, high and ultra 60 m), three at a time, normal before fine. What nobody wears (`UNDRAWN`: surfaces a biome names
+that no mesh of Utopia uses) is never asked for; a test checks the list against the built zone. Every other zone keeps its normal size whole at the first
+picture and takes its fine size by the same rule of distance.
+
 ---
 
 
@@ -6645,6 +6656,8 @@ Target: a fresh `/play` load on Mirevale, cold cache, 50 Mbit/s, RTX 3060-class 
 
 <!-- reconciled 2026-09-18: 40-pipelines.md OQ-2 — phase 2 keeps its 6 MB by loading the field tier; hero textures arrive in phase 5 -->
 <!-- amended 2026-09-25: phase 2/3 figures replaced by the shipped manifests (material-bake manifest fieldBytes; creatures.manifest.json zones + totalBytes); Mirevale hero measured 7.71 MB of phase 5's 12 -->
+
+<!-- amended 2026-12-25: Ewa Utopia, lighter --> Phase 5 follows the player instead of the zone: `Renderer.streamTextures()` starts the stream of render §10.5.13. For Ewa Utopia a first visit on `low` is 13.4 MB of textures in all (4.3 MB before the first picture) where it was 52.3.
 
 <!-- amended 2026-12-24: the first visit --> **What a visit downloads.** A build serves everything the game loads under `/assets/`, at an address that names its content (`packages/client/vite/publicAssets.ts`): kept for a year, asked for once, and never an old atlas under new code. The page itself is revalidated. Phase 5's hero tier is the current zone's only and starts after its first view is drawn (`RendererOptions.autoHero: false`), at a boot and at every handover. `index.html` asks for the scripts of the first screen itself, and the sign-up and log-in forms fetch the `/play` chunks, the transcoder and the manifests while they are filled in (`src/app/gamePrefetch.ts`).
 

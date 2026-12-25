@@ -10,9 +10,11 @@ import type { HarvestLevel, LightSource } from '../descriptors.js';
 import type { PunctualHandle } from '../lighting/rig.js';
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
+import type { GraphicsQuality } from '../quality.js';
 import type { FrameHook, HostContext } from '../renderer.js';
 import { createSliceStats, nextFrame, nextSlice, type SliceStats } from '../steps.js';
 import { loadZone, zoneSurfaces, type ZoneHandleImpl } from './builder.js';
+import { TextureStream, firstSurfaces } from './textureStream.js';
 
 /**
  * Handover II: the prepare's build runs one slice of this many ms per frame, right after the frame (steps.ts
@@ -42,11 +44,15 @@ export class ZoneSystem implements FrameHook {
   /** Handover (b): the surfaces of a zone prepared off-scene; every dispose keeps them resident until it is adopted or dropped. */
   private preparedKeep: readonly SurfaceId[] = [];
   private loads = 0;
+  /** The loaded zone's textures as its trainer walks (`textureStream.ts`), and what each zone had at its first picture. */
+  private stream: { readonly of: ZoneHandleImpl; readonly s: TextureStream } | null = null;
+  private readonly first = new WeakMap<ZoneHandleImpl, readonly SurfaceId[]>();
 
   constructor(private readonly ctx: HostContext, private readonly clock: (() => number) | null = null) {}
 
-  async load(spec: ZoneSpec, opts: { readonly heroGate?: Promise<void> } = {}): Promise<ZoneHandleImpl> {
+  async load(spec: ZoneSpec, opts: { readonly heroGate?: Promise<void>; readonly focus?: { readonly x: number; readonly z: number } | null } = {}): Promise<ZoneHandleImpl> {
     this.loads++;
+    const first = firstSurfaces(spec, opts.focus ?? null);
     // a load that starts while the previous zone is still up is a handover pre-load: keep its sets on dispose
     if (this.current !== null && !this.current.disposed) this.pendingKeep = zoneSurfaces(spec);
     try {
@@ -58,8 +64,10 @@ export class ZoneSystem implements FrameHook {
         stats: () => ctx.statsRecord,
         nextKeep: () => this.keep(),
         releaseGpu: (root) => releaseZoneAttributes(ctx, root),
+        first, openFine: (h) => this.openStream(h),
         ...(opts.heroGate ? { heroGate: opts.heroGate } : {}),
       }, this.clock ?? undefined);
+      this.first.set(handle, first);
       applyPaletteLook(ctx, handle);
       this.current = handle;
       return handle;
@@ -96,7 +104,7 @@ export class ZoneSystem implements FrameHook {
    * the slice counts. `opts.eager` (load time, 2026-10-25): `PREPARE_EAGER_SLICE_MS` slices, each followed by a task
    * instead of a frame (the boot compile's prepare).
    */
-  async prepare(spec: ZoneSpec, opts: { readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly wait?: () => Promise<void>; readonly growing?: (root: Group) => void } = {}): Promise<PreparedZone> {
+  async prepare(spec: ZoneSpec, opts: { readonly focus?: { readonly x: number; readonly z: number } | null; readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly wait?: () => Promise<void>; readonly growing?: (root: Group) => void } = {}): Promise<PreparedZone> {
     const ctx = this.ctx;
     const lights = deferredLights(ctx.lighting);
     let openHero!: () => void;
@@ -108,7 +116,8 @@ export class ZoneSystem implements FrameHook {
     // First frame / handover (2026-12-10): the field textures load while the zone builds and compiles. A library
     // material is the same program with the placeholder set bound (a set binds by re-pointing its texture nodes), and
     // the build reads no texture, so neither waits for them; the adopting load does (`textures`).
-    const textures = ctx.materials.preload(keep);
+    const first = firstSurfaces(spec, opts.focus ?? null);
+    const textures = ctx.materials.preload(first);
     textures.catch(() => undefined);
     let handle: ZoneHandleImpl;
     let root: Group | null = null;
@@ -121,6 +130,7 @@ export class ZoneSystem implements FrameHook {
         // dropped unadopted, it must not evict the CURRENT zone's sets (adopted, it is the current zone: disposed first)
         nextKeep: () => { const cur = this.zone(); return cur !== null && cur !== handle ? [...new Set([...this.keep(), ...cur.surfaces])] : this.keep(); },
         releaseGpu: (root) => releaseZoneAttributes(ctx, root),
+        openFine: (h) => this.openStream(h),
         heroGate,
         ...(opts.sliced !== false
           ? opts.eager === true
@@ -134,6 +144,7 @@ export class ZoneSystem implements FrameHook {
       clearKeep();
       throw e;
     }
+    this.first.set(handle, first);
     let state: 'prepared' | 'adopted' | 'dropped' = 'prepared';
     return {
       spec,
@@ -166,11 +177,26 @@ export class ZoneSystem implements FrameHook {
   /** Scatter / static chunks at the impostor tier in the last frame (ZoneDump.culledChunks). */
   culledChunks(): number { return this.culled; }
 
-  update(): void {
+  /** The zone's textures load as somebody comes near them, from now on (after the first picture; idempotent). */
+  openStream(handle: ZoneHandleImpl | null = this.zone()): void {
+    if (handle === null || handle.disposed || this.stream?.of === handle) return;
+    this.stream = { of: handle, s: new TextureStream(handle, this.ctx.materials, this.first.get(handle) ?? handle.surfaces) };
+  }
+
+  /** What the stream has asked for so far (the dev handle, tests). */
+  streamed(): { readonly loaded: readonly SurfaceId[]; readonly fine: readonly SurfaceId[] } | null {
+    return this.stream === null ? null : { loaded: this.stream.s.loaded, fine: this.stream.s.fine };
+  }
+
+  update(_dtMs = 0, dtRealMs = 16): void {
     const z = this.current;
-    if (z === null || z.disposed) return;
+    if (z === null || z.disposed) { this.stream = null; return; }
     const cam = this.ctx.camera3;
     this.culled = z.updateLod(cam.position, cam);
+    const up = cam.position.y - z.collider.sampleClamped(cam.position.x, cam.position.z);
+    const st = this.stream;
+    if (st === null || st.of !== z) return;
+    st.s.update(dtRealMs, cam.position.x, cam.position.z, up, (this.ctx as unknown as { readonly quality?: GraphicsQuality }).quality ?? 'high');
   }
 
   setHarvestLevel(_l: HarvestLevel): void { /* the harvested look is the library uniform (§10.2.6) */ }

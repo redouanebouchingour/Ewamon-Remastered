@@ -10,7 +10,7 @@
  */
 import { harvestStateFor, zone as zoneDef } from '@ewa/content';
 import type { ZoneDef, ZoneId } from '@ewa/content';
-import { zoneSurfaces } from '@ewa/render';
+import { firstSurfaces, zoneSurfaces } from '@ewa/render';
 import type { SurfaceId } from '@ewa/render';
 import type { SpriteCatalog } from './spriteCatalog';
 import { zoneSpecFor } from './zoneSpecFor';
@@ -41,8 +41,10 @@ export function neighbourPrefetchPlan(zone: ZoneDef, flags: ReadonlySet<string>,
   const atlasSeen = new Set<string>();
   for (const id of zones) {
     const nb = zoneDef(id);
-    for (const s of zoneSurfaces(zoneSpecFor(nb, harvestStateFor(id, flags)))) if (!mine.has(s) && !surfaces.includes(s)) surfaces.push(s);
-    for (const a of catalog?.zoneAtlases(id) ?? []) {
+    // a wild zone: what stands at its gate, and none of its hundred creatures' pictures (they are asked for one by one as they roam)
+    const wild = nb.kind === 'wild';
+    for (const s of firstSurfaces(zoneSpecFor(nb, harvestStateFor(id, flags)), wild ? nb.spawn : null)) if (!mine.has(s) && !surfaces.includes(s)) surfaces.push(s);
+    for (const a of wild ? [] : catalog?.zoneAtlases(id) ?? []) {
       if (boundAtlases.has(a) || atlasSeen.has(a)) continue;
       atlasSeen.add(a);
       const set = catalog?.atlas(a);

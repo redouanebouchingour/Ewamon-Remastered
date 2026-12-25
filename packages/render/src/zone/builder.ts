@@ -77,6 +77,10 @@ export interface ZoneBuildDeps {
    * on the GPU, and nothing ever released them again (IMPLEMENTATION-NOTES Part 4, H5: +21 textures per unload).
    */
   readonly heroGate?: Promise<void>;
+  /** The surfaces the first picture needs (`textureStream.ts`); absent = all of the zone's. */
+  readonly first?: readonly SurfaceId[];
+  /** What happens at the gate instead of every fine texture at once: the zone system's stream (`textureStream.ts`). */
+  readonly openFine?: (handle: ZoneHandleImpl) => void;
   /**
    * Handover II: build in time slices of this many ms between frames (`runSliced`) instead of in one call — the
    * off-scene prepare, so preparing the next zone never holds a frame for the whole build. Same steps, same result.
@@ -215,7 +219,7 @@ export function zoneSurfaces(spec: ZoneSpec): SurfaceId[] {
  */
 export async function loadZone(spec: ZoneSpec, deps: ZoneBuildDeps, clock?: () => number): Promise<ZoneHandleImpl> {
   const surfaces = zoneSurfaces(spec);
-  await deps.materials.preload(surfaces);
+  await deps.materials.preload(deps.first ?? surfaces);
   const t0 = clock ? clock() : null;
   const handle = deps.sliceMs !== undefined && deps.sliceMs > 0
     ? await runSliced(buildZoneSteps(spec, deps, surfaces), {
@@ -225,7 +229,7 @@ export async function loadZone(spec: ZoneSpec, deps: ZoneBuildDeps, clock?: () =
     : buildZone(spec, deps, surfaces);
   const buildMs = t0 !== null && clock ? clock() - t0 : null;
   (handle.info as { buildMs: number | null }).buildMs = buildMs;
-  const hero = (): void => { if (!handle.disposed) void deps.materials.preloadHero(surfaces); };   // never for a zone already gone
+  const hero = (): void => { if (handle.disposed) return; if (deps.openFine !== undefined) deps.openFine(handle); else void deps.materials.preloadHero(surfaces); };   // never for a zone already gone
   if (deps.heroGate) void deps.heroGate.then(hero, hero); else hero();
   return handle;
 }

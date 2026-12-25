@@ -34,6 +34,7 @@ import type {
 } from './contracts.js';
 import type { ZoneLoader } from './defaults.js';
 import { zoneSystemFor, type PreparedZone } from './zone/system.js';
+import { firstSurfaces } from './zone/textureStream.js';
 import { createSliceStats, nextFrame, nextSlice, STEPS_CANCELLED, type SliceStats } from './steps.js';
 import { isZoneMesh } from './zone/builder.js';
 import { installDynamicCacheKey } from './renderObjectKeys.js';
@@ -210,6 +211,8 @@ export interface Renderer {
   readonly npcModels?: NpcModels;
   readonly materials: MaterialLibrary;         // §10.2 (read-only use by the client: stats, prewarm)
   loadZone(spec: ZoneSpec, opts?: LoadZoneOptions): Promise<ZoneHandle>;   // rejects if a zone is loaded and not yet disposed
+  /** The loaded zone's textures follow its trainer from now on (`zone/textureStream.ts`); a host with `autoHero` false calls it once the picture stands. */
+  streamTextures?(): void;
   /** T4 addition: resolves when the loaded zone's background compile finished (or its zone was disposed). */
   compileIdle?(): Promise<void>;
   /**
@@ -591,7 +594,7 @@ type CreateObjectPipeline = (
 const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObjectPipeline?: CreateObjectPipeline })._createObjectPipeline;
 
 /** What `ZoneSystem.prepare` takes from the renderer (Handover II: the sliced build's controls). */
-interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void; /** between an eager build's slices (default `nextSlice`) */ readonly wait?: () => Promise<void> }
+interface PrepareOptions { readonly focus?: { readonly x: number; readonly z: number } | null; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void; /** between an eager build's slices (default `nextSlice`) */ readonly wait?: () => Promise<void> }
 
 /** A zone being prepared off-scene (handover (b)): its build, its compile run and when that run ends. */
 interface PreparedRecord { readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void>; /** the compiles that began while it was being built */ readonly early: EarlyCompiles }
@@ -1612,7 +1615,7 @@ class RendererHost implements Renderer, HostContext {
     this.prepareStats = stats;
     const eager = opts.eager === true;
     const early: EarlyCompiles = { seen: new Set(), keys: new Set(), units: [], jobs: [] };
-    const ready = zones.prepare(next, { eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats, wait: () => (this.beside() ? nextFrame() : nextSlice()) }).then((z) => {
+    const ready = zones.prepare(next, { focus: opts.focus ?? null, eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats, wait: () => (this.beside() ? nextFrame() : nextSlice()) }).then((z) => {
       if (run.cancelled || this.disposed) { z.drop(); return null; }
       return z;
     }, (e: unknown) => {
@@ -1698,7 +1701,7 @@ class RendererHost implements Renderer, HostContext {
       if (prepared !== null && pz !== null) return await this.adoptPrepared(spec, prepared, pz, opts);
       let openHero: () => void = () => {};
       const heroGate = new Promise<void>((res) => { openHero = res; });
-      const handle = await this.zones.load(spec, { heroGate });
+      const handle = await this.zones.load(spec, { heroGate, focus: opts.focus ?? null });
       this.zone = handle;
       const run: CompileRun = { cancelled: false };
       this.watchDispose(handle, run);
@@ -1738,6 +1741,7 @@ class RendererHost implements Renderer, HostContext {
    */
   private async adoptPrepared(spec: ZoneSpec, prepared: PreparedRecord, pz: PreparedZone, opts: LoadZoneOptions): Promise<ZoneHandle> {
     await pz.textures;   // the prepare built and compiled while its field textures loaded; the first frame shows them
+    await this.materials.preload(firstSurfaces(spec, opts.focus ?? null));   // ... from another side than it was prepared for
     const handle = pz.adopt();
     this.zone = handle;
     const run = prepared.run;
@@ -1760,6 +1764,8 @@ class RendererHost implements Renderer, HostContext {
     this.refreshSceneCounts();
     return handle;
   }
+
+  streamTextures(): void { (this.zones as ZoneLoader & { openStream?(): void }).openStream?.(); }
 
   prepareHandover(next: ZoneSpec): void {
     (this.zones as ZoneLoader & { prepareHandover?(s: ZoneSpec): void }).prepareHandover?.(next);

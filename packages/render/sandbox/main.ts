@@ -360,7 +360,8 @@ async function main(): Promise<void> {
     materialsUrl: '/materials/',
     clock: () => performance.now(),
     precompile: new URLSearchParams(location.search).get('precompile') !== '0',   // `&precompile=0`: the pre-H4 path (A/B)
-    quality: (new URLSearchParams(location.search).get('quality') ?? 'high') as GraphicsQuality | 'auto',   // `&quality=low|medium|high|auto`
+    quality: (new URLSearchParams(location.search).get('quality') ?? 'high') as GraphicsQuality | 'auto', autoHero: new URLSearchParams(location.search).get('hero') !== '0',   // `&hero=0`: the field textures only, until `renderer.materials.preloadHero(…)`
+      // `&quality=low|medium|high|auto`
   });
   // the step-8 baseline was captured inside createRenderer, with no await after it: this is the same moment
   const atBaseline = tracked ? { targets: new Set(tracked.targets.keys()), textures: new Set(tracked.textures.keys()), attributes: new Set(tracked.attributes.keys()) } : null;
