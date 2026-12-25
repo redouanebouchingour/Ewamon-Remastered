@@ -2078,13 +2078,23 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - **Every won fight counts** but arena training and the Dreamrift, which write nothing at all. A catch is a won fight. Raids have a session of their own and do not count yet.
 - `healed()` stays pure; `worn` is asked before it, in the same transaction.
 
-## A rematch that has learned (2026-12-25, SPEC §30.4.4)
+## A herd hears its own (2026-12-24, SPEC §30.3.9)
 
 - `WildDirector.react` tells the rest of a shy or docile herd (`warn`, within `WILD.herdHearR`) when one of it takes fright: they look up at the
   same trainer and run `herdEchoMs` after each other. Before, each creature noticed for itself, and half a herd grazed on beside a trainer the
   other half ran from. No draw of the rng: every seeded stream is what it was.
 - `POST /sights/:id` (`rest/routes/scenes.ts`) keeps `seen:sight:<id>`. The client says it saw one; the server only checks that there is such a
   sight and that its flag is held (the serpent waits for the title). Nothing is paid for it, so there is nothing to gain by lying.
+
+## A rematch that has learned (2026-12-25, SPEC §30.4.4)
+
+- `game/rematch.ts` reads the last won battle against that trainer from `battle_history`, replays it with core and counts the damage per creature. The
+  row already held everything (start, seed, choices); no new table. A row whose final digest no longer comes out (the rules moved on) still names its party.
+- The studied team always starts from the authored one. Changes on top of changes would drift away from the ladder of `LEAGUE_REMATCH`.
+- `STRENGTH` is lopsided on purpose (60 under, 10 over): with 45 either way a careful Champion lost 22 points against Karn. Now (`scripts/rematch-sim.ts
+  --seeds 8 --under 3`, 24 Champions): Mira 89 to 84 %, Veil 57 to 58 %, Zeon 34 to 30 %, and the widest of the twelve is Karn, 95 to 77 %.
+- `RematchMark` rides `battleStart`, `battleResync` and the start snapshot, not `BattleState`: core knows nothing of it and no digest moved.
+- The Champion's hall is keyed by species (`phases`), so `hallFor` hands the rule of the one who went to the one who came.
 
 ## The bells of Skyrend (2026-12-24)
 

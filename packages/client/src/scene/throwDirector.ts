@@ -76,7 +76,7 @@ export interface ThrowDeps {
   bag(): readonly { readonly id: string; readonly name: string; readonly count: number }[];
   odds(r: RoamerInfo, orbId: string, bonus: number): number;
   catchCap(): number;
-  sound(id: 'orb_throw' | 'orb_shake' | 'orb_catch' | 'orb_break'): void;
+  sound(id: 'orb_throw' | 'orb_pull' | 'orb_land' | 'orb_shake' | 'orb_catch' | 'orb_break'): void;
   setAim(a: AimView | null): void;
   setCard(c: CatchCardView | null): void;
   shoulder(view: { readonly yaw: number; readonly pitch: number } | null): void;
@@ -408,7 +408,8 @@ export class ThrowDirector {
     if (fire(B.flash)) {
       if (struck || m.outcome === 'tooStrong') this.d.fx('flash', m.to.x, m.to.y, m.to.z);
       else this.d.fx('thud', m.to.x, s.ground, m.to.z);
-      if (struck) this.d.fx('capture', s.cx, s.cy + s.ch * 0.4, s.cz);
+      if (struck) { this.d.fx('capture', s.cx, s.cy + s.ch * 0.4, s.cz); this.d.sound('orb_pull'); }
+      if (m.outcome === 'missed') this.d.sound('orb_land');
       if (m.outcome === 'tooStrong') this.d.sound('orb_break');
     }
     if (m.outcome === 'missed') {
@@ -455,7 +456,7 @@ export class ThrowDirector {
       const top = m.to.y; const g = s.ground + 0.2;
       P.x = m.to.x; P.z = m.to.z;
       P.y = u < 0.55 ? top + (g - top) * (u / 0.55) * (u / 0.55) : g + Math.sin(((u - 0.55) / 0.45) * Math.PI) * 0.3;
-      if (u >= 0.55 && fire(B.land)) this.d.fx('click', P.x, g, P.z);
+      if (u >= 0.55 && fire(B.land)) { this.d.fx('click', P.x, g, P.z); this.d.sound('orb_land'); }
       o?.pose(P, s.m.orb);
       return;
     }
