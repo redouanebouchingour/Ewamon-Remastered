@@ -39,7 +39,6 @@ export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): 
   const h = st.hall;
   if (h === undefined) return null;
   const r = h.rule;
-  const text = HALL_RULE_TEXT[r.kind];
   const far = (seat === 0 ? 1 : 0) as 0 | 1;
   // the same rule on a floor of the battle tower: nobody there is Kirei
   const tower = towerFoe(st.sides[far].trainerId ?? '') !== null;
