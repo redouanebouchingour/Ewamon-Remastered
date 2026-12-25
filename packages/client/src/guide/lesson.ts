@@ -3,17 +3,19 @@
  * where it lives, and what level to aim for. Content's own numbers (`wildAnswer`, `bestAttack`), templates, no model. It opens
  * nothing and closes nothing: walking straight back in stays as good as it was.
  */
-import { LEAGUE, allZones, bestAttack, hardHits, interiorTrainers, wildAnswer } from '@ewa/content';
+import { LEAGUE, allZones, bestAttack, hardHits, interiorTrainers, isFallen, takesFrom, wildAnswer } from '@ewa/content';
 import type { FoeMember, ZoneId } from '@ewa/content';
 import type { CreatureInstance, TypeName } from '@ewa/core';
 import { habitatsOf } from '../data/dexInfo';
-import { displayName, speciesName, zoneName } from '../data/content';
-import { GRASS_ZONES, hopsBetween, openTo } from './zones';
+import { displayName, species, speciesName, zoneName } from '../data/content';
+import { STORY_GRASS, hopsBetween, openTo } from './zones';
 
 /** Losses in a row before the tip. */
 export const LESSON_LOSSES = 2;
 /** Further than this under the trainer's strongest somebody would only fall over: they grow first (the bench learns, SPEC §2.16). */
 export const LESSON_LEVELS = 5;
+/** Of two who both have to grow, one in the box has to be this much better than one who walks along. */
+const ALONG = 1.25;
 
 export interface LessonFoe {
   readonly id: string;
@@ -46,20 +48,22 @@ export function lessonFoe(trainerId: string): LessonFoe | null {
   return null;
 }
 
-export function lessonFor(foe: LessonFoe, party: readonly CreatureInstance[], box: readonly CreatureInstance[], badges: readonly string[]): Lesson | null {
+export function lessonFor(foe: LessonFoe, party: readonly CreatureInstance[], box: readonly CreatureInstance[], badges: readonly string[], zones: readonly ZoneId[] = STORY_GRASS): Lesson | null {
   if (foe.team.length === 0 || party.length === 0) return null;
   const top = Math.max(...foe.team.map((m) => m.level));
   const best = Math.max(...party.map((c) => c.level));
   const base = { of: foe.team.length, top, best };
   const able = (list: readonly CreatureInstance[], inBox: boolean) =>
     list.flatMap((creature) => {
-      const hit = bestAttack(creature.moves.map((m) => m.id), foe.team);
-      return hit === null ? [] : [{ creature, inBox, type: hit.type, score: hit.worth * (creature.level + 8) }];
+      const hit = isFallen(creature) ? null : bestAttack(creature.moves.map((m) => m.id), foe.team);
+      return hit === null ? [] : [{ creature, inBox, type: hit.type, score: (hit.worth / takesFrom(species(creature.speciesId)?.types ?? [], foe.team)) * (creature.level + 8) * (inBox ? 1 : ALONG) }];
     });
-  // who walks along already goes before a better one in the box
-  const own = [able(party, false), able(box, true)].map((l) => l.sort((a, b) => b.score - a.score)[0]).find((x) => x !== undefined);
+  // somebody who can stand up to them now goes before somebody who has to grow first; of two such, who walks along already goes before a better one in the box
+  const all = [...able(party, false), ...able(box, true)].sort((a, b) => b.score - a.score);
+  const ready = all.filter((x) => x.creature.level >= top - LESSON_LEVELS);
+  const own = ready.find((x) => !x.inBox) ?? ready[0] ?? all[0];
   if (own !== undefined) return { ...base, type: own.type, hits: hardHits(own.type, foe.team), own: { creature: own.creature, inBox: own.inBox }, wild: null };
-  const w = wildAnswer(foe.team, GRASS_ZONES.filter((z) => openTo(z, badges)), (z) => hopsBetween(foe.zoneId, z));
+  const w = wildAnswer(foe.team, zones.filter((z) => openTo(z, badges)), (z) => hopsBetween(foe.zoneId, z));
   if (w === null) return null;
   const time = habitatsOf(w.species).find((h) => h.zoneId === w.zoneId)?.time ?? 'any';
   return { ...base, type: w.type, hits: hardHits(w.type, foe.team), own: null, wild: { species: w.species, zoneId: w.zoneId, time } };

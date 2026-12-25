@@ -5,6 +5,8 @@ import { HABITAT_ZONES, zoneRoster } from '../data/dexInfo';
 
 /** Zones where something steps out of the grass on land: a town with tall grass but only fishing spots is not one. */
 export const GRASS_ZONES: readonly ZoneId[] = HABITAT_ZONES.filter((z) => zoneDef(z).kind !== 'wild' && zoneRoster(z).some((r) => r.habitat.land));
+/** The same without the Rift, where the story's last page is played: before the title nobody is sent down there to grow. */
+export const STORY_GRASS: readonly ZoneId[] = GRASS_ZONES.filter((z) => z !== 'the_rift');
 
 export const openTo = (zoneId: ZoneId, badges: readonly string[]): boolean => {
   const gate = zoneDef(zoneId).gate;

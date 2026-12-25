@@ -163,7 +163,7 @@ export { ACHIEVEMENTS, ACHIEVEMENT_IDS, isAchievement } from './data/achievement
 export { REMATCH_LINE_MAX, REMATCH_TALK, rematchClosing, rematchHolds, rematchOpening, rematchStudied } from './data/rematchTalk';
 export type { RematchKnown, RematchOpening, RematchTalk, RematchWhen } from './data/rematchTalk';
 export { FIRST_DAY, FIRST_DAY_ID, FIRSTS } from './data/firstDay';
-export { attackWorth, bestAttack, hardHits, wildAnswer } from './counter';
+export { attackWorth, bestAttack, hardHits, takesFrom, wildAnswer } from './counter';
 export type { FoeMember, WildAnswer } from './counter';
 /** Phase D5: the story quests (QUESTS without the achievements and the First Day checklist). */
 export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => (q.kind ?? 'story') === 'story');

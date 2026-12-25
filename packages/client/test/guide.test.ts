@@ -43,16 +43,17 @@ describe('what now', () => {
   });
 
   it('trains where something steps out of the grass, ahead rather than back, and never behind a closed gate', () => {
-    const train = (badges: string[], zoneId: ZoneId) => {
+    const train = (badges: string[], zoneId: ZoneId, level: number, move = 'Tackle') => {
       const flags = STORY.map((b) => beatDoneFlag(b.id));
-      return objectiveFor(at({ progression: prog({ flags, badges: badges as Progression['badges'] }), inventory: { party: [fit('glimfin', 5)] }, zoneId }))!;
+      return objectiveFor(at({ progression: prog({ flags, badges: badges as Progression['badges'] }), inventory: { party: [{ ...fit('glimfin', level), moves: [{ id: move, pp: 10, ppMax: 10 }] }] }, zoneId }))!;
     };
     // Saltmourn has tall grass and nothing in it but fish
-    expect(train(['bloom', 'ember'], 'saltmourn')).toMatchObject({ id: 'train:tidal_gym', place: { zoneId: 'tide_route', label: 'Tall grass' } });
-    expect(train(['bloom', 'ember', 'current'], 'stormrook').place!.zoneId).toBe('galvan_route');
-    expect(train(['bloom', 'ember', 'current', 'circuit'], 'marrowdig').place!.zoneId).toBe('deepcut_route');
-    expect(train([], 'mirevale').place!.zoneId).toBe('mire_route');
-    expect(train(['bloom'], 'cinderhold').place!.zoneId).toBe('ash_route');
+    expect(train(['bloom', 'ember'], 'saltmourn', 14)).toMatchObject({ id: 'train:tidal_gym', place: { zoneId: 'tide_route', label: 'Tall grass' } });
+    // nobody here answers Zia, and the wild one who does lives one zone back
+    expect(train(['bloom', 'ember', 'current'], 'stormrook', 20).place!.zoneId).toBe('tide_route');
+    expect(train(['bloom', 'ember', 'current', 'circuit'], 'marrowdig', 24, 'Bubble Beam').place!.zoneId).toBe('deepcut_route');
+    expect(train([], 'mirevale', 5).place!.zoneId).toBe('mire_route');
+    expect(train(['bloom'], 'cinderhold', 10).place!.zoneId).toBe('ash_route');
   });
 
   it('sends a team that cannot fight to the healer, and a hurt one when it stands beside one', () => {

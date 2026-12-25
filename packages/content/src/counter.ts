@@ -41,7 +41,7 @@ export function attackWorth(type: TypeName, team: readonly FoeMember[]): number 
 }
 
 /** What a creature of these types takes from the team's own types: the mean of each member's best hit, 1 = neutral. */
-function takes(own: readonly TypeName[], team: readonly FoeMember[]): number {
+export function takesFrom(own: readonly TypeName[], team: readonly FoeMember[]): number {
   if (team.length === 0) return 1;
   return team.reduce((n, m) => n + Math.max(0.5, ...typesOf(m.species).map((t) => typeMultiplier(TYPE_CHART, t, own))), 0) / team.length;
 }
@@ -84,7 +84,7 @@ export function wildAnswer(team: readonly FoeMember[], zones: readonly ZoneId[],
       const own = known.filter((id) => sp.types.includes(moveById.get(id)?.type as TypeName) && good.has(moveById.get(id)!.type));
       const hit = bestAttack(own, team);
       if (hit === null) continue;
-      const score = (hit.worth / takes(sp.types, team)) * (s.levelMax + 10) * (1 - 0.06 * Math.min(away, 6));
+      const score = (hit.worth / takesFrom(sp.types, team)) * (s.levelMax + 10) * (1 - 0.06 * Math.min(away, 6));
       if (best === null || score > best.score) best = { species: sp.id, type: hit.type, zoneId: table.zoneId, score };
     }
   }

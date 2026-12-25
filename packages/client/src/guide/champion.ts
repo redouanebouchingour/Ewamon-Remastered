@@ -6,6 +6,8 @@
 import { LEAGUE, LEAGUE_REMATCH, LEGENDARY_STATICS, POSTGAME_FLAG, SHRINES, interiorTrainerFlag, leagueRematchFlag, shrineGuardianId } from '@ewa/content';
 import type { LeagueTrainer, ZoneId } from '@ewa/content';
 import { zoneName } from '../data/content';
+import { lessonFoe } from './lesson';
+import type { LessonFoe } from './lesson';
 import { travelHops } from './zones';
 
 export interface Challenge {
@@ -18,6 +20,8 @@ export interface Challenge {
   readonly flag: string;
   readonly title: string;
   readonly line: string;
+  /** a leader's fight in a few words, before a word about the team */
+  readonly short?: string;
   /** the league trainer, the guardian's trainer id, or the species */
   readonly who: string;
 }
@@ -36,6 +40,7 @@ export const CHALLENGES: readonly Challenge[] = [
       id: `leader:${l.id}`, kind: 'leader', zoneId: l.zoneId, level: Math.max(...r.team.map((m) => m.level)), flag: leagueRematchFlag(l.id), who: l.id,
       title: `${l.name} wants a rematch`,
       line: `${l.type} type, six of them. ${l.stage === 'champion' ? 'He held that room for nineteen years, and he would like it back.' : 'They have trained since you left.'}`,
+      short: `${l.type} type, six up to Lv ${Math.max(...r.team.map((m) => m.level))}`,
     };
   }),
   ...SHRINES.map((s): Challenge => ({
@@ -44,6 +49,13 @@ export const CHALLENGES: readonly Challenge[] = [
     line: `In ${s.label}, a house in ${zoneName(s.zoneId)}. Hold all four and one more thing is yours.`,
   })),
 ].sort((a, b) => a.level - b.level);
+
+/** Whom a name on the road fields: a leader's second team, a guardian's; null for an old power, who is to be caught. */
+export function challengeFoe(c: Challenge): LessonFoe | null {
+  if (c.kind === 'guardian') return lessonFoe(c.who);
+  const r = c.kind === 'leader' ? LEAGUE_REMATCH.find((v) => v.leagueId === c.who) : undefined;
+  return r === undefined ? null : { id: c.who, name: row(c.who).name, zoneId: c.zoneId, team: r.team };
+}
 
 /** The orb that never misses, on the floor of the Rift: a few steps from where the credits end, and until now nobody said so. */
 export const RIFT_ORB = { zoneId: 'the_rift' as ZoneId, item: 'rf1', flag: 'item:the_rift:rf1' };

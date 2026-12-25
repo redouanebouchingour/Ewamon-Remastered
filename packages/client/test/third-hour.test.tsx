@@ -40,8 +40,8 @@ describe('the league hall', () => {
     expect(ask(CHARGED, 58)).toMatchObject({ id: 'league:veil', title: 'Challenge Warden Veil', place: { zoneId: 'solenne', interior: 'solenne.league' } });
     const last = [...CHARGED, ...won('veil'), ...won('aurelia'), ...won('kirei')];
     expect(ask(last, 58)).toMatchObject({ id: 'league:zeon' });
-    // the Spire next door, not the capital's park ten levels under it
-    expect(ask(CHARGED, 45)).toMatchObject({ id: 'train:veil', place: { zoneId: 'celestial_spire' }, count: { value: 45 } });
+    // not the capital's park ten levels under it: nobody here answers her, and somebody who does lives one zone west
+    expect(ask(CHARGED, 45)).toMatchObject({ id: 'train:veil', place: { zoneId: 'eclipse_shrine' }, count: { value: 45 } });
   });
 
   it('comes before a scene on the other side of the world, for a save that went to the Spire first', () => {

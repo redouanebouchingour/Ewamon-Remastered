@@ -17,9 +17,11 @@ import { displayName, itemInfo, maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
-import { CHALLENGES, RIFT_ORB, championProgress, nextChallenge } from './champion';
+import { CHALLENGES, RIFT_ORB, championProgress, challengeFoe, nextChallenge } from './champion';
 import type { Challenge } from './champion';
-import { GRASS_ZONES, hopsBetween, nearestBeat, openTo } from './zones';
+import { adviceFor, growZone } from './train';
+import type { Advice } from './train';
+import { GRASS_ZONES, hopsBetween, nearestBeat, openTo, travelHops } from './zones';
 
 /** Where an objective happens. `x`/`z` null = the zone itself is the goal. */
 export interface Place {
@@ -57,6 +59,8 @@ export interface GuideInput {
 export const HURT_SHARE = 0.35;
 /** Levels the player's best may stand under a leader's best before the guide says to train. */
 export const TRAIN_GAP = 3;
+/** In the league hall the nurse is spoken of below this share, and who to send out above it. */
+const WORN_SHARE = 0.8;
 
 const GYMS: readonly LeagueTrainer[] = LEAGUE.filter((l) => l.stage === 'gym' && l.badge !== null).sort((a, b) => a.order - b.order);
 
@@ -293,51 +297,61 @@ function skyWord(flags: ReadonlySet<string>): string {
   return flags.has(ROUND_FLAGS.bells) ? 'The wind in his hall is the one you flew in: behind you first, then behind him.' : 'The wind in his hall is the one over the town. Ring the bells first, and you have felt it.';
 }
 
-function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+type Team = { readonly party: Inventory['party']; readonly box: NonNullable<Inventory['box']> };
+
+function gymObjective(p: Progression, team: Team, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const l = GYMS.find((g) => !p.badges.includes(g.badge!));
   if (l === undefined) return null;
   const top = Math.max(...l.team.map((m) => m.level));
-  const best = bestLevel(party);
-  if (party.length > 0 && best < top - TRAIN_GAP) {
-    const need = top - TRAIN_GAP;
-    return {
-      id: `train:${l.id}`,
-      title: `Train for ${l.name}`,
-      why: `Their strongest is Lv ${top}, yours is Lv ${best}. Wild battles and trainers on the road close the gap.`,
-      place: grassPlace(from, GRASS_ZONES, p.badges),
-      count: { value: best, target: need },
-    };
-  }
+  const best = bestLevel(team.party);
+  const grow = (level: number): ZoneId | null => growZone(level, best, p.badges, (z) => (from === null ? 0 : hopsBetween(from, z)));
+  const need = Math.max(0, top - TRAIN_GAP - best);
+  const advice = adviceFor({ foe: l, leagueId: l.id, ...team, badges: p.badges, best, missing: need, champion: false, grow });
+  if (team.party.length > 0 && need > 0) return trainObjective(`train:${l.id}`, l.name, top, best, advice, grow(best), from, p.badges);
   const n = p.badges.length + 1;
+  const kind = `${l.type} type, ${l.doubles === true ? 'two against two, ' : ''}strongest Lv ${top}`;
   return {
     id: `gym:${l.id}`,
     title: `Challenge ${l.name}`,
-    why: `${l.type} type, ${l.doubles === true ? 'two against two, ' : ''}strongest Lv ${top}. ${l.id === 'draco_gym' ? skyWord(flags) : `Win and you hold badge ${n} of 8.`}`,
+    why: advice !== null && advice.wild !== null ? `${kind}, and none of yours has an answer. ${advice.wild}` : `${kind}. ${l.id === 'draco_gym' ? skyWord(flags) : `Win and you hold badge ${n} of 8.`}`,
     place: leaguePlace(l, from, flags),
     count: null,
   };
 }
 
+/** A team that is too low for the next fight: who of them is worth the levels and where, or the plain numbers when nobody can say. */
+function trainObjective(id: string, name: string, top: number, best: number, advice: Advice | null, grow: ZoneId | null, from: ZoneId | null, badges: readonly string[]): Objective {
+  const zoneId = advice?.zoneId ?? grow;
+  return {
+    id,
+    title: `Train for ${name}`,
+    why: advice?.line ?? `Their strongest is Lv ${top}, yours is Lv ${best}. ${zoneId === null ? 'Wild battles and trainers on the road close the gap.' : `${zoneName(zoneId)} is the place to grow.`}`,
+    place: grassPlace(from, zoneId === null ? GRASS_ZONES : [zoneId], badges),
+    count: { value: best, target: top - TRAIN_GAP },
+  };
+}
+
 /** The next fight in the league hall. The guide used to end at Kirei's scene: four fights, and not a word about any of them. */
-function hallObjective(p: Progression, party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+function hallObjective(p: Progression, team: Team, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const l = hallNext(flags);
   if (l === null) return null;
   const top = Math.max(...l.team.map((m) => m.level));
-  const best = bestLevel(party);
-  if (party.length > 0 && best < top - TRAIN_GAP) {
-    return {
-      id: `train:${l.id}`,
-      title: `Train for ${l.name}`,
-      why: `Their strongest is Lv ${top}, yours is Lv ${best}. What lives on the Spire is as strong as the hall.`,
-      place: grassPlace(from, [HALL_TRAINING], p.badges),
-      count: { value: best, target: top - TRAIN_GAP },
-    };
-  }
+  const best = bestLevel(team.party);
+  const need = Math.max(0, top - TRAIN_GAP - best);
+  const advice = adviceFor({ foe: l, leagueId: l.id, ...team, badges: p.badges, best, missing: need, champion: false, grow: () => HALL_TRAINING });
+  if (team.party.length > 0 && need > 0) return trainObjective(`train:${l.id}`, l.name, top, best, advice, HALL_TRAINING, from, p.badges);
   const n = HALL.indexOf(l) + 1;
+  const kind = `${l.type} type, strongest Lv ${top}${l.doubles === true ? ', two against two' : ''}`;
+  const last = n === HALL.length;
+  const nth = last ? 'the last one' : `fight ${n} of ${HALL.length}`;
+  // back from a fight the nurse comes first, and who goes in next once they are well
+  const word = advice === null || hpShare(team.party) < WORN_SHARE
+    ? `${kind}. ${last ? 'The last one. Then you are told the name.' : `Fight ${n} of ${HALL.length}. The nurse stands by the door, and it is free to go back to her.`}`
+    : advice.wild !== null ? `${kind}, ${nth}, and none of yours has an answer. ${advice.wild}` : `${kind}, ${nth}. ${advice.line}`;
   return {
     id: `league:${l.id}`,
     title: `Challenge ${l.name}`,
-    why: `${l.type} type, strongest Lv ${top}${l.doubles === true ? ', two against two' : ''}. ${n < HALL.length ? `Fight ${n} of ${HALL.length}. The nurse stands by the door, and it is free to go back to her.` : 'The last one. Then you are told the name.'}`,
+    why: word,
     place: leaguePlace(l, from, flags),
     count: null,
   };
@@ -346,15 +360,21 @@ function hallObjective(p: Progression, party: Inventory['party'], from: ZoneId |
 const hallNext = (flags: ReadonlySet<string>): LeagueTrainer | null => (flags.has(HALL_OPEN) ? (HALL.find((l) => !l.setsFlags.every((f) => flags.has(f))) ?? null) : null);
 
 /** The Champion's road: who is next, how strong, and how much of it is behind them. */
-function championObjective(party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+function championObjective(p: Progression, team: Team, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const visited = new Set(ZONE_ORDER.filter((z) => flags.has(visitedFlag(z))));
   const c = nextChallenge(from, flags, visited);
   if (c === null) return null;
   const orb = from === RIFT_ORB.zoneId && !flags.has(RIFT_ORB.flag) ? zoneDef(RIFT_ORB.zoneId).items.find((i) => i.id === RIFT_ORB.item) : undefined;
   if (orb !== undefined) return { id: 'road:orb', title: 'Pick up what lies here', why: 'An Aether Orb. It never misses, so keep it for the old power you want most.', place: spot(RIFT_ORB.zoneId, orb.x, orb.z, 'Aether Orb'), count: championProgress(flags) };
-  const best = bestLevel(party);
-  const word = best >= c.level - TRAIN_GAP ? '' : ` Yours is Lv ${best}: the Rift Below and Ewa Utopia have the strongest wild ones.`;
-  return { id: `road:${c.id}`, title: c.title, why: `Lv ${c.level}. ${c.line}${word}`, place: challengePlace(c, from, flags), count: championProgress(flags) };
+  const best = bestLevel(team.party);
+  const need = Math.max(0, c.level - TRAIN_GAP - best);
+  const foe = challengeFoe(c);
+  const grow = (level: number): ZoneId | null => growZone(level, best, p.badges, (z) => (from === null ? 0 : travelHops(from, z, visited)), true);
+  const advice = foe === null ? null : adviceFor({ foe, leagueId: c.kind === 'leader' ? c.who : null, ...team, badges: p.badges, best, missing: need, champion: true, grow });
+  if (foe !== null && need > 0 && team.party.length > 0) return trainObjective(`road:train:${c.id}`, foe.name, c.level, best, advice, grow(best), from, p.badges);
+  const word = need > 0 ? ` Yours is Lv ${best}: the Rift Below and Ewa Utopia have the strongest wild ones.` : '';
+  const why = advice === null || c.short === undefined ? `Lv ${c.level}. ${c.line}${word}` : advice.wild !== null ? `${c.short}, and none of yours has an answer. ${advice.wild}` : `${c.short}. ${advice.line}`;
+  return { id: `road:${c.id}`, title: c.title, why, place: challengePlace(c, from, flags), count: championProgress(flags) };
 }
 
 /**
@@ -471,7 +491,8 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const next = GYMS.find((l) => !p.badges.includes(l.badge!)) ?? hallNext(flags) ?? undefined;
   const lesson = next === undefined ? null : lessonObjective(next.id, g, p, leaguePlace(next, here, flags));
   if (lesson !== null) return lesson;
-  const gym = gymObjective(p, party, here, flags) ?? hallObjective(p, party, here, flags) ?? championObjective(party, here, flags);
+  const team: Team = { party, box: g.inventory?.box ?? [] };
+  const gym = gymObjective(p, team, here, flags) ?? hallObjective(p, team, here, flags) ?? championObjective(p, team, here, flags);
   // under-levelled for the next gym with a quest open: the quest is the better way to spend the levels
   if (gym === null || gym.id.startsWith('train:')) {
     for (const q of QUESTS) {
