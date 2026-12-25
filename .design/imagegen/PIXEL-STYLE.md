@@ -160,12 +160,13 @@ keeps palette, scale and design the same across a line, which separate calls str
 
 ## Pixel art drawn in code
 
-The lighthouse line (Periwick, Glowhelk, Beaconch) and Gampire (2026-12-25) were drawn without an image model: the key had expired. A creature is
+The lighthouse line (Periwick, Glowhelk, Beaconch), Gampire and the kettle line (Marmug, Marmettle) (2026-12-25) were drawn without an image model: the key had expired. A creature is
 a list of simple solid shapes, looked at on its own 128 px art grid. The tools are in `pixel-tools/draw/`; the header comments of
-`cel.py` (the drawing), `periwick_line.py` and `gampire.py` (the creatures) say how to write one.
+`cel.py` (the drawing), `periwick_line.py`, `gampire.py` and `marmug_line.py` (the creatures) say how to write one.
 
     python periwick_line.py <out dir> [id ...]      # from pixel-tools/draw; needs numpy and Pillow
     python gampire.py <out dir>
+    python marmug_line.py <out dir> [id]
 
 **What `cel.py` does:**
 
