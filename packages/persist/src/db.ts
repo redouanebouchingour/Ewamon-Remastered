@@ -65,7 +65,28 @@ export async function createDb(opts: CreateDbOptions): Promise<AnyDb> {
 /** `packages/persist/drizzle` — resolved from this module so it works from src (tsx/vitest) and dist. */
 export const MIGRATIONS_FOLDER: string = fileURLToPath(new URL('../drizzle', import.meta.url));
 
-/** Applies every committed migration under ./drizzle that has not run yet. Idempotent. */
+const MIGRATE_TRIES = 6;
+
+/**
+ * Applies every committed migration under ./drizzle that has not run yet. Idempotent, and one transaction: all of them or none. Somebody who still
+ * writes (a server that has not stopped yet, a script) and a migration can end up waiting for each other; Postgres then throws one of the two out.
+ * When that is the migration it goes again, and from then on it takes `players` for itself first: every save starts there, so the others wait
+ * outside until it is done.
+ */
 export async function runMigrations(db: AnyDb, migrationsFolder: string = MIGRATIONS_FOLDER): Promise<void> {
-  await migrate(db.drizzle, { migrationsFolder });
+  for (let tries = 1; ; tries++) {
+    const client = await db.pool.connect();
+    try {
+      // the migrator's own "begin" does nothing inside this one, and its "commit" ends both
+      if (tries > 1) await client.query('begin; lock table players in access exclusive mode');
+      return await migrate(drizzle({ client }), { migrationsFolder });
+    } catch (e) {
+      await client.query('rollback').catch(() => undefined);
+      const code = (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+      if (code !== '40P01' || tries >= MIGRATE_TRIES) throw e; // deadlock_detected
+    } finally {
+      client.release();
+    }
+    await new Promise((r) => setTimeout(r, 100 * tries));
+  }
 }

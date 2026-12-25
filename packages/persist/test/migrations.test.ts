@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AnyDb } from '../src/db';
@@ -147,5 +149,48 @@ describe('migrations (§5.4)', () => {
     // one row per committed migration (0000_init, 0001_battle_replay, 0002_email_tokens, …), none added by the second run
     const journal = JSON.parse(readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8')) as { entries: unknown[] };
     expect(n).toBe(journal.entries.length);
+  });
+
+  it('gets there while others save without a pause, and loses none of what they save', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ewa-migrate-'));
+    const names = ['saver_1', 'saver_2', 'saver_3', 'saver_4'];
+    let on = true;
+    try {
+      mkdirSync(join(dir, 'meta'));
+      writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify({ version: '7', dialect: 'postgresql', entries: [{ idx: 0, version: '7', when: 4_000_000_000_000, tag: '0000_probe', breakpoints: true }] }));
+      // as most of ours: first a table that points at players, then a column on players itself
+      writeFileSync(join(dir, '0000_probe.sql'), 'CREATE TABLE "probe" ("player_id" uuid REFERENCES "players"("id"));--> statement-breakpoint\nSELECT pg_sleep(0.2);--> statement-breakpoint\nALTER TABLE "players" ADD COLUMN "probe" integer DEFAULT 7 NOT NULL;');
+      for (const u of names) await db.pool.query(`insert into players (username, username_lower, email, password_hash, money) values ($1, $1, $2, 'x', 0)`, [u, `${u}@probe.test`]);
+      const saves = names.map(async (u) => {
+        let saved = 0;
+        while (on) {
+          const c = await db.pool.connect();
+          try {
+            await c.query('begin');
+            await c.query('select money from players where username_lower = $1 for update', [u]);
+            await new Promise((r) => setTimeout(r, 5));
+            await c.query('update players set money = money + 1 where username_lower = $1', [u]);
+            await c.query('commit');
+            saved++;
+          } catch {
+            await c.query('rollback');
+          } finally {
+            c.release();
+          }
+        }
+        return saved;
+      });
+      await new Promise((r) => setTimeout(r, 200));
+      await expect(runMigrations(db, dir)).resolves.toBeUndefined();
+      on = false;
+      const saved = await Promise.all(saves);
+      expect(Math.min(...saved)).toBeGreaterThan(0);
+      const rows = (await db.pool.query<{ money: string; probe: number }>(`select money, probe from players where username_lower like 'saver_%' order by username_lower`)).rows;
+      expect(rows.map((r) => [Number(r.money), r.probe])).toEqual(saved.map((n) => [n, 7]));
+    } finally {
+      on = false;
+      await db.pool.query(`drop table if exists probe; alter table players drop column if exists probe; delete from drizzle.__drizzle_migrations where created_at = 4000000000000; delete from players where username_lower like 'saver_%'`);
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
