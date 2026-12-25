@@ -15,6 +15,7 @@
  * on `ended`: a line that cannot play ends at once, and one in a suspended context ends when the context runs again.
  */
 import type { StemName } from './AudioDirector';
+import { EDGE_S } from './layers';
 import type { AudioClipRef, AudioManifest, StemRef } from './manifest';
 import { MIXER, dbToGain } from './mixer';
 
@@ -148,6 +149,10 @@ export function createSceneAudio(d: SceneAudioDeps): SceneAudioControl {
     if (fadeIn) {
       env.gain.value = 0;
       d.ramp(env.gain, 1, MIXER.scene.holdMs);
+    } else if (c.loop === null) {
+      // a loop's next turn has to meet the last one; anything else begins softly (`EDGE_S`)
+      env.gain.setValueAtTime(0, at);
+      env.gain.linearRampToValueAtTime(1, at + EDGE_S);
     }
     src.onended = () => {
       env.disconnect();

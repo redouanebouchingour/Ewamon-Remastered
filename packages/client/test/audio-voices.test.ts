@@ -31,7 +31,7 @@ function fake() {
       const s = { buffer: null as { id: string } | null, loop: false, stopped: false, at: -1, playbackRate: param(), connect: (x: unknown) => x, disconnect() {}, start(at: number) { s.at = at; sources.push(s as unknown as Src); }, stop() { s.stopped = true; }, get id() { return s.buffer?.id ?? ''; } };
       return s;
     },
-    decodeAudioData: (b: ArrayBuffer) => Promise.resolve({ id: new TextDecoder().decode(b), duration: 1 }),
+    decodeAudioData: (b: ArrayBuffer) => Promise.resolve({ id: new TextDecoder().decode(b), duration: 1, length: 48000, sampleRate: 48000, numberOfChannels: 0 }),
   };
   return { ctx, sources, nodes };
 }

@@ -3858,6 +3858,9 @@ Until this day the world was silent but for music at a tenth: the beds were neve
   render poses them by. The numbers live twice, so that the ear does not bring three with it; `landmarks.test.ts` compares them with render's poses.
 - **A gain says its first level once.** Full and then zero at one and the same moment lets the first sample through at full in one start of ten (Chrome). It was a tick
   on every tenth footstep, and `mixcheck.py`'s last column is what found it: read that column.
+- **Chrome drops the first 24 samples of every webm it decodes** (ffmpeg and Safari's m4a do not), half a millisecond and with it the soft start the pipeline gives a file: `bell_toll` began at
+  0.32 of full scale, `orb_shake` at 0.44, and every loop had a step where it closes. Nothing is wrong with the files. `layers.ts` begins every sound over a millisecond (`EDGE_S`),
+  `sceneAudio.ts` does the same, and `loopSeam.ts` lays a loop's end over its beginning. Music is not hit: its files go on behind the loop point.
 - **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.
 
 ## The ring anvil and the night line (2026-12-25)

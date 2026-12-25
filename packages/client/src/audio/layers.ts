@@ -14,6 +14,11 @@ import type { PlayOpts } from './playOpts';
 /** A sound that was cut short ends over at least this (s), and one that starts inside its recording begins over this. */
 export const CUT_RELEASE_S = 0.008;
 export const CUT_ATTACK_S = 0.003;
+/**
+ * Every other one begins over this. Chrome drops the first 24 samples of every webm it decodes, and with them the soft start the pipeline gave it: a bell began at a
+ * third of full scale, an orb's wobble at almost half (measured 2026-12-25).
+ */
+export const EDGE_S = 0.001;
 /** 12 dB per octave without a bump at the corner. WebAudio reads the Q of a lowpass and a highpass in dB. */
 export const FLAT_Q_DB = -3.0103;
 
@@ -34,7 +39,7 @@ export function layerTimes(bufferS: number, opts: PlayOpts = {}): LayerTimes {
   const whole = (bufferS - fromS) / speed;
   const lengthS = Math.max(0, Math.min(whole, opts.lengthS ?? whole));
   const cut = lengthS < whole - 1e-4;
-  const attack = Math.max(opts.attackS ?? 0, fromS > 0 ? CUT_ATTACK_S : 0);
+  const attack = Math.max(opts.attackS ?? 0, fromS > 0 ? CUT_ATTACK_S : EDGE_S);
   const release = Math.max(opts.releaseS ?? 0, cut ? CUT_RELEASE_S : 0);
   // edges longer than the sound share it in proportion
   const squeeze = attack + release > lengthS ? lengthS / (attack + release) : 1;

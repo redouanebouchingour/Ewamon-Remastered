@@ -10,6 +10,7 @@
  * Every call is safe without a manifest, a context or a file, and what was asked for before they came is played when they do.
  */
 import { FLAT_Q_DB } from './layers';
+import { closeLoop } from './loopSeam';
 import type { AudioManifest } from './manifest';
 import { MIXER, dbToGain } from './mixer';
 
@@ -155,8 +156,7 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
-      // the AAC fallback decodes with a few milliseconds of nothing behind the loop
-      if (r.lengthS > 0 && r.lengthS < buf.duration - 0.002) src.loopEnd = r.lengthS;
+      src.loopEnd = closeLoop(buf, r.lengthS);
       src.playbackRate.value = l.rate;
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
@@ -184,7 +184,7 @@ export function createAmbience(d: AmbienceDeps): AmbienceControl {
         l.pan = null;
       }
       // never from the same bar twice: two visits to a brook are not the same second of it
-      src.start(ctx.currentTime, (ctx.currentTime * 7.31) % Math.max(0.01, buf.duration));
+      src.start(ctx.currentTime, (ctx.currentTime * 7.31) % Math.max(0.01, src.loopEnd));
       l.src = src; l.lp = lp; l.hp = hp; l.level = level;
       ease(level.gain, l.want * l.base, l.easeS);
     });

@@ -3,7 +3,7 @@
  * clicks, the order of the filters, and that the layers of a cry start together.
  */
 import { describe, expect, it } from 'vitest';
-import { CUT_ATTACK_S, CUT_RELEASE_S, FLAT_Q_DB, layerTimes, playLayer, playLayers } from '../src/audio/layers';
+import { CUT_ATTACK_S, CUT_RELEASE_S, EDGE_S, FLAT_Q_DB, layerTimes, playLayer, playLayers } from '../src/audio/layers';
 import { dbToGain } from '../src/audio/mixer';
 
 type Event = readonly ['set' | 'ramp', number, number];
@@ -47,8 +47,8 @@ const chainOf = (src: unknown): Node[] => {
 };
 
 describe('layerTimes', () => {
-  it('leaves a recording as it is without options', () => {
-    expect(layerTimes(0.6)).toEqual({ fromS: 0, lengthS: 0.6, attackS: 0, releaseS: 0 });
+  it('leaves a recording as it is without options, but for the first millisecond', () => {
+    expect(layerTimes(0.6)).toEqual({ fromS: 0, lengthS: 0.6, attackS: EDGE_S, releaseS: 0 });
   });
 
   it('counts the length as it is heard: half as long at twice the speed, the mean of both speeds over a slide', () => {
@@ -59,12 +59,12 @@ describe('layerTimes', () => {
   });
 
   it('never plays past the end of the recording', () => {
-    expect(layerTimes(0.6, { lengthS: 4 })).toEqual({ fromS: 0, lengthS: 0.6, attackS: 0, releaseS: 0 });
+    expect(layerTimes(0.6, { lengthS: 4 })).toEqual({ fromS: 0, lengthS: 0.6, attackS: EDGE_S, releaseS: 0 });
     expect(layerTimes(0.6, { fromS: 2 }).lengthS).toBe(0);
   });
 
   it('gives a cut sound soft edges, and longer ones only when asked', () => {
-    expect(layerTimes(0.6, { lengthS: 0.3 })).toMatchObject({ attackS: 0, releaseS: CUT_RELEASE_S });
+    expect(layerTimes(0.6, { lengthS: 0.3 })).toMatchObject({ attackS: EDGE_S, releaseS: CUT_RELEASE_S });
     expect(layerTimes(0.6, { fromS: 0.1 })).toMatchObject({ attackS: CUT_ATTACK_S, releaseS: 0 });
     expect(layerTimes(0.6, { fromS: 0.1, lengthS: 0.3, attackS: 0.05, releaseS: 0.1 })).toMatchObject({ attackS: 0.05, releaseS: 0.1 });
   });
@@ -85,8 +85,7 @@ describe('playLayer', () => {
     expect(s!.started).toEqual([3, 0]);
     expect(end).toBeCloseTo(3.6, 9);
     expect(s!.stopped).toBe(end);
-    expect(g!.gain.value).toBeCloseTo(dbToGain(-4), 9);
-    expect(g!.gain.events).toEqual([]);
+    expect(g!.gain.events).toEqual([['set', 0, 3], ['ramp', dbToGain(-4), 3 + EDGE_S]]);
   });
 
   it('adds the delay and its own gain, slides linearly to the end and closes the edges', () => {
