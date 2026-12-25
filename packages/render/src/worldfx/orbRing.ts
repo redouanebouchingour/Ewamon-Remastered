@@ -17,7 +17,7 @@ export interface OrbRingLook { readonly metal: string; readonly marks: readonly 
 export const RING_METAL: Readonly<Record<string, readonly [string, string, string]>> = Object.freeze({
   c: ['#b5693f', '#6a371f', '#d98f62'],
   i: ['#3f414b', '#191a20', '#6d7180'],
-  s: ['#a4acb9', '#545c69', '#dfe4ec'],
+  s: ['#c6ccd6', '#666e7b', '#eef1f6'],
   b: ['#cfa246', '#7c5a1c', '#f0d08a'],
 });
 

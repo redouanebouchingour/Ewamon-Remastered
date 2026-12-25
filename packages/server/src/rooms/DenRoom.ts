@@ -34,6 +34,7 @@ import { LIMITS, allow, createLimiterState, shouldNotify, socketIp } from '../re
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { persistableAfterBattle } from '../game/creatures';
 import { depthsOf, dreamRewardFor } from '../game/dreamrift';
+import { advanceQuests } from '../game/quests';
 import { arenaTopic } from './arenaQueue';
 import { TERRAIN_BY_BIOME, progressionOnly } from './battleSession';
 import { DEN_CODE_REFRESH_MS, DEN_CODE_TTL_S, denCodeKey } from './denLobby';
@@ -966,6 +967,8 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
           for (const [item, qty] of Object.entries(pay.items)) items[item] = await repos.inventory.add(tx, pid, item, qty);
           if (money !== null || Object.keys(items).length > 0) messages.push({ type: 'inventoryDelta', items, money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
           rewards = { money: pay.money, items: { ...pay.items }, trainerExp: pay.trainerExp, ratingDelta: null, badge: null };
+          const work = await advanceQuests(tx, repos, pid, fresh.map(() => ({ kind: 'dream' as const })), nowMs);
+          if (work.length > 0) messages.push(progressionOnly({ questProgress: work }));
           if (pay.trainerExp > 0) {
             const exp = await repos.players.addTrainerExp(tx, pid, pay.trainerExp);
             messages.push(progressionOnly({ trainerExp: exp.trainerExp, trainerLevel: exp.trainerLevel }));

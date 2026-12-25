@@ -231,7 +231,7 @@ export {
 export type { BannerBackdropDef, BannerChoice, BannerCount, BannerFrameDef, BannerPinDef, BannerRarity, BannerStats, BannerTrackerDef, BannerUnlock } from './data/banners';
 export { BADGE_FLAGS, FLAG_IDS, FLAG_REGISTRY, VISITED_FLAGS, VISITED_PREFIX, badgeFlag, isKnownFlag, visitedFlag } from './flags';
 export type { FlagEntry } from './flags';
-export { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, RING_SCENE_ID, LINE_SCENE_ID, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
+export { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, RING_SCENE_ID, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
 
 // ─── schemas ─────────────────────────────────────────────────────────────────
 export * from './schema';
@@ -940,16 +940,17 @@ export {
 } from './data/utopiaTravel';
 export type { UtopiaCamp, UtopiaUpdraft } from './data/utopiaTravel';
 export { FLIGHT, FLYABLE_LEGENDARIES, FLYABLE_SPECIES, RIDE, RIDEABLE_SPECIES, TRAIL, canFlySpecies, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';
+// the guild's ground and its week (.design/together.md)
+export {
+  DEED_POINTS, GUILD_DAY_CAP, GUILD_GROUND, GUILD_KEEP_STAGE, GUILD_SHARE_MIN, GUILD_STAGES, GUILD_WORK, GUILD_WORKS, deedPoints, guildDay, guildStage, guildStageText, guildWeek, guildWeekEnds, guildWorkOf,
+  payableStages,
+} from './data/guildGround';
+export type { GuildDeed, GuildStage, GuildWork, GuildWorkId } from './data/guildGround';
 // the bells of Skyrend (.design/skyrend.md)
 export {
   ALL_BELLS, FLAG_TITLES, GREAT_BELL, LAMP_GUEST_ONE_IN, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_FLAG_IDS, ROUND_NOT_YET, ROUND_SCARF, ROUND_SPINNER, ROUND_SPINNER_HOUSE, ROUND_TALK,
 } from './data/windRound';
 export type { RoundBell, RoundTalk } from './data/windRound';
-// the night line of Stormrook (.design/stormrook.md)
-export { LINE, LINE_FLAGS, LINE_FLAG_IDS, LINE_NOT_YET, LINE_POSTS, LINE_TALK, LINE_TITLES } from './data/nightLine';
-export type { LinePost } from './data/nightLine';
-export { lineBest, lineCount, lineHomes, lineLength, lineNext, linePost, lineProblems, lineRefusal, lineTalk, lineValid, lineWhole } from './nightLine';
-export type { LineRefusal } from './nightLine';
 // the ring anvil of Cinderhold (.design/cinderhold.md)
 export { OLD_RING, RING_FLAGS, RING_FLAG_IDS, RING_FORGE, RING_MARKS, RING_METALS, RING_NOT_YET, RING_ORDERS, RING_PLACES, RING_TALK, RING_TITLES } from './data/ringForge';
 export type { RingMark, RingOrder } from './data/ringForge';

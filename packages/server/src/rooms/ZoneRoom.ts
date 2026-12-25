@@ -59,7 +59,7 @@ import { isFallen, restLanding, restWhere } from '@ewa/content';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
 import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
-import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from './matchmaking';
+import { localRoom, reserveZoneSeat, takeZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
 import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
@@ -107,6 +107,8 @@ import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
 import { CompanionRoad, campedTogether, pictured, satTogether } from '../game/companions';
 import { Fireside } from './fireside';
+import { GuildLook } from './guildLook';
+import { BESIDE_M, CALL, VISIT_COOLDOWN_MS, WAVE, WaveBook, besideAngles, callKey } from './meeting';
 import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -123,11 +125,9 @@ import { taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
 import type { TaleSitting } from '../game/tales';
 import { RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
-import { LINE, LINE_NOT_YET, lineTalk } from '@ewa/content';
-import { NightLine } from './nightLine';
 import { RingForge } from './ringForge';
 import type { Smith } from './ringForge';
-import type { LineRefusalDetail, RingRefusal, RoundBoard, RoundRefusal } from '@ewa/protocol';
+import type { RingRefusal, RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGES, BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_TRAIL, ghostReport, seasonAt, shadowLevel } from '@ewa/content';
 import {
@@ -296,6 +296,10 @@ export interface ZoneUserData {
   readonly restedAt: Set<string>;
   /** traces: whom they blocked and where they rested is known, so nothing is shown that should not be */
   tracesReady: boolean;
+  guildId: string | null;
+  /** playing together: when this trainer may go to a friend again, and call the guild again */
+  visitReadyAt: number;
+  callReadyAt: number;
   /** the egg by the fire: not asked for again before then (one is resting already) */
   eggAskAt: number;
 }
@@ -460,6 +464,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private fires: readonly Placed<Ghost>[] = [];
   private flowers: readonly Placed<Flower>[] = [];
   private readonly tracesSent = new WeakMap<ZoneClient, string>();
+  /** playing together: what the guilds of the people here did this week */
+  private guildLook: GuildLook | null = null;
+  private readonly waves = new WaveBook();
   private ghostRng: Rng | null = null;
   /** the bounty board: which of this zone's ghosts are wanted now (read with the ghosts, once a minute) */
   private wanted: ReadonlySet<string> = new Set();
@@ -479,8 +486,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private fireside!: Fireside;
   /** the ring anvil of Cinderhold (null elsewhere) */
   private ringForge: RingForge | null = null;
-  /** the night line of Stormrook (likewise) */
-  private nightLine: NightLine | null = null;
   /**
    * player uuid → its `ewa:dm:<id>` callback (§30.7.2: DMs pushed live while the player is in this room) and its
    * `ewa:arena:<id>` callback (arena PvP: queue status, friend invites — a ServerMessage forwarded as is)
@@ -626,14 +631,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       send: (playerId, msg) => this.sendTo(playerId, msg),
     });
     this.fireside = new Fireside({ repos: deps.repos, content: deps.content });
-    if (this.zone.id === LINE.zoneId) {
-      this.nightLine = new NightLine({
-        repos: deps.repos, now: () => this.now(),
-        send: (id, m) => this.sendTo(id, m),
-        others: (id, m) => { for (const c of this.clients) if (c.userData !== undefined && !c.userData.replaced && c.userData.playerId !== id) this.sendMsg(c, m); },
-        flags: async (id, steps) => { const c = this.clientOf(id); if (c !== undefined) await this.roundFlag(c, steps); },
-      });
-    }
     if (this.zone.id === RING_FORGE.zoneId) {
       this.ringForge = new RingForge({
         repos: deps.repos, content: deps.content, now: () => this.now(),
@@ -739,7 +736,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const banner = await deps.repos.banners.get(tx, playerId);
       const wins = await deps.repos.history.winsUpTo(tx, playerId, GENTLE_WINS);
       const ring = await deps.repos.rings.worn(tx, playerId);
-      return { player, party, badges, flags, inventory, wins, ring, guildTag: guild?.tag ?? null, flair: flairOf(banner) };
+      return { player, party, badges, flags, inventory, wins, ring, guildTag: guild?.tag ?? null, guildId: guild?.id ?? null, flair: flairOf(banner) };
     });
     if (loaded.player === null) throw new ServerError(401, 'noPlayer');
     if (loaded.party.length === 0) throw new ServerError(409, 'noParty');
@@ -880,6 +877,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       rival: null,
       restedAt: new Set(),
       tracesReady: false,
+      guildId: loaded.guildId,
+      visitReadyAt: 0,
+      callReadyAt: 0,
       eggAskAt: 0,
     };
     // followers: the lead walks behind the player from the first frame (other players see it through the AOI view)
@@ -921,6 +921,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.welcomeBack(client, playerId, daily);
     // traces: the fires and flowers of this zone
     void this.loadTraces(client, playerId);
+    if (loaded.guildId !== null) void this.lookAtGuilds(true);
     void this.loadTrail(client);
     // a recurring rival: now and then, on a route, the rival is here (it shows itself after a walk)
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
@@ -967,7 +968,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.road.drop(playerId);
     this.fireside.drop(playerId);
     this.ringForge?.drop(playerId);
-    this.nightLine?.drop(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1119,6 +1119,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     // a block takes back a pending challenge and ends a trade between them
     if (m.on) {
+      this.waves.forget(m.blockerId, m.blockedId);
       this.challenges.consume(m.blockerId, m.blockedId, this.now());
       this.challenges.consume(m.blockedId, m.blockerId, this.now());
     }
@@ -1185,6 +1186,13 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (before === null || t === null || t.leg === before.leg || t.zoneId === null) return;
     const name = this.deps.content.species(t.species).name;
     this.sendMsg(client, { type: 'toast', level: 'info', text: `${name} is off again, toward ${zoneById(t.zoneId).name}. ${t.hpPct < 100 ? 'It has not shaken off what you did to it.' : 'It will be itself again by the time you find it.'}` });
+  }
+
+  private async lookAtGuilds(force = false): Promise<void> {
+    this.guildLook ??= new GuildLook({ repos: this.deps.repos, zoneId: this.zone.id, send: (id, m) => { const c = this.clientOf(id); if (c !== undefined) this.sendMsg(c, m); } });
+    const here = new Map<string, string>();
+    for (const c of this.clients as unknown as ZoneClient[]) if (c.userData?.guildId != null) here.set(c.userData.playerId, c.userData.guildId);
+    await this.guildLook.look(this.now(), here, force).catch((e: unknown) => this.deps.log.warn({ err: e }, 'guild look failed'));
   }
 
   /** Honor shapes the world: the zone's shadow level this season (state.shadow, written only when it changes). */
@@ -1357,6 +1365,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     ps.body = r.row.body;
     ps.guildTag = r.guild?.tag ?? '';
     ps.flair = flairOf(r.banner);
+    const ud = this.clientOf(playerId)?.userData;
+    if (ud !== undefined) ud.guildId = r.guild?.id ?? null;
+    void this.lookAtGuilds(true);
   }
 
   // ─── followers with field powers (SPEC §3.18) ────────────────────────────────
@@ -1446,13 +1457,13 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       // a camp or a spot re-arms each UTC day: the flag's set time is when it was last used
       if (setAt !== null) await deps.repos.progress.clearFlags(t, ud.playerId, [flag]);
       await deps.repos.progress.setFlags(t, ud.playerId, [flag], new Date(now));
-      return deps.repos.inventory.add(t, ud.playerId, find.item, find.qty);
+      return { have: await deps.repos.inventory.add(t, ud.playerId, find.item, find.qty), work: await advanceQuests(t, deps.repos, ud.playerId, [{ kind: 'find' }], now) };
     });
     if (r === null) return refuse(power === 'burn' ? 'burnt' : 'usedToday');
     this.applyFlags(ud, [flag]);
-    ud.inventory[find.item] = r;
-    this.sendMsg(client, { type: 'inventoryDelta', items: { [find.item]: r }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
-    this.sendMsg(client, progressionOnly({ flags: [flag] }));
+    ud.inventory[find.item] = r.have;
+    this.sendMsg(client, { type: 'inventoryDelta', items: { [find.item]: r.have }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
+    this.sendMsg(client, progressionOnly({ flags: [flag], ...(r.work.length > 0 ? { questProgress: r.work } : {}) }));
     this.sendMsg(client, { type: 'fieldPower', power, spotId: spot.id, x: spot.x, z: spot.z, item: find.item, qty: find.qty, ghosts: [] });
     const what = `${this.itemName(find.item)}${find.qty > 1 ? ` x${find.qty}` : ''}`;
     const text =
@@ -1550,8 +1561,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onWindRound(client, data as ClientPayload<'windRound'>);
         case 'ringForge':
           return this.onRingForge(client, data as ClientPayload<'ringForge'>);
-        case 'nightLine':
-          return this.onNightLine(client, data as ClientPayload<'nightLine'>);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1805,6 +1814,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (m.kind === 'pet') return this.onPet(ud, ps, m.targetId);
     if (m.kind === 'picture') return this.onPicture(ud, m.targetId);
     if (m.kind === 'trail') return this.onTrail(client, ud, ps, m.targetId);
+    if (m.kind === 'wave') return this.onWave(client, ud, ps, m.targetId);
+    if (m.kind === 'call') return this.onCallGuild(client, ud, ps);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
@@ -1879,8 +1890,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (r.touched.length > 0) this.sendMsg(client, progressionOnly({ questProgress: r.touched }));
         const step = this.zone.id === ROUND.zoneId ? (roundTalk(npcId, ud.flags)?.sets ?? null) : null;
         if (step !== null) await this.roundFlag(client, [step], step === ROUND_FLAGS.wool ? ROUND_SCARF : null);
-        const lineStep = lineTalk(npcId, ud.flags)?.sets ?? null;
-        if (lineStep !== null) await this.roundFlag(client, [lineStep]);
         const ringStep = ringTalk(npcId, ud.flags)?.sets ?? null;
         if (ringStep !== null) await this.roundFlag(client, [ringStep]);
         const told = taleTalk(npcId, ud.flags)?.sets ?? null;
@@ -3552,6 +3561,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
    * (`travelCooldown`). Travelling to the zone the player stands in teleports them to its arrival point.
    */
   private async onFastTravel(client: ZoneClient, m: ClientPayload<'fastTravel'>): Promise<void> {
+    if (m.beside !== undefined) return this.onVisit(client, m.beside);
     const ud = client.userData!;
     const ps = this.state.players.get(ud.playerId);
     if (ps === undefined) return;
@@ -3580,6 +3590,125 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       return;
     }
     if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed. You stay here.');
+  }
+
+  /** Where somebody who comes to `targetId` stands: beside them, at the door of the hall they are in, or null (not here, or over water or in the air with nothing near). */
+  besideSpot(targetId: string, visitorId: string): { readonly x: number; readonly z: number } | null {
+    const ps = this.state.players.get(targetId);
+    if (ps === undefined) return null;
+    const hall = interiorAt(this.zone.id, ps.x, ps.z);
+    const at = hall === null ? ps : hall.door;
+    const open = (x: number, z: number): boolean => isWalkable(this.heightfield, x, z) && interiorAt(this.zone.id, x, z) === null;
+    for (const a of besideAngles(visitorId)) {
+      const [x, z] = [at.x + Math.cos(a) * BESIDE_M, at.z + Math.sin(a) * BESIDE_M];
+      if (open(x, z)) return { x, z };
+    }
+    const near = nearestWalkable(this.heightfield, at.x, at.z, 8);
+    return near === null || !open(near[0], near[1]) ? null : { x: near[0], z: near[1] };
+  }
+
+  /**
+   * `fastTravel { beside }` (.design/together.md): to an accepted friend, or to a guild mate who calls the guild now. The rules of travel stay (the zone
+   * visited, its badge held, nothing going on); once a minute. The place comes from the friend's own room, so the visitor lands in that copy of the zone.
+   */
+  private async onVisit(client: ZoneClient, targetId: string): Promise<void> {
+    const deps = this.deps;
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps === undefined || targetId === ud.playerId) return;
+    const refuse = (detail: FastTravelRefusal, text: string): void => {
+      this.sendMsg(client, { type: 'toast', level: 'warn', text });
+      this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
+    };
+    const now = this.now();
+    if (now < ud.visitReadyAt) return refuse('travelCooldown', `Catch your breath first: ${Math.ceil((ud.visitReadyAt - now) / 1000)} seconds.`);
+    const busy = (): boolean => ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.arrival !== null || ud.spotted !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true;
+    if (busy()) return refuse('travelBusy', 'You cannot travel right now.');
+    const calling = ud.guildId !== null && (await this.presence.get(callKey(targetId))) === ud.guildId;
+    const { name, open } = await deps.repos.db.transaction(async (tx) => {
+      const row = await deps.repos.players.byId(tx, targetId);
+      const blocked = await deps.repos.social.blockedEither(tx, ud.playerId, targetId);
+      return { name: row?.username ?? '', open: row !== null && row.bannedAt === null && !blocked && (calling || (await deps.repos.social.areFriends(tx, ud.playerId, targetId))) };
+    });
+    if (!open) return refuse('friendClosed', 'You can go to a friend, or to a guild mate who is calling.');
+    const at = await deps.presenceMirror.lookup(targetId);
+    if (at === null) return refuse('friendGone', `${name} is not in the world now.`);
+    if (at.arena === true || at.dream === true || at.den === true || at.scene === true || at.crossing === true) return refuse('friendBusy', `${name} is somewhere you cannot follow. Try again in a while.`);
+    const dest = zoneById(at.zoneId);
+    if (!ud.flags.has(visitedFlag(dest.id))) return refuse('notVisited', `${name} is in ${dest.name}, and you have not been there yet.`);
+    if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', barredText(dest.gate));
+    // the answers took a moment: still free to go?
+    if (busy()) return refuse('travelBusy', 'You cannot travel right now.');
+    const room = at.roomId === this.roomId ? this : localRoom(at.roomId);
+    const spot = room instanceof ZoneRoom ? room.besideSpot(targetId, ud.playerId) : null;
+    if (spot === null) return refuse('friendBusy', `There is no room to stand beside ${name} right now.`);
+    ud.visitReadyAt = now + VISIT_COOLDOWN_MS;
+    const told = (): void => void this.presence.publish(arenaTopic(targetId), { type: 'toast', level: 'info', text: `${client.auth?.username ?? ps.name} came to you.` });
+    if (at.roomId === this.roomId) {
+      if (!this.teleport(ud, ps, spot.x, spot.z)) return refuse('travelBlocked', 'Something blocks the way.');
+      return told();
+    }
+    if (await this.seatHandover(client, dest.id, spot, at.roomId)) return told();
+    ud.visitReadyAt = 0;
+    refuse('travelFailed', 'Travel failed. You stay here.');
+  }
+
+  /** `interact { kind: 'wave' }`: a wave meant for one trainer. Answered within half a minute, both cheer, or high five when they stand close. */
+  private async onWave(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
+    const other = this.state.players.get(targetId);
+    if (other === undefined || targetId === ud.playerId) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    const far = Math.hypot(other.x - ps.x, other.z - ps.z);
+    if (far > WAVE.rangeM) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    const emote = (p: PlayerState, n: number): void => { p.emote = n; this.emoteSetAt.set(p.id, this.now()); };
+    // whoever is blocked sees themselves wave, and hears nothing else: no wall to find
+    const r = this.blockedBetween(ud.playerId, targetId) ? 'quiet' : this.waves.wave(ud.playerId, targetId, this.now());
+    if (r !== 'answered') {
+      emote(ps, 1);
+      if (r === 'sent') this.sendTo(targetId, { type: 'waved', fromId: ud.playerId, from: ps.name, back: false, gift: null });
+      return;
+    }
+    const both = far <= WAVE.highFiveM ? 8 : 2;
+    emote(ps, both);
+    if (!other.inBattle) emote(other, both);
+    const deps = this.deps;
+    const now = new Date(this.now());
+    const day = new Date(Math.floor(now.getTime() / 86_400_000) * 86_400_000);
+    const gifts = await deps.repos.db.transaction(async (tx) => {
+      const out = new Map<string, number>();
+      if (!(await deps.repos.greetings.meet(tx, ud.playerId, targetId, this.zone.id, now))) return out;
+      for (const id of [ud.playerId, targetId].sort()) if ((await deps.repos.greetings.newSince(tx, id, day)) <= WAVE.giftsADay) out.set(id, await deps.repos.inventory.add(tx, id, WAVE.gift, 1));
+      return out;
+    });
+    for (const [id, who] of [[ud.playerId, other], [targetId, ps]] as const) {
+      const c = this.clientOf(id);
+      if (c === undefined) continue;
+      const have = gifts.get(id);
+      if (have !== undefined) {
+        if (c.userData !== undefined) c.userData.inventory[WAVE.gift] = have;
+        this.sendMsg(c, { type: 'inventoryDelta', items: { [WAVE.gift]: have }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
+      }
+      this.sendMsg(c, { type: 'waved', fromId: who.id, from: who.name, back: true, gift: have === undefined ? null : WAVE.gift });
+    }
+  }
+
+  /** `interact { kind: 'call' }`: tells every guild mate who is in the world where this trainer is, and lets them come for `CALL.lastsMs`. */
+  private async onCallGuild(client: ZoneClient, ud: ZoneUserData, ps: PlayerState): Promise<void> {
+    const deps = this.deps;
+    const say = (level: 'info' | 'success', text: string): void => this.sendMsg(client, { type: 'toast', level, text });
+    const now = this.now();
+    if (ud.guildId === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: null });
+    if (now < ud.callReadyAt) return say('info', `You called a moment ago. Again in ${Math.ceil((ud.callReadyAt - now) / 60_000)} min.`);
+    const guildId = ud.guildId;
+    const { members, blocked } = await deps.repos.db.transaction(async (tx) => ({ members: await deps.repos.social.guildMembers(tx, guildId), blocked: new Set(await deps.repos.social.blockPeers(tx, ud.playerId)) }));
+    const here: string[] = [];
+    for (const x of members) if (x.playerId !== ud.playerId && !blocked.has(x.playerId) && (await deps.presenceMirror.lookup(x.playerId)) !== null) here.push(x.playerId);
+    if (here.length === 0) return say('info', 'Nobody else of your guild is in the world now.');
+    ud.callReadyAt = now + CALL.againMs;
+    const until = now + CALL.lastsMs;
+    await this.presence.setex(callKey(ud.playerId), guildId, CALL.lastsMs / 1000);
+    const raid = this.raid === null ? null : this.raid.session.hotspot.boss.species;
+    for (const id of here) void this.presence.publish(arenaTopic(id), { type: 'guildCall', fromId: ud.playerId, from: ps.name, zoneId: this.zone.id, raid, until });
+    say('success', `${here.length === 1 ? 'One guild mate hears' : `${here.length} guild mates hear`} you. They can come for five minutes.`);
   }
 
   /**
@@ -3724,6 +3853,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // 1. N1: `tick` counts 50 ms periods, so `tick × 50` stays a true server clock for the client's interpolation
     state.tick += Math.max(1, Math.round(dtMs / ZoneRoom.TICK_MS));
     state.timeOfDay = (now % ZoneRoom.DAY_LENGTH_MS) / ZoneRoom.DAY_LENGTH_MS;
+    if (this.guildLook?.due(now) === true) void this.lookAtGuilds();
     // 1a. weather from real life: once a minute each player with a city reads the lookup cache (a stale place
     // refreshes in the background) and hears a change
     if (now - this.realWeatherCheckedAt >= REAL_WEATHER_CHECK_MS) {
@@ -3793,7 +3923,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.roundPass(now);
     // 9a'. the ring anvil of Cinderhold: whoever walked off has no iron in the fire
     this.ringForge?.tick(this.smith);
-    this.nightLine?.tick(this.smith);
     // 9b. Phase D13: ranked matches waiting in this arena room
     if (this.rankedArena.size > 0) this.rankedPass(now);
     // 9c. trainer sight: a spotted player whose client never sent the trainer's interact fights anyway
@@ -4080,7 +4209,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       await this.roundFlag(client, [ROUND_FLAGS.bells]);
       return this.sendMsg(client, { type: 'windRound', event: 'done', clock: false, ms, best: null, before: null, board: null });
     }
-    const r = await repos.db.transaction((tx) => repos.rounds.record(tx, ud.playerId, ROUND.zoneId, ms, new Date(this.now())));
+    const { work, ...r } = await repos.db.transaction(async (tx) => ({ ...(await repos.rounds.record(tx, ud.playerId, ROUND.zoneId, ms, new Date(this.now()))), work: await advanceQuests(tx, repos, ud.playerId, [{ kind: 'bells' }], this.now()) }));
+    if (work.length > 0) this.sendMsg(client, progressionOnly({ questProgress: work }));
     await this.roundFlag(client, ms < ROUND.keeperMs ? [ROUND_FLAGS.lamps, ROUND_FLAGS.downwind] : [ROUND_FLAGS.lamps]);
     this.sendMsg(client, { type: 'windRound', event: 'done', clock: true, ms, best: r.best, before: r.before, board: await this.roundBoard(ud.playerId) });
   }
@@ -4133,19 +4263,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const busy = ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.inScene(playerId) || this.raid?.isParticipant(playerId) === true;
     return { id: playerId, x: ps.x, z: ps.z, busy, flags: ud.flags, lead: ud.lead?.speciesId ?? null };
   };
-
-  /** The night line of Stormrook (SPEC §3.33): the reel, a knot, the tally. */
-  private async onNightLine(client: ZoneClient, m: ClientPayload<'nightLine'>): Promise<void> {
-    const p = this.smith(client.userData!.playerId);
-    const why = this.nightLine === null || p === null ? 'noLine' : await this.nightLine.on(p, m);
-    if (why === null) return;
-    const text: Partial<Record<LineRefusalDetail, string>> = {
-      noLine: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
-      lineCoil: 'Nothing comes out of it. Two posts, and then it has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
-    };
-    if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
-    this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });
-  }
 
   private async onRingForge(client: ZoneClient, m: ClientPayload<'ringForge'>): Promise<void> {
     const p = this.smith(client.userData!.playerId);

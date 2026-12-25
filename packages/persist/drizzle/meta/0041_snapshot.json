@@ -1,6 +1,6 @@
 {
-  "id": "cfccc12f-62e4-43cb-8245-c55f4bbda46f",
-  "prevId": "a91f0954-91c7-492d-821d-3a877449ca76",
+  "id": "a91f0954-91c7-492d-821d-3a877449ca76",
+  "prevId": "c8c52083-1e09-49d9-a4b9-54ef8e0c7879",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6716,87 +6716,6 @@
         "orb_rings_player_id_players_id_fk": {
           "name": "orb_rings_player_id_players_id_fk",
           "tableFrom": "orb_rings",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.night_lines": {
-      "name": "night_lines",
-      "schema": "",
-      "columns": {
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "path": {
-          "name": "path",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dm": {
-          "name": "dm",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "strung": {
-          "name": "strung",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "night_lines_board_idx": {
-          "name": "night_lines_board_idx",
-          "columns": [
-            {
-              "expression": "dm",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "night_lines_player_id_players_id_fk": {
-          "name": "night_lines_player_id_players_id_fk",
-          "tableFrom": "night_lines",
           "tableTo": "players",
           "columnsFrom": [
             "player_id"

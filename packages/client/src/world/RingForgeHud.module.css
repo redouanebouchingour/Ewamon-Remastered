@@ -6,12 +6,13 @@
   inset-inline: var(--s-5);
   z-index: var(--z-panel);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: flex-end;
   pointer-events: none;
 }
 
 .low {
+  align-items: flex-end;
   justify-content: center;
 }
 

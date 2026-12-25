@@ -68,7 +68,7 @@ export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
  * content `fireTarget`), `camp` (sat down at a fire with the team: content `campSeat`, a
  * `fireTarget`, or `campWith` for the fire another trainer sits at) and `pet` (a hand on one of their own, by its id: the others near see it).
  */
-export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp', 'pet', 'picture', 'trail'] as const;
+export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire', 'camp', 'pet', 'picture', 'trail', 'wave', 'call'] as const;
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });
@@ -120,20 +120,6 @@ export const RingForgeMsg = z.discriminatedUnion('action', [
 ]);
 export const RING_REFUSALS = ['noAnvil', 'ringFar', 'ringBusy', 'ringNotYet', 'ringNoLead', 'ringNone', 'ringCannot'] as const;
 export type RingRefusal = (typeof RING_REFUSALS)[number];
-
-/**
- * The night line of Stormrook (SPEC §3.33): the reel off the drum, a knot at a post, the last knot undone, enough of it, or the tally (`board`). There is no field for a
- * length: the server counts the metres. Refusals: a toast and `error { code: 'notAllowed', detail: LineRefusalDetail }`.
- */
-export const NightLineMsg = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('start') }),
-  z.object({ action: z.literal('tie'), post: z.string().min(1).max(16) }),
-  z.object({ action: z.literal('untie') }),
-  z.object({ action: z.literal('leave') }),
-  z.object({ action: z.literal('board') }),
-]);
-export const LINE_REFUSALS = ['noLine', 'lineFar', 'lineBusy', 'lineNotYet', 'lineNone', 'lineTied', 'lineCoil', 'lineSpan', 'lineShort'] as const;
-export type LineRefusalDetail = (typeof LINE_REFUSALS)[number];
 
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
@@ -191,7 +177,7 @@ export const HandoverAckMsg = z.object({ roomId: z.string().min(1), seat: z.stri
  * (SPEC §3.22): `camp` names one of the wild zone's camps the trainer has found (content `UTOPIA_CAMPS`); the landing
  * is beside its fire. A camp is the only way fast travel reaches a `wild` zone.
  */
-export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().min(1).max(32).optional() });
+export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().min(1).max(32).optional(), beside: z.string().min(1).max(64).optional() });
 /**
  * After a defeat (SPEC §3.30): the whole team is out and the trainer asks to be seen to. Healed on the spot in a town,
  * else at the healer of the nearest town they have been to, or at a found camp of Ewa Utopia (content `restWhere`).
@@ -205,7 +191,7 @@ export type RestRefusal = (typeof REST_REFUSALS)[number];
  * Phase C3: the `error { code: 'notAllowed', detail }` reasons a `fastTravel` can be refused with (each with a warn
  * toast of its own, so the client does not toast the error again).
  */
-export const FAST_TRAVEL_REFUSALS = ['notTown', 'notVisited', 'travelGated', 'travelBusy', 'travelCooldown', 'travelBlocked', 'travelFailed', 'campUnfound'] as const;
+export const FAST_TRAVEL_REFUSALS = ['notTown', 'notVisited', 'travelGated', 'travelBusy', 'travelCooldown', 'travelBlocked', 'travelFailed', 'campUnfound', 'friendGone', 'friendBusy', 'friendClosed'] as const;
 export type FastTravelRefusal = (typeof FAST_TRAVEL_REFUSALS)[number];
 /**
  * Phase D9: a successful cast of the Old Rod (the client's timing prompt). `angle` is the heading the line was cast
@@ -292,7 +278,6 @@ export const CLIENT_MESSAGES = {
   updraft: UpdraftMsg,
   windRound: WindRoundMsg,
   ringForge: RingForgeMsg,
-  nightLine: NightLineMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -328,7 +313,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 36;
+export const CLIENT_MESSAGE_COUNT = 35;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -347,7 +332,6 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   updraft: { max: 1, windowMs: 1_000 },
   windRound: { max: 2, windowMs: 1_000 },
   ringForge: { max: 10, windowMs: 1_000 },
-  nightLine: { max: 4, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

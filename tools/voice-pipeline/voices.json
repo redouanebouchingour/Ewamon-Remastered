@@ -152,12 +152,5 @@
     "seed": 221,
     "description": "Woman, 52 years old, dusky middle-pitched voice, a little hoarse from cold nights, with a hidden smile in it. An astronomer who has counted stars alone since she was a girl: absent-minded and exact at once, low volume as if somebody were asleep next door, slow while she counts, then a quick dry aside. Delighted and trying not to show it. Natural, intimate, never dreamy or theatrical. Light Canadian accent. Clean studio recording, no music, no background noise.",
     "ref_text": "Mind the third step, it isn't there. I had the shutters open by six and the kettle on by seven. One cloud, over the ridge, and it had the whole sky to choose from. Hold this lamp, would you?"
-  },
-  "child": {
-    "name": "a child",
-    "language": "English",
-    "seed": 233,
-    "description": "Child of nine from a town where it always rains. Clear, matter-of-fact, unhurried voice: somebody explaining a map they drew themselves. Counts under their breath. Serious about small things, and surprised only at the very end, quietly. Natural and close, never cute or theatrical. Light Canadian accent. Clean studio recording, no music, no background noise.",
-    "ref_text": "That's our house, and that's a bucket. I drew the road last because it goes off the page. You can hold it if your hands are dry."
   }
 }

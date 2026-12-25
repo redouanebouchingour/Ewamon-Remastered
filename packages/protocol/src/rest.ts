@@ -7,6 +7,7 @@
  * JSON); ids are uuids; 204 responses have `response: null`.
  */
 import { z } from 'zod';
+import { GUILD_STAGES, GUILD_WORKS } from '@ewa/content';
 import { BADGE_IDS, MYTHICAL_CHOICES, STARTERS, ZONE_IDS } from './types';
 import {
   BadgeIdSchema,
@@ -194,10 +195,15 @@ export const FriendViewSchema = z.object({
   lastSeenAt: IsoDate,
 });
 export type FriendView = z.infer<typeof FriendViewSchema>;
+/** Somebody who waved back, or was waved back to (`.design/together.md`): who, where the last time, and when. */
+export const MetViewSchema = z.object({ id: Uuid, username: Username, body: z.string().max(32), zoneId: z.enum(ZONE_IDS), at: IsoDate });
+export type MetView = z.infer<typeof MetViewSchema>;
 export const FriendListsSchema = z.object({
   friends: z.array(FriendViewSchema),
   incoming: z.array(FriendViewSchema),
   outgoing: z.array(FriendViewSchema),
+  /** people you met, the latest first, without the friends */
+  met: z.array(MetViewSchema).optional(),
 });
 
 export const MessageViewSchema = z.object({
@@ -625,10 +631,33 @@ export const GuildMemberReq = z.object({ playerId: Uuid.optional() });
 /** POST /guilds/:id/motd: the leader or an officer writes the guild message; empty (or only spaces) clears it. */
 export const GuildMotdReq = z.object({ motd: z.string().max(GUILD_MOTD_MAX) });
 export const GuildListRes = z.array(GuildViewSchema);
-export const GuildDetailRes = GuildViewSchema.extend({ members: z.array(GuildMemberViewSchema) });
+/**
+ * A guild's week (SPEC §3.36; content guildGround.ts), as a member reads it: the work, how far it is, who added what, what stands on the ground, and what
+ * the reader may collect now.
+ */
+export const GuildWeekViewSchema = z.object({
+  week: z.number().int().min(0),
+  endsAt: z.number(),
+  work: z.enum(GUILD_WORKS),
+  points: z.number().int().min(0),
+  stage: z.number().int().min(0).max(GUILD_STAGES.length),
+  built: z.array(z.enum(GUILD_WORKS)),
+  hands: z.array(z.object({ playerId: Uuid, points: z.number().int().min(1) })),
+  owed: z.object({ money: z.number().int().min(0), items: z.record(z.string(), z.number().int().min(1)) }),
+});
+export type GuildWeekView = z.infer<typeof GuildWeekViewSchema>;
+/** `week` and `online` only for the reader's own guild. `online`: the members in the world now, and where. */
+export const GuildDetailRes = GuildViewSchema.extend({
+  members: z.array(GuildMemberViewSchema),
+  week: GuildWeekViewSchema.optional(),
+  online: z.array(z.object({ playerId: Uuid, zoneId: z.enum(ZONE_IDS) })).optional(),
+});
 export type GuildDetail = z.infer<typeof GuildDetailRes>;
 /** The caller's own guild with its members; null = in none. */
 export const MyGuildRes = z.object({ guild: GuildDetailRes.nullable() });
+/** `POST /guilds/collect`: every stage owed, paid once. */
+export const GuildCollectRes = z.object({ paid: z.object({ money: z.number().int().min(0), items: z.record(z.string(), z.number().int().min(1)) }), inventoryDelta: InventoryDeltaBodySchema });
+export type GuildCollect = z.infer<typeof GuildCollectRes>;
 /** `GuildView` (spine §4.7) + the founder's money after the 5 000 charge (P1). */
 export const GuildCreateRes = GuildViewSchema.extend({ inventoryDelta: InventoryDeltaBodySchema });
 
@@ -1720,6 +1749,7 @@ export const ROUTES = {
   socialUnblock: route({ method: 'POST', path: '/social/unblock', auth: 'bearer', request: UsernameReq, response: BlockListRes }),
   guilds: route({ method: 'GET', path: '/guilds', auth: 'bearer', query: GuildsQuery, response: GuildListRes }),
   guildMine: route({ method: 'GET', path: '/guilds/mine', auth: 'bearer', response: MyGuildRes }),
+  guildCollect: route({ method: 'POST', path: '/guilds/collect', auth: 'bearer', response: GuildCollectRes, limit: 'guildOp' }),
   guildDetail: route({ method: 'GET', path: '/guilds/:id', auth: 'bearer', params: GuildParams, response: GuildDetailRes }),
   guildCreate: route({ method: 'POST', path: '/guilds', auth: 'bearer', request: GuildCreateReq, response: GuildCreateRes, limit: 'guildOp' }),
   guildJoin: route({ method: 'POST', path: '/guilds/:id/join', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),

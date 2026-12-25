@@ -737,12 +737,6 @@ to climb down mid-air.
 
 `world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
 
-### 20.4.19 The night line <!-- added 2026-12-25: the night line -->
-
-`scene/NightLineViews.ts` owns the line (spine §3.33). `E` at the drum takes the wire, and only while there is one the posts are targets ("Tie to the west house", "the coil by the south lane"). The player walks and runs as always; the wire hangs from the last knot to their right hand. Knots are drawn when the room answers. Once `line:lit` is set the scene `stormrook_line` plays, and the lamps come on inside it (`litAtMs`), or by themselves when no scene comes; it is in Memories, under "Along the way".
-
-`world/NightLineHud.tsx`: a card at the bottom left with the count to three, the lamps, the metres, and the plan of the posts: what the line does so far, where the player is, and a ring round every post that could be next, by the same `lineRefusal` the room uses. `Q` undoes the last knot where it was tied. After the fifth lamp the length and the names, with Tam's under them.
-
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

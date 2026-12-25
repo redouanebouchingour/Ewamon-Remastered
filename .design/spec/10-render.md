@@ -1330,10 +1330,6 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/orbRing.ts` draws a ring from its code: the metal's torus and a mark on each place, told apart by outline first (horns stand off the rim, wraps thicken it, studs dot it, notches bite into it) and by the temper's colour second. `ThrownOrbs.pose(p, orb, ring)` puts the gem of `orb` in that ring; a code that is no ring draws the shop's. At most `RING_KINDS` 12 are kept, the ones nobody throws make room. `ThrownOrbs.rings` holds the two sides' rings of a battle: the catch and the send-outs read it.
 
-### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
-
-`worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
-
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)

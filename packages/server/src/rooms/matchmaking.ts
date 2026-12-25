@@ -76,6 +76,11 @@ export async function zoneRoomById(roomId: string): Promise<RoomCache | null> {
   return room ?? null;
 }
 
+/** The room itself when it runs in this process, else null. */
+export function localRoom(roomId: string): unknown {
+  return matchMaker.getLocalRoomById(roomId) ?? null;
+}
+
 /** Step 3: reserve a seat; the whole ISeatReservation goes to the client unchanged. */
 export async function reserveZoneSeat(room: RoomCache, opts: ZoneSeatOptions): Promise<SeatReservation> {
   const seat = await matchMaker.reserveSeatFor(room, opts, null);

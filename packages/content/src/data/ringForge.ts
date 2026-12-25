@@ -33,8 +33,8 @@ export const RING_FORGE = Object.freeze({
   stand: Object.freeze({ x: 3, z: 49.3, angle: 0 }),
   anvil: Object.freeze({ x: 3.1, z: 50.5 }),
   /** the bellows, and the Ewamon behind them, on the forge floor beside the jetty */
-  hearth: Object.freeze({ x: -0.2, z: 50.7 }),
-  bellows: Object.freeze({ x: -0.5, z: 48.7, yaw: 0.15 }),
+  hearth: Object.freeze({ x: 0.6, z: 50.7 }),
+  bellows: Object.freeze({ x: 0.2, z: 48.7, yaw: 0.2 }),
   /** the rail along the jetty where the rings hang, from the anvil's end to the shore's, and where a hand reaches them */
   rail: Object.freeze({ x0: 1.2, z0: 46.8, x1: 0.15, z1: 42.4 }), railAt: Object.freeze({ x: 1.5, z: 44.4 }),
   /** a trainer this close (m) to the stand may start; further than `leaveM` the work is over */

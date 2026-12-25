@@ -103,7 +103,6 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.30 After a defeat](#3.30-after-a-defeat)
     - [3.31 The ring anvil of Cinderhold](#3.31-the-ring-anvil-of-cinderhold)
     - [3.32 The roamer's trail](#3.32-the-roamers-trail)
-    - [3.33 The night line of Stormrook](#3.33-the-night-line-of-stormrook)
     - [3.35 Side stories](#3.35-side-stories)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
@@ -184,7 +183,6 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.12 Leaders' halls](#10.7.12-leaders-halls)
     - [10.7.13 The bells of Skyrend](#10.7.13-the-bells-of-skyrend)
     - [10.7.14 The ring anvil](#10.7.14-the-ring-anvil)
-    - [10.7.15 The night line](#10.7.15-the-night-line)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -235,7 +233,6 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.16 Free flight (Ewa Utopia)](#20.4.16-free-flight-ewa-utopia)
     - [20.4.17 The bells of Skyrend](#20.4.17-the-bells-of-skyrend)
     - [20.4.18 The ring anvil](#20.4.18-the-ring-anvil)
-    - [20.4.19 The night line](#20.4.19-the-night-line)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -296,7 +293,6 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.3.12 A player in a cutscene](#30.3.12-a-player-in-a-cutscene)
     - [30.3.13 A flight round the bells](#30.3.13-a-flight-round-the-bells)
     - [30.3.14 The ring anvil](#30.3.14-the-ring-anvil)
-    - [30.3.15 The night line](#30.3.15-the-night-line)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -1734,7 +1730,7 @@ export interface QuestDef {
   readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null;
     readonly choice?: readonly { readonly species: string; readonly level: number }[] };   // the claim names one (`choice`) <!-- added 2026-12-24 -->
 }
-export const QUESTS: readonly QuestDef[];            // the 20 story quests (q20 `q20_night_line`, §3.33; q19 `q19_own_ring`, §3.31 <!-- amended 2026-12-25: the ring anvil -->) and the 6 side stories (§3.35, `TALE_QUESTS`) <!-- amended 2026-12-25: side stories --> <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
+export const QUESTS: readonly QuestDef[];            // the 19 story quests (q19 `q19_own_ring`, §3.31 <!-- amended 2026-12-25: the ring anvil -->) and the 6 side stories (§3.35, `TALE_QUESTS`) <!-- amended 2026-12-25: side stories --> <!-- amended 2026-12-24: the bells of Skyrend --> (q18 `q18_eight_bells`, §3.28; q17 `q17_second_climb`, all twelve rematches; q11 asks for a rematch, not for PvP wins) <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
 export const ACHIEVEMENTS: readonly QuestDef[];      // Phase D5: dex 10/30/60/90/191 <!-- amended 2026-12-25: gampire (#191) --> <!-- amended 2026-12-25: the lighthouse line (#188 to #190) --> <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) --> <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-24: cryptorb, ultraze, vysion (#139–141) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> (all species; id `ach_dex_130` kept), catches 1/10/50/200, alpha, shiny, wins 10/100/500, trainer 50, PvP 1/25, 8 badges, 12 league trainers, champion, 10 statics <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-26: astaroth (#180) -->, the three mythicals that answer the bands (`ach_mythic_bands`: the `mythical_morning`, `mythical_night`, `mythical_divided` flags) <!-- amended 2026-12-10: the mythic band forms -->, trades 1/10/50, raids 1/10/50, streaks 7/30/100
 export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements and the checklist
 export const FIRST_DAY: QuestDef;                    // the new trainer's checklist, last in QUESTS <!-- added 2026-12-24 -->
@@ -2503,17 +2499,6 @@ their own (content `roamerTrail.ts`; until 2026-12-25 it was one encounter in si
 - **Caught**: the trail ends for that trainer until the next season, and for nobody else. The season's first catcher is recorded once (`season_legends`, the Dex names them).
 - Kept in `roamer_trails` (migration 0038). `GET /legends` answers with the caller's own route and `mine`; the town crier tells a personal rumour while no track has been read. Behind env `ROAMING_ENCOUNTERS`.
 
-### 3.33 The night line of Stormrook <!-- added 2026-12-25: the night line -->
-
-One street in Stormrook is dark every night, because forty per cent of the power goes east. The town's own old line still has its posts, and a trainer strings it again (design `.design/stormrook.md`; content `data/nightLine.ts`, rules `nightLine.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
-
-- **The posts** (`LINE_POSTS`, 14): four are coils, five hold somebody's lamp (`home`), five are on the way. Every line starts at the drum on the coil tower (`LINE.start`).
-- **The rule** (`lineRefusal`): a post once; at most `spanM` 36 m from the last knot; `carry` 2 posts without a coil, the third has to be one (a coil sooner is allowed); `reelM` 300 m in all. It is Zia's hall rule (`coils`, every 3rd turn), and a content test holds the two together. A line is whole when all five lamps are on it (`lineWhole`), wherever it ends.
-- **The shortest** (`lineBest`) is 210.9 m; `tamM` 217 is Tam Ossory's own, the one to beat.
-- **Kept**: `night_lines` (migration 0042, `NightLineRepo`: `record`, `board`, `mine`): each trainer's shortest, as the posts it goes by and its length in decimetres, rounded up. No message has a field for a length. The tally shows names and lengths, never somebody else's way round.
-- **The story** (`LINE_FLAGS`, all `line:*`, written by the room): `dark` (the child's map), `reel` (Dov Marrat), `strung` (all five on one line), `lit` (the meter-reader); `tam` for a line under `tamM`; `child` and `tam_told` for what is said once after it. `LINE_TALK` goes before any open quest of theirs, every row once. Quest `q20_night_line` counts the first four and pays 2,500 and three Hyper Potions; titles Night Linesman and One, Two, Coil.
-- **What stays**: whoever has `lit` sees the lamps burn after dark, on the shortest line they strung themselves.
-
 ### 3.35 Side stories <!-- added 2026-12-25: side stories -->
 
 Six small stories between the second badge and the Champion (content `data/tales.ts`, rules `tales.ts`, server `game/tales.ts`, client
@@ -2719,9 +2704,8 @@ export const CLIENT_MESSAGES = {
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
   sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
   windRound: WindRoundMsg,     // 2026-12-24: { action: 'start' | 'board' }, 2 per second (§3.28)
-  nightLine: NightLineMsg,     // 2026-12-25: { action: 'start' } | { action: 'tie', post } | 'untie' | 'leave' | 'board', 4 per second (§3.33)
   ringForge: RingForgeMsg,     // 2026-12-25: { action: 'start', order, metal } | 'breathe' | 'water' | { action: 'strike', place } | 'leave' | 'rail' | { action: 'wear', id }, 10 per second (§3.31)
-} as const;   // exactly 36 keys (2026-12-25 ringForge, nightLine) (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+} as const;   // exactly 35 keys (2026-12-25 ringForge) (2026-12-24 rest, windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2785,7 +2769,6 @@ export type ServerMessage =
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   | { readonly type: 'petted'; readonly by: string; readonly creatureId: string; readonly speciesId: string; readonly stage: number }   // added 2026-12-25 (§3.27): a hand on one of theirs, to the trainers near
   | WindRoundEvent   // added 2026-12-24 (§3.28): { type: 'windRound', event: 'ready' | 'bell' | 'done' | 'end' | 'board', ... }; last in SERVER_MESSAGE_TYPES (41 variants)
-  | NightLineEvent   // added 2026-12-25 (§3.33): { type: 'nightLine', event: 'line' | 'whole' | 'end' | 'board' | 'seen', ... }
   | RingForgeEvent   // added 2026-12-25 (§3.31): { type: 'ringForge', event: 'work' | 'made' | 'end' | 'rail' | 'seen', ... }
   | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
   | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }   // added 2026-12-24 (§3.24): whole, on joining and on every change; fires { name, x, z, at, team (3 species), rested }, flowers { id, name, x, z, at, speciesId, level }
@@ -4928,10 +4911,6 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/orbRing.ts` draws a ring from its code: the metal's torus and a mark on each place, told apart by outline first (horns stand off the rim, wraps thicken it, studs dot it, notches bite into it) and by the temper's colour second. `ThrownOrbs.pose(p, orb, ring)` puts the gem of `orb` in that ring; a code that is no ring draws the shop's. At most `RING_KINDS` 12 are kept, the ones nobody throws make room. `ThrownOrbs.rings` holds the two sides' rings of a battle: the catch and the send-outs read it.
 
-### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
-
-`worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
-
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)
@@ -5962,12 +5941,6 @@ to climb down mid-air.
 `scene/RingForgeViews.ts` owns the anvil (spine §3.31). `E` there walks the trainer the last steps, sends the lead behind the bellows (`FollowerPool.hold`, on a floor of its own), brings the lens in over the lava (`DioramaRig.cine`; not under reduced motion) and opens the jobs, or lays the old ring on when that is the only one. Every act goes to the room and is played when it answers; acts that come faster than the hammer queue up and are played faster. The world waits meanwhile (`worldBlocked`). Somebody else at the anvil shows as sparks and a fire (`seen`). The first ring of one's own plays the scene `cinderhold_ring` when the trainer steps back; it is in Memories, under "Along the way".
 
 `world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
-
-### 20.4.19 The night line <!-- added 2026-12-25: the night line -->
-
-`scene/NightLineViews.ts` owns the line (spine §3.33). `E` at the drum takes the wire, and only while there is one the posts are targets ("Tie to the west house", "the coil by the south lane"). The player walks and runs as always; the wire hangs from the last knot to their right hand. Knots are drawn when the room answers. Once `line:lit` is set the scene `stormrook_line` plays, and the lamps come on inside it (`litAtMs`), or by themselves when no scene comes; it is in Memories, under "Along the way".
-
-`world/NightLineHud.tsx`: a card at the bottom left with the count to three, the lamps, the metres, and the plan of the posts: what the line does so far, where the player is, and a ring round every post that could be next, by the same `lineRefusal` the room uses. `Q` undoes the last knot where it was tied. After the fifth lamp the length and the names, with Tam's under them.
 
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
@@ -7175,10 +7148,6 @@ A flier is not handed over at a zone's edge, not challenged, meets nothing, and 
 ### 30.3.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
 
 `rooms/ringForge.ts` (no Colyseus; the room hands in who, where and how to send) keeps one piece of iron per trainer, only in Cinderhold's room and only in memory. `ringForge { start }` within `useM` 3.5 m of the stand, by a trainer who is free, whose flags allow the job and whose team has somebody on its feet; every act after that within `leaveM` 5 m. Refusals: `notAllowed` with `noAnvil`, `ringFar`, `ringBusy`, `ringNotYet`, `ringNoLead` (each with a toast), `ringNone`, `ringCannot`. The iron goes when its trainer walks off, is drawn into something else or does nothing for 5 minutes (`end`). The last blow on a ring of one's own writes it (`orb_rings`, under the player's row lock) before `made` goes out. The others near get `seen`. 10 messages a second, a row of its own in `LIMITS`: a lost blow would be a lie about the iron.
-
-### 30.3.15 The night line <!-- added 2026-12-25: the night line -->
-
-`rooms/nightLine.ts` (no Colyseus) keeps one reel per trainer, only in Stormrook's room and only in memory. `start` within `LINE.useM` 3.5 m of the drum with the flag `line:reel`; `tie` and `untie` within 3.5 m of that post. Refusals: `notAllowed` with `noLine`, `lineFar`, `lineBusy`, `lineNotYet`, `lineCoil`, `lineSpan`, `lineShort` (each with a toast), `lineNone`, `lineTied`. The fifth lamp writes the line (`night_lines`, under the player's row lock) before `whole` goes out. Everybody else in the town gets `seen` at every knot, and an empty one when the reel is wound up: on leaving, in a battle, a trade or a scene, or after 7 minutes without a knot.
 
 ## §30.4 BATTLE SUB-STATE
 

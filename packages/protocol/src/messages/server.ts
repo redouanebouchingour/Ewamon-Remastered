@@ -9,6 +9,8 @@
  */
 import { z } from 'zod';
 import type { BattleEvent, BattleFormat, BattleOutcome, BattleState, CreatureInstance, RngState } from '@ewa/core';
+import { GUILD_STAGES, GUILD_WORKS } from '@ewa/content';
+import type { GuildWorkId } from '@ewa/content';
 import { ZONE_IDS } from '../types';
 import type { BadgeId, QuestProgressEntry, ZoneId } from '../types';
 import {
@@ -332,6 +334,10 @@ export type ServerMessage =
   | { readonly type: 'roamerTrail'; readonly season: number; readonly species: string; readonly leg: number; readonly found: number; readonly hpPct: number; readonly caught: boolean; readonly zoneId: ZoneId | null }
   /** On coming back: what happened without the player (their ghost, their fire, their camp, the day's reward), best first. */
   | { readonly type: 'whileAway'; readonly lines: readonly string[] }
+  /** playing together (SPEC §3.36): see `GuildWorkMsg`, `WavedMsg`, `GuildCallMsg` */
+  | { readonly type: 'guildWork'; readonly week: number; readonly work: GuildWorkId; readonly points: number; readonly stage: number; readonly built: readonly GuildWorkId[]; readonly up: boolean }
+  | { readonly type: 'waved'; readonly fromId: string; readonly from: string; readonly back: boolean; readonly gift: string | null }
+  | { readonly type: 'guildCall'; readonly fromId: string; readonly from: string; readonly zoneId: ZoneId; readonly raid: string | null; readonly until: number }
   /** arena PvP (../arena.ts): the queue state, a friend's invite, the invite's fate, the arena room's phase */
   | ArenaServerMessage
   /** the Dreamrift (../dreamrift.ts): the run's full snapshot, to every member on every change */
@@ -343,7 +349,6 @@ export type ServerMessage =
   // the bells of Skyrend (SPEC §3.28): a flight's course, as the server sees it
   | WindRoundEvent
   | RingForgeEvent
-  | NightLineEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
@@ -446,8 +451,10 @@ export const SERVER_MESSAGE_TYPES = [
   'updraft',
   'windRound',
   'ringForge',
-  'nightLine',
   'petted',
+  'guildWork',
+  'waved',
+  'guildCall',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -696,6 +703,20 @@ export const RoamerTrailMsg = z.object({
   hpPct: z.number().int().min(0).max(100), caught: z.boolean(), zoneId: z.enum(ZONE_IDS).nullable(),
 });
 export const NightEggMsg = z.object({ type: z.literal('nightEgg'), eggId: z.string().min(1), readyAt: z.number() });
+/** A guild's week as its members see it in the world (SPEC §3.36): sent on coming in, when a stage is reached (`up`), and on the ground for every change. */
+export const GuildWorkMsg = z.object({
+  type: z.literal('guildWork'),
+  week: z.number().int().min(0),
+  work: z.enum(GUILD_WORKS),
+  points: z.number().int().min(0),
+  stage: z.number().int().min(0).max(GUILD_STAGES.length),
+  built: z.array(z.enum(GUILD_WORKS)),
+  up: z.boolean(),
+});
+/** Somebody waved at this player (`back` false: one key answers), or answered them (`back` true: both hear it; `gift`: the first time these two met). */
+export const WavedMsg = z.object({ type: z.literal('waved'), fromId: z.string().min(1).max(64), from: z.string().min(1).max(24), back: z.boolean(), gift: z.string().max(32).nullable() });
+/** A guild mate calls the guild (`.design/together.md`): where, and what for (null: only the place). Whoever goes uses `fastTravel { beside }`. */
+export const GuildCallMsg = z.object({ type: z.literal('guildCall'), fromId: z.string().min(1).max(64), from: z.string().min(1).max(24), zoneId: z.enum(ZONE_IDS), raid: z.string().max(32).nullable(), until: z.number() });
 export const WhileAwayMsg = z.object({ type: z.literal('whileAway'), lines: z.array(z.string().min(1).max(240)).min(1).max(8) });
 export const ErrorMsg = z.object({
   type: z.literal('error'),
@@ -809,25 +830,6 @@ export const RingForgeServerMsg = z.discriminatedUnion('event', [
 ]);
 export type RingForgeEvent = z.infer<typeof RingForgeServerMsg>;
 
-const LinePathSchema = z.array(z.string().min(1).max(16)).max(14);
-const LineBoardSchema = z.object({
-  rows: z.array(z.object({ name: z.string().max(32), dm: z.number().int().min(1) })).max(20),
-  mine: z.object({ dm: z.number().int().min(1), rank: z.number().int().min(1), path: LinePathSchema }).nullable(),
-});
-export type LineBoard = z.infer<typeof LineBoardSchema>;
-/**
- * The night line of Stormrook (SPEC §3.33). `line`: the trainer's line as it is now, its metres in tenths, rounded up; `whole`: the fifth lamp is on it (`best` and `before` in tenths too);
- * `end`: the reel is back on the drum; `board`: the shortest lines, and the trainer's own; `seen`: somebody else's line, for everybody in the town (empty: it is gone).
- */
-export const NightLineServerMsg = z.discriminatedUnion('event', [
-  z.object({ type: z.literal('nightLine'), event: z.literal('line'), path: LinePathSchema, dm: z.number().int().min(0) }),
-  z.object({ type: z.literal('nightLine'), event: z.literal('whole'), path: LinePathSchema, dm: z.number().int().min(1), best: z.number().int().min(1), before: z.number().int().min(1).nullable(), board: LineBoardSchema, first: z.boolean() }),
-  z.object({ type: z.literal('nightLine'), event: z.literal('end'), why: z.enum(['left', 'time']) }),
-  z.object({ type: z.literal('nightLine'), event: z.literal('board'), board: LineBoardSchema }),
-  z.object({ type: z.literal('nightLine'), event: z.literal('seen'), by: z.string().min(1).max(64), path: LinePathSchema }),
-]);
-export type NightLineEvent = z.infer<typeof NightLineServerMsg>;
-
 const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
 /** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
 export const LeadStrikeOutMsg = z.object({
@@ -871,6 +873,9 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   TracesMsg,
   RoamerTrailMsg,
   WhileAwayMsg,
+  GuildWorkMsg,
+  WavedMsg,
+  GuildCallMsg,
   NightEggMsg,
   PettedMsg,
   ArenaStatusMsg,
@@ -886,7 +891,6 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   UpdraftFlightMsg,
   WindRoundServerMsg,
   RingForgeServerMsg,
-  NightLineServerMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -920,6 +924,9 @@ export const SERVER_MESSAGES = {
   traces: TracesMsg,
   roamerTrail: RoamerTrailMsg,
   whileAway: WhileAwayMsg,
+  guildWork: GuildWorkMsg,
+  waved: WavedMsg,
+  guildCall: GuildCallMsg,
   nightEgg: NightEggMsg,
   arenaStatus: ArenaStatusMsg,
   arenaInvite: ArenaInviteMsg,
@@ -934,7 +941,6 @@ export const SERVER_MESSAGES = {
   updraft: UpdraftFlightMsg,
   windRound: WindRoundServerMsg,
   ringForge: RingForgeServerMsg,
-  nightLine: NightLineServerMsg,
   petted: PettedMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 

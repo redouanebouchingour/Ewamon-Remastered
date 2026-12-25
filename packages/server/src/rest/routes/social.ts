@@ -14,6 +14,7 @@ import {
   FriendListsSchema,
   GUILD_MOTD_MAX,
   GuildCreateReq,
+  GuildCollectRes,
   GuildCreateRes,
   GuildDetailRes,
   GuildListRes,
@@ -32,12 +33,13 @@ import {
   UsernameParams,
   UsernameReq,
 } from '@ewa/protocol';
-import type { FriendView, GuildDetail, GuildView, MessageView } from '@ewa/protocol';
+import type { FriendView, GuildDetail, GuildView, MessageView, MetView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DM_MAX, containsBlocked, sanitizeChat } from '../../chat/filter';
 import { nameRefusal } from '../../chat/names';
 import { BLOCKS_TOPIC } from '../blocksTopic';
 import type { BlocksPush } from '../blocksTopic';
+import { collectGuildPay, guildWeekView } from '../../game/guildWork';
 import { HttpError, inventoryDeltaBody, iso, out, rateLimit, requireAuth } from '../http';
 import type { RestDeps } from '../http';
 
@@ -59,6 +61,7 @@ export const FRIEND_LIMIT = 100;
 /** §30.6.6: `search` on /guilds is capped at 32 chars before escaping. */
 export const SEARCH_CAP = 32;
 const GUILD_LIST_LIMIT = 50;
+const MET_LIMIT = 30;
 
 type PersistGuild = { readonly id: string; readonly name: string; readonly tag: string; readonly leaderId: string; readonly motd: string; readonly memberCount: number; readonly createdAt: Date };
 type PersistMessage = { readonly id: number; readonly fromId: string; readonly toId: string; readonly text: string; readonly sentAt: Date; readonly readAt: Date | null };
@@ -98,11 +101,13 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
   }
 
   /** FriendLists with title/body/lastSeenAt from rows and online/zoneId/inBattle from presence (§30.7.1). */
-  async function lists(me: string): Promise<{ friends: FriendView[]; incoming: FriendView[]; outgoing: FriendView[] }> {
-    const { raw, rows } = await repos.db.transaction(async (tx) => {
+  async function lists(me: string): Promise<{ friends: FriendView[]; incoming: FriendView[]; outgoing: FriendView[]; met: MetView[] }> {
+    const { raw, rows, met } = await repos.db.transaction(async (tx) => {
       const raw = await repos.social.friendLists(tx, me);
       const ids = [...raw.friends, ...raw.incoming, ...raw.outgoing].map((f) => f.id);
-      return { raw, rows: new Map((await repos.players.byIds(tx, ids)).map((r) => [r.id, r])) };
+      const known = new Set(raw.friends.map((f) => f.id));
+      const met = (await repos.greetings.recent(tx, me, MET_LIMIT)).filter((m) => !known.has(m.playerId));
+      return { raw, met, rows: new Map((await repos.players.byIds(tx, ids)).map((r) => [r.id, r])) };
     });
     const view = async (f: { id: string; username: string }): Promise<FriendView> => {
       const row = rows.get(f.id);
@@ -122,6 +127,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
       friends: await Promise.all(raw.friends.map(view)),
       incoming: await Promise.all(raw.incoming.map(view)),
       outgoing: await Promise.all(raw.outgoing.map(view)),
+      met: met.map((m) => ({ id: m.playerId, username: m.name, body: m.body, zoneId: m.zoneId as ZoneId, at: iso(m.lastAt) })),
     };
   }
 
@@ -285,6 +291,7 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
       const other = await target(tx, username, me);
       if ((await repos.social.blockList(tx, me)).length >= BLOCK_LIMIT) throw new HttpError(409, 'blockLimit');
       await repos.social.block(tx, me, other.id, now);
+      await repos.greetings.forget(tx, me, other.id);
       await repos.audit.write(tx, { actorId: me, action: 'social.block', subject: other.id, detail: {} }, now);
       return other.id;
     });
@@ -320,7 +327,31 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
   }
 
   /** the caller's own guild (the client's member view); a static path, so it wins over /guilds/:id */
-  app.get('/guilds/mine', bearer, async (req) => out(deps, MyGuildRes, { guild: await repos.db.transaction(async (tx) => guildDetail(tx, await repos.social.guildOf(tx, req.user.sub))) }));
+  app.get('/guilds/mine', bearer, async (req) => {
+    const me = req.user.sub;
+    const mine = await repos.db.transaction(async (tx) => {
+      const guild = await guildDetail(tx, await repos.social.guildOf(tx, me));
+      return guild === null ? null : { guild, week: await guildWeekView(tx, repos, guild.id, me, clock()) };
+    });
+    if (mine === null) return out(deps, MyGuildRes, { guild: null });
+    const online: { playerId: string; zoneId: ZoneId }[] = [];
+    for (const m of mine.guild.members) {
+      const p = await deps.presenceMirror.lookup(m.playerId);
+      if (p !== null) online.push({ playerId: m.playerId, zoneId: p.zoneId });
+    }
+    return out(deps, MyGuildRes, { guild: { ...mine.guild, week: mine.week, online } });
+  });
+
+  /** The week's stages this member may collect, all at once (SPEC §3.36); 409 nothingOwed. */
+  app.post('/guilds/collect', limited('guildOp'), async (req) => {
+    const me = req.user.sub;
+    const r = await repos.db.transaction(async (tx) => {
+      const guildId = await repos.guildWork.guildIdOf(tx, me);
+      return guildId === null ? null : collectGuildPay(tx, repos, guildId, me, clock());
+    });
+    if (r === null) throw new HttpError(409, 'nothingOwed');
+    return out(deps, GuildCollectRes, { paid: r.paid, inventoryDelta: inventoryDeltaBody({ money: r.money, items: r.items }) });
+  });
 
   app.get('/guilds/:id', bearer, async (req) => {
     const { id } = GuildParams.parse(req.params);

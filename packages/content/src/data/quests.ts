@@ -12,7 +12,6 @@ import { SHRINES, shrineGuardianId } from './shrines';
 import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
-import { LINE_FLAGS } from './nightLine';
 import { RING_FLAGS } from './ringForge';
 import { ROUND, ROUND_FLAGS } from './windRound';
 import { TALE_QUESTS } from './tales';
@@ -379,27 +378,6 @@ export const QUESTS: readonly QuestDef[] = [
   },
   // The side stories (data/tales.ts, SPEC §3.35): a row each, its steps the room's flags
   ...TALE_QUESTS,
-  // The night line of Stormrook (.design/stormrook.md): the same.
-  {
-    id: 'q20_night_line',
-    title: 'The Night Line',
-    summary: 'One street in Stormrook goes dark at eight, so there is enough for the telescope. The town used to have a line of its own for that, and the posts are still standing.',
-    giver: null,
-    zoneId: 'stormrook',
-    act: 1,
-    requires: [],
-    objectives: [
-      { id: 'dark', label: 'Look at the child\'s map of the dark', objective: { kind: 'flag', flag: LINE_FLAGS.dark } },
-      { id: 'reel', label: 'Ask Dov Marrat for the reel', objective: { kind: 'flag', flag: LINE_FLAGS.reel } },
-      { id: 'strung', label: 'String one line past all five lamps', objective: { kind: 'flag', flag: LINE_FLAGS.strung } },
-      { id: 'lit', label: 'Have the meter-reader look at the dial', objective: { kind: 'flag', flag: LINE_FLAGS.lit } },
-    ],
-    rewards: { money: 2500, items: { hyper_potion: 3 }, creature: null, flag: null },
-    talk: {
-      open: 'Five lamps, one reel.',
-      done: 'The quiet street has its lamps back. The meter-reader wrote it down, in very small figures.',
-    },
-  },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,
   // the new trainer's checklist (kind 'checklist')

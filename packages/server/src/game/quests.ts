@@ -27,6 +27,7 @@ import type { BadgeId, QuestDef, QuestObjective, ZoneId } from '@ewa/content';
 import type { BattleFormat } from '@ewa/core';
 import type { QuestProgressEntry } from '@ewa/protocol';
 import type { Repos, Tx } from '@ewa/persist';
+import { addGuildDeeds } from './guildWork';
 import { advanceNpcQuests } from './npcQuests';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, weeklyQuestId } from '../liveops/missions';
 import type { DailyMetric, DailyMission } from '../liveops/missions';
@@ -62,6 +63,10 @@ export type QuestEvent =
   | { readonly kind: 'streak'; readonly days: number }
   /** the first hour: a creature evolved, by any way */
   | { readonly kind: 'evolve' }
+  /** a guild's week only: something dug up, dived for or found in brambles; a floor of the Dreamrift or the Den that paid; a round of the bells */
+  | { readonly kind: 'find' }
+  | { readonly kind: 'dream' }
+  | { readonly kind: 'bells' }
   /** the first hour: how many walk with the player now (absolute, `partySize`) */
   | { readonly kind: 'party'; readonly size: number };
 
@@ -271,7 +276,7 @@ export async function catchUpQuests(tx: Tx, repos: Pick<Repos, 'progress' | 'cre
   return touched;
 }
 
-export async function advanceQuests(tx: Tx, repos: Pick<Repos, 'progress'> & Partial<Pick<Repos, 'npcQuests'>>, playerId: string, events: readonly QuestEvent[], nowMs: number = Date.now()): Promise<QuestProgressEntry[]> {
+export async function advanceQuests(tx: Tx, repos: Pick<Repos, 'progress'> & Partial<Pick<Repos, 'npcQuests' | 'guildWork'>>, playerId: string, events: readonly QuestEvent[], nowMs: number = Date.now()): Promise<QuestProgressEntry[]> {
   if (events.length === 0) return [];
   const all = await repos.progress.allQuests(tx, playerId);
   const claimed = claimedSet(all);
@@ -327,6 +332,8 @@ export async function advanceQuests(tx: Tx, repos: Pick<Repos, 'progress'> & Par
   }
   // NPC side quests: the accepted favours these events advance
   if (repos.npcQuests !== undefined) touched.push(...(await advanceNpcQuests(tx, { npcQuests: repos.npcQuests }, playerId, events)));
+  // the guild's week (guildWork.ts): the same deeds build its ground
+  if (repos.guildWork !== undefined) touched.push(...(await addGuildDeeds(tx, { guildWork: repos.guildWork }, playerId, events, nowMs)));
   return touched;
 }
 

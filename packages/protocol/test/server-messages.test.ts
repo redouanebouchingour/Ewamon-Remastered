@@ -74,6 +74,9 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   roamerTrail: { type: 'roamerTrail', season: 4, species: 'raikitsune', leg: 2, found: 1, hpPct: 55, caught: false, zoneId: 'hollow_route' },
   traces: { type: 'traces', zoneId: 'mire_route', fires: [{ name: 'misty', x: 1.5, z: -2, at: 1_798_000_000_000, team: ['mossling'], rested: false }], flowers: [{ id: 3, name: 'brock', x: 4, z: 5, at: 1_798_000_000_000, speciesId: 'glimp', level: 6 }] },
   whileAway: { type: 'whileAway', lines: ['misty rested at your fire.'] },
+  guildWork: { type: 'guildWork', week: 2920, work: 'well', points: 84, stage: 2, built: ['table'], up: true },
+  waved: { type: 'waved', fromId: 'p2', from: 'misty', back: true, gift: 'spark_orb' },
+  guildCall: { type: 'guildCall', fromId: 'p2', from: 'misty', zoneId: 'mire_route', raid: 'thornback', until: 1_798_000_000_000 },
   nightEgg: { type: 'nightEgg', eggId: U3, readyAt: 1_798_000_000_000 },
   fieldPower: {
     type: 'fieldPower', power: 'sense', spotId: '', x: 3, z: -4, item: null, qty: 0,
@@ -114,7 +117,6 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   petted: { type: 'petted', by: U1, creatureId: U3, speciesId: 'mossling', stage: 2 },
   updraft: { type: 'updraft', id: 'storm_east', ms: 7_200 },
   ringForge: { type: 'ringForge', event: 'work', act: 'strike', place: 0, order: null, metal: 'c', heat: 3, flare: 2, marks: [3, null, null, null, null], breaths: 3, species: 'coalette' },
-  nightLine: { type: 'nightLine', event: 'whole', path: ['gymwest', 'dial'], dm: 2109, best: 2109, before: null, board: { rows: [{ name: 'ash', dm: 2109 }], mine: { dm: 2109, rank: 1, path: ['gymwest', 'dial'] } }, first: true },
   windRound: { type: 'windRound', event: 'done', clock: true, ms: 38_400, best: 36_100, before: 36_100, board: { rows: [{ name: 'ash', ms: 36_100 }], mine: { ms: 36_100, rank: 1 } } },
   throwResult: {
     type: 'throwResult', spawnId: 'ewa_utopia:w12', orb: 'prism_orb', outcome: 'caught', shakes: 4, awareness: 'behind', speciesId: 'mufflo', level: 33, cap: 35,
@@ -151,7 +153,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(45); // + nightLine (the night line), + ringForge (the ring anvil), + petted (companions), + roamerTrail, + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(47); // + ringForge (the ring anvil), + petted (companions), + roamerTrail, + windRound (the bells of Skyrend), + traces, whileAway, nightEgg (the world without others online), leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

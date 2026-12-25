@@ -101,7 +101,7 @@ function placeGeometry(s: RingForgeSpot): BufferGeometry {
   // the hood's hem and its rivets
   for (const [w0, d0, ox, oz] of [[1.56, 0.05, 0, -0.44], [1.56, 0.05, 0, 0.64], [0.05, 1.1, -0.76, 0.1], [0.05, 1.1, 0.76, 0.1]] as const) out.push(box(w0, 0.1, d0, hx + ox, y + C + 1.2, hz + oz, IRON_LIGHT));
   for (let i = 0; i < 7; i++) for (const oz of [-0.47, 0.67]) out.push(part(at(new SphereGeometry(0.02, 5, 4), hx - 0.69 + i * 0.23, y + C + 1.2, hz + oz), SOOT));
-  out.push(part(at(new CylinderGeometry(0.14, 0.14, 1.7, 8), hx, y + C + 2.7, hz + 0.1), SOOT), part(at(new CylinderGeometry(0.22, 0.22, 0.1, 8), hx, y + C + 3.6, hz + 0.1), IRON));
+  out.push(part(at(new CylinderGeometry(0.19, 0.19, 1.7, 8), hx, y + C + 2.7, hz + 0.1), SOOT), part(at(new CylinderGeometry(0.29, 0.29, 0.1, 8), hx, y + C + 3.6, hz + 0.1), IRON));
   // the anvil
   for (const g of anvilGeometry()) out.push(at(g, s.anvil.x, y, s.anvil.z));
   // the bucket and its water, a rack of irons

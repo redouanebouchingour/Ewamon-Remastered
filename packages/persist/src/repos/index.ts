@@ -25,10 +25,12 @@ import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
 import type { CompanionRepo } from './companions';
-import { nightLineRepo } from './nightLines';
-import type { NightLineRepo } from './nightLines';
 import { ringRepo } from './rings';
 import type { RingRepo } from './rings';
+import { greetingRepo } from './greetings';
+import type { GreetingRepo } from './greetings';
+import { guildWorkRepo } from './guildWork';
+import type { GuildWorkRepo } from './guildWork';
 import { roundRepo } from './rounds';
 import type { RoundRepo } from './rounds';
 import { championRepo } from './champion';
@@ -105,12 +107,14 @@ export interface Repos {
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
   readonly companions: CompanionRepo;
-  /** the night line of Stormrook: the shortest whole line per trainer (migration 0042) */
-  readonly nightLines: NightLineRepo;
   /** rings made at the anvil of Cinderhold, and the one a trainer wears (migration 0040) */
   readonly rings: RingRepo;
   /** flying rounds against the clock: the best time per player and round (migration 0037) */
   readonly rounds: RoundRepo;
+  /** a guild's week: what each member added, and who was paid for which stage (migration 0041) */
+  readonly guildWork: GuildWorkRepo;
+  /** people who waved at each other (migration 0041) */
+  readonly greetings: GreetingRepo;
   /** after the title: the tower by the week, a trainer's own trail of the roamer, the Daycare's stays (migration 0038) */
   readonly champion: ChampionRepo;
   /** breeding: the Daycare's egg timer and the eggs a trainer carries or keeps (migration 0016) */
@@ -168,9 +172,10 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     ghosts: ghostRepo,
     traces: traceRepo,
     companions: companionRepo,
-    nightLines: nightLineRepo,
     rings: ringRepo,
     rounds: roundRepo,
+    guildWork: guildWorkRepo,
+    greetings: greetingRepo,
     champion: championRepo,
     breeding: breedingRepo,
     nemeses: nemesisRepo,

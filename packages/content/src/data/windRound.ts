@@ -7,7 +7,6 @@
  */
 import { TOWER_TITLES } from './tower';
 import type { EncounterSlot, InteriorDef } from '../types';
-import { LINE_TITLES } from './nightLine';
 import { RING_TITLES } from './ringForge';
 
 /** One bell: where its pole stands and how high over the ground it hangs. */
@@ -175,5 +174,4 @@ export const FLAG_TITLES: readonly { readonly title: string; readonly flag: stri
   { title: 'Bellringer', flag: F.lamps },
   { title: 'Downwind', flag: F.downwind },
   ...RING_TITLES,
-  ...LINE_TITLES,
 ]);

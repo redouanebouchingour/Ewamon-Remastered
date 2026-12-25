@@ -6,11 +6,6 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
-## 2026-12-25 · `00-spine.md` §3.4, §3.33, §4.3, §4.4; `10-render.md` §10.7.15; `20-client.md` §20.4.19; `30-server-netcode.md` §30.3.15 · The night line of Stormrook
-Why: an electric town in which a player could do nothing with its one subject. Now they string the town's own old line: a riddle on foot, by the count Zia's hall will use on them, and a street that has its lamps back.
-Evidence: content `nightLine.test.ts`; server `night-line-room.test.ts`; render `night-line.test.ts`; client `night-line.test.tsx`; played in the real client (`.design/stormrook.md`).
-Affects: `.design/stormrook.md`; content `data/{nightLine,quests,townsfolk,windRound}.ts`, `nightLine.ts`, `scenes/stormrook.ts`, `sceneIds.ts`, `flags.ts`; persist migration 0042 and `repos/nightLines.ts`; protocol `nightLine`; server `rooms/nightLine.ts`; render `worldfx/nightLine.ts`; client `scene/NightLineViews.ts`, `world/NightLineHud.tsx`.
-
 ## 2026-12-25 · `20-client.md` §20.2.3, §20.2.3a, "not in v1"; `50-verification-budget.md` "Mobile / touch" · A phone and a tablet play
 Why: the game is shown on social media, where nearly everybody arrives on a phone, and a phone met a message that its window was too narrow.
 Evidence: client `touch.test`, `landing.test`, `comfort.test`; an emulated phone (844 × 390) and tablet (1180 × 820) played by touch events in the real client. No real phone was used. The desktop compared element by element at 1440 × 900 and 1920 × 1080, before and after.
