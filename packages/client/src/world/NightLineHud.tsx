@@ -32,9 +32,9 @@ export function Plan({ path, me }: { readonly path: readonly string[]; readonly 
       {me !== null && path.length < LINE_POSTS.length && <line x1={pts.at(-1)!.x} y1={pts.at(-1)!.z} x2={me.x} y2={me.z} className={s.hand} />}
       <path d={`M${LINE.start.x - 3} ${LINE.start.z - 3} h6 v6 h-6 Z`} className={s.drum} />
       {LINE_POSTS.map((p) => {
-        const on = path.includes(p.id); const can = !on && lineRefusal(path, p.id) === null;
+        const on = path.includes(p.id); const can = me !== null && !on && lineRefusal(path, p.id) === null;
         return (
-          <g key={p.id} transform={`translate(${p.x} ${p.z})`} className={cx(s.post, on && s.on, !on && !can && s.off)}>
+          <g key={p.id} transform={`translate(${p.x} ${p.z})`} className={cx(s.post, on && s.on, me !== null && !on && !can && s.off)}>
             {can && <circle r={4.4} className={s.can} />}
             {p.coil ? <path d="M-3 -2.6 h6 M-3 0 h6 M-3 2.6 h6" className={s.coil} /> : p.home !== null ? <path d="M0 -3.6 L3.2 0 L3.2 3.2 L-3.2 3.2 L-3.2 0 Z" /> : <circle r={1.7} />}
           </g>
@@ -91,7 +91,7 @@ export function NightLineHud() {
           <Plan path={path} me={lineLive} />
           <p className={s.note} role="status">{countWord(path)}</p>
           <div className={s.row}>
-            <button type="button" className={s.small} disabled={!undo} onClick={() => nightLineActions()?.untie()}>{pad ? 'Untie' : 'Untie (Q)'}</button>
+            <button type="button" className={s.small} disabled={!undo} onClick={() => nightLineActions()?.untie()}>Untie{!pad && <span className={s.key}> (Q)</span>}</button>
             <button type="button" className={s.small} onClick={() => nightLineActions()?.leave()}>Wind it up</button>
           </div>
         </section>
@@ -101,7 +101,7 @@ export function NightLineHud() {
   if (whole !== null) {
     return (
       <div className={s.layer}>
-        <section className={s.card} role="status">
+        <section className={cx(s.card, s.wide)} role="status">
           <header className={s.head}><span className={s.label}>All five lamps</span><span className={s.big}>{metres(whole.dm)} m</span></header>
           <Plan path={whole.path} me={null} />
           <p className={s.line}>
@@ -117,7 +117,7 @@ export function NightLineHud() {
   if (board !== null) {
     return (
       <div className={s.layer}>
-        <section className={s.card}><header className={s.head}><span className={s.label}>The tally</span></header><p className={s.line}>The shortest line that lights all five.</p><Names board={board} />
+        <section className={cx(s.card, s.wide)}><header className={s.head}><span className={s.label}>The tally</span></header><p className={s.line}>The shortest line that lights all five.</p><Names board={board} />
           <div className={s.row}><Button variant="secondary" size="sm" onClick={() => nightLineActions()?.close()}>Close</Button></div></section>
       </div>
     );

@@ -153,7 +153,7 @@
 
 .par {
   flex: none;
-  max-inline-size: 84px;
+  white-space: nowrap;
   color: var(--text-1);
   font-size: var(--t-caption);
   line-height: var(--lh-caption);
@@ -434,7 +434,8 @@
   color: var(--text-hi);
 }
 
-@media (width <= 900px) {
+/* a narrow, upright window: one thing under the other */
+@media (width <= 900px) and (height > 520px) {
   .work {
     grid-template-columns: 1fr;
   }
@@ -454,6 +455,7 @@
 
   .place {
     padding-inline: var(--s-2) var(--s-1);
+    overflow-wrap: anywhere;
   }
 
   .tools {
@@ -463,4 +465,56 @@
   .count {
     display: none;
   }
+}
+
+/* a phone on its side: a thin strip, so the iron stays in sight */
+@media (height <= 520px) {
+  .low {
+    inset-block-end: var(--s-2);
+  }
+
+  .work {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .plan,
+  .iron,
+  .tools {
+    padding: var(--s-2);
+  }
+
+  .plan svg {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+
+  .plan > div,
+  .count {
+    display: none;
+  }
+
+  .ironText {
+    min-block-size: var(--lh-body);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .place {
+    min-block-size: 48px;
+    padding: var(--s-1) var(--s-2);
+  }
+
+  .tools {
+    min-inline-size: 150px;
+  }
+}
+
+:global(:root[data-touch]) .key {
+  display: none;
+}
+
+:global(:root[data-touch]) .small,
+:global(:root[data-touch]) .metal {
+  min-block-size: 44px;
 }
