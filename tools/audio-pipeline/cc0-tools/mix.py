@@ -1983,6 +1983,39 @@ def hall_turn_1(rng):
     return _st(_soft(_room(rng, x, 1.1, -15), 0.4) * _env(n, [(0, 1), (2.1, 1), (2.6, 0)]))
 
 
+# ── a creature that is a thing: its voice is what the thing does ──
+
+@recipe
+def cry_kettle_1(rng):
+    """a kettle comes to the boil: breath first, a low unsteady note, the climb, and then it holds"""
+    sec = 1.25
+    x = np.zeros(_n(sec))
+    climb = [(0, 610), (0.13, 690), (0.44, 1580), (0.56, 1490), (0.70, 1520), (sec, 1530)]
+    loud = [(0, 0), (0.09, 0.4), (0.40, 0.8), (0.60, 1), (1.07, 0.92), (sec, 0)]
+    _whistle(rng, x, 0, climb, loud, 0, 0.17, 0.12, 0.006)
+    # the lid has a second hole, not quite in tune with the first
+    _whistle(rng, x, 0.16, [(max(0, t - 0.16), f * 1.265) for t, f in climb if t != 0.13], [(0, 0), (0.3, 0.7), (0.5, 1), (0.9, 0.9), (sec - 0.16, 0)], -12, 0.05, 0.2, 0.009)
+    steam = _bells(sec, _path((0, 1500), (0.44, 4600), (sec, 5200)), 0.9, rng)
+    x += 0.11 * steam * _env(len(x), [(0, 0.5), (0.08, 1), (0.4, 0.8), (1.0, 0.9), (sec, 0)])
+    return _st(_soft(x, 0.6))
+
+
+@recipe
+def cry_kettle_2(rng):
+    """its lid: thin enamel that the steam lifts and drops, on one edge and on the other"""
+    sec = 0.75
+    x = np.zeros(_n(sec))
+    t = 0.0
+    for k in range(13):
+        side = 1.0 if k % 2 == 0 else 1.11
+        f = 1240 * side * rng.uniform(0.985, 1.015)
+        g = (-7 if k % 2 else 0) - 9 * abs(k / 12 - 0.45) + rng.normal(0, 1)
+        _add(x, _modes(0.12, [(f, 0.020, 1), (f * 1.71, 0.013, 0.65), (f * 2.63, 0.008, 0.45), (f * 3.9, 0.004, 0.25)], 0.0006), t, g)
+        _add(x, 0.5 * _peak(_tap(rng, 2600, 0.002, 0.9)), t, g)
+        t += (0.036 if k % 2 == 0 else 0.066) * rng.uniform(0.9, 1.12)
+    return _st(_soft(_filt(x, 500), 0.6) * _env(len(x), [(0, 1), (0.6, 1), (sec, 0)]))
+
+
 def main():
     global _cur
     names = sys.argv[1:] or sorted(RECIPES)

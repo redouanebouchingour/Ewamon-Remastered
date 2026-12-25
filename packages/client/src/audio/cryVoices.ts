@@ -100,6 +100,8 @@ export const CLIPS = {
   blade: c('move_steel', 0, 0.01, 0.17, 0.28, 3500, -20.6),
   dread: c('move_dark', 0, 0.01, 0.02, 0.79, 800, -21.2),
   haunt: c('move_ghost', 1, 0.01, 0.07, 0.72, 1150, -20.4),
+  kettle: c('cry_kettle', 0, 0.02, 0.60, 1.22, 1500, -22.5), // made for it: breath, a low note that climbs, and then it holds
+  lid: c('cry_kettle', 1, 0.00, 0.40, 0.64, 1240, -21.3), // thin enamel that the steam lifts and drops
   bite: c('impact_bug', 0, 0.00, 0.04, 0.28, 1580, -21.2), // small jaws, twice
 } as const satisfies Readonly<Record<string, CryClip>>;
 export type ClipName = keyof typeof CLIPS;
@@ -111,6 +113,7 @@ export type ClipName = keyof typeof CLIPS;
 export type Note = readonly [pause: number, length: number, semis: number, bend: number];
 export const MOTIFS = {
   // one breath
+  breath: [[0, 3.4, 0, 0]], // the recording says it all
   roar: [[0, 3.2, 0, -4]],
   screech: [[0, 2.6, 2, -5]],
   yawn: [[0, 3, 3, -7]],
@@ -207,6 +210,8 @@ export const THROATS = {
   fairy: t(['chime', 'sparkle', 'twinkle', 'aw'], ['chirp', 'bounce', 'trill'], 1.3, 0.95, [2200, 2, 5], -0.25, 'pulse'),
   // the lighthouse snails: a round pip that grows into a horn in the fog
   foghorn: { ...t(['hum', 'ooh'], ['beacon'], 0.4, 1.15, [420, 1.5, 7], -0.45, null), swells: true },
+  // a marmot that is a kettle: it does not start, it comes to the boil
+  kettle: { ...t(['kettle'], ['breath'], 1, 1, [1700, 1, 3], -0.3, null), swells: true },
   fighter: t(['hup', 'oof', 'hum', 'yap'], ['bark', 'grunt', 'drum', 'gallop'], 0.9, 0.95, [750, 2, 7], 0.12, 'boulder'),
 } as const satisfies Readonly<Record<string, Throat>>;
 export type ThroatName = keyof typeof THROATS;
@@ -248,6 +253,8 @@ export interface CryOverride {
   readonly fierce?: number;
   /** its own notes are this many times as long as its size asks (not passed on to later stages) */
   readonly length?: number;
+  /** its own voice is this many times as high as its size asks: a kettle whistles where a marmot would grumble (not passed on either) */
+  readonly tune?: number;
 }
 const o = (throat: ThroatName, voice?: ClipName, motif?: MotifName, more: CryOverride = {}): CryOverride => ({ throat, ...(voice === undefined ? {} : { voice }), ...(motif === undefined ? {} : { motif }), ...more });
 
@@ -354,6 +361,9 @@ export const CRY_OVERRIDES: Readonly<Record<string, CryOverride>> = {
   periwick: o('foghorn', 'hum', 'beacon', { only: ['bubbles'] }),
   glowhelk: { length: 1.15 },
   beaconch: { only: [], fierce: -0.3, length: 1.9 },
+  // a pup asleep in a mug, one long yawn; grown up it is the kettle, and whistles when somebody comes
+  marmug: o('cute', 'yawn', 'breath', { only: ['sigh'], fierce: -0.1, length: 1.35 }),
+  marmettle: { throat: 'kettle', voice: 'kettle', only: ['lid'], fierce: -0.1, length: 1.3, tune: 2.9 },
   // legends
   titanox: o('beast', 'raid', 'snap', { fierce: 0.2 }),
   vespera: o('cosmic', 'dizzy', 'swell'),

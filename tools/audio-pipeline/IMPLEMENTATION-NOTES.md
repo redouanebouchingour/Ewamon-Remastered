@@ -390,6 +390,7 @@ batch fixed: hums at 230 and 540 Hz and a 5.5 kHz whistle inside the water recor
 | `chew` | 2 | 0.80 | -23.6 to -22.6 | -3.0 to -2.2 | 2962 to 3177 | 0 % | 0.04 to 0.05 s | -9 | torn fibres, taps, `eat_01` / `eat_04` |
 | `owl` | 2 | 1.60 | -20.0 | -10.6 to -9.1 | 339 to 386 | 0 % | 0.69 to 0.78 s | -13 | synthesis: whistle, breath, two echoes |
 | `bird_call` | 6 | 0.40 to 1.20 | -20.4 to -19.9 | -11.3 to -3.1 | 2677 to 5426 | 0 % | 0.02 to 0.97 s | -14 | synthesis: curved whistles, breath, trees |
+| `cry_kettle` | 2 | 0.75 and 1.25 | -20.0 | -11.5 and -3.2 | 1597 and 1632 | 0 % | 0.4 to 0.9 s | -4 | synthesis: two whistled tones 1.265 apart that climb from 610 to 1530 Hz, steam; the lid is damped modes |
 | `frog` | 3 | 0.50 | -20.9 to -19.9 | -3.0 | 1377 to 1736 | 0 % | 0.16 to 0.27 s | -15 | synthesis: pulse train on damped modes |
 | `gull` | 2 | 1.20 | -20.0 | -8.9 to -7.3 | 1633 to 1681 | 0 % | 0.14 to 0.49 s | -13 | synthesis: harmonics under formants, far filter |
 | `raven` | 2 | 0.70 | -20.0 | -7.0 to -5.7 | 1426 to 1438 | 0 % | 0.08 to 0.16 s | -13 | synthesis: rough harmonics and noise under formants |

@@ -136,6 +136,25 @@ describe('a line of evolutions', () => {
   });
 });
 
+describe('the marmot in the mug', () => {
+  const marmot = (id: string, heightM: number, evolvesFrom: string | null): SpeciesDef => byId.get(id) ?? stranger({ id, heightM, evolvesFrom, types: ['Water', 'Steel'] });
+
+  it('yawns once as a pup, and grown up comes to the boil: the whole whistle, with the lid rattling behind it', () => {
+    const pup = cryOf(marmot('marmug', 0.4, null));
+    const kettle = cryOf(marmot('marmettle', 1.3, 'marmug'));
+    const [yawn] = pup.layers;
+    expect([yawn!.id, yawn!.opts.bendTo]).toEqual(['status_sleep', undefined]);
+    expect(pup.lengthS).toBeGreaterThan(0.6);
+    const [whistle, lid] = kettle.layers;
+    expect(kettle.layers.map((l) => [l.id, l.opts.clip])).toEqual([['cry_kettle', 0], ['cry_kettle', 1]]);
+    // from its first breath, at about the height it was made for, long enough to climb and to hold
+    expect(whistle!.opts.fromS!).toBeLessThan(0.1);
+    expect(whistle!.opts.rate!).toBeGreaterThan(0.85); expect(whistle!.opts.rate!).toBeLessThan(1.2);
+    expect(kettle.lengthS).toBeGreaterThan(0.95);
+    expect(lid!.opts.gainDb!).toBeLessThan(whistle!.opts.gainDb! - 4);
+  });
+});
+
 describe('the lighthouse snails', () => {
   // on their own rows, so this holds whether or not the line is in SPECIES yet
   const snail = (id: string, heightM: number, evolvesFrom: string | null): SpeciesDef => byId.get(id) ?? stranger({ id, heightM, evolvesFrom, types: ['Water', 'Fire'] });

@@ -111,7 +111,7 @@
       "urlFallback": "/audio/ambience/vesper.m4a?v=38fd9649"
     }
   },
-  "builtAt": "2026-12-25T02:51:41.227Z",
+  "builtAt": "2026-12-25T08:23:12.845Z",
   "sfx": {
     "anvil_strike": {
       "bus": "sfx",
@@ -535,6 +535,27 @@
           "hash": "c094db2d7333f035ce5e6fc66c462d297207dc03c183aec4521189ac22c08e7e",
           "url": "/audio/sfx/cry_ice_2.webm?v=c094db2d",
           "urlFallback": "/audio/sfx/cry_ice_2.m4a?v=c094db2d"
+        }
+      ],
+      "gainDb": -4,
+      "maxConcurrent": 2
+    },
+    "cry_kettle": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 11209,
+          "durationSec": 1.25,
+          "hash": "56138000403dc6f1dc2978a956a760c2f8a6b1265721b96ec4264bdd1776f612",
+          "url": "/audio/sfx/cry_kettle_1.webm?v=56138000",
+          "urlFallback": "/audio/sfx/cry_kettle_1.m4a?v=56138000"
+        },
+        {
+          "bytes": 6921,
+          "durationSec": 0.75,
+          "hash": "e81f50b43d74670582b72526afbb23b3a6a86ff367a3fadaffcc97c52e01895f",
+          "url": "/audio/sfx/cry_kettle_2.webm?v=e81f50b4",
+          "urlFallback": "/audio/sfx/cry_kettle_2.m4a?v=e81f50b4"
         }
       ],
       "gainDb": -4,

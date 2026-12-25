@@ -417,6 +417,20 @@
     {
       "bus": "sfx",
       "gainDb": -4,
+      "id": "cry_kettle",
+      "maxConcurrent": 2,
+      "prompt": {
+        "durationSec": 1.3,
+        "instrumental": true,
+        "negative": "human speech, words, singing, music, melody, background ambience, room reverb, clipping, distortion",
+        "seed": 2764504097,
+        "text": "A kettle comes to the boil and whistles: breath, a low note that climbs and then holds; and its thin enamel lid, rattling on the steam."
+      },
+      "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": -4,
       "id": "cry_normal",
       "maxConcurrent": 2,
       "prompt": {

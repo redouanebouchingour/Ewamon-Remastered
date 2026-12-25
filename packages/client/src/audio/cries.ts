@@ -179,7 +179,7 @@ function voiceOf(sp: SpeciesDef): Voice {
   const lineThroat: Throat = THROATS[line.throat ?? throatFromTypes(firstSp, lineHeights(firstSp, sp)[1])];
   const clip = CLIPS[nature.voice];
   const h = sp.heightM;
-  const lineHz = throatHz(h, lineThroat);
+  const lineHz = throatHz(h, lineThroat) * (CRY_OVERRIDES[sp.id]?.tune ?? 1);
   const rate = clamp(lineHz * semis(spread(first, 'pitch', -1, 1) + spread(sp.id, 'pitch', -0.4, 0.4)) / clip.pitch, 0.5, 1.95);
   const [hz, q, db] = throat.formant;
   const wanted = CRY_OVERRIDES[sp.id]?.colour ?? line.colour;

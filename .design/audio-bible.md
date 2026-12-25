@@ -495,6 +495,7 @@ Amended 2026-12-10: the legendary trio of Body, Mind and Soul replaced Galaxion,
 | `hall_wind` | sfx | 1 | 1.8 | -5.5 | 1 | P1 | S | The wind in a high hall swings round: one swell passes, a smaller one follows from the other side. | the wind hall: the wind turns; peak at 0.35 s |
 | `owl` | sfx | 2 | 1.6 | -13 | 1 | P1 | V | An owl far away at night: two soft round hoots with a short echo from the trees. | now and then at night |
 | `pet_stroke` | sfx | 3 | 0.7 | -12 | 2 | P1 | S | A hand through thick fur: one soft slow brush, single hairs in it, no voice. | petting a creature |
+| `cry_kettle` | sfx | 2 | 1.3 | -4 | 2 | P1 | V | A kettle comes to the boil and whistles: breath, a low note that climbs and then holds; and its thin enamel lid, rattling on the steam. | Marmettle: the first is its voice, the second its lid (`cryVoices.ts`) |
 | `purr` | sfx | 1 | 2.6 | -11 | 1 | P1 | V | A warm content purr: a slow roll of 24 beats a second over a low voice, it swells and lets go. | a creature that likes the petting |
 | `raven` | sfx | 2 | 0.7 | -13 | 1 | P1 | V | A raven calls from a distance: one or two hoarse low croaks. | bare and high places |
 | `raid_roar` | sfx | 1 | 2.5 | 0 | 1 | P2 | S | An enormous monster roar, deep and long, with a ground-shaking low end. | raid boss appears / phase change |

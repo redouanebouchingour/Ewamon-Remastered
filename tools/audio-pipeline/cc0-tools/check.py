@@ -46,6 +46,7 @@ EXPECT = {
     'orb_pull': dict(dur=1.1, cent=(700, 4000), top=(0.8, 1.0)),
     'orb_land': dict(dur=0.55, cent=(100, 1200), top=(0, 0.05)),
     'pet_stroke': dict(dur=0.7, cent=(900, 4000), top=(0.12, 0.45)),
+    'cry_kettle': dict(cent=(1000, 3200)),
     'purr': dict(dur=2.6, cent=(80, 500), top=(0.8, 1.7)),
     'chew': dict(dur=0.8, cent=(900, 4000)),
     'owl': dict(dur=1.6, cent=(300, 480), band=(280, 900, 90)),

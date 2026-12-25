@@ -6773,6 +6773,22 @@
     "title": "Synthesis: raven_2",
     "parts": []
   },
+  "sfx/cry_kettle_1": {
+    "file": "mix/cry_kettle_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Ewamon Remastered (synthesised by mix.py)",
+    "url": "https://ewamon.com/",
+    "title": "Synthesis: cry_kettle_1",
+    "parts": []
+  },
+  "sfx/cry_kettle_2": {
+    "file": "mix/cry_kettle_2.wav",
+    "licence": "CC0-1.0",
+    "author": "Ewamon Remastered (synthesised by mix.py)",
+    "url": "https://ewamon.com/",
+    "title": "Synthesis: cry_kettle_2",
+    "parts": []
+  },
   "sfx/hall_tide_in_1": {
     "file": "mix/hall_tide_in_1.wav",
     "licence": "CC0-1.0",
