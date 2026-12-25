@@ -64,3 +64,22 @@ Content `data/ringForge.ts` and `ringForge.ts` (pure rules). Nothing in `ZoneDef
 - Picking the place's side by hand: symmetry is what makes every ring look meant.
 - A ring in the item icons: the aim, the bag and the shop keep the orb's own picture.
 - Anything a ring does. It is a ring.
+
+## Played (real client, 2026-12-25)
+
+Before: past the memorial to Karn's door in half a minute; one scene, two tablets, four people with a line each.
+
+After, by a script that reads nothing and knows every answer (a person takes four to five times as long): from the west road to the smith 6 s, Brann, the jetty, three breaths and three
+blows on the old ring, 54 s in all; then one's own in 5 breaths, Karn's scene (35 s), an order from the slate in its fewest breaths. No refusal it had not asked for, no correction of its steps.
+
+What the pictures changed: the slate stood before the lens; the ring hid whoever worked the bellows; the brickwork was a pink box; the hood stood between the camera and the rail; in Karn's scene the lens lay in the floor,
+because over lava a point is measured from its bed; and in the last shot the trainer stood before him. The test, not the pictures, found the worst one: at four messages a second a quick hand lost blows.
+
+## Still weak
+
+- The ring round an orb in a battle is tested, not seen: the run that would have shown it did not get its turn.
+- The last shot of Karn's scene and the first hook of the rail were moved after the last pictures.
+- Nobody has listened to it. The bellows are a fire move played low, the water is a splash and some sand. The sound session has the list.
+- Karn's new lines have no recording.
+- With an Ewamon as big as a house the bellows look small.
+- Three breaths do for the coal-carrier's ring whichever way you go: a first order, not a riddle.

@@ -59,3 +59,18 @@ beat or league row reads any. No light of the renderer's: a lamp is a pane that 
 
 - The shortest line of all hanging over everybody's town. It would show the answer to whoever is still looking for it.
 - Other people's lamps: you see their wire while they carry it, and your own town at night.
+
+## Played (real client, 2026-12-25), as far as it went
+
+By script: the child, Dov Marrat, the drum, and the line as far as the sixth post, with a refused third post on the way (the plan rings only the coils then, and the notice says why). The wire hangs from the posts and to the hand, at
+noon and at dusk. The run ended there: the laptop drew a few pictures a second that night and the time for the graphics card was up.
+
+**Not seen in the real client**: the fifth lamp and its card in the world, the meter-reader's turn, the lamps coming on, the scene "The quiet street", the lamps on a later evening, and Tam on Galvan Span. The room test plays the story to
+`line:lit`, the renderer's test counts the lamps coming on one after the other, the client's test throws the switch inside the scene, and the cards were photographed on their own at three sizes.
+
+## Still weak
+
+- The scene has been composed, not looked at. If one thing in it is wrong it is the camera: its high shot was placed from the map.
+- Fourteen thin posts among fir trees are easy to miss from the ground; the plan is what makes them findable.
+- The knot is a footstep on metal and the coil is the pylon's crackle until there is something better. The child's voice is described, not recorded.
+- On a phone the plan lies where the team's strip ends; nobody has walked it with a thumb.

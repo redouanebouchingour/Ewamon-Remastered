@@ -1,4 +1,4 @@
-/** The night line of Stormrook goes on (.design/stormrook.md): once, after the meter-reader has looked at the dial. Positions from the last house's post, forward = south. */
+/** The night line of Stormrook goes on (.design/stormrook.md): once, after the meter-reader has looked at the dial. Positions from the last house's post, forward = south, right = west: the town lies to the left. */
 import { linePost } from '../nightLine';
 import { LINE_SCENE_ID } from '../sceneIds';
 import type { SceneDef } from './types';
@@ -31,7 +31,7 @@ export const STORMROOK_SCENES: readonly SceneDef[] = [
         {
           // up over the roofs while the current goes from post to post
           ms: 7600, lead: 700,
-          cam: { from: { pos: [3.5, 4, 14], look: [4, 2, -6], fov: 44 }, via: [{ pos: [8, 24, 34], look: [14, 0, -16], fov: 50 }], to: { pos: [14, 58, 58], look: [18, 0, -22], fov: 56 }, ease: 'inOut' },
+          cam: { from: { pos: [3, 4, 14], look: [-4, 2, -6], fov: 44 }, via: [{ pos: [-8, 24, 31], look: [-18, 0, -15], fov: 50 }], to: { pos: [-18, 58, 50], look: [-24, 0, -22], fov: 56 }, ease: 'inOut' },
           say: [{ who: 'child', over: true, text: 'One. Two. That one hums, so that is a coil. One. Two.', gap: 900 }],
         },
         {
