@@ -5,6 +5,45 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## Start here: the night of 25 December 2026 (after v0.8.26)
+
+Thirteen sessions and five readers, some 350 commits. Most pieces have a part of their own below; the ones without one stand here.
+
+| What | Read |
+|---|---|
+| Playing together, after the title, one thing per town, side stories | their parts below |
+| Phones and tablets play (`touch/`, `data-touch`, `data-phone`); tried on emulated ones only | client notes "A phone and a tablet" |
+| The world is heard: steps, beds per country, weather, a voice per Ewamon, the halls | `.design/audio-bible.md`, client notes; `scripts/sound-render.mjs` measures a mix |
+| Six new Ewamon (188 to 193), sprites drawn in code | `tools/creature-models/SCULPTING.md`, `.design/imagegen/PIXEL-STYLE.md` "Pixel art drawn in code" |
+| Four towns with a face, horizons over Utopia and the eight routes, wild battles without a ring | render notes |
+| From the sign-up button to the opening in 2 to 4 s; who comes back walks through a world that remembers itself | render and client notes, `scripts/measure-load.mjs` |
+| A battle: a shape per type, five ways to win, the catch filmed, hall sets | render notes, `.design/spec/20-client.md` |
+| Fair play: trades, reports, short drops, money per week | server notes |
+
+**Before a release** read `infra/server/README.md` "Deploying": the files on the server do not travel with a tag, and there is no way back to v0.8.26 once somebody has one of the
+six new Ewamon.
+
+**What is left, small first**
+- The tower's keeper can say "The healer is free, by the way" after a lost climb; the tower heals by itself. "Climb again" was never pressed in the real client.
+- The list of sound files is asked for once: when that one request fails the whole visit is silent. The victory theme loads when a trainer falls, so on a slow line the last
+  shot is quiet; asking for it when the battle opens costs about 1 MB.
+- A hard crash of the server, unlike a restart, loses the depths of a dream or a den that were not paid out yet.
+- `Async render pipeline creation failed (ewa:dirt_86)` came up once in a day of runs; nothing was missing on screen.
+- A camp at night costs about 2 ms a frame for its creatures (the aim was 1). What all of tonight's additions to Ewa Utopia cost together was never measured: about 28 frames a
+  second at Low on this laptop while riding, 22 at the gate.
+- Photo mode has no switch that keeps passers-by out of the picture.
+- Of the six new Ewamon only Marmug was met as a wild foe in the real client.
+- Two pieces wait as patches that were never run, in the orchestrator's notes folder: the gust that crosses the fields of Utopia, and the night of the Starlit Grove.
+
+**Nobody has done these yet:** played on a real phone or tablet, listened to the sounds (`marketing/sound/luister.html`, on this laptop only), or read the new canon with a writer's eye (the six side
+stories, the bell-book of Skyrend, the walk home in Vesperveil).
+
+**Working with many sessions on this laptop**
+- `node scripts/heavy.mjs <command>` before tests, tsc, eslint and builds; `scripts/gpu-lock.mjs` for a Chrome that draws.
+- Never run node in a copy of the repo under `AppData` whose `node_modules` is a link: every look at a missing file leaks kernel memory in this Windows (12 GB in a night,
+  only a restart gives it back). Copies go in `C:/Users/<you>/ewamon-copies/`.
+- A session that commits only its own lines of a shared file must type-check HEAD by itself, not only the shared folder: twice a line was left behind.
+
 ## The big polish round (night of 2026-12-24)
 
 Each line is written up under the same heading in the client's or the render package's `IMPLEMENTATION-NOTES.md`.

@@ -16,25 +16,25 @@ Why: a client hears of another trainer only when they are near, so the whistle o
 Evidence: the real client with a second trainer: silent for one 135 m away, a whistle for one 31 m away. The herd, the crossing, both in a battle and the kitchen were looked at in the same runs.
 Affects: words only; the board of mugs in Skyrend moved out from behind the table (`packages/content/src/data/{mugs,ambientCreatures}.ts`).
 
-## 2026-12-25 · `30-server-netcode.md` §30.4.4 `league` · A studied Karn keeps his two of stone
-Why: nearly everybody beats him with one Water creature, and studying took away the one it hits hardest: 95 to 72 fights won in a hundred. The limit is 15 for each of the twelve.
-Evidence: server `rematch.test` for Karn and the three widest; all twelve in `scripts/rematch-sim.ts` with 300 seeds, numbers in server `IMPLEMENTATION-NOTES.md`.
-Affects: `packages/server/src/game/rematch.ts`, `.design/after-the-title.md`.
-
 ## 2026-12-25 · `10-render.md` §10.2.4 · Three things step aside at once, a lantern goes whole, and a room keeps its lens
 Why: under Forgewall's Great Gate the second leg in the line dissolved in its middle; in rooms behind a town's wall the camera climbed the ridge the wall stands on and looked down past a bank of mud; a lantern on its line was a ball of dots before the lens. Seen walking the four towns in the real client.
 Evidence: render `landmark-aside.test` (three in one line, one that keeps its place), `camera-adventure.test` (a ridge behind the door).
 Affects: `packages/render/src/{materials/{occlusion,graph},camera/rig,stage/wiring,contracts,zone/generators/townGates}.ts`.
 
-## 2026-12-25 · `30-server-netcode.md` §30.3.14, §30.3.15, §30.3.17 · A connection gone for a moment keeps the iron, the wire and the lantern
-Why: one tick without a socket threw the work away without a word, and the screen went on showing it: nothing could be tied, asked or left. And the walk home was written before its step of the story, which was skipped when the client was away: the day was closed without it.
-Evidence: server `town-work-drop.test` (a socket cut for two seconds), `homeward-room.test`.
-Affects: `packages/server/src/rooms/{ringForge,nightLine,homeward,ZoneRoom}.ts`.
-
 ## 2026-12-25 · `30-server-netcode.md` §30.2.6 · A tab left open over a release says so
 Why: after a release everybody comes back by themselves, on the game their tab once loaded.
 Evidence: client `new-version.test`; server `fair-play-rooms.test`.
 Affects: `packages/client/src/{state/newVersion.ts,app/{NotificationHost,PlayShell}.tsx,net/WorldSession.ts}`, `packages/protocol/src/rest.ts`, `packages/server/src/{rest/routes/me.ts,rooms/{matchmaking,ZoneRoom}.ts}`.
+
+## 2026-12-25 · `10-render.md` §10.5.13 · A texture that failed is asked for again
+Why: a short drop in the connection while riding across Ewa Utopia left a region's ground in one flat colour and its leaves as solid boards until the player left the zone.
+Evidence: render `texture-stream.test` (a connection that drops).
+Affects: `packages/render/src/{zone/textureStream,materials/library}.ts`.
+
+## 2026-12-25 · `30-server-netcode.md` §30.3.14, §30.3.15, §30.3.17 · A connection gone for a moment keeps the iron, the wire and the lantern
+Why: one tick without a socket threw the work away without a word, and the screen went on showing it: nothing could be tied, asked or left. And the walk home was written before its step of the story, which was skipped when the client was away: the day was closed without it.
+Evidence: server `town-work-drop.test` (a socket cut for two seconds), `homeward-room.test`.
+Affects: `packages/server/src/rooms/{ringForge,nightLine,homeward,ZoneRoom}.ts`.
 
 ## 2026-12-25 · `30-server-netcode.md` §30.7.5 · Who was sent home hears of their share
 Why: the money came without a word, and the counter on screen stood still until the next login.
@@ -56,16 +56,6 @@ Why: a phone that loses its signal for ten seconds came back to a battle that wa
 Evidence: server `short-drop.test`, `raid.test`; client `raid.test`.
 Affects: `packages/server/src/rooms/{ZoneRoom,raidSession,DenRoom,DreamriftRoom,ArenaRoom}.ts`, `packages/client/src/battle/BattleController.ts`.
 
-## 2026-12-25 · `20-client.md` §20.7.2, §20.7.3 · The old music stays out, and sound comes back
-Why: a theme that was not loaded yet let the old one come back at full and stop dead; one lost file was silent for the whole visit, or asked for eight times a second; on an iPhone the sound stayed away after a call.
-Evidence: client `audio-scene.test` (eight new cases, seven of them red on the old code).
-Affects: `packages/client/src/audio/{AudioDirector,ambience,mixer,sceneAudio,unlock}.ts`.
-
-## 2026-12-25 · `10-render.md` §10.5.13 · A texture that failed is asked for again
-Why: a short drop in the connection while riding across Ewa Utopia left a region's ground in one flat colour and its leaves as solid boards until the player left the zone.
-Evidence: render `texture-stream.test` (a connection that drops).
-Affects: `packages/render/src/{zone/textureStream,materials/library}.ts`.
-
 ## 2026-12-25 · `20-client.md` §20.9.2 · Log out in the main menu
 Why: the only Log out, the trainer level and the badge case stood in the top bar, which a phone does not have.
 Evidence: client `nearest-shop.test`.
@@ -80,6 +70,16 @@ Affects: `packages/client/src/{touch/{tap.ts,TouchControls.tsx},battle/useBeatKe
 Why: a habit of its own that ended a frame after `E` let go of the place the anvil or a side story had just given the follower, and it walked back to its owner.
 Evidence: render `followers.test`, client `companion-views.test`.
 Affects: `packages/render/src/stage/followers.ts`, `packages/client/src/scene/{CompanionViews,CompanyViews,World3D}.ts`.
+
+## 2026-12-25 · `20-client.md` §20.7.2, §20.7.3 · The old music stays out, and sound comes back
+Why: a theme that was not loaded yet let the old one come back at full and stop dead; one lost file was silent for the whole visit, or asked for eight times a second; on an iPhone the sound stayed away after a call.
+Evidence: client `audio-scene.test` (eight new cases, seven of them red on the old code).
+Affects: `packages/client/src/audio/{AudioDirector,ambience,mixer,sceneAudio,unlock}.ts`.
+
+## 2026-12-25 · `30-server-netcode.md` §30.4.4 `league` · A studied Karn keeps his two of stone
+Why: nearly everybody beats him with one Water creature, and studying took away the one it hits hardest: 95 to 72 fights won in a hundred. The limit is 15 for each of the twelve.
+Evidence: server `rematch.test` for Karn and the three widest; all twelve in `scripts/rematch-sim.ts` with 300 seeds, numbers in server `IMPLEMENTATION-NOTES.md`.
+Affects: `packages/server/src/game/rematch.ts`, `.design/after-the-title.md`.
 
 ## 2026-12-25 · `00-spine.md` §3.32 · A roamer caught before the trails is caught
 Why: until v0.8.26 the catch was written in `season_legends` only, and a trail that starts empty would have given that player a second one.
