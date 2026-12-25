@@ -55,7 +55,7 @@ describe('settings', () => {
 
   it('a slider for each kind of sound, and music where it was', () => {
     mount('audio');
-    expect(screen.getAllByRole('slider').map((x) => (x as HTMLInputElement).labels?.[0]?.textContent)).toEqual(['Everything', 'Music', 'Sound effects', 'Voices', 'Menu sounds']);
+    expect(screen.getAllByRole('slider').map((x) => (x as HTMLInputElement).labels?.[0]?.textContent)).toEqual(['Everything', 'Music', 'Sound effects', 'Surroundings', 'Voices', 'Menu sounds']);
     expect(DEFAULT_SETTINGS.audio.music).toBe(0.1);
   });
 

@@ -2,9 +2,11 @@
  * SPEC §20.7 — AudioDirector: the WebAudio graph (§20.7.1), the mixer (§20.7.2) and the director surface (§20.7.3).
  *
  *   stems → stem gain → music ──────────────────────────────┐
- *   sfx → voice gain → HRTF panner ─┬→ sfx ─────────────────┼→ master → compressor → destination
- *                                   └→ reverb send → convolver(zone IR) → sfx
- *   ui → ui ────────────────────────────────────────────────┘
+ *   sfx → voice gain → air → HRTF panner ─┬→ sfx ───────────┼→ master → compressor → destination
+ *                                         └→ reverb send → convolver(zone IR) → sfx
+ *   ui → ui ────────────────────────────────────────────────┤
+ *   ui_stinger_* → stinger (the music slider) → world music ┤
+ *   bed + layers (ambience.ts) → world (Surroundings) ──────┘
  *
  * A cutscene (`scene`, sceneAudio.ts) has its own music and voice buses into master, and two gains (world music, world
  * sfx) that take the graph above down while it runs. The voice bus follows the settings' `voices` slider by itself.
@@ -15,23 +17,33 @@
  * the director keeps every piece of state (theme, threat, night, duck, bus gains, reverb zone) and answers every call,
  * but fetches and plays nothing. Stems loop by double-scheduling two sources 200 ms ahead of the loop point (never
  * `loop = true`), all four of a theme started at the same `currentTime + 0.05`. Voices: 24, per-id cooldown 40 ms,
- * per-id concurrency ≤ 4, the quietest (farthest) voice is stolen. `step()` runs per fixed step (ramps are WebAudio
- * automation; step does voice GC and loop scheduling) and allocates nothing.
+ * per-id concurrency ≤ 4, a number per group (`MIXER.groups`); a full table gives up its least important, then its quietest
+ * voice, never for a sound that matters less. What would arrive too soft to hear is not started. A sound whose file is still
+ * on its way plays when it lands within a quarter of a second (`preload` asks for it before). `step()` runs per fixed step (ramps are
+ * WebAudio automation; step does voice GC and loop scheduling) and allocates nothing.
  */
 import { sameMood } from '../battle/mood';
 import type { BattleMood } from '../battle/mood';
 import { rumbleFor } from '../pad/rumble';
 import { useSettingsStore } from '../state/settings';
+import { createAmbience } from './ambience';
+import type { Ambience } from './ambience';
+import { FLAT_Q_DB, playLayer } from './layers';
+import type { SoundLayer } from './layers';
 import type { AudioManifest, DerivedStem, StemRef } from './manifest';
-import { MIXER, dbToGain, nightGain, perceptual, sceneMusicGain } from './mixer';
+import { MIXER, airLowpassHz, dbToGain, distanceDb, nightGain, perceptual, sceneMusicGain } from './mixer';
+import type { PlayOpts, SoundGroup } from './playOpts';
 import { createSceneAudio } from './sceneAudio';
 import type { SceneAudio, SceneNodes } from './sceneAudio';
 import { newAudioContext, releaseAudioContext, unlockedAudioContext } from './unlock';
 
 export type { SceneAudio, SceneClipRef, SceneMusic, SceneVoice, StemGains } from './sceneAudio';
 
-/** `voice`: recorded cutscene lines (the browser's speech synthesis does not run through the graph) */
-export type Bus = 'master' | 'music' | 'sfx' | 'ui' | 'voice';
+export type { Ambience } from './ambience';
+export type { PlayOpts } from './playOpts';
+
+/** `voice`: recorded cutscene lines (the browser's speech synthesis does not run through the graph); `world`: the surroundings */
+export type Bus = 'master' | 'music' | 'sfx' | 'ui' | 'voice' | 'world';
 export type ReverbKind = 'outdoor' | 'plaza' | 'interior' | 'cave';
 export interface Vec3 { readonly x: number; readonly y: number; readonly z: number }
 
@@ -44,8 +56,14 @@ export interface AudioDirector {
   /** Music that follows the battle: the player's side's hp band and Majin / Tenjin form (null: no battle, neutral). */
   setBattleMood(mood: BattleMood | null): void;
   duck(on: boolean): void;
-  /** `rate`: played faster and higher (a bell's note); a sound at another rate counts as another sound. */
-  play(sfxId: string, at: Vec3 | null, rate?: number): void;
+  /** `opts`: a rate (played faster and higher: a bell's note), or more to say about it (`PlayOpts`); a sound at another rate counts as another sound. */
+  play(sfxId: string, at: Vec3 | null, opts?: number | PlayOpts): void;
+  /** Several layers that are one sound (a cry): they share a place, a priority and a group, and count as one. */
+  playLayers(layers: readonly SoundLayer[], at: Vec3 | null, opts?: PlayOpts): void;
+  /** Asks for the files of these ids, so that the first time is heard too. */
+  preload(sfxIds: readonly string[]): void;
+  /** Everything but the sound that is awaited holds its breath (an orb that wobbles), until it is let go. */
+  hush(on: boolean): void;
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
   setBus(bus: Bus, gain01: number): void;
   setReverbZone(kind: ReverbKind): void;
@@ -55,6 +73,8 @@ export interface AudioDirector {
   // ---- additions ----
   /** The sound of an in-engine cutscene: score, stingers, voices. */
   readonly scene: SceneAudio;
+  /** What the place itself sounds like: a bed and looped layers. */
+  readonly ambience: Ambience;
   /** Arms context creation on the first pointerdown / keydown of `target`; at once when the app had its gesture. */
   armOnGesture(target: Pick<Window, 'addEventListener' | 'removeEventListener'>): void;
   /** Theme id of a zone (manifest.zoneThemes) or the biome name. */
@@ -76,11 +96,14 @@ export interface DirectorState {
   readonly reverb: ReverbKind;
   readonly buses: Readonly<Record<Bus, number>>;
   readonly voices: number;
+  /** the most voices at once so far */
+  readonly peak: number;
   readonly played: number;
   readonly dropped: number;
 }
 
-interface Voice { id: string; src: AudioBufferSourceNode | null; gain: GainNode | null; panner: PannerNode | null; endsAt: number; dist: number; live: boolean; startedAt: number }
+/** `db`: how loud it arrives (its gain and its distance); `priority`, `group`: `PlayOpts` */
+interface Voice { id: string; src: AudioBufferSourceNode | null; gain: GainNode | null; panner: AudioNode | null; air: AudioNode | null; endsAt: number; db: number; priority: number; group: string; live: boolean; startedAt: number }
 
 interface StemPlayer {
   readonly gain: GainNode;
@@ -93,6 +116,8 @@ interface StemPlayer {
   /** the theme that plays had this layer fetched (`joinStem`) */
   asked: boolean;
 }
+
+const NO_OPTS: PlayOpts = Object.freeze({});
 
 export const STEMS = ['base', 'threat', 'biome', 'night'] as const;
 export type StemName = (typeof STEMS)[number];
@@ -154,6 +179,10 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let duckGain: GainNode | null = null;
   let lowpass: BiquadFilterNode | null = null;
   let sceneNodes: SceneNodes | null = null;
+  let worldBus: GainNode | null = null;
+  let stingerBus: GainNode | null = null;
+  let ambienceIn: GainNode | null = null;
+  let hushMusic: GainNode | null = null;
   const irs = new Map<ReverbKind, AudioBuffer>();
   const stems = new Map<StemName, StemPlayer>();
   /** what each stem plays now (a loop and the next one queued behind it): a new theme stops the old one's, they share its gain */
@@ -162,7 +191,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   const decoded = new Map<string, AudioBuffer>();
   const lastPlayed = new Map<string, number>();
   const voices: Voice[] = [];
-  for (let i = 0; i < MIXER.voices; i++) voices.push({ id: '', src: null, gain: null, panner: null, endsAt: 0, dist: 0, live: false, startedAt: 0 });
+  for (let i = 0; i < MIXER.voices; i++) voices.push({ id: '', src: null, gain: null, panner: null, air: null, endsAt: 0, db: 0, priority: 0, group: '', live: false, startedAt: 0 });
   const roundRobin = new Map<string, number>();
   let useFallback = false;
   let listenerX = 0;
@@ -175,7 +204,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
 
   const st = {
     silent: true, contextReady: false, theme: null as string | null, threat: false, night: 0, harvested: false, mood: null as BattleMood | null, ducked: false,
-    reverb: 'outdoor' as ReverbKind, buses: { master: 1, music: 1, sfx: 1, ui: 1, voice: 1 } as Record<Bus, number>, voices: 0, played: 0, dropped: 0,
+    reverb: 'outdoor' as ReverbKind, buses: { master: 1, music: 1, sfx: 1, ui: 1, voice: 1, world: 1 } as Record<Bus, number>, voices: 0, peak: 0, played: 0, dropped: 0,
   };
 
   const now = (): number => (ctx !== null ? ctx.currentTime : 0);
@@ -218,7 +247,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     lowpass.frequency.value = 22050;
     lowpass.Q.value = MIXER.harvestLowpass.q;
     const worldMusic = c.createGain();
-    lowpass.connect(music).connect(duckGain).connect(worldMusic).connect(master);
+    hushMusic = c.createGain();
+    lowpass.connect(music).connect(duckGain).connect(hushMusic).connect(worldMusic).connect(master);
     sfxBus = c.createGain();
     sfxBus.connect(master);
     const worldSfx = c.createGain();
@@ -228,9 +258,15 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     sceneMusic.connect(musicDuck).connect(master);
     const voice = c.createGain();
     voice.connect(master);
-    sceneNodes = { music: sceneMusic, musicDuck, voice, sfx: sfxBus, worldMusic, worldSfx };
+    worldBus = c.createGain();
+    worldBus.connect(master);
+    ambienceIn = c.createGain();
+    ambienceIn.connect(worldBus);
+    sceneNodes = { music: sceneMusic, musicDuck, voice, sfx: sfxBus, worldMusic, worldSfx, worldAmbience: ambienceIn };
     uiBus = c.createGain();
     uiBus.connect(master);
+    stingerBus = c.createGain();
+    stingerBus.connect(worldMusic);
     reverbSend = c.createGain();
     convolver = c.createConvolver();
     reverbSend.connect(convolver).connect(worldSfx);
@@ -253,6 +289,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     music!.gain.value = MIXER.music * perceptual(st.buses.music);
     sfxBus!.gain.value = MIXER.sfx * perceptual(st.buses.sfx);
     uiBus!.gain.value = MIXER.ui * perceptual(st.buses.ui);
+    worldBus!.gain.value = MIXER.world * perceptual(st.buses.world);
+    stingerBus!.gain.value = MIXER.stinger * sceneMusicGain(st.buses.music);
     sceneNodes!.music.gain.value = MIXER.music * sceneMusicGain(st.buses.music);
     sceneNodes!.voice.gain.value = MIXER.voice * perceptual(st.buses.voice);
   }
@@ -290,6 +328,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     }
     if (st.theme !== null) startTheme(st.theme);
     scene.refresh();
+    ambience.refresh();
+    if (manifest !== null) for (const id of wanted) preloadId(id);
   }
 
   function fetchBuffer(url: string): Promise<AudioBuffer | null> {
@@ -341,6 +381,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const at = ctx.currentTime + MIXER.startOffsetS;
       themeAt = at;
       for (const s of themeSources) s.stop();
+      keepTheme(themeId);
       const baseLoaded = (bufs[0] ?? null) !== null;
       STEMS.forEach((n, i) => {
         const p = stems.get(n)!;
@@ -359,6 +400,21 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       });
       for (const n of STEMS) joinStem(n);   // wanted while the others were on their way
     });
+  }
+
+  /** Decoded themes, the last played at the end: the ones left behind go (a walk through all the zones kept half a gigabyte). */
+  const themesKept: string[] = [];
+  function keepTheme(themeId: string): void {
+    const i = themesKept.indexOf(themeId);
+    if (i >= 0) themesKept.splice(i, 1);
+    themesKept.push(themeId);
+    while (themesKept.length > MIXER.keepThemes + 1) {
+      const refs = manifest?.themes[themesKept.shift()!]?.stems as Partial<Record<StemName, StemRef>> | undefined;
+      for (const n of STEMS) {
+        const r = refs?.[n];
+        if (r !== undefined) forget(urlOf(r));
+      }
+    }
   }
 
   /** Fetches a layer that is to be heard now and lets it in where it would be had it started with the others. */
@@ -411,13 +467,138 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     }
     v.src?.disconnect();
     v.gain?.disconnect();
+    v.air?.disconnect();
     v.panner?.disconnect();
     v.src = null;
     v.gain = null;
+    v.air = null;
     v.panner = null;
     v.live = false;
     v.id = '';
   }
+
+  const forget = (url: string): void => {
+    buffers.delete(url);
+    decoded.delete(url);
+  };
+
+  /** asked for before there was a context or a manifest */
+  const wanted = new Set<string>();
+  function preloadId(id: string): void {
+    for (const c of manifest?.sfx[id]?.clips ?? []) void fetchBuffer(urlOf(c));
+  }
+
+  /** The cooldown and the count of a sound: whether another one may start. */
+  function admitted(key: string, sfxId: string): boolean {
+    const def = manifest?.sfx[sfxId];
+    if (ctx === null || def === undefined) return false;
+    if (now() - (lastPlayed.get(key) ?? -1e9) < MIXER.perIdCooldownMs / 1000) return false;
+    let same = 0;
+    for (const v of voices) if (v.live && v.id === key) same++;
+    return same < Math.min(MIXER.perIdConcurrency, def.maxConcurrent > 0 ? def.maxConcurrent : MIXER.perIdConcurrency);
+  }
+
+  /** A voice for a sound that arrives at `db`: a free one, else that of the least important and then the softest; null when all of them matter more. */
+  function voiceFor(db: number, priority: number, group: SoundGroup | null): Voice | null {
+    let free: Voice | null = null;
+    let worst: Voice | null = null;
+    let worstOfGroup: Voice | null = null;
+    let inGroup = 0;
+    const under = (a: Voice, b: Voice | null): boolean => b === null || a.priority < b.priority || (a.priority === b.priority && a.db < b.db);
+    for (const v of voices) {
+      if (!v.live) {
+        free ??= v;
+        continue;
+      }
+      if (under(v, worst)) worst = v;
+      if (group === null || v.group !== group) continue;
+      inGroup++;
+      if (under(v, worstOfGroup)) worstOfGroup = v;
+    }
+    const give = group !== null && inGroup >= MIXER.groups[group] ? worstOfGroup : free === null ? worst : null;
+    if (give === null) return free;
+    if (give.priority > priority || (give.priority === priority && give.db > db)) return null;
+    freeVoice(give);
+    return give;
+  }
+
+  /** `late`: it waited for its file. `admit`: the cooldown and the count of `key` are asked here (a layer's were asked for all of them). */
+  function start(sfxId: string, at: Vec3 | null, o: PlayOpts, key: string, late: boolean, admit: boolean): void {
+    if (ctx === null || manifest === null) return; // before the first gesture / silent path: a no-op
+    const def = manifest.sfx[sfxId];
+    if (def === undefined || def.clips.length === 0) return;
+    if (admit && !admitted(key, sfxId)) return;
+    const t = now();
+    const rr = o.clip ?? roundRobin.get(sfxId) ?? 0;
+    const url = urlOf(def.clips[rr % def.clips.length]!);
+    const buf = decoded.get(url);
+    if (buf === undefined) {
+      if (late) return;
+      if (admit) lastPlayed.set(key, t);
+      if (o.clip === undefined) roundRobin.set(sfxId, rr + 1);
+      const place = at === null ? null : { x: at.x, y: at.y, z: at.z }; // the caller's may be a scratch vector
+      void fetchBuffer(url).then((b) => {
+        if (b === null || now() - t > MIXER.lateS) st.dropped++;
+        else start(sfxId, place, { ...o, clip: rr }, key, true, false);
+      });
+      return;
+    }
+    const stinger = sfxId.startsWith('ui_stinger_');
+    const ui = def.bus === 'ui' || sfxId.startsWith('ui_');
+    const placed = at !== null && !ui;
+    const dist = placed ? Math.hypot(at.x - listenerX, at.y - listenerY, at.z - listenerZ) : 0;
+    const priority = o.priority ?? 1;
+    const db = def.gainDb + (o.gainDb ?? 0) + (placed ? distanceDb(dist) : 0);
+    if (db < MIXER.inaudibleDb && priority < 2) return;
+    const slot = voiceFor(db, priority, o.group ?? null);
+    if (slot === null) {
+      st.dropped++;
+      return;
+    }
+    if (o.clip === undefined) roundRobin.set(sfxId, rr + 1);
+    let out: AudioNode = stinger ? stingerBus! : ui ? uiBus! : sceneNodes!.worldSfx;
+    if (placed) {
+      const p = ctx.createPanner();
+      // the ear's own filter costs a convolution per voice: only what the player attends to gets it
+      p.panningModel = priority > 0 ? MIXER.panner.panningModel : 'equalpower';
+      p.distanceModel = MIXER.panner.distanceModel;
+      p.refDistance = MIXER.panner.refDistance;
+      p.maxDistance = MIXER.panner.maxDistance;
+      p.rolloffFactor = MIXER.panner.rolloffFactor;
+      p.positionX.value = at.x;
+      p.positionY.value = at.y;
+      p.positionZ.value = at.z;
+      p.connect(out);
+      p.connect(reverbSend!);
+      slot.panner = p;
+      out = p;
+      const hz = airLowpassHz(dist);
+      if (hz !== null) {
+        const air = ctx.createBiquadFilter();
+        air.type = 'lowpass';
+        air.frequency.value = hz;
+        air.Q.value = FLAT_Q_DB;
+        air.connect(p);
+        slot.air = air;
+        out = air;
+      }
+    }
+    const played = playLayer(ctx, buf, o, def.gainDb, out, t);
+    slot.id = key;
+    slot.src = played.src;
+    slot.gain = played.gain;
+    slot.db = db;
+    slot.priority = priority;
+    slot.group = o.group ?? '';
+    slot.live = true;
+    slot.startedAt = t;
+    slot.endsAt = played.end + 0.02;
+    if (admit) lastPlayed.set(key, t);
+    st.played++;
+    if (priority >= 3) ambience.makeRoom(played.end - t);
+  }
+
+  const ambience = createAmbience({ ctx: () => ctx, manifest: () => manifest, out: () => ambienceIn, urlOf, fetchBuffer, forget });
 
   const scene = createSceneAudio({
     ctx: () => ctx,
@@ -428,10 +609,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     fetchBuffer,
     known: (url) => buffers.has(url),
     decoded: (url) => decoded.get(url),
-    forget: (url) => {
-      buffers.delete(url);
-      decoded.delete(url);
-    },
+    forget,
     voicesAudible: () => st.buses.voice > 0 && st.buses.master > 0,
   });
 
@@ -441,6 +619,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     },
 
     scene: scene.api,
+    ambience: ambience.api,
 
     async init(m) {
       manifest = m;
@@ -450,6 +629,9 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         for (const [id, s] of Object.entries(m.sfx)) if (s.bus === 'ui') for (const c of s.clips) void fetchBuffer(urlOf(c)).then(() => id);
         if (st.theme !== null) startTheme(st.theme);
         scene.refresh();
+        ambience.refresh();
+        for (const id of wanted) preloadId(id);
+        wanted.clear();
       }
     },
 
@@ -529,72 +711,40 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       ramp(duckGain!.gain, on ? dbToGain(MIXER.duck.db) : 1, on ? MIXER.duck.attackMs : MIXER.duck.releaseMs);
     },
 
-    play(sfxId, at, rate = 1) {
+    play(sfxId, at, opts) {
       rumbleFor(sfxId); // a controller in hand shakes with it, also before the sound is unlocked
-      if (ctx === null || manifest === null) return; // before the first gesture / silent path: a no-op
-      const def = manifest.sfx[sfxId];
-      if (def === undefined || def.clips.length === 0) return;
-      const t = performance.now();
-      const voice = rate === 1 ? sfxId : `${sfxId}@${rate}`;
-      const last = lastPlayed.get(voice) ?? -1e9;
-      if (t - last < MIXER.perIdCooldownMs) return;
-      let same = 0;
-      for (const v of voices) if (v.live && v.id === voice) same++;
-      if (same >= Math.min(MIXER.perIdConcurrency, def.maxConcurrent > 0 ? def.maxConcurrent : MIXER.perIdConcurrency)) return;
-      const rr = (roundRobin.get(sfxId) ?? 0) % def.clips.length;
-      roundRobin.set(sfxId, rr + 1);
-      const buf = decoded.get(urlOf(def.clips[rr]!));
-      if (buf === undefined) {
-        void fetchBuffer(urlOf(def.clips[rr]!));
-        st.dropped++;
-        return;
+      const o = typeof opts === 'number' ? { rate: opts } : opts ?? NO_OPTS;
+      start(sfxId, at, o, o.key ?? (o.rate === undefined || o.rate === 1 ? sfxId : `${sfxId}@${o.rate}`), false, true);
+    },
+
+    playLayers(layers, at, opts = NO_OPTS) {
+      const first = layers[0];
+      if (first === undefined) return;
+      const key = opts.key ?? first.id;
+      // one sound: the cooldown and the count are its key's, not each layer's
+      if (!admitted(key, first.id)) return;
+      for (const l of layers) {
+        const o = l.opts;
+        start(l.id, at, {
+          ...o, gainDb: (o.gainDb ?? 0) + (opts.gainDb ?? 0), delayS: (o.delayS ?? 0) + (opts.delayS ?? 0), rate: (o.rate ?? 1) * (opts.rate ?? 1),
+          priority: opts.priority ?? o.priority ?? 1, ...(opts.group === undefined ? {} : { group: opts.group }),
+        }, key, false, false);
       }
-      const dist = at === null ? 0 : Math.hypot(at.x - listenerX, at.y - listenerY, at.z - listenerZ);
-      // free voice, else steal the quietest (farthest)
-      let slot: Voice | null = null;
-      for (const v of voices) if (!v.live) { slot = v; break; }
-      if (slot === null) {
-        for (const v of voices) if (slot === null || v.dist > slot.dist) slot = v;
-        if (slot === null || slot.dist < dist) {
-          st.dropped++;
-          return;
-        }
-        freeVoice(slot);
+      lastPlayed.set(key, now());
+    },
+
+    preload(ids) {
+      for (const id of ids) {
+        if (ctx === null || manifest === null) wanted.add(id);
+        else preloadId(id);
       }
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-      const gain = ctx.createGain();
-      gain.gain.value = dbToGain(def.gainDb);
-      src.connect(gain);
-      const bus = def.bus === 'ui' || sfxId.startsWith('ui_') ? uiBus! : sceneNodes!.worldSfx;
-      if (at !== null && bus !== uiBus) {
-        const p = ctx.createPanner();
-        p.panningModel = MIXER.panner.panningModel;
-        p.distanceModel = MIXER.panner.distanceModel;
-        p.refDistance = MIXER.panner.refDistance;
-        p.maxDistance = MIXER.panner.maxDistance;
-        p.rolloffFactor = MIXER.panner.rolloffFactor;
-        p.positionX.value = at.x;
-        p.positionY.value = at.y;
-        p.positionZ.value = at.z;
-        gain.connect(p);
-        p.connect(bus);
-        p.connect(reverbSend!);
-        slot.panner = p;
-      } else {
-        gain.connect(bus);
-      }
-      src.start();
-      slot.id = voice;
-      slot.src = src;
-      slot.gain = gain;
-      slot.dist = dist;
-      slot.live = true;
-      slot.startedAt = now();
-      slot.endsAt = now() + buf.duration / rate;
-      lastPlayed.set(voice, t);
-      st.played++;
+    },
+
+    hush(on) {
+      ambience.api.hush(on);
+      if (ctx === null) return;
+      const h = MIXER.ambience.hush;
+      hushMusic!.gain.setTargetAtTime(on ? dbToGain(h.musicDb) : 1, ctx.currentTime, (on ? h.attackS : h.releaseS) / 3);
     },
 
     setListener(x, y, z, fx, fy, fz) {
@@ -634,7 +784,9 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         else n++;
       }
       st.voices = n;
+      if (n > st.peak) st.peak = n;
       scheduleLoops();
+      ambience.step();
     },
 
     suspend() {
@@ -653,6 +805,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       }
       offVoices();
       scene.dispose();
+      ambience.dispose();
       for (const v of voices) if (v.live) freeVoice(v);
       if (ctx !== null) {
         releaseAudioContext(ctx);

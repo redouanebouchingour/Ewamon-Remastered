@@ -90,6 +90,8 @@ export interface SceneNodes {
   readonly sfx: GainNode;
   readonly worldMusic: GainNode;
   readonly worldSfx: GainNode;
+  /** the surroundings: softer behind a scene, never gone (a scene in a wood is still in a wood) */
+  readonly worldAmbience: GainNode;
 }
 
 export interface SceneAudioControl {
@@ -256,6 +258,7 @@ export function createSceneAudio(d: SceneAudioDeps): SceneAudioControl {
     if (n === null) return;
     d.ramp(n.worldMusic.gain, running ? 0 : 1, ms);
     d.ramp(n.worldSfx.gain, running ? dbToGain(MIXER.scene.worldSfxDb) : 1, ms);
+    d.ramp(n.worldAmbience.gain, running ? dbToGain(MIXER.ambience.sceneDb) : 1, ms);
   }
 
   function duckMusic(): void {

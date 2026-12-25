@@ -107,6 +107,8 @@ export interface AudioSettings {
   readonly master: number;
   readonly music: number;
   readonly sfx: number;
+  /** the surroundings: wind, water, birds, rain, a fire; on its own slider, for whoever wants the hits without the weather */
+  readonly world: number;
   readonly ui: number;
   readonly muteWhenHidden: boolean;
   /**
@@ -201,7 +203,7 @@ export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 export const DEFAULT_SETTINGS: SettingsData = {
   graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
   accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', hud: 'quiet', speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
-  audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
+  audio: { master: 0.8, music: 0.1, sfx: 0.8, world: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
   social: { showChat: true, allowChallenges: true, allowTrades: true, allowDmsFrom: 'everyone' },
 };
@@ -298,7 +300,8 @@ export const useSettingsStore = create<SettingsState>()(
             ...current,
             graphics: { ...current.graphics, ...p.graphics },
             accessibility: readAccessibility({ ...current.accessibility, ...p.accessibility }),
-            audio: { ...current.audio, ...p.audio },
+            // who had turned the sound effects down before the surroundings came, turned them down for this too
+            audio: { ...current.audio, ...p.audio, world: p.audio?.world ?? Math.min(current.audio.world, p.audio?.sfx ?? 1) },
             keybinds: { ...current.keybinds, ...p.keybinds },
             social: { ...current.social, ...p.social },
           };

@@ -64,8 +64,41 @@ export const MIXER = {
   voices: 24,
   perIdCooldownMs: 40,
   perIdConcurrency: 4,
+  /** voices a group of sounds may hold at once (`PlayOpts.group`): a crowd's steps never take the whole table */
+  groups: { step: 7, cry: 6, hit: 8, life: 6, ui: 6 },
+  /** a sound whose file is still on its way plays when it arrives within this (s), and is let go after */
+  lateS: 0.25,
+  /** a sound that would arrive this far under its own level (dB, by distance and gain) is not started unless its priority is 2 or more */
+  inaudibleDb: -42,
+  /** air takes the top off what is far away: open up to `fromM`, an octave less every `octaveM`, never under `floorHz` */
+  air: { fromM: 11, octaveM: 15, topHz: 18000, floorHz: 1800 },
+  /**
+   * The ears: on the line from the lens to the trainer, `pull` of the way to the lens and at most `maxM` from the trainer, so a step at
+   * the trainer's feet is near whether the lens is 6 m or 34 m away, and left and right stay the picture's.
+   */
+  ears: { pull: 0.4, maxM: 3.2 },
   uiSfxDb: { hover: 0, click: -14, error: -10, toast: -12 },
-  ambienceDb: -12,
+  /** the surroundings (`Ambience`: the bed and its layers) at the Surroundings slider's full; the files are at -16 (beds) and -20 LUFS (layers) */
+  world: dbToGain(-9),
+  ambience: {
+    /** a layer eases to a new level and colour with this time constant (s); a silent one gives its source back after `idleS` */
+    easeS: 0.45,
+    idleS: 3,
+    /** the bed of a new place comes in over this (ms) */
+    bedFadeMs: 2600,
+    /** beds and layers kept decoded that nobody hears (a bed is 23 MB) */
+    keepIdle: 3,
+    /** under a sound the player waits for (priority 3): down by this for its length, back over `releaseS` */
+    important: { db: -7, attackS: 0.03, holdS: 0.35, releaseS: 0.9 },
+    /** `hush`: everything holds its breath (the orb wobbles) */
+    hush: { db: -17, musicDb: -6, attackS: 0.5, releaseS: 1.1 },
+    /** behind a cutscene */
+    sceneDb: -9,
+  },
+  /** a stinger is music: it follows the music slider (`sceneMusicGain`), silent at 0 */
+  stinger: dbToGain(-7),
+  /** decoded themes kept beside the one that plays (a theme is up to 60 MB decoded): the zone's under a battle and back */
+  keepThemes: 2,
   /** stems are scheduled this far ahead of their loop point (two alternating sources, never loop = true) */
   scheduleAheadS: 0.2,
   /** all four stems of a theme start together at currentTime + this */
@@ -111,4 +144,18 @@ export function sceneMusicGain(music01: number): number {
 export function reverbKindFor(kind: 'town' | 'route' | 'story' | 'wild', biome: string): 'outdoor' | 'plaza' | 'interior' | 'cave' {
   if (kind === 'story' || biome === 'shrine' || biome === 'rift') return 'cave';
   return kind === 'town' ? 'plaza' : 'outdoor';
+}
+
+/** Gain (dB) of the panner's inverse law at `d` m: 0 up to refDistance. */
+export function distanceDb(d: number): number {
+  const p = MIXER.panner;
+  const x = Math.min(p.maxDistance, Math.max(p.refDistance, d));
+  return -20 * Math.log10((p.refDistance + p.rolloffFactor * (x - p.refDistance)) / p.refDistance);
+}
+
+/** The low-pass of the air at `d` m (Hz); null while it is open. */
+export function airLowpassHz(d: number): number | null {
+  const a = MIXER.air;
+  if (!(d > a.fromM)) return null;
+  return Math.max(a.floorHz, a.topHz * 2 ** (-(d - a.fromM) / a.octaveM));
 }

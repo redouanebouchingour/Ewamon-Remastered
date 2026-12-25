@@ -1316,6 +1316,7 @@ class World implements World3D {
           this.audio.setBus('master', a.master);
           this.audio.setBus('music', a.music);
           this.audio.setBus('sfx', a.sfx);
+          this.audio.setBus('world', a.world);
           this.audio.setBus('ui', a.ui);
         },
         { fireImmediately: true },

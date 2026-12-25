@@ -274,6 +274,7 @@ function AudioTab() {
       <Slider label="Everything" value={a.master} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { master: v })} />
       <Slider label="Music" value={a.music} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { music: v })} />
       <Slider label="Sound effects" value={a.sfx} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { sfx: v })} />
+      <Slider label="Surroundings" value={a.world} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { world: v })} />
       <Slider label="Voices" value={a.voices} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { voices: v })} />
       <Slider label="Menu sounds" value={a.ui} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { ui: v })} />
       <Toggle label="Mute when the tab is hidden" checked={a.muteWhenHidden} onChange={(v) => set('audio', { muteWhenHidden: v })} />
