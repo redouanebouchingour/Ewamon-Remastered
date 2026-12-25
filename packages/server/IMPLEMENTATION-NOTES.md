@@ -2078,14 +2078,6 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - **Every won fight counts** but arena training and the Dreamrift, which write nothing at all. A catch is a won fight. Raids have a session of their own and do not count yet.
 - `healed()` stays pure; `worn` is asked before it, in the same transaction.
 
-## A herd hears its own (2026-12-24, SPEC §30.3.9)
-
-- `WildDirector.react` tells the rest of a shy or docile herd (`warn`, within `WILD.herdHearR`) when one of it takes fright: they look up at the
-  same trainer and run `herdEchoMs` after each other. Before, each creature noticed for itself, and half a herd grazed on beside a trainer the
-  other half ran from. No draw of the rng: every seeded stream is what it was.
-- `POST /sights/:id` (`rest/routes/scenes.ts`) keeps `seen:sight:<id>`. The client says it saw one; the server only checks that there is such a
-  sight and that its flag is held (the serpent waits for the title). Nothing is paid for it, so there is nothing to gain by lying.
-
 ## A rematch that has learned (2026-12-25, SPEC §30.4.4)
 
 - `game/rematch.ts` reads the last won battle against that trainer from `battle_history`, replays it with core and counts the damage per creature. The
@@ -2106,6 +2098,13 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
   up to 1.4 s: measure both ways before widening either.
 - `flightUntil` (the updraft's hold) is reused for the three seconds on the perch.
 
+## A herd hears its own (2026-12-24, SPEC §30.3.9)
+
+- `WildDirector.react` tells the rest of a shy or docile herd (`warn`, within `WILD.herdHearR`) when one of it takes fright: they look up at the
+  same trainer and run `herdEchoMs` after each other. Before, each creature noticed for itself, and half a herd grazed on beside a trainer the
+  other half ran from. No draw of the rng: every seeded stream is what it was.
+- `POST /sights/:id` (`rest/routes/scenes.ts`) keeps `seen:sight:<id>`. The client says it saw one; the server only checks that there is such a
+  sight and that its flag is held (the serpent waits for the title). Nothing is paid for it, so there is nothing to gain by lying.
 ## Fair play (2026-12-25, SPEC §30.7.5)
 
 What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-rooms.test.ts` (rooms, battles, seats),

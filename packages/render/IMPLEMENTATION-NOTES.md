@@ -4092,8 +4092,11 @@ colours (`sketch.ts`) and the real thing takes over from where the player stands
 - **Crystals** (`dressing.ts` `CUT`): `ring_light`, `void_glass` and `lightning_glass` are cut like the Rift's shards; as even light they were white paper. The lamps of
   the shrine and storm sets go through `shard` too, half as bright again (`LAMP_GAIN`).
 - **`SurfaceExtras.matte`**: metal underfoot. The roads of the Eclipse shrine (`star_iron`) and the Celestial Spire (`gold_leaf`) glittered in every texel.
+- **The Celestial Spire's road** is `lichen_stone` in a tone of its own (`Palette.stoneTone`, `setTone` on a stone): slabs that were gilded once, the lichen's patches as what is
+  left of the gold, dust in the joints. Plain `gold_leaf`, matte, was a strip of yellow paint. A stone's tone goes into its albedo's scale and bias (`SurfaceParams.dye`): no
+  uniform, no program; the next zone's palette gives it back.
+- **Reeds and far grass** are blades (`grove.ts` `reedClump`, `nature.ts` `FAR_BLADES`): no tier of any grass draws the whole card any more but the ground tuft's far one.
 - `wet_flagstone` has `albedoSoft` 0.62: a white net lay over Stormrook's roads. Skyrend's lamp is #ffc27a, no longer salmon: on moonlit snow that was pink.
-- Not repaired: the reeds of `mire_boardwalk` and the far tier of tall grass are whole cards with a straight top (the nature session was asked).
 
 ## A frame on a laptop (2026-12-24, not in the SPEC)
 

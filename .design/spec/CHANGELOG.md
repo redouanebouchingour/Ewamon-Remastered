@@ -11,15 +11,15 @@ Why: the lake that is called a mirror showed only sky, the hills behind it stood
 Evidence: render `vista.test`; five of Utopia's roads and its lake by day, the lake at dusk and at night, at quality low in the sandbox; GPU time in pairs in render `IMPLEMENTATION-NOTES.md`.
 Affects: `packages/render/src/{materials/{waterMirror,graph}.ts,zone/{vista,vistaBuild,vistaPlaces,vistaShapes,system}.ts}`.
 
-## 2026-12-25 · `30-server-netcode.md` §30.4.3 · The Dex knows every foe that stood there, once a battle
-Why: the second foe of a doubles battle and the lead of another trainer were fought and beaten without the Dex hearing of them.
-Evidence: server `doubles.test`.
-Affects: `packages/server/src/rooms/battleSession.ts`.
-
 ## 2026-12-25 · `20-client.md` §20.5.14 · Ewa Utopia: fliers, herds, and the first look
 Why: from a height nothing moved in Ewa Utopia that was worth flying to, and whoever walked in for the first time stood in a wood and saw a wood.
 Evidence: content `utopia-life.test`; client `wild-utopia.test`, `wild-life-views.test`, `arrival-shot.test`; filmed and measured in the real client at quality low, by day and on a rainy night.
 Affects: `packages/content/src/data/utopiaLife.ts`; `packages/client/src/{app/PlayShell.tsx,scene/{arrivalShot,World3D}.ts,scene/wild/{utopia,group,WildLifeViews}.ts}`.
+
+## 2026-12-25 · `30-server-netcode.md` §30.4.3 · The Dex knows every foe that stood there, once a battle
+Why: the second foe of a doubles battle and the lead of another trainer were fought and beaten without the Dex hearing of them.
+Evidence: server `doubles.test`.
+Affects: `packages/server/src/rooms/battleSession.ts`.
 
 ## 2026-12-25 · `10-render.md` §10.5.14 · The far land
 Why: past the camera's 220 m the land simply ended, and from the back of a flier Ewa Utopia was a green plate in pale nothing. There is a horizon now; on the eight routes it shows the town the road leads to.
@@ -30,11 +30,6 @@ Affects: `packages/render/src/{zone/{vista,vistaBuild,vistaPlaces,vistaShapes,bu
 Why: the Dex says that Marmettle whistles when somebody starts the climb and that one of twelve mugs is asleep; now both can be met. The whistle also tells a trainer on the Ascent that another one has come.
 Evidence: content `wildlife.test`, `ambientCreatures.test`; client `wild-life.test`, `wild-life-views.test` (thirty arrivals, one whistle), `standing-creatures.test`. Not seen in a browser yet.
 Affects: `packages/content/src/{wildlifeCheck,ambientCheck,interiors}.ts`, `data/{wildlife,ambientCreatures,mugs}.ts`; `packages/client/src/scene/{World3D,AmbientCreatureViews}.ts`, `scene/wild/{group,herd,sim,WildLifeViews}.ts`; `packages/render/src/{sprites/creatureRig,stage/taleThings}.ts`; Marmug's rig (`sleep`).
-
-## 2026-12-25 · `00-spine.md` §3.37, §4 (wire); `10-render.md` §10.7.17; `20-client.md` §20.4.20; `30-server-netcode.md` §30.3.17 · The walk home in Vesperveil
-Why: the town of the dark had nothing to do after dark. One thing per gym town, like the bells, the anvil and the night line: this one is walking slowly, listening and not looking round, by the rule of Nyx's hall (two of light, two of dark).
-Evidence: content `homeward.test`; server `homeward-room.test`; render `homeward.test`; client `homeward.test`. Not seen in a browser yet.
-Affects: content `data/homeward.ts`, `homeward.ts`, `scenes/vesperveil.ts`; persist migration 0045; server `rooms/homeward.ts`; render `worldfx/homeward.ts`; client `scene/HomewardViews.ts`, `world/HomewardHud.tsx`.
 
 ## 2026-12-25 · `10-render.md` §10.2.4, §10.5.4 · A landmark goes whole, and stands where one is stopped
 Why: the camera left half a forge, a band of stone and strips of a stall's roof hanging before the player, and what wore a ground surface never gave way at all. Outside the towns a trainer waded knee-deep through the Eclipse Engine's steps, a pylon stood in the middle of Galvan's road, the lava bridge lay across nothing, the Rift's pit was under the soil.
@@ -47,20 +42,25 @@ Why: a database that restarts in the wrong second leaves it open whether a win, 
 Evidence: server `crash.test`, `roamer.test`; persist `migrations.test`.
 Affects: `packages/server/src/rooms/{battleSession,raidSession,ZoneRoom}.ts`, `packages/server/src/game/{savedCatch,roamerTrail}.ts`, `packages/persist/src/{db.ts,repos/audit.ts}`.
 
-## 2026-12-25 · `00-spine.md` §3.3, §4.7; `30-server-netcode.md` §30.4.4; `20-client.md` §20.9.9c · A rematch pays in full once a week
-Why: somebody who beat the twelve again every day took 87,750 a day from them, half of all money after the title. The first win of the week keeps what it paid; the next ones are for practice, and the player reads so before the fight. A tower keeper's fight turns and ends like a leader's. The hall rule in words no longer lies over a tall creature's plate.
-Evidence: content `rematch-pay.test`; server `postgame.test` (a Monday, a Tuesday, the next Monday); client `postgame.test`; `sim:money`.
-Affects: `packages/content/src/{rematchPay,data/league,index}.ts`; `packages/persist/src/repos/progress.ts`; `packages/protocol/src/rest.ts`; `packages/server/{scripts/money-week.ts,src/{rest/routes/me,rooms/battleSession}.ts}`; `packages/client/src/{scene/{dialogue,World3D},state/{session,rematches,ui},battle/{foe,BattleController}}.ts`, `src/world/DialogueBox.{tsx,module.css}`.
+## 2026-12-25 · `00-spine.md` §3.37, §4 (wire); `10-render.md` §10.7.17; `20-client.md` §20.4.20; `30-server-netcode.md` §30.3.17 · The walk home in Vesperveil
+Why: the town of the dark had nothing to do after dark. One thing per gym town, like the bells, the anvil and the night line: this one is walking slowly, listening and not looking round, by the rule of Nyx's hall (two of light, two of dark).
+Evidence: content `homeward.test`; server `homeward-room.test`; render `homeward.test`; client `homeward.test`. Not seen in a browser yet.
+Affects: content `data/homeward.ts`, `homeward.ts`, `scenes/vesperveil.ts`; persist migration 0045; server `rooms/homeward.ts`; render `worldfx/homeward.ts`; client `scene/HomewardViews.ts`, `world/HomewardHud.tsx`.
+
+## 2026-12-25 · `10-render.md` §10.5.13; `20-client.md` §20.10.3 · Ewa Utopia loads what is near first
+Why: Ewa Utopia asked for 72 surfaces and 52.3 MB before a player had walked a step, 27 of them worn by nothing. What is near loads first, and what nobody can tell apart does not load.
+Evidence: render `texture-stream.test`; client `neighbour-prefetch.test`; the same views in one page, streamed and with everything loaded, at quality low and medium.
+Affects: `packages/render/src/{zone/{textureStream,builder,system}.ts,renderer.ts,defaults.ts}`; `packages/client/src/scene/{prefetch,World3D}.ts`.
 
 ## 2026-12-25 · `20-client.md` §20.7.1, §20.7.3 · A sound can be let go by its key
 Why: whoever passes over the turning point of a leader's fight heard its boom a second later, over the next move. The graph named the panner that was replaced the same day.
 Evidence: client `audio-voices.test`, `soundscape.test`, `landmarks.test`.
 Affects: `packages/client/src/audio/{AudioDirector,worldSound,landmarks}.ts`; `.design/audio-bible.md` 13.8 to 13.11.
 
-## 2026-12-25 · `10-render.md` §10.5.13; `20-client.md` §20.10.3 · Ewa Utopia loads what is near first
-Why: Ewa Utopia asked for 72 surfaces and 52.3 MB before a player had walked a step, 27 of them worn by nothing. What is near loads first, and what nobody can tell apart does not load.
-Evidence: render `texture-stream.test`; client `neighbour-prefetch.test`; the same views in one page, streamed and with everything loaded, at quality low and medium.
-Affects: `packages/render/src/{zone/{textureStream,builder,system}.ts,renderer.ts,defaults.ts}`; `packages/client/src/scene/{prefetch,World3D}.ts`.
+## 2026-12-25 · `00-spine.md` §3.3, §4.7; `30-server-netcode.md` §30.4.4; `20-client.md` §20.9.9c · A rematch pays in full once a week
+Why: somebody who beat the twelve again every day took 87,750 a day from them, half of all money after the title. The first win of the week keeps what it paid; the next ones are for practice, and the player reads so before the fight. A tower keeper's fight turns and ends like a leader's. The hall rule in words no longer lies over a tall creature's plate.
+Evidence: content `rematch-pay.test`; server `postgame.test` (a Monday, a Tuesday, the next Monday); client `postgame.test`; `sim:money`.
+Affects: `packages/content/src/{rematchPay,data/league,index}.ts`; `packages/persist/src/repos/progress.ts`; `packages/protocol/src/rest.ts`; `packages/server/{scripts/money-week.ts,src/{rest/routes/me,rooms/battleSession}.ts}`; `packages/client/src/{scene/{dialogue,World3D},state/{session,rematches,ui},battle/{foe,BattleController}}.ts`, `src/world/DialogueBox.{tsx,module.css}`.
 
 ## 2026-12-25 · `00-spine.md` §4.7 · The box for the Healers
 Why: a week after the title a trainer has bought everything there is; money needs somewhere to go that has no end and makes nobody stronger.
