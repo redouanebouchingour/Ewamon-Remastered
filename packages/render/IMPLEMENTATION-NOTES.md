@@ -4089,6 +4089,12 @@ tenths of the GPU's frame was the one scene pass, and four fifths of that the ar
 - **Shader builds beside the game** (`compilePace.ts`). three builds a program in three stages of 25 to 40 ms and all three fell between the same two
   frames; in a background run each stage now waits for a frame. (The attempt of 2026-12-19 changed `scheduler.yield` for everybody; this
   one is per build, and off as soon as somebody waits for the zone.)
+- **Lamps** (`lighting/layout.ts`): a pixel out of a lamp's range, outside its cone or turned away from it skips the lamp. At 22:00 Mirevale went from
+  34 to 24 ms and Skyrend from 40 to 26.
+- **What stays dear**: a hall fight. Floor and walls are one layer of stone that fills the picture, so there is nothing hidden to skip (flat colour: x0.17 of the
+  scene pass; without the hall x0.75; without the ring x0.77). The ring drawn before the floor under it takes 14 % off the GPU's frame (measured, not
+  built in: `stage/battleStage.ts`, `renderOrder = -1` on ring and curb). Texture filtering 2 instead of 8 gave about 6 % outdoors: not worth the blur.
+  The WebGL 2 fallback gained as much as WebGPU (Mire Route 23.5 to 47.1 fps).
 - **A clock for the GPU** (`gpuClock.ts`): one frame in six, timestamps on its passes, in buffers made once. The client's governor steers by it.
 - **Auto quality** (`recommendedQuality`): weak and old families start `low`, families that hold weak and strong cards alike (AMD RDNA, NVIDIA Pascal,
   Apple) start `medium` instead of `high`; the client corrects it from its own measurements.
