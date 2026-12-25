@@ -11,6 +11,7 @@ import { HOUSING_LOCAL } from '../layout.js';
 import { Parts, beam, box, card, extrude, lathe, propGeo, trs, type V3 } from '../geo.js';
 import { createPrng } from '../prng.js';
 import type { PropGeo } from '../types.js';
+import { shard } from './dressing.js';
 import { buildRock } from './nature.js';
 
 const TAU = Math.PI * 2;
@@ -115,17 +116,20 @@ export function buildBeacon(st: PropStyle, _seed: number): PropGeo {
   }, [st.stone, st.housingGlass, st.metal]);
 }
 
+/** A crystal that lights the road shines more than one that grows beside it. */
+const LAMP_GAIN = 1.5;
+
 /** Crystal housing: a faceted crystal on a carved stone stand (HOUSING_LOCAL.crystal). */
 export function buildCrystal(st: PropStyle, seed: number): PropGeo {
   const p = createPrng(seed);
   const cy = HOUSING_LOCAL.crystal[1];
   return tiered((parts) => {
     lathe(parts, st.stone, [[0.42, -0.2], [0.42, 0.1], [0.3, 0.2], [0.16, 0.3], [0.13, cy - 0.5], [0.24, cy - 0.38], [0.26, cy - 0.3], [0.001, cy - 0.28]], { segments: 8, smooth: false });
-    lathe(parts, st.crystal, [[0.001, cy - 0.32], [0.14, cy - 0.12], [0.16, cy + 0.12], [0.001, cy + 0.42]], { segments: 5, smooth: false, phase: p.next() * TAU });
+    shard(parts, st.crystal, [[0.001, cy - 0.32], [0.14, cy - 0.12], [0.16, cy + 0.12], [0.001, cy + 0.42]], 5, 0, new Matrix4(), { phase: p.next() * TAU, gain: LAMP_GAIN });
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * TAU + p.next();
       const m = trs(Math.cos(a) * 0.12, cy - 0.28, Math.sin(a) * 0.12, a).multiply(new Matrix4().makeRotationZ(0.45));
-      lathe(parts, st.crystal, [[0.001, 0], [0.05, 0.06], [0.05, 0.16], [0.001, 0.28]], { segments: 4, smooth: false }, m);
+      shard(parts, st.crystal, [[0.001, 0], [0.05, 0.06], [0.05, 0.16], [0.001, 0.28]], 4, -a, m, { gain: LAMP_GAIN });
     }
   }, [st.stone, st.crystal]);
 }

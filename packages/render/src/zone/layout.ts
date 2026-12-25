@@ -451,7 +451,7 @@ export const BIOME_LIGHTS: Readonly<Record<string, BiomeLightStyle>> = {
   marrow: { kind: 'lamp', generator: 'lantern', color: '#ffc766', intensity: 40, range: 12, flicker: null },
   vesper: { kind: 'candle', generator: 'candle', color: '#ffd08a', intensity: 12, range: 8, flicker: { amplitude: 0.1, hz: 7 } },
   forge: { kind: 'brazier', generator: 'brazier', color: '#ff7a2a', intensity: 22, range: 10, flicker: { amplitude: 0.12, hz: 5 } },
-  sky: { kind: 'lantern', generator: 'lantern', color: '#ff9a6a', intensity: 36, range: 12, flicker: null },
+  sky: { kind: 'lantern', generator: 'lantern', color: '#ffc27a', intensity: 36, range: 12, flicker: null },   // it was salmon, and on moonlit snow that is pink
   capital: { kind: 'lamp', generator: 'lantern', color: '#fff0c8', intensity: 44, range: 13, flicker: null },
   shrine: { kind: 'crystal', generator: 'crystal', color: '#7be0d0', intensity: 18, range: 10, flicker: null },
   rift: { kind: 'crystal', generator: 'crystal', color: '#b46bff', intensity: 16, range: 10, flicker: null },

@@ -207,13 +207,16 @@ export function applyPlaceholderParams(p: SurfaceParams, def: SurfaceDef): void 
   p.metalScale.value = 0; p.metalBias.value = def.metalness;
 }
 
+/** What `SurfaceExtras.matte` draws the roughness to. */
+const MATTE_ROUGH = 0.9;
+
 /** Uniform values once the baked set is bound (deviation 4); `metres` from the manifest entry. */
-export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1, albedoSoft = 0): void {
+export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1, albedoSoft = 0, matte = 0): void {
   if (typeof albedoCal === 'number') p.albedoScale.value.set(albedoCal, albedoCal, albedoCal); else p.albedoScale.value.set(...albedoCal);   // M3 review fixes: high-albedo calibration (SurfaceExtras.albedoCal)
   linearRgb(def.albedo, p.albedoBias.value).multiply(p.albedoScale.value).multiplyScalar(albedoSoft);   // SurfaceExtras.albedoSoft
   p.albedoScale.value.multiplyScalar(1 - albedoSoft);
-  p.roughScale.value = 1; p.roughBias.value = 0;
-  p.metalScale.value = def.metalness > 0 ? 1 : 0; p.metalBias.value = 0;   // §10.2.4: orm.b × (metal > 0 ? 1 : 0)
+  p.roughScale.value = 1 - matte; p.roughBias.value = matte * MATTE_ROUGH;   // SurfaceExtras.matte
+  p.metalScale.value = def.metalness > 0 ? 1 - matte : 0; p.metalBias.value = 0;   // §10.2.4: orm.b × (metal > 0 ? 1 : 0)
   p.tileScale.value = 1 / (metres > 0 ? metres : defaultMetres(def));
 }
 

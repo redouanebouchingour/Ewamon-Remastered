@@ -4065,6 +4065,18 @@ come apart course by course. Nothing about the rule has to be looked up while th
 - The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
   battle's: trainers stand off the axis and the first try had every leader in profile.
 
+## A walk past 17 places at four hours (2026-12-25, not in the SPEC)
+
+136 pictures at `low` in the adventure view (6:24, noon, 18:42, 22:00), looked at side by side; the ugliest were repaired.
+
+- **Amber ground at night**: the window code began at a texture coordinate of 64 and the ground is mapped in world metres, so all of it east of x = 64 was a lit
+  window's sill. The code begins at 1,088 (`WINDOW_FROM`). Anything new that carries a code in a uv: mind what is mapped in metres.
+- **Crystals** (`dressing.ts` `CUT`): `ring_light`, `void_glass` and `lightning_glass` are cut like the Rift's shards; as even light they were white paper. The lamps of
+  the shrine and storm sets go through `shard` too, half as bright again (`LAMP_GAIN`).
+- **`SurfaceExtras.matte`**: metal underfoot. The roads of the Eclipse shrine (`star_iron`) and the Celestial Spire (`gold_leaf`) glittered in every texel.
+- `wet_flagstone` has `albedoSoft` 0.62: a white net lay over Stormrook's roads. Skyrend's lamp is #ffc27a, no longer salmon: on moonlit snow that was pink.
+- Not repaired: the reeds of `mire_boardwalk` and the far tier of tall grass are whole cards with a straight top (the nature session was asked).
+
 ## A frame on a laptop (2026-12-24, not in the SPEC)
 
 Measured in the real client (production build, `node scripts/measure-frames.mjs`), quality `low`, 1440 x 844, Intel UHD of a 13th-gen Core: nine

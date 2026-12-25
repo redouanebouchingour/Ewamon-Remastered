@@ -39,6 +39,11 @@ export interface SurfaceExtras {
    * barnacles of the coast's roads read as noise, the pits of cloud stone as mould) keeps its relief and loses the din.
    */
   readonly albedoSoft?: number;
+  /**
+   * 0..1: a metal that lies underfoot. Its share of metal goes down by this much and its roughness up toward matte: a road of polished iron or
+   * gold leaf glitters in every texel, and from eye level that is noise.
+   */
+  readonly matte?: number;
   /** World effects (§10.7.8): walkers push this card aside (the tall grass card: tall grass, tufts, clumps). */
   readonly pushable?: boolean;
   /** World effects (§10.7.8), water only: shore foam and caustics strengths 0..1 (default 0.6 each). */
@@ -71,6 +76,10 @@ export const SURFACE_EXTRAS: Readonly<Partial<Record<SurfaceId, SurfaceExtras>>>
   // the lichen lay on Vesperveil's roads and walls like spilt paint
   lichen_stone: { albedoSoft: 0.45 },
   bone_chalk: { albedoCal: 0.86 },
+  // the light edge of every stone drew a white net over the roads of Stormrook
+  wet_flagstone: { albedoSoft: 0.62 },
+  star_iron: { matte: 0.55 },
+  gold_leaf: { albedoCal: [0.86, 0.8, 0.86], matte: 0.26 },
   plaza_pale_stone: { albedoCal: 0.84 },
   sun_marble: { albedoCal: 0.86 },
 });

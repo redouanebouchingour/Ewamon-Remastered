@@ -236,6 +236,10 @@ export function screeClusters(half: number, style: DressingStyle, salt: number, 
  */
 const CUT: Readonly<Partial<Record<SurfaceId, { readonly foot: number; readonly dim: number; readonly lit: number; readonly tip: number }>>> = {
   rift_shard: { foot: 0.1, dim: 0.16, lit: 0.5, tip: 0.85 },
+  // paler and brighter by themselves: less of it, or every face is white again
+  ring_light: { foot: 0.03, dim: 0.05, lit: 0.17, tip: 0.42 },
+  void_glass: { foot: 0.05, dim: 0.08, lit: 0.3, tip: 0.7 },
+  lightning_glass: { foot: 0.04, dim: 0.06, lit: 0.2, tip: 0.5 },
 };
 
 /** A band of a shard that ends under this share of its height is its foot, one that starts over the other its tip. */

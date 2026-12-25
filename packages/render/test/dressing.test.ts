@@ -37,7 +37,7 @@ describe('crystal shards', () => {
     }
   });
   it('any other surface keeps its own colour throughout', () => {
-    expect(new Set(faces(buildShard('void_glass', 7).lod0).map((f) => f.k.toFixed(4))).size).toBe(1);
+    expect(new Set(faces(buildShard('gypsum_crystal', 7).lod0).map((f) => f.k.toFixed(4))).size).toBe(1);
   });
 });
 
