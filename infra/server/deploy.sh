@@ -30,6 +30,18 @@ git -C "$REPO" clean -fdq
 SHA=$(git -C "$REPO" rev-parse --short HEAD)
 echo "tag $TAG, commit $SHA: $(git -C "$REPO" log -1 --format=%s)"
 
+# These files are copied to this machine by hand: a tag must not be able to change what root runs here. When the tag has newer ones, stop
+# before anything is touched, so the game goes on as it was and nobody wonders later why a new switch does nothing.
+STALE=()
+for f in Dockerfile compose.yml deploy.sh backup.sh; do
+  cmp -s <(tr -d '\r' < "$REPO/infra/server/$f") <(tr -d '\r' < "$ROOT/$f") || STALE+=("$f")
+done
+if [ "${#STALE[@]}" -gt 0 ] && [ "${EWAMON_KEEP_FILES:-}" != 1 ]; then
+  echo "NOT deployed: ${STALE[*]} in $ROOT differ from the ones in $TAG."
+  echo "Look at them, copy them from $REPO/infra/server to $ROOT and run: ewamon-deploy. Different on purpose: EWAMON_KEEP_FILES=1 ewamon-deploy"
+  exit 1
+fi
+
 # The client build wants about as much memory as the NPC model holds (3 GB), and the machine has 8 and no swap. With both, the kernel
 # kept throwing files out of memory and reading them back: 430 MB a second for ten minutes, and nobody could play (v0.8.26,
 # 2026-12-24). The model rests while we build; NPCs speak their templated lines meanwhile. The last step brings it back, and so do
@@ -38,6 +50,9 @@ echo "tag $TAG, commit $SHA: $(git -C "$REPO" log -1 --format=%s)"
 COMPOSE=(docker compose -f "$ROOT/compose.yml" --env-file "$ROOT/.env")
 trap '"${COMPOSE[@]}" start llm > /dev/null 2>&1 || true' EXIT
 "${COMPOSE[@]}" stop llm || true
+
+# the way back, for the health check below
+if docker image inspect ewamon/server:latest > /dev/null 2>&1; then docker tag ewamon/server:latest ewamon/server:previous; fi
 
 docker build --quiet --target deps -t ewamon/deps:latest "$REPO"
 docker build --quiet -f "$ROOT/Dockerfile" --target server -t ewamon/server:latest "$REPO"
@@ -61,6 +76,9 @@ if [ -d "$WWW/assets" ]; then
   )
 fi
 
+# the database as it is before this version's migrations
+bash "$ROOT/backup.sh"
+
 # everything but the model: it reads 3 GB from the disk when it starts, and right now everybody who was playing comes back
 mapfile -t GAME < <("${COMPOSE[@]}" config --services | grep -vx llm)
 [ "${#GAME[@]}" -gt 0 ] || { echo "compose.yml names no services"; exit 1; }
@@ -68,7 +86,17 @@ mapfile -t GAME < <("${COMPOSE[@]}" config --services | grep -vx llm)
 
 for i in $(seq 1 90); do
   if curl -fs -o /dev/null http://127.0.0.1:4000/health; then break; fi
-  if [ "$i" = 90 ]; then echo "server did not become healthy"; docker compose -f "$ROOT/compose.yml" logs --tail 80 server; exit 1; fi
+  if [ "$i" = 90 ]; then
+    echo "server did not become healthy"
+    "${COMPOSE[@]}" logs --tail 80 server
+    # Nobody has played this version yet and migrations only add, so the last one can take over again while somebody reads the log.
+    if docker image inspect ewamon/server:previous > /dev/null 2>&1; then
+      docker tag ewamon/server:previous ewamon/server:latest
+      "${COMPOSE[@]}" up -d server
+      echo "NOT deployed: $TAG does not start. The version before it runs again."
+    fi
+    exit 1
+  fi
   sleep 2
 done
 

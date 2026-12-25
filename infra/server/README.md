@@ -10,7 +10,7 @@ Ubuntu 26.04, Docker + Compose, Caddy on the host (TLS), ufw (22, 80, 443 open).
 | `/opt/ewamon/Dockerfile` | `Dockerfile` | `server` image + `site` (the built client) on top of the repo's `deps` target |
 | `/opt/ewamon/deploy.sh` (`ewamon-deploy`) | `deploy.sh` | check out the newest tag → build → `up -d` → health check → swap `/srv/ewamon/www` |
 | `/opt/ewamon/hook.py` | `hook.py` | deploy trigger on 127.0.0.1:9000 (`ewamon-hook.service`, user `ewahook`) |
-| `/opt/ewamon/backup.sh` | `backup.sh` | nightly pg_dump at 04:15 into `/opt/ewamon/backups` (14 kept) |
+| `/opt/ewamon/backup.sh` | `backup.sh` | pg_dump into `/opt/ewamon/backups`, nightly at 04:15 and before every deploy (21 kept); how to restore stands in its head |
 | `/etc/caddy/Caddyfile` | `Caddyfile` | `/` static client, `/api` `/colyseus` `/npc/llm` `/_deploy` proxied |
 | `/etc/systemd/system/ewamon-*` | `systemd/` | hook, deploy (+ path trigger), backup timer |
 | `/opt/ewamon/.env`, `hook.env` | (server only) | Postgres password, JWT secret, origins; webhook secret + deploy token |
@@ -27,6 +27,16 @@ Ubuntu 26.04, Docker + Compose, Caddy on the host (TLS), ufw (22, 80, 443 open).
 - **By hand over HTTPS**: `curl -X POST https://ewamon.com/_deploy/run -H "Authorization: Bearer $DEPLOY_TOKEN"`
 - **Status**: `curl https://ewamon.com/_deploy/status -H "Authorization: Bearer $DEPLOY_TOKEN"`
 - **On the server**: `ewamon-deploy`, log in `/opt/ewamon/logs/deploy.log` (also `journalctl -u ewamon-deploy`).
+
+**Before a tag, look whether files here changed since the last one** (`git diff <last tag>..HEAD --stat -- infra/server`). They do not travel with a tag: copy them
+first. From the `deploy.sh` of 25 December 2026 on, a deploy compares `Dockerfile`, `compose.yml`, `deploy.sh` and `backup.sh` with the tag's and stops before it touches
+anything when they differ (`EWAMON_KEEP_FILES=1 ewamon-deploy` for a difference that is meant).
+
+**When a version does not start**, the deploy puts the previous image back by itself (`ewamon/server:previous`) and says so in the log; the site never changed.
+
+**Going back once people have played a version** is another matter: an older server does not know the species that came with the newer one, and whoever has one in
+the party can neither battle nor heal. After v0.8.26 (Periwick, Glowhelk, Beaconch, Gampire, Marmug, Marmettle) repair forward with a new tag, or restore the dump that was made before
+the deploy and lose what was played since.
 
 The hook only creates `/opt/ewamon/state/pending`; `ewamon-deploy.path` starts the deploy. A push during a deploy
 queues one more run. The new client bundle goes live only after the new server answers `/health`.
