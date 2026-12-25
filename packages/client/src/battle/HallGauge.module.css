@@ -1,9 +1,10 @@
 /* A leader's hall rule (HallGauge.tsx), Broadcast UI: one carbon strip high over the arena, the rule's name a paper label, the pips in
-   the one orange. The leader's own lines (BattleBanner) take the row below. */
+   the one orange. The leader's own lines (BattleBanner) take the row below. The rule in words is a lower third, bottom left above the command
+   deck: under the strip it lay over the plate of whoever is tall. */
 .layer {
   position: absolute;
   inset-inline: 0;
-  inset-block-start: calc(var(--hud-top) + var(--s-3));
+  inset-block: calc(var(--hud-top) + var(--s-3)) 0;
   z-index: var(--z-panel);
   display: flex;
   flex-direction: column;
@@ -80,7 +81,10 @@
 }
 
 .rule {
-  max-inline-size: min(560px, calc(100% - 48px));
+  position: absolute;
+  inset-block-end: calc(var(--s-6) + var(--deck-h) + var(--s-4));
+  inset-inline-start: var(--s-7);
+  max-inline-size: min(560px, calc(50% - var(--s-7)));
   margin: 0;
   padding: var(--s-2) var(--s-4) var(--s-3);
   background: var(--bg-0);
@@ -88,7 +92,7 @@
   font-family: var(--face-text);
   font-size: var(--t-body);
   line-height: var(--lh-body);
-  text-align: center;
+  text-align: start;
   visibility: hidden;
   opacity: 0;
 }
@@ -110,7 +114,12 @@
   }
 }
 
-/* a phone: between the two plates */
+/* a phone: between the two plates, the rule under its strip */
+:global(:root[data-phone]) .rule {
+  position: static;
+  text-align: center;
+}
+
 :global(:root[data-phone]) :is(.gauge, .rule) {
   max-inline-size: 290px;
   min-inline-size: 0;

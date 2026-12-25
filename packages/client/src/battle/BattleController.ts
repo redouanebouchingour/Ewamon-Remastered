@@ -61,7 +61,7 @@ import { actionErrorLabel } from './labels';
 import type { BossBeat } from './boss';
 import { pickWinShot } from './winShot';
 import type { WinShotKind } from '@ewa/render';
-import { foeIdentity, foeOfState } from './foe';
+import { foeIdentity, foeOfState, isBoss } from './foe';
 import { encounterFxOf } from './encounter';
 import { hasFaceoff } from './faceoff';
 import type { FoeIdentity } from './foe';
@@ -529,7 +529,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       sides: st.sides.map((sd, i) => (i !== seat ? sd : { ...sd, party: sd.party.map((b, slot) => (formNow.has(slot) ? { ...b, form: formNow.get(slot)! } : b)) })) as unknown as BattleState['sides'],
     };
     const heard = battleMood(formed, seat, (slot) => hpNow[seat]?.[slot] ?? side.party[slot]?.creature.hp ?? 0, deps.content);
-    const next: BattleMood = foe?.league == null ? heard : { ...heard, hall: turnedDone || midLastDone ? 'turned' : 'held' };
+    const next: BattleMood = !isBoss(foe) ? heard : { ...heard, hall: turnedDone || midLastDone ? 'turned' : 'held' };
     if (sameMood(mood, next)) return;
     mood = next;
     view?.setMood?.(next);
@@ -737,8 +737,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     bondOf: (r, form) => bandOf(st, r, deps.content, form),
     sendOutOf: (r) => throwsOrbs(st, r.side),
     foeChooses: st.sides[seat === 0 ? 1 : 0].kind === 'player',
-    winShot: foe?.league == null && st.format !== 'wild' && st.format !== 'raid',
-    ...(foe?.league != null ? { boss: { turn: !turnedDone && st.turn > 0, partySize: st.sides[seat === 0 ? 1 : 0].party.length } } : {}),
+    winShot: !isBoss(foe) && st.format !== 'wild' && st.format !== 'raid',
+    ...(isBoss(foe) ? { boss: { turn: !turnedDone && st.turn > 0, partySize: st.sides[seat === 0 ? 1 : 0].party.length } } : {}),
     seat,
     instantText: deps.instantText(),
     fastText: deps.fastText?.() === true,

@@ -26,7 +26,12 @@ export interface FoeIdentity {
   /** the render look id (TrainerDef.look / LeagueTrainer.look), null when unknown */
   readonly look: string | null;
   readonly league: LeagueTrainer | null;
+  /** a keeper of the battle tower: their fight has a leader's staged moments (`isBoss`) */
+  readonly keeper?: true;
 }
+
+/** Whose fight turns and ends in front of the camera (boss.ts): a leader's, a Warden's, the Champion's, a tower keeper's. */
+export const isBoss = (f: FoeIdentity | null): boolean => f !== null && (f.league !== null || f.keeper === true);
 
 interface TrainerRow { readonly name: string; readonly look: string }
 
@@ -74,7 +79,7 @@ export function foeIdentity(trainerId: string, leadSpecies: string | null = null
   if (lt !== null) return { id: trainerId, name: lt.name, title: lt.title, type: lt.type, look: lt.look, league: lt };
   // the battle tower: a floor's keeper or a climber, read from the id alone (a replay shows the same person)
   const up = towerFoe(trainerId);
-  if (up !== null) return { id: trainerId, name: up.name, title: up.title, type: lead, look: up.look, league: null };
+  if (up !== null) return { id: trainerId, name: up.name, title: up.title, type: lead, look: up.look, league: null, ...(up.keeper !== null ? { keeper: true as const } : {}) };
   // arena PvP: the AI training partner (a stand-in look per difficulty; content gives the name)
   for (const [difficulty, t] of Object.entries(ARENA_TRAINING) as [keyof typeof ARENA_TRAINING, (typeof ARENA_TRAINING)[keyof typeof ARENA_TRAINING]][]) {
     if (t.trainerId === trainerId) return { id: trainerId, name: t.name, title: 'Arena training', type: lead, look: TRAINING_LOOKS[difficulty], league: null };

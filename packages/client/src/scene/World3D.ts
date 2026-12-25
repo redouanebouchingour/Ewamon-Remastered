@@ -194,7 +194,7 @@ import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
 import { LAMPS_SCENE_ID, LINE_SCENE_ID, RING_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
-import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
+import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat, towerPosition, towerRule, towerWeek } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -3515,6 +3515,20 @@ class World implements World3D {
     this.prepareHall(next ?? leaders[0]!);
   }
 
+  private towerAhead = '';
+
+  /** While the tower's page is open: the set of the floor that comes next builds and compiles behind it. */
+  private prepareTowerAhead(): void {
+    const ui = useUiStore.getState();
+    if (ui.modal !== 'tower' || ui.battle !== null) return;
+    const week = ui.tower?.week ?? towerWeek(Date.now());
+    const rule = towerRule(week, towerPosition(ui.tower?.phase === 'won' ? ui.tower.runWins : 0).floor);
+    const key = `${week}:${rule}`;
+    if (key === this.towerAhead || !this.ready) return;
+    this.towerAhead = key;
+    void part3Of(this.renderer)?.stage.boss.prepare([rule]);
+  }
+
   /** The sets of the rules `leagueId` fights under (the Champion's room has one per creature he sends out), in their order. */
   private prepareHall(leagueId: string): void {
     const hall = leagueHall(leagueId)?.hall;
@@ -3791,6 +3805,7 @@ class World implements World3D {
       // over a hall is not in it
       if (!this.input.flying) this.director.updatePocket(this.input.pose.x, this.input.pose.z);
       this.prepareHallAhead();
+      this.prepareTowerAhead();
     }
     if (this.ready && this.zoneLoaded) this.prepareNearEdge();
     this.remotes.step(STEP_MS, this.input.pose.x, this.input.pose.z);
