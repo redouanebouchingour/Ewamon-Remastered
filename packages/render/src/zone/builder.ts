@@ -14,7 +14,7 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
-import type { Biome, BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
+import type { Biome, BuildingSpec, CampTrophyKind, CampsHandle, GuildGroundHandle, GuildPieceId, HeightfieldData, ObstaclesHandle, SetPieceId, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
@@ -371,6 +371,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   }
 
   // 5. set-piece
+  // what steps aside whole when it comes between the lens and the player: x, z, its radius there, its reach, its height (materials/occlusion.ts `stepAside`)
+  const aside = spec.props.filter((pp) => pp.kind === 'stall').flatMap((pp) => [pp.x, pp.z, 1.35, 1.95, 3.0]);
+  root.userData['ewaAside'] = aside;
   let movers: Movers | null = null;
   {
     const sp = plan.setPiece;
@@ -396,6 +399,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       root.add(lod); lods.push(lod); lodChunks.push(chunks.at(sp.x, sp.z));
       // what the camera needs to know to have it step aside whole (materials/occlusion.ts `stepMark`)
       geo.lod0.computeBoundingBox(); const bb = geo.lod0.boundingBox!;
+      for (const [lx, lz, top] of LANDMARK_LEGS[sp.id] ?? []) { const [c, s] = [Math.cos(sp.yaw), Math.sin(sp.yaw)]; aside.push(sp.x + lx * c + lz * s, sp.z - lx * s + lz * c, 0.35, 0.8, top); }
       root.userData['ewaLandmark'] = { x: sp.x, y: y0, z: sp.z, yaw: sp.yaw, reach: [Math.max(-bb.min.x, bb.max.x) + 0.05, Math.max(-bb.min.z, bb.max.z) + 0.05], solid: SOLID_SET_PIECES.has(sp.id) ? [sp.hw * 0.6, sp.hd * 0.6] : null, top: bb.max.y } satisfies Landmark;
       record(geo.lod0); record(geo.lod1); record(geo.lod2);
       if (sp.id === 'grove_heart_tree') collider.addFootprint({ kind: 'circle', x: sp.x, z: sp.z, r: 4.45 + MOVER_R });
@@ -434,9 +438,6 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   };
   // hand-placed foliage joins the scatter of its kind (step 7), so it takes its LOD per instance (detail.ts)
   const propFoliage = new Map<string, { readonly seed: number; readonly instances: Instance[] }>();
-  // what steps aside whole when it comes between the lens and the player: x, z, its radius there, its reach, its height (materials/occlusion.ts `stepAside`)
-  const aside = spec.props.filter((pp) => pp.kind === 'stall').flatMap((pp) => [pp.x, pp.z, 1.35, 1.95, 3.0]);
-  root.userData['ewaAside'] = aside;
   for (const pp of spec.props) {
     const y = heightClamped(h, pp.x, pp.z);
     const yp = y - (pp.kind.startsWith('tree') ? 0.1 : 0);
@@ -1027,6 +1028,13 @@ function buildGuildGround(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceI
 
 /** Set-pieces the movement solver treats as solid (towers, huts, gates…); the rest are walkable or open. */
 const SOLID_SET_PIECES = new Set<string>(['cinder_caldera', 'salt_lighthouse', 'storm_coil_tower', 'marrow_mineshaft', 'vesper_witch_hut', 'siege_trebuchet', 'sky_shrine', 'solenne_cathedral', 'eclipse_engine', 'umbral_dome', 'celestial_spire', 'rift_maw', 'tide_wreck']);
+
+/** The legs of the landmarks one walks under (local x, z, m) and how high each stands clear of what it carries: they step aside one by one, whole. */
+const LANDMARK_LEGS: Readonly<Partial<Record<SetPieceId, readonly (readonly [number, number, number])[]>>> = {
+  forge_great_gate: [-8, -4.8, 4.8, 8].flatMap((x) => [-1.6, 1.6].map((z) => [x, z, 3.8] as const)),
+  galvan_span: [-10.6, 10.6].flatMap((x) => [-2.7, 2.7].map((z) => [x, z, 4.9] as const)),
+  ascent_stair: [[-2.35, 7, 4.4], [2.35, 7, 4.4]],
+};
 
 /** The encounter grass, over the baked blade: cooler and deeper than the meadow round it, so a patch shows as one from afar. */
 const TALL_GRASS_TINTS = ['#a9cdb0', '#98bfa6', '#b7d6b0'];

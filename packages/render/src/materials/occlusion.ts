@@ -85,9 +85,10 @@ export const OCCLUSION = Object.freeze({
   /**
    * A landmark goes as one (in `asideMs`) when the line to the player crosses its solid, or the lens is within its reach; what stands
    * lower than `markFootM` over its foot stays, so one sees where it was. The last `asideNearM` before the player are not asked about:
-   * whoever leans on a wall is not behind it. A stall or a lamp post likewise, from `stallFootM` up.
+   * whoever leans on a wall is not behind it. A stall, a lamp post or the
+   * leg of a gate likewise, from `stallFootM` up to `stallOverM` over its height.
    */
-  markFootM: 0.55, markSlackM: 0.12, asideNearM: 0.6, asideMs: 220, stallFootM: 0.12,
+  markFootM: 0.55, markSlackM: 0.12, asideNearM: 0.6, asideMs: 220, stallFootM: 0.12, stallOverM: 0.6,
   /** Foliage: gone within this of the lens (m), a whole tree when its foot is within `treeM` of it (horizontal); and the part of the fade its band is squeezed into. */
   lensM: 2.4, lensRampM: 0.5, treeM: 5.6, treeRampM: 0.3, treeFromM: 1.8, mergedM: 5.5, leafFrom: 0.35, leafTo: 0.6,
 });
@@ -109,6 +110,8 @@ export interface OcclusionUniforms {
   readonly markBox: UniformNode<'vec4', Vector4>;
   /** The market stall or lamp post nearest to the line: x, z, its reach (m), and how far it is gone, 0..1 (`stepAside`). */
   readonly aside: UniformNode<'vec4', Vector4>;
+  /** How high it stands over the player's feet, with what is on it (m): a gate's leg goes, the tower on it stays. */
+  readonly asideTop: UniformNode<'float', number>;
   /** 1 while the scene camera renders, 0 in every other render call (shadow maps, probes). */
   readonly pass: UniformNode<'float', number>;
 }
@@ -129,6 +132,7 @@ export function createOcclusionUniforms(): OcclusionState {
     markAt: passUniform(new Vector4(NOWHERE, NOWHERE, 1, 0)).setName('ewaOccMarkAt'),
     markBox: passUniform(new Vector4(0, 0, 0, -1)).setName('ewaOccMarkBox'),
     aside: passUniform(new Vector4(NOWHERE, NOWHERE, 0, 0)).setName('ewaOccAside'),
+    asideTop: passUniform(0).setName('ewaOccAsideTop'),
     pass: (pass as UniformNode<'float', number>).setName('ewaOccPass'),
   });
   return state;
@@ -267,7 +271,7 @@ export function stepMark(u: OcclusionUniforms, m: Landmark | null, dtMs: number)
   b.set(m.reach[0], m.reach[1], m.y + O.markFootM, m.solid === null ? -1 : eased(gone, u.strength.value > 0.5 && markInWay({ from: u.from.value, to: u.to.value }, m, gone > 0.5 ? 0.35 : 0), dtMs, O.asideMs));
 }
 
-/** Per frame: of the zone's stalls and lamp posts (x, z, radius, reach, height; five numbers each) the one nearest to the line, and whether it goes. One at a time: the next waits until it is back. */
+/** Per frame: of the zone's stalls, lamp posts and gates' legs (x, z, radius, reach, height; five numbers each) the one nearest to the line, and whether it goes. One at a time: the next waits until it is back. */
 export function stepAside(u: OcclusionUniforms, list: readonly number[], dtMs: number): void {
   const v = u.aside.value; const f = u.from.value; const t = u.to.value; const O = OCCLUSION;
   const len2 = Math.max(1e-6, (f.x - t.x) ** 2 + (f.z - t.z) ** 2); const near = Math.min(1, O.asideNearM / Math.sqrt(len2));
@@ -279,7 +283,7 @@ export function stepAside(u: OcclusionUniforms, list: readonly number[], dtMs: n
     const rank = d + (y < 0 ? 0 : 100);   // what the line passes over hides nobody
     if (rank < off) { off = rank; best = i; over = y; }
   }
-  if (v.w <= 0) { if (best < 0) { v.set(NOWHERE, NOWHERE, 0, 0); return; } v.set(list[best]!, list[best + 1]!, list[best + 3]!, 0); own = off; ownOver = over; }
+  if (v.w <= 0) { if (best < 0) { v.set(NOWHERE, NOWHERE, 0, 0); return; } v.set(list[best]!, list[best + 1]!, list[best + 3]!, 0); u.asideTop.value = list[best + 4]! + O.stallOverM; own = off; ownOver = over; }
   v.w = eased(v.w, u.strength.value > 0.5 && own < (v.w > 0.5 ? 0.3 : 0) && ownOver < 0, dtMs, O.asideMs);
 }
 
@@ -349,7 +353,7 @@ export function keepFor(u: OcclusionUniforms, foliage: false | 'leaf' | 'bark', 
   const merged = !hasAttribute(b, SCATTER_FOOT);
   // the landmark and the stall by the line go whole or stay whole (host flags), with the leaves and the cloth on them
   const own = merged ? inMark(u) : vec2(0, 0); const mark = own.x.greaterThan(0.5).and(positionWorld.y.greaterThan(u.markBox.z)); const solid = mark.and(u.markBox.w.greaterThanEqual(0));
-  const stall = own.y.greaterThan(0.5).and(height.greaterThan(OCCLUSION.stallFootM));
+  const stall = own.y.greaterThan(0.5).and(height.greaterThan(OCCLUSION.stallFootM)).and(height.lessThan(u.asideTop));
   const whole = max(solid.select(u.markBox.w, float(0)), stall.select(u.aside.w, float(0)));
   if (foliage === false && merged) {
     const line = max(onLine, mark.select(float(0), fg)).mul(1 - OCCLUSION.keep);   // of a landmark one walks under, only the legs are asked

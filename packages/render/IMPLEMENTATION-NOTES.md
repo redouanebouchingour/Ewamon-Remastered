@@ -4275,7 +4275,8 @@ A walk through the four towns in the real client, and a look at the set-pieces n
 - **A landmark goes whole or stays whole** (`materials/occlusion.ts`). The fade asked every fragment for itself, so walking round Cinderhold's forge the brick went see-through
   and a band of basalt stayed in the air, and Solenne's tower was a ghost over the player. The builder notes what the landmark is (`root.userData.ewaLandmark`: reach, solid, top),
   the frame hook asks once per frame whether it is in the way (`markInWay`), and one flag takes all of it above its foot. The same for the stall or lamp post nearest to the line
-  (`userData.ewaAside`, five numbers each: x, z, radius, reach, height). No attribute, no program more: a box test in the vertex stage.
+  (`userData.ewaAside`, five numbers each: x, z, radius, reach, height). No attribute, no program more: a box test in the vertex stage. The legs of a landmark
+  one walks under are on that list as well (`LANDMARK_LEGS`), each up to the height of what it carries. One thing at a time: of two legs in one line the second still fades by the pixel, and so do the walls of houses.
 - **Ground surfaces on things** (`terrainEdge.ts`): only the terrain mesh carries `ewaEdge`; what wears the same surface without it (plinths, bands, boulders) now has the mask of any other prop.
 - **The rule for what stands on the ground** is a test over all zones now (`landmark-aside.test.ts`): between 0.45 and 1.7 m, on ground content lets one walk on, less than ten square metres
   of anything. Before: 105 m² at the Eclipse Engine, 76 at the lava bridge, 56 at Skyrend's shrine, 45 at the spire, 41 at the ascent, 38 at the Rift, 32 at Deepcut's arch.

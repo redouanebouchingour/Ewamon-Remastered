@@ -18,6 +18,7 @@ Affects: content `data/homeward.ts`, `homeward.ts`, `scenes/vesperveil.ts`; pers
 
 ## 2026-12-25 · `10-render.md` §10.2.4, §10.5.4 · A landmark goes whole, and stands where one is stopped
 Why: the camera left half a forge, a band of stone and strips of a stall's roof hanging before the player, and what wore a ground surface never gave way at all. Outside the towns a trainer waded knee-deep through the Eclipse Engine's steps, a pylon stood in the middle of Galvan's road, the lava bridge lay across nothing, the Rift's pit was under the soil.
+Amended the same day: the legs of a landmark one walks under step aside whole as well (`LANDMARK_LEGS`).
 Evidence: render `landmark-aside.test` (all zones against content's walkable grid; the flags), `townscape.test`, `trees-aside.test`, `sky-shrine.test`, `zone-dump.test`; a walk from the road over the square to the gym in the real client in Cinderhold, Vesperveil, Forgewall and Solenne, by day and by night, and round their landmarks.
 Affects: `packages/render/src/{materials/{occlusion,terrainEdge}.ts,stage/wiring.ts,zone/{builder,layout}.ts,zone/generators/{common,rift,shrine,vesper,cinder,storm,marrow,sky,forge,salt,grove,townGates}.ts}`.
 
