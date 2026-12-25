@@ -17,6 +17,7 @@
  * Nothing here writes to the save or calls a server route that changes anything: the creature's words are flavour.
  */
 import { create } from 'zustand';
+import { ofAccount, onForget } from './account';
 import { fieldLead } from '@ewa/content';
 import type { BattleEvent, BattleState, CreatureInstance, Ref } from '@ewa/core';
 import type { CreatureHistory } from '@ewa/protocol';
@@ -391,3 +392,12 @@ export function resetBuddyAmbient(): void {
   clearBubble();
   place = null;
 }
+
+ofAccount(useBuddyTalkStore);
+ofAccount(useBuddyBubbleStore);
+onForget(() => {
+  talkAbort?.abort();
+  clearBuddyMemories();
+  histories.clear();
+  resetBuddyAmbient();
+});

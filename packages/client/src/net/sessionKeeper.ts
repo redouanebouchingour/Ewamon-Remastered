@@ -3,9 +3,8 @@
  * logout in another tab (a `storage` event removing the refresh key) by clearing this tab's session too.
  * Started once by main.tsx with the navigation callback for "you are logged out".
  */
-import { useNotificationsStore } from '../state/notifications';
 import { useSessionStore } from '../state/session';
-import { useUiStore } from '../state/ui';
+import { forgetAccount } from './sessionEnd';
 import { REFRESH_KEY } from './tokens';
 
 /** api.ts (protocol's zod route table) loads with the first lazy route; the keeper only needs it at refresh time. */
@@ -50,9 +49,7 @@ export function startSessionKeeper(opts: SessionKeeperOptions): () => void {
   const onStorage = (e: StorageEvent): void => {
     if (e.key !== REFRESH_KEY && e.key !== null) return;
     if (e.key === null || e.newValue === null) {
-      useSessionStore.getState().clearSession();
-      useNotificationsStore.getState().clear();
-      useUiStore.getState().reset();
+      forgetAccount();
       opts.onLoggedOut();
     }
   };

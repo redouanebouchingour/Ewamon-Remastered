@@ -4,6 +4,7 @@
  * what happened is the town crier's own facts of today (`GET /world/rumours`), so every line of it is true.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { FIRST_DAY_ID } from '@ewa/content';
 import { apiFetch } from '../net/api';
 import { speciesName, zoneName } from '../data/content';
@@ -92,3 +93,5 @@ export function readyRows(p: Progression, x: { readonly passClaims: number; read
   }
   return out.slice(0, 4);
 }
+
+ofAccount(useReturnStore);

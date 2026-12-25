@@ -5,6 +5,7 @@
  */
 import type { ActionFunctionArgs } from 'react-router';
 import { create } from 'zustand';
+import { ofAccount } from '../../state/account';
 import type { CreatureInstance } from '@ewa/core';
 import { boxAction } from '../../app/actions';
 import { toast } from '../../state/notifications';
@@ -96,3 +97,5 @@ export function moveCreatures(moves: readonly BoxMove[], opts: { readonly summar
   useBoxMoves.setState((st) => ({ queue: [...st.queue, ...added] }));
   void drain();
 }
+
+ofAccount(useBoxMoves);

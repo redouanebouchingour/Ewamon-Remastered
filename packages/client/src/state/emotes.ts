@@ -5,6 +5,7 @@
  * protocol's (7 the breakdance, 8..14 the rest; `emoteLengthMs`).
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 
 export type WheelEmote = 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
@@ -46,3 +47,5 @@ export function setEmoteAction(a: ((n: WheelEmote) => void) | null): void {
 export function playEmote(n: WheelEmote): void {
   action?.(n);
 }
+
+ofAccount(useEmoteWheelStore);

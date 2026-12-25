@@ -4,6 +4,7 @@
  * leaves halfway has nothing yet, and gets the opening again.
  */
 import { create } from 'zustand';
+import { ofAccount } from '../state/account';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { beatDoneFlag } from '@ewa/content';
 import type { OpeningStarter } from '@ewa/content';
@@ -82,3 +83,5 @@ export async function askPartner(): Promise<{ readonly partner: OpeningStarter; 
     }
   }
 }
+
+ofAccount(useOpeningStore);

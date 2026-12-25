@@ -5,6 +5,7 @@
  */
 import { WATCH_LOG_MAX } from '@ewa/protocol';
 import { create } from 'zustand';
+import { ofAccount } from './account';
 
 export interface WatchLine {
   readonly seq: number;
@@ -44,3 +45,5 @@ export const useWatchStore = create<WatchState>()((set, get) => ({
     set({ ended: line });
   },
 }));
+
+ofAccount(useWatchStore);

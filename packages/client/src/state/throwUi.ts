@@ -4,6 +4,7 @@
  * `CatchCard` read it.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 
 /** The roamer the arc meets now. */
 export interface AimTarget {
@@ -107,3 +108,5 @@ export function chanceText(chance: number): string {
   if (chance < 0.01) return '<1%';
   return `${Math.min(99, Math.round(chance * 100))}%`;
 }
+
+ofAccount(useThrowUiStore);

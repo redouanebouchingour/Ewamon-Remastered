@@ -4,6 +4,7 @@
  * to fetch again (a claim, an edit, a raid that took the camp over).
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { TrophyKind } from '@ewa/content';
 
 export interface ZoneCamp {
@@ -25,3 +26,5 @@ export const useCampStore = create<CampState>()((set) => ({
   ...NO_CAMP,
   setCamp: (c) => set({ zoneId: c.zoneId, owner: c.owner, name: c.name, trophies: c.trophies }),
 }));
+
+ofAccount(useCampStore);

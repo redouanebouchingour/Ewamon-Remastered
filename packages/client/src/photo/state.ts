@@ -4,6 +4,7 @@
  * the shell imports this file.
  */
 import { create } from 'zustand';
+import { onForget } from '../state/account';
 import type { PhotoLookId, WeatherKind } from '@ewa/render';
 import { navigateTo } from '../app/navigation';
 import { toast } from '../state/notifications';
@@ -231,3 +232,6 @@ export const PHOTO_KEYS = {
 export type PhotoMove = (typeof PHOTO_KEYS)[keyof typeof PHOTO_KEYS];
 
 export const isPhotoKey = (code: string): code is keyof typeof PHOTO_KEYS => Object.hasOwn(PHOTO_KEYS, code);
+
+// the last picture taken
+onForget(() => usePhotoStore.getState().end());

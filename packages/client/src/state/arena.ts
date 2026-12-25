@@ -5,6 +5,7 @@
  * flow (app/arena.ts); display state only — every decision is the server's.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { ARENA_KIND_LABELS, ARENA_LEVEL } from '@ewa/protocol';
 import type { ArenaCupProgress, ArenaCupView, ArenaDifficulty, ArenaKind, ArenaMode, ArenaRules, ArenaStatus, DailyInfo, ServerMessageOf } from '@ewa/protocol';
@@ -230,3 +231,5 @@ export function timeLeft(endsAt: string, now: number): string {
   if (h > 0) return `${h}h ${m % 60}m`;
   return `${m % 60}m`;
 }
+
+ofAccount(useArenaStore);

@@ -7,6 +7,7 @@
  * stays. Nothing here touches the save.
  */
 import { create } from 'zustand';
+import { ofAccount, onForget } from './account';
 import { BADGES, ZONES, hasRumourBoard, rumourZones } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { RumourFact, RumoursView } from '@ewa/protocol';
@@ -138,3 +139,6 @@ export function sessionTowns(): { readonly towns: ZoneId[]; readonly zoneId: Zon
   const s = useSessionStore.getState();
   return { towns: reachableTowns(s.progression?.badges ?? []), zoneId: s.zoneId };
 }
+
+onForget(closeRumours);
+ofAccount(useRumoursStore);

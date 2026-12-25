@@ -3,6 +3,7 @@
  * said; what can be done next is content's own rule, so a button is only there when the server will take it.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { RingWork } from '@ewa/content';
 import type { RingForgeEvent } from '@ewa/protocol';
 
@@ -36,3 +37,5 @@ export interface RingForgeActions {
 let actions: RingForgeActions | null = null;
 export const ringForgeActions = (): RingForgeActions | null => actions;
 export function setRingForgeActions(a: RingForgeActions | null): void { actions = a; }
+
+ofAccount(useRingForgeStore);

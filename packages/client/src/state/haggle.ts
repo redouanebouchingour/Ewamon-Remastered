@@ -8,6 +8,7 @@
  * its time is dropped by whoever reads it (`liveDeal`).
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { HaggleDeal, HaggleKeeper, HaggleKind } from '@ewa/protocol';
 import { apiFetch, isApiFailure } from '../net/api';
 import { HAGGLE_OPENING } from '../talk/haggle';
@@ -113,3 +114,5 @@ export async function haggleAct(npcId: string, name: string, kind: HaggleKind, p
     return { granted: 0, event: code === 'haggleCooldown' ? 'You wanted to change your prices, but you had just made a deal.' : 'You wanted to change your prices, but it did not work.' };
   }
 }
+
+ofAccount(useHaggleStore);

@@ -4,6 +4,7 @@
  * battle/BattleCommentary.tsx shows them and clears each when its time is up. Presentation only.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { MomentKind, MomentSide } from '../battle/moments';
 import type { TrainerMoment } from '../talk/commentary';
 
@@ -65,3 +66,5 @@ export function clearCommentary(): void {
   const st = useCommentaryStore.getState();
   if (st.caster !== null || st.trainer !== null || st.finalCaster !== null || st.finalTrainer !== null) useCommentaryStore.setState(EMPTY);
 }
+
+ofAccount(useCommentaryStore);

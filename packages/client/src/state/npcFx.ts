@@ -4,6 +4,7 @@
  * with no actor) the burst still plays at once.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { StrikeKind } from '../scene/npcStrike';
 
 export interface NpcFxState {
@@ -48,3 +49,5 @@ export function strike(kind: StrikeKind, npcId: string, by: StrikeBy = 'npc'): P
     else hook(kind, npcId, by, hit);
   });
 }
+
+ofAccount(useNpcFxStore);

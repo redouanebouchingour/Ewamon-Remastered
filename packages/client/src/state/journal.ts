@@ -7,6 +7,7 @@
  * page anew (the server keeps the last). Closing the screen stops the writing. Nothing here touches the save.
  */
 import { create } from 'zustand';
+import { ofAccount, onForget } from './account';
 import type { JournalDay, JournalEntryView, JournalFact, JournalView } from '@ewa/protocol';
 import { apiFetch, isApiFailure } from '../net/api';
 import { templateEntry, writeEntry } from '../talk/journal';
@@ -150,3 +151,6 @@ export async function copyEntry(text: string): Promise<boolean> {
     return false;
   }
 }
+
+onForget(closeJournal);
+ofAccount(useJournalStore);

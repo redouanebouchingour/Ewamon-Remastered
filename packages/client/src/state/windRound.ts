@@ -3,6 +3,7 @@
  * running clock is drawn from the moment of the take-off and never sent anywhere.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { RoundBoard } from '@ewa/protocol';
 
 export interface RoundResult { readonly clock: boolean; readonly ms: number; readonly best: number | null; readonly before: number | null; readonly board: RoundBoard | null }
@@ -35,3 +36,5 @@ export function place(n: number): string {
   const t = n % 100;
   return `${n}${t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
 }
+
+ofAccount(useWindRoundStore);

@@ -6,6 +6,7 @@
  * player saw is sent to `POST /rival/words` for the Profile, flavour only.
  */
 import { create } from 'zustand';
+import { onForget } from './account';
 import { rivalNameOf } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { apiFetch } from '../net/api';
@@ -110,3 +111,5 @@ export function resetRivalTalk(): void {
   taunt = null;
   useRivalStore.setState({ view: null, version: 0 });
 }
+
+onForget(resetRivalTalk);

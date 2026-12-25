@@ -5,6 +5,7 @@
  * NemesisTaunt and the Profile's NemesesSection read it.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { ServerMessageOf } from '@ewa/protocol';
 import { speciesName } from '../data/content';
 import { toast } from './notifications';
@@ -79,3 +80,5 @@ export function nemesisNewsText(n: NemesisNews): { readonly level: 'info' | 'suc
       return { level: 'info', text: `${who} has faded. A newer nemesis took its place.` };
   }
 }
+
+ofAccount(useNemesisStore);

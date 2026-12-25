@@ -3,6 +3,7 @@
  * to its `FishingController` (the overlay owns the keys while a cast is out, like the dialogue box).
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { FishingPhase } from '../scene/fishing';
 
 export interface FishingState {
@@ -29,3 +30,5 @@ export function setFishingActions(a: FishingActions | null): void {
 export function fishingActions(): FishingActions | null {
   return actions;
 }
+
+ofAccount(useFishingStore);

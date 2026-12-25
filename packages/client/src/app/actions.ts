@@ -15,6 +15,7 @@ import { ApiFailure, apiFetch, storeTokens } from '../net/api';
 import { describeError, statusOf, toActionError } from '../net/errors';
 import type { ActionError } from '../net/errors';
 import { uiSound } from '../ui/sound';
+import { runForgets } from '../state/account';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { toInventoryDelta, toProgressionDelta, useSessionStore } from '../state/session';
 import { useQuestTracking } from '../state/questTracking';
@@ -59,6 +60,8 @@ export async function loginAction({ request }: ActionFunctionArgs) {
   if (Object.keys(fieldErrors).length > 0) return data<AuthActionData>({ fieldErrors }, { status: 400 });
   try {
     const res = await apiFetch('authLogin', { body: { username, password } });
+    // what came in for the last account after it left
+    runForgets();
     storeTokens(res.access, res.refresh);
   } catch (e) {
     if (e instanceof ApiFailure && e.error.status === 401) return data<AuthActionData>({ fieldErrors: { password: 'Wrong username or password.' } }, { status: 401 });
@@ -93,6 +96,8 @@ export async function registerAction({ request }: ActionFunctionArgs) {
   }
   try {
     const res = await apiFetch('authRegister', { body: parsed.data });
+    // what came in for the last account after it left
+    runForgets();
     storeTokens(res.access, res.refresh);
   } catch (e) {
     if (e instanceof ApiFailure && e.error.code === 'taken') {

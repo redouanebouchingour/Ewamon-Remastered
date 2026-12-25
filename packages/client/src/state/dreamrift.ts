@@ -5,6 +5,7 @@
  * Display state only: every decision is the server's.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { DREAMRIFT_FLOORS } from '@ewa/protocol';
 import type { DreamMemberView, DreamResult, DreamriftInfo, DreamStateView } from '@ewa/protocol';
@@ -181,3 +182,5 @@ export function dreamBlockReason(o: {
   if (o.partySize === 0) return 'You need a creature in your party.';
   return null;
 }
+
+ofAccount(useDreamStore);

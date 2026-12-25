@@ -4,6 +4,7 @@
  * back to the default hint. Storage failures (private mode, blocked site data) keep the choice for this tab only.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { createJSONStorage, persist, subscribeWithSelector } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 
@@ -60,3 +61,5 @@ export const useQuestTracking = create<QuestTrackingState>()(
     ),
   ),
 );
+
+ofAccount(useQuestTracking);

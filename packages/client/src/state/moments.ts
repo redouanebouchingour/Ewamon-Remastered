@@ -9,6 +9,7 @@
  * its past. Only a finished quest is told even then: it still holds a reward.
  */
 import { create } from 'zustand';
+import { onForget } from './account';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 import { FIRSTS, FIRST_DAY_ID, LEAGUE, visitedFlag } from '@ewa/content';
@@ -235,3 +236,6 @@ export const useMomentsStore = create<MomentsState>()(
     { name: 'ewa.moments', version: 1, storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ told: s.told }) },
   ),
 );
+
+// `told` is kept by account
+onForget(() => useMomentsStore.setState({ account: null, queue: [], shown: null, lastUnlock: -Infinity, announced: [] }));

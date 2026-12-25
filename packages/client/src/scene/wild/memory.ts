@@ -5,6 +5,7 @@
 import { SIGHTS, SIGHT_IDS, sightSeenFlag } from '@ewa/content';
 import type { SightId } from '@ewa/content';
 import { apiFetch } from '../../net/api';
+import { onForget } from '../../state/account';
 import { toast } from '../../state/notifications';
 import { toProgressionDelta, useSessionStore } from '../../state/session';
 
@@ -34,6 +35,10 @@ export function markSight(id: SightId): boolean {
 
 const TOLD = 'ewa.wild.noise';
 let runs = 0;
+onForget(() => {
+  asked.clear();
+  runs = 0;
+});
 /** The second time they run from somebody who runs, that somebody hears why. */
 export function tellNoise(creepKey: string): void {
   if (++runs < 2) return;

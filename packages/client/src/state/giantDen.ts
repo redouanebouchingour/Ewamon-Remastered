@@ -4,6 +4,7 @@
  * and the last result (kept after the return so the screen can show it). Display state only: the server decides.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { DEN_CHAMBERS } from '@ewa/protocol';
 import type { DenInfo, DenMemberView, DenResult, DenStateView } from '@ewa/protocol';
@@ -125,3 +126,5 @@ export function denBlockReason(o: {
   if (o.partySize === 0) return 'You need a creature in your party.';
   return null;
 }
+
+ofAccount(useDenStore);

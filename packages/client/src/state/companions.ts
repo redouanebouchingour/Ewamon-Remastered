@@ -3,6 +3,7 @@
  * battle and after an evening at a fire; a creature not read yet is one that has just met you.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { CompanionStage } from '@ewa/content';
 import { apiFetch } from '../net/api';
 
@@ -31,3 +32,5 @@ export async function readCompanions(): Promise<void> {
 let sit: (() => void) | null = null;
 export function setSitDown(f: (() => void) | null): void { sit = f; }
 export function sitDown(): boolean { sit?.(); return sit !== null; }
+
+ofAccount(useCompanionStore);

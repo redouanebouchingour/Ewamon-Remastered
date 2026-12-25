@@ -3,6 +3,7 @@
  * played; `battle/WinLine.tsx` shows it over the arena and on into the grass, and it leaves by itself.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { expToLevel } from '@ewa/core';
 import type { BattleEvent, BattleState } from '@ewa/core';
 
@@ -40,3 +41,5 @@ export function earnedBy(st: BattleState, seat: 0 | 1, gains: readonly BattleEve
   const after = mine[mine.length - 1]!.expAfter;
   return { speciesId: c.speciesId, shiny: c.isShiny === true, name: nameOf(slot), exp, level: c.level, grew: after - exp < lo, from: share(after - exp), to: share(after) };
 }
+
+ofAccount(useWinLine);

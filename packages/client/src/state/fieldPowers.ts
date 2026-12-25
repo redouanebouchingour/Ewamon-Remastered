@@ -3,6 +3,7 @@
  * it when something it shows changes (the lead, the zone, the dark, a spot used); `FieldPowerChip` reads it.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { FieldPower } from '@ewa/content';
 
 export interface FieldHint {
@@ -47,3 +48,5 @@ export function sameChip(a: FieldChip, b: FieldChip): boolean {
   }
   return true;
 }
+
+ofAccount(useFieldPowerStore);

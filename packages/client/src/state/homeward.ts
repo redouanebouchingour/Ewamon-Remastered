@@ -1,5 +1,6 @@
 /** The walk home in Vesperveil, as the interface knows it (`HomewardHud` reads it, `scene/HomewardViews` writes it). Where the lantern is, and whether its candle burns, is what the server said. */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { HomewardEvent } from '@ewa/protocol';
 
 export type HomeCard = Extract<HomewardEvent, { readonly event: 'home' | 'end' | 'cord' }>;
@@ -31,3 +32,5 @@ export interface HomewardActions { light(): void; leave(): void; close(): void }
 let actions: HomewardActions | null = null;
 export const homewardActions = (): HomewardActions | null => actions;
 export function setHomewardActions(a: HomewardActions | null): void { actions = a; }
+
+ofAccount(useHomewardStore);

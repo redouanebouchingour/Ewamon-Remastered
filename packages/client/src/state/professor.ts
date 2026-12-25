@@ -9,6 +9,7 @@
  *   `openLossReview` computes the facts (battle/lossFacts.ts) and asks the model to coach with them.
  */
 import { create } from 'zustand';
+import { ofAccount, onForget } from './account';
 import type { BattleEvent } from '@ewa/core';
 import { speciesName } from '../data/content';
 import { lossReport, fallbackLines } from '../battle/lossFacts';
@@ -177,3 +178,9 @@ export async function openLossReview(o: PhraseOptions & { readonly model?: boole
   if (cur?.battleId !== log.battleId) return;
   useLossReviewStore.setState({ review: { ...cur, text, pending: false } });
 }
+
+onForget(() => {
+  clearProfessor();
+  reviewAbort?.abort();
+});
+ofAccount(useLossReviewStore);

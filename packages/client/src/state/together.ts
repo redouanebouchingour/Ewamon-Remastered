@@ -3,6 +3,7 @@
  * calls, and the one way out of the interface into the world for a wave.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import { GUILD_WORK, guildStageText } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { ServerMessage } from '@ewa/protocol';
@@ -57,3 +58,5 @@ export function goTo(playerId: string, zoneId: ZoneId): void {
 }
 
 export const callGuild = (): void => getWorldSession().send('interact', { targetId: 'guild', kind: 'call' });
+
+ofAccount(useTogether);

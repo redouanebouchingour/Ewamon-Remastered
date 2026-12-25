@@ -4,6 +4,7 @@
  * refreshes it. The hatch reveal queue lives here too: `eggHatched` pushes, the reveal shows one at a time.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { CreatureInstance } from '@ewa/core';
 import type { DaycareView } from '@ewa/protocol';
 import { apiFetch } from '../net/api';
@@ -58,3 +59,5 @@ export function stepsLeftText(e: { readonly stepsTotal: number; readonly stepsWa
   const left = Math.max(0, e.stepsTotal - e.stepsWalked);
   return left === 0 ? 'Ready to hatch' : `${left} step${left === 1 ? '' : 's'} to go`;
 }
+
+ofAccount(useDaycareStore);

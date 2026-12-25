@@ -4,6 +4,7 @@
  * weather; reset when the world connection ends.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { WeatherKind } from '@ewa/core';
 
 export interface RealWeatherUi {
@@ -30,3 +31,5 @@ export const WEATHER_WORDS: Readonly<Record<WeatherKind, string>> = {
   sand: 'Strong wind',
   hail: 'Snow',
 };
+
+ofAccount(useRealWeatherStore);

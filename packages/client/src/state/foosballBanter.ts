@@ -9,6 +9,7 @@
  * their desk, with a shorter rest (`DEV_TEAM_BANTER_REST_MS`). Only one group is ever in reach.
  */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 
 /** how close (m) to the table the player hears the club */
 export const BANTER_NEAR_M = 14;
@@ -101,3 +102,5 @@ export function setBanterAnchor(at: { readonly x: number; readonly y: number } |
   if (cur !== null && Math.abs(cur.x - at.x) < 1 && Math.abs(cur.y - at.y) < 1) return;
   useFoosballBanterStore.setState({ anchor: { x: Math.round(at.x), y: Math.round(at.y) } });
 }
+
+ofAccount(useFoosballBanterStore);

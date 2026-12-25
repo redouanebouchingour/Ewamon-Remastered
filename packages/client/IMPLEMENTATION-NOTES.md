@@ -3898,6 +3898,13 @@ Until this day the world was silent but for music at a tenth: the beds were neve
   `'interrupted'`. Written against a fake context, never tried on an iPhone.
 - **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.
 
+## Logging out (2026-12-25)
+
+Whoever logs in next on the same page starts with nothing of the last account's. `net/sessionEnd.ts` `forgetAccount` empties the session, then everything that
+signed in at `state/account.ts` (`ofAccount(store)`, or `onForget` for a cache, a call under way or a store that keeps a part), then the interface and the
+toasts. It runs on a logout here and on one in another tab (`sessionKeeper`); logging in runs the list once more for what came in late. A new store under
+`state/` chooses: `test/forget-account.test.ts` fails until it is emptied or stands on the test's short list with its reason (this computer's, kept by account).
+
 ## The ring anvil and the night line (2026-12-25)
 
 - `RingForgeViews` plays what the server answered, not what was pressed: acts queue, and the hammer swings up to 1.9 times as fast when more are waiting. "Done" waits for the last blow to land, and Karn's scene for the player to step back.

@@ -31,6 +31,7 @@
  * `POST /shop/haggle` (`haggleAct`). One discount per conversation: after it the keeper is told to go no lower.
  */
 import { create } from 'zustand';
+import { onForget } from './account';
 import { NPC_MONEY_MAX } from '@ewa/protocol';
 import type { NPC_ACTIONS, NpcMemoryView, NpcQuestState } from '@ewa/protocol';
 import { apiFetch, isApiFailure } from '../net/api';
@@ -424,3 +425,9 @@ async function remember(npcId: string, p: NpcPersona, turns: readonly ChatTurn[]
     // the server refused (another zone, rate limit, NPC actions off) or is unreachable: nothing to remember
   }
 }
+
+// nobody is left to write the conversation down for
+onForget(() => {
+  persona = null;
+  endTalk();
+});

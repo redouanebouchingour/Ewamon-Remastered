@@ -1,5 +1,6 @@
 /** The night line of Stormrook, as the interface knows it (`NightLineHud` reads it, `scene/NightLineViews` writes it). The line is what the server said it is. */
 import { create } from 'zustand';
+import { ofAccount } from './account';
 import type { LineBoard, NightLineEvent } from '@ewa/protocol';
 
 export type LineWhole = Extract<NightLineEvent, { readonly event: 'whole' }>;
@@ -26,3 +27,5 @@ export function setNightLineActions(a: NightLineActions | null): void { actions 
 
 /** 210.9 m from decimetres. */
 export const metres = (dm: number): string => `${Math.floor(dm / 10)}.${dm % 10}`;
+
+ofAccount(useNightLineStore);

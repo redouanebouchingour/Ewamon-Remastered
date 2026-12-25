@@ -4,6 +4,7 @@
  * What happened is read off the party itself, so it does not matter which screen, battle or door it came through.
  */
 import { create } from 'zustand';
+import { onForget } from './account';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { isFallen } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
@@ -88,3 +89,9 @@ export function propose(account: string, moment: PictureMoment, party: readonly 
 
 /** Tests, signing out. */
 export const forgetParty = (): void => { seen = null; };
+
+// `told` is kept by account
+onForget(() => {
+  forgetParty();
+  usePictures.setState({ offer: null });
+});

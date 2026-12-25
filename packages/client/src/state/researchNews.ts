@@ -3,6 +3,7 @@
  * turn is in the way. Held from just before a battle (the progress arrives ahead of `battleStart`) until its result shows them.
  */
 import { create } from 'zustand';
+import { ofAccount, onForget } from './account';
 import { speciesName } from '../data/content';
 import { toast } from './notifications';
 import { useUiStore } from './ui';
@@ -50,3 +51,6 @@ useUiStore.subscribe(
 export function researchShown(): void {
   if (useResearchNews.getState().held.length > 0) useResearchNews.setState({ held: [] });
 }
+
+onForget(() => { if (timer !== null) clearTimeout(timer); });
+ofAccount(useResearchNews);
