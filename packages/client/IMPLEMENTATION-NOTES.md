@@ -3663,6 +3663,8 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   `useCardTurn` (`state/cards.ts`), and its timer runs only while it has the turn.
 - Hang a page element under the top edge with `--hud-top`, a card at the left with `--hud-left`; never with `--topbar-h`, or it floats 48 px
   low in a battle.
+- The objective can be hidden (`accessibility.objective`, 2026-12-25): the card, the pin and the word about healing go, the guide itself runs on, because
+  the minimap draws its way. Something that waits for what the card says asks `useObjectiveShown()` too, or it waits for a card nobody sees.
 - The canvas is the whole window. What was cut at the bar before (photo mode's frame, the battle camera) reaches the top edge now.
 - The end of a plain wild fight is `BattleResult.plain`; the store still goes through `phase: 'ended'` with a result, so whoever watches for a win
   (tutorial, losses, moments) sees it as before.

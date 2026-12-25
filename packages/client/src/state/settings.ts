@@ -89,6 +89,8 @@ export interface AccessibilitySettings {
   readonly screenFlash: boolean;
   readonly heldKeys: HeldKeys;
   readonly hud: HudAmount;
+  /** the objective card and the pin over its goal; hidden, a small button in its place brings them back */
+  readonly objective: boolean;
   /** verified speedruns: the server's play clock in the top bar */
   readonly speedrunTimer: boolean;
   /** the battle commentator's caption (LLM feature 3; templates when the model is down) */
@@ -202,7 +204,7 @@ export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
   graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
-  accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', hud: 'quiet', speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
+  accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', hud: 'quiet', objective: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, world: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
   social: { showChat: true, allowChallenges: true, allowTrades: true, allowDmsFrom: 'everyone' },

@@ -446,7 +446,7 @@ function ComfortTab() {
         <ComfortPreview />
       </Group>
       <Group title="Over the world">
-        <Row label="What stays on screen" line="The goal and the small map always do. The rest shows itself when it changes, or stays too.">
+        <Row label="What stays on screen" line="The objective and the small map do. The rest shows itself when it changes, or stays too.">
           <Segmented<HudAmount>
             label="What stays on screen"
             value={a.hud}
@@ -457,6 +457,7 @@ function ComfortTab() {
             onChange={(v) => put({ hud: v })}
           />
         </Row>
+        <Toggle label="Objective" description="What to do now, and a pin over the place. Hidden, the small map still shows the way." checked={a.objective} onChange={(v) => put({ objective: v })} />
       </Group>
       <Group title="Motion and light">
         <Row label="Reduced motion" line={`Calmer menus, no camera shake or slow motion. Now ${eff.reduced ? 'on' : 'off'}; your system ${eff.systemPrefersReduced ? 'asks' : 'does not ask'} for it.`}>

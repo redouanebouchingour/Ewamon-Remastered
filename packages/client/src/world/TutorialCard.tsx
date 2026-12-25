@@ -24,7 +24,7 @@ import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { KeyCap } from '../pad/KeyCap';
 import { useGuideStore } from '../guide/state';
-import { GuideWhere } from './GuideCard';
+import { GuideWhere, useObjectiveShown } from './GuideCard';
 import s from './TutorialCard.module.css';
 
 export { keyGlyph } from '../ui/keyGlyph';
@@ -104,8 +104,9 @@ export function TutorialCard() {
   }, [running, account.done, account.seen.length]);
 
   const step = currentStep(account.seen);
-  // one voice at a time: while the guide speaks of healing, the step waits
-  const healing = useGuideStore((st) => st.objective?.id.startsWith('heal:') ?? false);
+  // one voice at a time: while the guide speaks of healing, the step waits (a hidden guide says nothing)
+  const guided = useObjectiveShown();
+  const healing = useGuideStore((st) => st.objective?.id.startsWith('heal:') ?? false) && guided;
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
   const turn = useCardTurn('tutorial', running && step !== null && !covered && !hasPanel && !healing);
   if (step === null || !turn) return null;

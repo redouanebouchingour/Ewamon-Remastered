@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.8.1, §20.9.2i · The objective can be hidden
+Why: the user asked for it: on a phone the card takes a large part of the picture and nothing but the HUD key, which a phone has not, took it away.
+Evidence: client `guide-card.test` (hidden with its pin, still hidden for the next objective, back on the small button; the tutorial does not wait for it); an emulated phone and the desktop in the real client.
+Affects: `packages/client/src/{world/{GuideCard,TutorialCard}.tsx,world/GuideCard.module.css,state/settings.ts,screens/SettingsScreen.tsx}`.
+
 ## 2026-12-25 · `20-client.md` §20.5.14 · The first look over Ewa Utopia waits for the loading screen
 Why: it began, and counted as seen, while the loading screen still lay over it: the zone's name went unread, and a key held in that moment ended it for good.
 Evidence: client `arrival-shot.test`; the walk through the gate in the real client at quality low, with and without the change.

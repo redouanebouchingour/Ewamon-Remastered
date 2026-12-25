@@ -8,10 +8,11 @@ import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
 import { useGuideStore } from '../src/guide/state';
 import { useSessionStore } from '../src/state/session';
+import { DEFAULT_SETTINGS, useSettingsStore } from '../src/state/settings';
 import { useTutorialStore } from '../src/state/tutorial';
 import { useUiStore } from '../src/state/ui';
 import { MemoryRouter } from 'react-router';
-import { GuideCard, GuideDriver, WHY_MS } from '../src/world/GuideCard';
+import { GuideCard, GuideDriver, GuideMarker, WHY_MS } from '../src/world/GuideCard';
 import { TutorialCard } from '../src/world/TutorialCard';
 import { storeTokens } from '../src/net/api';
 import { PLAYER_ID, creature, inOneHour, json, makeJwt, meFixture } from './fixtures';
@@ -27,6 +28,7 @@ beforeEach(() => {
   world.zoneId = 'mirevale';
   __setWorldSessionForTests(world as unknown as WorldSession);
   useUiStore.getState().setDialogue(null);
+  useSettingsStore.setState(DEFAULT_SETTINGS);
   useSessionStore.getState().clearSession();
   useSessionStore.getState().hydrateFromMe(meFixture({ flags, party: [creature('glimfin', { hp: 20 })] }));
   useTutorialStore.getState().finish(PLAYER_ID);
@@ -88,6 +90,40 @@ describe('the guide card', () => {
     tick();
     expect(screen.getByRole('heading').textContent).toBe('Talk to Mira Thornwell');
     expect(screen.getByTestId('guide-card').dataset['fresh']).toBe('true');
+  });
+
+  it('goes away on its own button with the pin, stays away for the next objective, and comes back on the small one', () => {
+    render(<MemoryRouter><GuideDriver /><GuideCard /><GuideMarker /></MemoryRouter>);
+    tick();
+    expect(screen.getByTestId('guide-marker')).toBeTruthy();
+    act(() => screen.getByRole('button', { name: 'Hide objective' }).click());
+    expect(screen.queryByTestId('guide-card')).toBeNull();
+    expect(screen.queryByTestId('guide-marker')).toBeNull();
+    expect(useSettingsStore.getState().accessibility.objective).toBe(false);
+    act(() => useSessionStore.getState().hydrateFromMe(meFixture({ flags: [...flags, 'met_sable', beatDoneFlag('mire_rival')], party: [creature('glimfin', { hp: 20 })] })));
+    tick(WHY_MS);
+    expect(screen.queryByTestId('guide-card')).toBeNull();
+    // the small map keeps showing the way
+    expect(useGuideStore.getState().leg).not.toBeNull();
+    act(() => screen.getByRole('button', { name: 'Show objective' }).click());
+    expect(screen.getByRole('heading').textContent).toBe('Talk to Mira Thornwell');
+    // nobody has seen it yet: its reason is open
+    expect(screen.getByTestId('guide-card').dataset['fresh']).toBe('true');
+    expect(screen.getByTestId('guide-marker')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show objective' })).toBeNull();
+  });
+
+  it('hidden, its word about healing does not keep the tutorial waiting', () => {
+    useTutorialStore.setState({ accounts: {} });
+    useSettingsStore.getState().set('accessibility', { objective: false });
+    useSessionStore.getState().hydrateFromMe(meFixture({ flags, party: [creature('glimfin', { id: 'g1', hp: 3 })], inventory: { potion: 5 } }));
+    world.zoneId = 'mire_route';
+    Object.assign(me, { x: -60, z: 8 });
+    render(<MemoryRouter initialEntries={['/play']}><GuideDriver /><GuideCard /><TutorialCard /></MemoryRouter>);
+    tick();
+    expect(useGuideStore.getState().objective?.id).toBe('heal:tired');
+    expect(screen.queryByTestId('guide-card')).toBeNull();
+    expect(screen.getByLabelText('Tutorial')).toBeTruthy();
   });
 
   it('leads out of a hall, keeps quiet in a talk, and lets Prof. Wynn finish first', () => {

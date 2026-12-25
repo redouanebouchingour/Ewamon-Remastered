@@ -1,7 +1,8 @@
 /**
  * The guide on screen (.design/first-hour.md): what now, why, and which way. `GuideWhere` is the arrow and the distance
  * on foot (Prof. Wynn's card carries it too); `GuideCard` is the objective under the clock; `GuideMarker` hangs over the
- * goal itself once it is in view. The reason shows for a while when the objective is new, and again on hover.
+ * goal itself once it is in view. The reason shows for a while when the objective is new, and again on hover. The player can hide
+ * the card and the marker (`accessibility.objective`): a small button in the card's place brings them back.
  *
  * The arrow and the marker move with the camera, so they are written straight to their elements in one animation frame
  * loop that only runs while there is something to point at.
@@ -23,6 +24,7 @@ import { currentWorld } from '../scene/worldHost';
 import { useCutsceneStore } from '../cutscene/state';
 import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
+import { useSettingsStore } from '../state/settings';
 import { noteTutorialEvent, tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import { rest, restLabel, restOffer } from './rest';
@@ -238,7 +240,13 @@ function DayLine() {
   );
 }
 
+/** Whether the player wants the objective on the screen. */
+export const useObjectiveShown = (): boolean => useSettingsStore((st) => st.accessibility.objective);
+
+const showObjective = (objective: boolean): void => useSettingsStore.getState().set('accessibility', { objective });
+
 export function GuideCard() {
+  const shown = useObjectiveShown();
   const objective = useGuideStore((st) => st.objective);
   const accountId = useSessionStore((st) => st.profile?.id ?? null);
   const progression = useSessionStore((st) => st.progression);
@@ -246,9 +254,16 @@ export function GuideCard() {
   const quiet = useQuiet();
   const id = objective?.id ?? null;
   const all = useQuietHud((st) => st.all);
-  const fresh = useFresh('objective', id, WHY_MS, !quiet) || all;
+  const fresh = useFresh('objective', id, WHY_MS, !quiet && shown) || all;
   // the healer's word goes over the tutorial's: the step can wait, a team that is out cannot
   if (objective === null || quiet || (teaching && !objective.id.startsWith('heal:'))) return null;
+  if (!shown) {
+    return (
+      <button type="button" className={s.show} aria-label="Show objective" title="Show objective" onClick={() => showObjective(true)} data-testid="guide-show">
+        <Icon name="quest" size="sm" />
+      </button>
+    );
+  }
   return (
     <section key={objective.id} className={s.card} data-fresh={fresh || undefined} aria-label="Objective" data-testid="guide-card">
       <header className={s.head}>
@@ -259,6 +274,9 @@ export function GuideCard() {
           </span>
         )}
       </header>
+      <button type="button" className={s.hide} aria-label="Hide objective" title="Hide objective" onClick={() => showObjective(false)}>
+        <Icon name="close" size="sm" />
+      </button>
       <h2 className={s.title} aria-live="polite">{objective.title}</h2>
       {objective.why !== null && <p className={s.why}>{objective.why}</p>}
       <GuideWhere />
@@ -278,11 +296,12 @@ export function GuideMarker() {
   const arrived = useGuideStore((st) => st.arrived);
   const riddle = useGuideStore((st) => st.riddle);
   const quiet = useQuiet();
+  const shown = useObjectiveShown();
   const ref = useRef<HTMLDivElement>(null);
   const looks = useRef(0);
   const rail = useRef<{ readonly left: number; readonly bottom: number } | null>(null);
   const half = useRef(0);
-  const on = leg !== null && !arrived && !riddle && !quiet;
+  const on = leg !== null && !arrived && !riddle && !quiet && shown;
   useFrames(on, () => {
     const el = ref.current;
     if (el === null || leg === null) return;
