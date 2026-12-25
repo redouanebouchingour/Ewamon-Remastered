@@ -377,10 +377,10 @@ no such field) — a CHANGELOG entry is owed when the spec is next amended.
   Aurelia voltaura, Kirei galaxion, Zeon zenryu). `POSTGAME_FLAG = 'champion:zeon:beaten'`,
   `LEAGUE_REMATCH_COOLDOWN_DAYS = 1`, `leagueRematchFlag(id)` = `league:<id>:rematchAt` (server bookkeeping, not in the §11
   registry — like `trainer:<id>:beaten`; nothing in content reads it). Accessor `leagueRematch(id)`.
-- **Battle tower.** `data/tower.ts`: `TOWER { levelCap 50, teamSize 3, setLength 7, attendantId 'solenne.league.tower',
-  trainerId 'tower.challenger', trainerName 'Tower Challenger', pools }` — pools derived from SPECIES at load (fully
-  evolved, non-legendary, BST bands 300–379 / 350–399 / 380–429 / 400+; 20 / 29 / 29 / 21 species), `towerTier(wins)`,
-  `towerSetReward(set)` (money 2 500 × set capped 15 000; rare candy, + max revive, then 2 rare candies + big nugget).
+- **Battle tower** (rebuilt 2026-12-25, SPEC §3.3 and §30.4.9). `data/tower.ts`: five floors of four fights, the week's draw of rules
+  (`towerRule`), a keeper per rule (`TOWER_KEEPERS`, `towerKeeperTeam`), the climbers' bands (`TOWER.floorPools`), what a floor pays
+  (`TOWER_REWARDS`) and the title. `TOWER.pools`, the four old bands, stay as they were: the arena's training, the daily challenge
+  (its puzzle is seeded from them) and `dreamriftSim` draw from them, so tuning the tower moves none of those.
 - **Attendant.** `InteriorNpcRole` gains `tower`; the league hall foyer (`leagueHall`) gains `${building}.tower` at
   (−6.5, half − 5), beside the nurse. An interior NPC on purpose: a `ZoneDef` NPC would feed Solenne's layout RNG (plan,
   r1 fixture, heightfield). Interior NPCs stamp nothing — every digest and heightfield is unchanged.

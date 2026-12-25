@@ -1621,7 +1621,7 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   transaction (a fresh row of another process answers `running`); each win touches it; every end deletes it.
 - Leaving the room: mid-fight (the fight is forfeited) or by a handover / fast travel the run ends as before; any other
   leave (a dropped socket past the reconnection window, a closed tab) and a room disposal (restart, shutdown) keep the
-  row. Joining the tower's zone calls `resume`: a row touched within `TOWER_RUN_IDLE_MS` (30 min, decision) with at
+  row. Joining the tower's zone calls `resume`: a row touched within `TOWER_RUN_IDLE_MS` (24 h since 2026-12-25, was 30 min) with at
   least one win comes back between fights as `towerState` 'won' (the last cleared fight, reward null), so the client's
   modal offers Next fight / Retire. An idle row, one with no win yet (a restart during fight 1: nothing to keep) or one
   of another zone is ended there, without a message. A fight cut by a restart is fought again from the same seed
