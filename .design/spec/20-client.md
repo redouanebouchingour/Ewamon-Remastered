@@ -1042,7 +1042,7 @@ Write cadence: `party` on `applyInventoryDelta` (store subscription → writer f
 AudioBufferSourceNode (stem) ─┐
 AudioBufferSourceNode (stem) ─┼─> GainNode(stem) ─> GainNode(music) ─────────────────────────────┐
 ...                            ┘                                                                    │
-AudioBufferSourceNode (sfx) ─> GainNode(voice) ─> PannerNode(HRTF) ─┬─> GainNode(sfx) ───────────┼─> GainNode(master) ─> DynamicsCompressorNode ─> destination
+AudioBufferSourceNode (sfx) ─> GainNode(voice) ─> PannerNode(equal) ┬─> GainNode(sfx) ───────────┼─> GainNode(master) ─> DynamicsCompressorNode ─> destination
                                                                     └─> GainNode(reverbSend) ─> ConvolverNode(zoneIR) ─> GainNode(sfx)
 AudioBufferSourceNode (ui) ─> GainNode(ui) ─────────────────────────────────────────────────────────┤
 AudioBufferSourceNode (ui_stinger_*) ─> GainNode(stinger, the music slider) ─> the world's music ───┤
@@ -1102,7 +1102,7 @@ export interface AudioDirector {
   duck(on: boolean): void;
   play(sfxId: string, at: { x: number; y: number; z: number } | null, opts?: number | PlayOpts): void;   // null = non-positional (ui bus if id starts with 'ui_', else sfx bus centred); opts: a rate, or pitch, slide, edges, filters, priority, group (audio/playOpts.ts)
   playLayers(layers: readonly { id: string; opts: PlayOpts }[], at: { x: number; y: number; z: number } | null, opts?: PlayOpts): void;   // several recordings that are one sound (a cry)
-  preload(sfxIds: readonly string[]): void; hush(on: boolean): void;
+  preload(sfxIds: readonly string[]): void; hush(on: boolean): void; stop(key: string): void;   // stop: lets go of what sounds under this key (a staged moment that is passed over)
   readonly ambience: Ambience;                                                   // setBed, bedTone, layer, clearLayers (audio/ambience.ts)
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
   setBus(bus: 'master' | 'music' | 'sfx' | 'ui' | 'voice' | 'world', gain01: number): void;        // from SettingsState.audio, linear 0..1 → applied as gain^2 (perceptual)

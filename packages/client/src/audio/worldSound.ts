@@ -9,10 +9,13 @@
 import { UTOPIA_CAMPS, campOf, regionAt, zonePlan } from '@ewa/content';
 import type { Biome, WaterBody, ZoneDef } from '@ewa/content';
 import type { SpeciesDef, TypeName, WeatherKind } from '@ewa/core';
+import { HALL_SFX } from '../battle/hallRule';
 import { species as speciesDef } from '../data/content';
 import type { AudioDirector, Vec3 } from './AudioDirector';
 import { voiceLayers } from './cries';
 import type { CryMood } from './cries';
+import { HEARTHS, LANDMARKS } from './landmarks';
+import type { Landmark } from './landmarks';
 import { MIXER, reverbKindFor } from './mixer';
 import type { PlayOpts } from './playOpts';
 import { COUNTRY, callersOf, frogsAt, mixOf, newMix, nightOf, thunderIn } from './soundscape';
@@ -65,6 +68,8 @@ const HIT = { quietDb: -12, spanDb: 13, bodyDb: -17, bodySpanDb: 16, pitch: 0.14
 const RING_DB = -4;
 /** The boom of `hall_turn` is 1.4 s into it; the hall turns 1.25 s after the camera leaves (`BOSS_TURN.hallMs`). */
 const HALL_TURN_RATE = 1.12;
+/** The staged moments of a leader's fight share a key: one takes over from the other, and a skip lets go of both. */
+const BOSS_KEY = 'boss';
 /** How loud each of a creature's moods is against its call as `cries.ts` levels it (dB). */
 const MOOD_DB: Readonly<Record<CryMood, number>> = { call: -4, glad: -8, hurt: -5, faint: -3, alarm: -4, small: -12 };
 
@@ -77,6 +82,11 @@ export class WorldSound {
   private zone: ZoneDef | null = null;
   private waters: readonly WaterBody[] = [];
   private fires: Fire[] = [];
+  /** the pool of lava under a landmark that burns: no water the zone knows of */
+  private hearth: { readonly x: number; readonly z: number } | null = null;
+  /** the landmark that strikes, where it hangs, and the last blow it was heard for */
+  private mark: { readonly l: Landmark; readonly at: Vec3 } | null = null;
+  private struck = -Infinity;
   private half = 0;
   private readonly spot: Spot = {
     biome: 'grove', kind: 'town', hour: 12, weather: 'none', indoor: false, exposure: 0, speed: 0, gait: 'foot', altitude: 0, battle: false, harvested: false, water: null, fire: null,
@@ -128,6 +138,8 @@ export class WorldSound {
     this.water = null;
     this.fires = [];
     this.waters = [];
+    this.hearth = null;
+    this.mark = null;
     this.callIn = this.between([4, 9]);
     this.thunderAt = Infinity;
     this.audio.ambience.clearLayers();
@@ -141,6 +153,10 @@ export class WorldSound {
       if (z.kind === 'wild') for (const c of UTOPIA_CAMPS) this.fires.push({ x: c.x, z: c.z, k: 1 });
       // the braziers of the forge towns burn too, smaller
       for (const l of plan.lights) if (l.generator === 'brazier') this.fires.push({ x: l.x, z: l.z, k: 0.4 });
+      const sp = plan.setPiece;
+      const burns = HEARTHS[sp.id]; const strikes = LANDMARKS[sp.id];
+      if (burns !== undefined) { this.hearth = { x: sp.x, z: sp.z }; this.fires.push({ x: sp.x, z: sp.z, k: burns }); }
+      if (strikes !== undefined) { this.mark = { l: strikes, at: { x: sp.x, y: this.d.height(sp.x, sp.z) + strikes.up, z: sp.z } }; this.audio.preload([strikes.id]); }
     } catch (_e) {
       this.half = 0;          // a place without a plan has a bed and no water: sound is never worth a world that does not open
     }
@@ -191,7 +207,7 @@ export class WorldSound {
       s.exposure = this.exposure(f.x, f.z, ground);
       this.look(f.x, f.z, s.biome);
     }
-    s.water = f.indoor ? null : this.water;
+    s.water = f.indoor ? null : this.nearWater(f.x, f.z);
     s.fire = f.indoor ? null : this.nearFire(f.x, f.z);
     const m = mixOf(s, t, this.mix);
     a.setBed(m.bed);
@@ -200,6 +216,7 @@ export class WorldSound {
     this.doors(f.indoor);
     this.wings(dt, f);
     if (!f.still) this.calls(dt, f);
+    this.strikes();
   }
 
   /** Through a door: a leaf of it, and another room in the ear. */
@@ -267,6 +284,14 @@ export class WorldSound {
     if (region === null ? biome === 'cinder' : region.water === 'lava') return 'lava';
     const b = this.waters.find((w) => x >= w.x0 - 1 && x <= w.x1 + 1 && z >= w.z0 - 1 && z <= w.z1 + 1);
     return b !== undefined && Math.hypot(b.x1 - b.x0, b.z1 - b.z0) > RUNS * b.r ? 'brook' : 'shore';
+  }
+
+  /** The nearest open water, or the lava in the town's own hearth when that is nearer. */
+  private nearWater(x: number, z: number): Spot['water'] {
+    const h = this.hearth;
+    if (h === null) return this.water;
+    const d = Math.hypot(h.x - x, h.z - z);
+    return this.water !== null && this.water.d <= d ? this.water : { x: h.x, y: this.d.height(h.x, h.z), z: h.z, d, kind: 'lava' };
   }
 
   private nearFire(x: number, z: number): { x: number; y: number; z: number; d: number } | null {
@@ -362,6 +387,22 @@ export class WorldSound {
     const d = Math.max(16, Math.hypot(f.x, f.z));
     const a = Math.atan2(-f.z, -f.x);
     this.audio.play('bell_toll', { x: f.x + Math.cos(a) * d, y: f.y + 12, z: f.z + Math.sin(a) * d }, { bus: PLACE.bus, rate: this.spot.harvested ? 0.7 : 0.84, gainDb: PLACE.gainDb - 3, lowpassHz: this.spot.harvested ? 700 : 2600, priority: 1, group: 'life' });
+  }
+
+  /** The town's landmark on its own clock: a blow is asked for a moment ahead, so that it falls with the picture. Softer at night, and never over a battle. */
+  private strikes(): void {
+    const m = this.mark; const s = this.spot;
+    if (m === null || s.indoor || s.battle) return;
+    const t = this.now();
+    const b = m.l.next(t);
+    if (b.at === this.struck || b.at - t > 2 * TICK_S) return;
+    this.struck = b.at;
+    if (b.k <= 0) return;
+    const o = m.l.opts(b); const gainDb = PLACE.gainDb + (o.gainDb ?? 0) - 5 * nightOf(s.hour);
+    // the last one still rings when the next one falls
+    const all: PlayOpts = { ...o, bus: PLACE.bus, gainDb, priority: 1, group: 'life', key: `mark${b.n % 3}`, delayS: b.at - t };
+    this.audio.play(m.l.id, m.at, all);
+    if (m.l.bounce !== undefined) this.audio.play(m.l.id, m.at, { ...all, gainDb: gainDb + m.l.bounce.db, delayS: b.at - t + m.l.bounce.s, key: 'mark:bounce' });
   }
 
   // ---- who walks ----
@@ -471,6 +512,8 @@ export class WorldSound {
     this.format = format;
     this.league = league;
     this.preloadBattle();
+    // the first word of a hall's rule and the turn are waited for: they may not come in late
+    if (league !== null) this.audio.preload(HALL_SFX);
     if (under !== null) this.audio.play(under === 'grass' ? 'grass_rustle' : 'splash', null, { gainDb: 5, rate: 0.9, priority: 2 });
     const intro = league ?? (format === 'raid' ? 'raid' : format === 'wild' ? null : 'trainer');
     if (intro !== null) this.audio.play(`ui_stinger_intro_${intro}`, null, { gainDb: -3 });
@@ -519,9 +562,15 @@ export class WorldSound {
       case 'orb_throw': this.orb(id, at); return;
       case 'orb_pull': case 'orb_land': case 'orb_shake': case 'orb_catch': case 'orb_break': this.orb(id, at); return;
       case 'hall_charge': this.audio.play(id, at, { priority: 2, gainDb: RING_DB, rate: 0.86 + 0.34 * force }); return;
-      case 'hall_turn': this.audio.play(id, null, { priority: 3, rate: HALL_TURN_RATE }); return;
+      case 'hall_turn': this.audio.play(id, null, { priority: 3, rate: HALL_TURN_RATE, key: BOSS_KEY, cut: true }); return;
       default: this.audio.play(id, at, { priority: 2, gainDb: id.startsWith('ui_') ? 0 : RING_DB });
     }
+  }
+
+  /** The staged moments of a leader's fight as the stage gets them. At half their team the hall stirs: a low breath through it, after the blow that did it. Passed over: what rose lets go. */
+  bossBeat(beat: string): void {
+    if (beat === 'clear') this.audio.stop(BOSS_KEY);
+    else if (beat === 'half') this.audio.play('hall_wind', null, { priority: 2, rate: 0.66, gainDb: -4, lowpassHz: 620, delayS: 0.3, attackS: 0.15, key: BOSS_KEY });
   }
 
   // ---- the orb ----

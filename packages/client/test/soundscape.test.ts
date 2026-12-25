@@ -120,7 +120,7 @@ describe('a foot', () => {
 
 describe('WorldSound', () => {
   interface Heard { id: string; at: Vec3 | null; opts: PlayOpts }
-  let heard: Heard[]; let hushed: boolean[]; let layers: Record<string, LayerWant>; let bed: string | null; let clock: number;
+  let heard: Heard[]; let hushed: boolean[]; let stopped: string[]; let layers: Record<string, LayerWant>; let bed: string | null; let clock: number;
   let audio: AudioDirector;
   const water = { on: false };
   let sound: WorldSound;
@@ -129,11 +129,11 @@ describe('WorldSound', () => {
   const ids = () => heard.map((h) => h.id);
 
   beforeEach(() => {
-    heard = []; hushed = []; layers = {}; bed = null; clock = 100; water.on = false;
+    heard = []; hushed = []; stopped = []; layers = {}; bed = null; clock = 100; water.on = false;
     audio = {
       play: (id: string, at: Vec3 | null, o?: PlayOpts) => { heard.push({ id, at: at === null ? null : { ...at }, opts: o ?? {} }); },
       playLayers: (l: readonly SoundLayer[], at: Vec3 | null, o?: PlayOpts) => { for (const x of l) heard.push({ id: x.id, at, opts: { ...x.opts, ...o } }); },
-      preload: () => undefined, hush: (on: boolean) => { hushed.push(on); }, setListener: (x: number, y: number, z: number) => { ears = [x, y, z]; }, setReverbZone: () => undefined,
+      preload: () => undefined, hush: (on: boolean) => { hushed.push(on); }, stop: (key: string) => { stopped.push(key); }, setListener: (x: number, y: number, z: number) => { ears = [x, y, z]; }, setReverbZone: () => undefined,
       ambience: { setBed: (b: string | null) => { bed = b; }, bedTone: () => undefined, layer: (id: string, w: LayerWant) => { layers[id] = w; }, clearLayers: () => { layers = {}; }, hush: () => undefined, state: { layers: () => ({}), bed: null } },
     } as unknown as AudioDirector;
     sound = new WorldSound(audio, { height: () => 0, onWater: (x) => water.on && x > 6, clock: () => clock });
@@ -243,6 +243,47 @@ describe('WorldSound', () => {
     expect(ids()).toEqual(['door_open', 'door_close']);
   });
 
+  it('a leader’s fight: the hall stirs at half, and a turn that is passed over stops', () => {
+    sound.bossBeat('half');
+    expect(heard).toHaveLength(1);
+    sound.battle('hall_turn', null, null);
+    const [half, turn] = heard;
+    expect([turn!.opts.key, turn!.opts.cut]).toEqual([half!.opts.key, true]);
+    sound.bossBeat('turn'); sound.bossBeat('finish');
+    expect([heard.length, stopped]).toEqual([2, []]);
+    sound.bossBeat('clear');
+    expect(stopped).toEqual([half!.opts.key]);
+  });
+
+  it('Forgewall’s hammer falls with the picture, softer at night, not over a battle or through a wall', () => {
+    const blows = () => heard.filter((h) => h.id === 'hall_anvil');
+    sound.onZone(ZONES.find((z) => z.id === 'forgewall')!);
+    clock = 100.013; heard = [];
+    // each is asked for a moment ahead and says how long until it lands
+    let asked = 0;
+    for (let k = 0; k < 20 * 50; k++) {
+      clock += 0.02; sound.frame(here({ still: true }));
+      for (const b of blows().slice(asked)) { const off = (clock + b.opts.delayS!) % 9; expect(Math.min(Math.abs(off - 0.225), off, 9 - off)).toBeLessThan(1e-6); }
+      asked = blows().length;
+    }
+    expect(asked).toBe(4);
+    expect(blows()[0]!.at!.y).toBe(12.5);
+    const day = blows()[0]!.opts.gainDb!;
+    heard = []; run(9.5, here({ hour: 1 })); expect(blows()[0]!.opts.gainDb).toBeLessThan(day - 3);
+    heard = []; run(10, here({ battle: { x: 0, z: 0 } })); run(10, here({ indoor: true })); expect(blows()).toEqual([]);
+    sound.onZone(ZONES.find((z) => z.id === 'mire_route')!); heard = []; run(10, here()); expect(blows()).toEqual([]);
+  });
+
+  it('Cinderhold’s forge burns over its own lava; water that is nearer wins', () => {
+    sound.onZone(ZONES.find((z) => z.id === 'cinderhold')!);
+    run(1, here({ x: 9, z: 0 }));
+    expect(layers['loop_lava']!.gain).toBeGreaterThan(0.2);
+    expect(layers['loop_lava']!.at).toMatchObject({ x: 0, z: 0 });
+    expect(layers['loop_fire']!.gain).toBeGreaterThan(0.2);
+    water.on = true; run(2, here({ x: 9, z: 0 }));
+    expect(layers['loop_lava']!.at).not.toMatchObject({ x: 0, z: 0 });
+  });
+
   it('something picked up is heard once, when it is really yours', () => {
     sound.item();
     expect(heard).toEqual([]);
@@ -257,7 +298,9 @@ describe('WorldSound', () => {
     for (const f of ['wild', 'single', 'raid']) { sound.battleStart(f, 'water'); sound.battleEnd(false); sound.battleEnd(true); }
     for (const l of ['gym', 'elite', 'champion']) { sound.battleStart('league', null, l); sound.battleEnd(false); }
     for (const ph of ['stage', 'charge', 'peak', 'reveal', 'done']) sound.evolution(ph, 'bramblecub', 'briarbear');
-    sound.pet('bramblecub', { x: 0, y: 0, z: 0 });
+    sound.pet('bramblecub', { x: 0, y: 0, z: 0 }); sound.bossBeat('half');
+    for (const id of ['forgewall', 'solenne']) { sound.onZone(ZONES.find((z) => z.id === id)!); run(95, here()); }
+    expect(ids()).toEqual(expect.arrayContaining(['hall_anvil', 'bell_toll', 'hall_wind']));
     for (const id of new Set(ids())) expect(manifest.sfx[id], id).toBeDefined();
   });
 });

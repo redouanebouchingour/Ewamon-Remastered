@@ -3662,6 +3662,7 @@ class World implements World3D {
       hallBeat: (rule, cue, n, side, at, ms, type) => p3?.stage.boss.beat(rule, { cue, n, side, slot: (at?.slot ?? 0) as 0 | 1, touched: (at?.side ?? null) as 0 | 1 | null, ms, color: typeHex(type) }),
       bossBeat: (beat, clock) => {
         const boss = p3?.stage.boss;
+        this.sound.bossBeat(beat);
         if (beat === 'half') boss?.half();
         else if (beat === 'clear') { boss?.cut(); p3?.stage.winShot.stop(); }
         else if (beat === 'turn') boss?.turn(clock !== null, clock);

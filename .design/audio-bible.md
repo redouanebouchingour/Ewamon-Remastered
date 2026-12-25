@@ -760,7 +760,19 @@ same throat: `call`, `glad`, `hurt`, `faint`, `alarm`, `small`. A new species ne
 | attack, gentle against fierce (ms) | 78 / 96 | 65 / 27 |
 | centroid, gentle against fierce (Hz) | 1347 / 866 | 1132 / 662 |
 
-13.8 **What is measured and what is not.** `node scripts/sound-render.mjs` plays scenes through the game's own code into WAV files and
+13.8 **A town's landmark** (`landmarks.ts`) strikes on the clock of the picture, so it is heard as it is seen. The hammer on Forgewall's gate
+comes down every nine seconds, on a bigger anvil than a hall's, and bounces once. Solenne's great bell only speaks while it swings nearly at its
+widest: some seven strokes, then more than a minute of silence. Cinderhold's forge burns over lava of its own. Five dB softer at night, silent while
+one fights. Its level is a fact of the place, not a call: just over the bed on the square.
+
+13.9 **What a hand does** (`craftSound.ts`). At the ring anvil a breath of the bellows is the forge that wakes, brighter with each degree and a roar
+with the flare; hot iron gives under the hammer and swallows the ring of it, cold iron sings and spits back; the bucket hisses. On the night line a
+post is knocked on and the wire goes round it, a coil takes the wire with a rising hum.
+
+13.10 **A leader's turn.** At half their team the hall stirs: one low breath through it, after the blow that did it. The turn itself rises 1.25 s to
+its boom; whoever passes over it hears it let go at once. Nothing sounds in the breath held before a finish: it would give the end away.
+
+13.11 **What is measured and what is not.** `node scripts/sound-render.mjs` plays scenes through the game's own code into WAV files and
 `mixcheck.py` reads loudness, peaks, clicks and what stands over what. No human has heard any of it. Listen first to: `status_*` borrowed as
 throats (`dreambud`, `zaptus`, `gravelwisp`, `vespera`, `raikitsune`, `glowtent`, `meteorb`), the wind on a ridge (wind or noise?), and whether the
 held breath of a catch feels tense or broken.

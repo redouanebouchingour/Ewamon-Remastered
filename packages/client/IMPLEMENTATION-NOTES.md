@@ -3854,6 +3854,10 @@ Until this day the world was silent but for music at a tenth: the beds were neve
 - **Hearing without ears.** `node scripts/sound-render.mjs [scene]` plays `scripts/sound/scenes.ts` through this code into WAV files (a headless Chrome that draws nothing,
   a second or two per scene), `python tools/audio-pipeline/cc0-tools/mixcheck.py <dir> --line` measures them. Two traps: a context that stands still decodes nothing
   (another one does it), and a suspended step has to wait for the files it asked for.
+- **Landmarks** (`audio/landmarks.ts`) know when the next blow falls and ask for it up to a quarter of a second ahead with `delayS`, on the same `performance.now` that
+  render poses them by. The numbers live twice, so that the ear does not bring three with it; `landmarks.test.ts` compares them with render's poses.
+- **A gain says its first level once.** Full and then zero at one and the same moment lets the first sample through at full in one start of ten (Chrome). It was a tick
+  on every tenth footstep, and `mixcheck.py`'s last column is what found it: read that column.
 - **Not done:** other people's battles near by are silent; another player's bike and wings too; a hall has no room tone of its own.
 
 ## The ring anvil and the night line (2026-12-25)

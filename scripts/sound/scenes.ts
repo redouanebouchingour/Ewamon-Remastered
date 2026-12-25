@@ -2,10 +2,11 @@
  * What `scripts/sound-render.mjs` plays: short scenes from the game, told as the calls the world would make, through the real director,
  * soundscape, steps and cries. Each scene is a function of time run fifty times a second while the offline context stands still.
  */
-import { getHeightfield, isWater, sampleHeight, zone } from '@ewa/content';
+import { RING_FORGE, getHeightfield, isWater, sampleHeight, zone } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { createAudioDirector } from '../../packages/client/src/audio/AudioDirector';
 import type { AudioDirector } from '../../packages/client/src/audio/AudioDirector';
+import { blowSound, breathSound, knotSound, quenchSound } from '../../packages/client/src/audio/craftSound';
 import { WorldSound } from '../../packages/client/src/audio/worldSound';
 import type { CryMood, HereFrame } from '../../packages/client/src/audio/worldSound';
 import type { StepGround } from '../../packages/client/src/audio/steps';
@@ -127,6 +128,26 @@ export const SCENES: Readonly<Record<string, Scene>> = {
   catch: { seconds: 11, zone: 'mire_route', from: [-20, 10], set: { hour: 15 }, run(s) { ring(s, 'bramblecub', 'glimp'); s.at(0, () => s.sound.preloadBattle()); catches(s, 1.5, true); } },
   miss: { seconds: 10, zone: 'mire_route', from: [-20, 10], set: { hour: 15 }, run(s) { ring(s, 'bramblecub', 'rexaloft'); s.at(0, () => s.sound.preloadBattle()); catches(s, 1.5, false); } },
   halls: { seconds: HALLS.reduce((n, h) => n + h[1], 1), zone: 'mirevale', from: [0, 8], set: { indoor: true }, run(s) { ring(s, 'bramblecub', 'briarbear'); s.at(0, () => s.audio.preload(HALLS.map((h) => h[0]))); let t = 1; for (const [id, len] of HALLS) { s.at(t, () => s.sound.battle(id, null, null)); t += len; } } },
+  // the turning point: at half the hall stirs, then the turn, and the same turn passed over after half a second
+  turn: { seconds: 13, zone: 'mirevale', from: [0, 8], set: { indoor: true }, run(s) { ring(s, 'bramblecub', 'briarbear'); s.at(0, () => s.sound.battleStart('league', null, 'gym')); s.at(4, () => { s.sound.battle('hit_normal', near(s, 1.6, 0), '1:0', 0.4); s.sound.bossBeat('half'); }); s.at(7.5, () => s.sound.battle('hall_turn', null, null)); s.at(11, () => s.sound.battle('hall_turn', null, null)); s.at(11.9, () => s.sound.bossBeat('clear')); } },
+  // the towns' landmarks from their squares: the hammer on the gate, the great bell (it swings widest at 22 s), the forge over its lava
+  hammer: { seconds: 21, zone: 'forgewall', from: [0, 16], set: { hour: 11 }, run(s) { s.walk(11, 0, 16, 1.7, 'stone', 0.5); } },
+  bell: { seconds: 34, zone: 'solenne', from: [0, 18], set: { hour: 11 }, run(s) { s.walk(27, 0, 18, 1.7, 'stone', 0.5); } },
+  hearth: { seconds: 14, zone: 'cinderhold', from: [0, 9], set: { hour: 11 }, run(s) { s.walk(6, 0, 9, 4.2, 'ash', 0.5); } },
+  // the ring anvil: a cold blow, three breaths, two hot taps, the bucket; and the wire on two posts and a coil
+  anvil: {
+    seconds: 17, zone: 'cinderhold', from: [RING_FORGE.stand.x, RING_FORGE.stand.z], set: { hour: 11 },
+    run(s) {
+      const iron = () => ({ x: RING_FORGE.anvil.x, y: s.here.y + 0.9, z: RING_FORGE.anvil.z }); const coals = () => ({ x: RING_FORGE.hearth.x, y: s.here.y + 0.8, z: RING_FORGE.hearth.z });
+      const say = s.audio.play.bind(s.audio);
+      s.at(0, () => s.audio.preload(['hall_anvil', 'anvil_strike', 'hall_forge', 'hall_quench', 'step_metal', 'hall_charge']));
+      s.at(1, () => blowSound(say, iron(), 0, 0, true));
+      for (const [i, heat] of [1, 2, 3].entries()) s.at(3 + i * 0.8, () => breathSound(say, coals(), { heat, flare: heat === 3 ? 3 : 0 }));
+      s.at(6.5, () => blowSound(say, iron(), 3, 1, false)); s.at(7.2, () => blowSound(say, iron(), 3, 1, true));
+      s.at(9, () => quenchSound(say, iron()));
+      for (const [i, coil] of [false, false, true].entries()) s.at(11.5 + i * 1.6, () => knotSound(say, iron(), coil));
+    },
+  },
   // the fire at night, and a hand on its head
   camp: { seconds: 18, zone: 'mire_route', from: [43, -17], set: { hour: 22 }, run(s) { s.at(0, () => s.sound.preloadVoices(['bramblecub'])); s.at(4, () => s.sound.pet('bramblecub', near(s, 0.7, 0.4))); s.at(11, () => s.sound.creature('bramblecub', 'small', near(s, 0.7, 0.4))); } },
   // the bird over Ewa Utopia: up, along, down

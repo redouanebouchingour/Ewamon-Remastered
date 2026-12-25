@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.7.1, §20.7.3 · A sound can be let go by its key
+Why: whoever passes over the turning point of a leader's fight heard its boom a second later, over the next move. The graph named the panner that was replaced the same day.
+Evidence: client `audio-voices.test`, `soundscape.test`, `landmarks.test`.
+Affects: `packages/client/src/audio/{AudioDirector,worldSound,landmarks}.ts`; `.design/audio-bible.md` 13.8 to 13.11.
+
 ## 2026-12-25 · `10-render.md` §10.5.13; `20-client.md` §20.10.3 · Ewa Utopia loads what is near first
 Why: Ewa Utopia asked for 72 surfaces and 52.3 MB before a player had walked a step, 27 of them worn by nothing. What is near loads first, and what nobody can tell apart does not load.
 Evidence: render `texture-stream.test`; client `neighbour-prefetch.test`; the same views in one page, streamed and with everything loaded, at quality low and medium.
