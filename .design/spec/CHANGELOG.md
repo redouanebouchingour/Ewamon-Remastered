@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-25 · `20-client.md` §20.9.2 · Log out in the main menu
+Why: the only Log out, the trainer level and the badge case stood in the top bar, which a phone does not have.
+Evidence: client `nearest-shop.test`.
+Affects: `packages/client/src/{screens/MainMenu.tsx,app/TopBar.tsx}`.
+
 ## 2026-12-25 · `20-client.md` §20.2.3a · A press beside a walking thumb
 Why: a phone browser sends no click for a tap made while another finger is down, so nobody could talk or throw while walking.
 Evidence: client `touch.test` (two pointers, no click from the browser).

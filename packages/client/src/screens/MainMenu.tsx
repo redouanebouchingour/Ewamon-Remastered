@@ -2,10 +2,10 @@
  * `/play/menu` (Esc in the world, or Menu in the top bar): every panel at once in five groups. Arrow keys walk the
  * grid, Enter opens, Esc goes back to the world; each entry shows its own hotkey and what waits there.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { KeyChip, NAV, NAV_GROUPS, useLockedPanels, useNavCounts } from '../app/TopBar';
+import { KeyChip, NAV, NAV_GROUPS, useLockedPanels, useLogout, useNavCounts } from '../app/TopBar';
 import { zoneName } from '../data/content';
 import { hasShop, nearestShop } from '../guide/zones';
 import { KeyCap } from '../pad/KeyCap';
@@ -13,7 +13,7 @@ import { openPhotoMode } from '../photo/state';
 import { panelHref } from '../state/panelMemory';
 import { useSessionStore } from '../state/session';
 import type { InputAction } from '../state/settings';
-import { touchView } from '../touch/device';
+import { touchView, useTouchView } from '../touch/device';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { cx } from '../ui/cx';
@@ -25,11 +25,16 @@ function useNotes(): Readonly<Record<string, string>> {
   const party = useSessionStore((st) => st.inventory?.party.length ?? 0);
   const fainted = useSessionStore((st) => st.inventory?.party.filter((c) => c.hp <= 0).length ?? 0);
   const box = useSessionStore((st) => st.inventory?.box.length ?? 0);
+  const level = useSessionStore((st) => st.progression?.trainerLevel ?? 1);
+  const badges = useSessionStore((st) => st.progression?.badges.length ?? 0);
+  const { touch } = useTouchView();
   // GET /me does not carry the dex: nothing to say until it has loaded once
   const caught = useSessionStore((st) => (st.progression?.dexResearch === undefined ? null : st.progression.dexCaught.length));
   return {
     '/play/party': fainted > 0 ? `${fainted} fainted` : `${party} of 6`,
     '/play/box': `${box} stored`,
+    // where there is no top bar this is the way to them: Profile has both in full
+    ...(touch ? { '/play/profile': `Level ${level}, ${badges} of 8 badges` } : {}),
     ...(caught !== null ? { '/play/dex': `${caught} recorded` } : {}),
   };
 }
@@ -59,8 +64,33 @@ const WORLD_KEYS: readonly (readonly [InputAction, string])[] = [
 
 const NO_BADGES: readonly string[] = [];
 
-/** The one entry that is no panel: photo mode, last in its group. */
+/** The entries that are no panels, last in their groups: photo mode, and Log out. */
 const PHOTO_GROUP = 'adventure';
+const LEAVE_GROUP = 'system';
+const extra = (group: string): number => (group === PHOTO_GROUP || group === LEAVE_GROUP ? 1 : 0);
+
+/** Log out stands forgotten again after this long (ms). */
+const LEAVE_MS = 5000;
+
+/** Log out, on the second press: it lies right under Settings, and a password is a nuisance to type on a phone. */
+function LogOut({ at }: { readonly at: string }) {
+  const logout = useLogout();
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), LEAVE_MS);
+    return () => clearTimeout(t);
+  }, [sure]);
+  return (
+    <button type="button" className={s.entry} data-at={at} onClick={() => (sure ? void logout() : setSure(true))}>
+      <Icon name="logout" />
+      <span className={s.text}>
+        <span className={s.label}>Log out</span>
+        <span className={s.note} role="status">{sure ? 'Press again to leave' : ''}</span>
+      </span>
+    </button>
+  );
+}
 
 export function MainMenu() {
   const close = useClosePanel();
@@ -82,7 +112,7 @@ export function MainMenu() {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const pos = (e.target as HTMLElement).closest<HTMLElement>('[data-at]')?.dataset['at']?.split(',').map(Number);
     if (pos === undefined) return;
-    const to = menuStep(groups.map((g) => g.items.length + (g.key === PHOTO_GROUP ? 1 : 0)), [pos[0] ?? 0, pos[1] ?? 0], e.key);
+    const to = menuStep(groups.map((g) => g.items.length + extra(g.key)), [pos[0] ?? 0, pos[1] ?? 0], e.key);
     if (to === null) return;
     e.preventDefault();
     grid.current?.querySelector<HTMLElement>(`[data-at="${to[0]},${to[1]}"]`)?.focus();
@@ -139,6 +169,11 @@ export function MainMenu() {
                     </span>
                     <KeyChip action="photoMode" />
                   </button>
+                </li>
+              )}
+              {g.key === LEAVE_GROUP && (
+                <li>
+                  <LogOut at={`${c},${g.items.length}`} />
                 </li>
               )}
             </ul>

@@ -395,6 +395,19 @@ function BadgeCase() {
   );
 }
 
+/** Out of the game, to the log-in page: the account menu's and the main menu's. */
+export function useLogout(): () => Promise<void> {
+  const navigate = useNavigate();
+  return async () => {
+    // said on the log-in page, from what is known now: the session's stores are emptied next
+    useFarewellStore.setState({ lines: farewellLines(useSessionStore.getState().zoneId, useDaycareStore.getState().view, Date.now()) });
+    const refresh = getRefreshToken();
+    if (refresh !== null) await apiFetch('authLogout', { body: { refresh } }).catch(() => undefined);
+    endSession();
+    void navigate('/login', { replace: true });
+  };
+}
+
 function Account() {
   const username = useSessionStore((st) => st.profile?.username ?? '');
   const isAdmin = useSessionStore((st) => st.profile?.isAdmin ?? false);
@@ -412,14 +425,7 @@ function Account() {
     setOpen(false);
     void navigate(to);
   };
-  const logout = async (): Promise<void> => {
-    // said on the log-in page, from what is known now: the session's stores are emptied next
-    useFarewellStore.setState({ lines: farewellLines(useSessionStore.getState().zoneId, useDaycareStore.getState().view, Date.now()) });
-    const refresh = getRefreshToken();
-    if (refresh !== null) await apiFetch('authLogout', { body: { refresh } }).catch(() => undefined);
-    endSession();
-    void navigate('/login', { replace: true });
-  };
+  const logout = useLogout();
   return (
     <div className={s.account} ref={root}>
       <button ref={button} type="button" className={s.accountBtn} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
