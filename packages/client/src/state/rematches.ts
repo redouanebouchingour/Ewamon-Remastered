@@ -84,7 +84,7 @@ export function rematchFought(leagueId: string, winsBefore: number, won: boolean
   if (me === null) return;
   const m = metOf(me, leagueId);
   const wins = winsBefore + (won ? 1 : 0);
-  if (won) useSessionStore.setState((s) => (s.progression === null ? s : { progression: { ...s.progression, rematchAt: { ...s.progression.rematchAt, [leagueId]: Date.now() } } }));
+  if (won) useSessionStore.getState().rematchWon(leagueId, Date.now());
   if (wins !== m.wins) useRematchesStore.getState().put(me, leagueId, { ...m, wins });
 }
 

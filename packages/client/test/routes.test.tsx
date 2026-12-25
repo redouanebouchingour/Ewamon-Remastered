@@ -103,6 +103,11 @@ const noErrors = (): void => {
   expect(screen.queryByText('This page would not open')).toBeNull();
 };
 
+// the shell is a lazy route: on a busy machine its first import alone outlasts the wait for it
+beforeAll(async () => {
+  await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell')]);
+}, 180_000);
+
 describe('every route renders', () => {
   it.each([
     ['/play', 'playshell'],

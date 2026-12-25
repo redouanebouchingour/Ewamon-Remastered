@@ -27,8 +27,10 @@ function code(text: string): string {
 
 const files = walk(src).map((p) => ({ path: relative(src, p).replace(/\\/g, '/'), text: code(readFileSync(p, 'utf8')) }));
 const ids = BADGES.map((b) => b.id);
-/** The one word that is also something else: Rell's hall rule has the kind `anvil` (core `HallRule`), and the gauge names every kind. */
-const OTHER_MEANING: Readonly<Record<string, string>> = { 'battle/hallRule.ts': "'anvil'" };
+/** The one word that is also something else: Rell's hall rule has the kind `anvil` (core `HallRule`), and in Cinderhold stands an anvil to work at. */
+const OTHER_MEANING: Readonly<Record<string, string>> = {
+  'battle/hallRule.ts': "'anvil'", 'scene/interaction.ts': "'anvil'", 'scene/RingForgeViews.ts': "'anvil'", 'scene/World3D.ts': "'anvil'",
+};
 
 describe('no client-side badge', () => {
   it('knows all eight badge ids', () => {

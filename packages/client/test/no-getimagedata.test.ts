@@ -31,7 +31,7 @@ const ROOTS = {
  */
 const PIXEL_WRITERS = new Set(['client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);
 /** 2D contexts that draw text / shapes only: the HUD layer and the minimap canvas, the world map's region art, and a photo's frame. */
-const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx', 'client/photo/compose.ts']);
+const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx', 'client/photo/compose.ts', 'client/photo/page.ts']);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

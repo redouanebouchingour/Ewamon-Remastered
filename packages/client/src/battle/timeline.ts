@@ -329,11 +329,13 @@ function benchLevels(events: readonly BattleEvent[], standsOn: (r: Ref) => boole
   return [...to.values()].join(', ');
 }
 
-/** An opening in the order it is seen: who enters (a wild one before yours), and the rest as it came. */
+/** An opening in the order it is seen: who enters (a wild one before yours), and the rest as it came. Who comes in after the first blow is no part of it. */
 function entrancesFirst(events: readonly BattleEvent[], first: 0 | 1 | null): readonly BattleEvent[] {
-  const ins = events.filter((e): e is Extract<BattleEvent, { t: 'switchIn' }> => e.t === 'switchIn');
+  const fight = events.findIndex((e) => e.t === 'turnStart' || e.t === 'moveUsed' || e.t === 'switchOut');
+  const opening = fight === -1 ? events : events.slice(0, fight);
+  const ins = opening.filter((e): e is Extract<BattleEvent, { t: 'switchIn' }> => e.t === 'switchIn');
   const order = first === null ? ins : [...ins.filter((e) => e.who.side === first), ...ins.filter((e) => e.who.side !== first)];
-  return [...order, ...events.filter((e) => e.t !== 'switchIn')];
+  return [...order, ...opening.filter((e) => e.t !== 'switchIn'), ...events.slice(opening.length)];
 }
 
 function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, fOther: number): Timeline {

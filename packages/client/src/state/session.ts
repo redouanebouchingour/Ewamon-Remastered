@@ -166,6 +166,8 @@ export interface SessionState {
   hydrateFromMe(me: MeResponse): void;
   applyProgressionDelta(d: ProgressionDelta): void;
   applyInventoryDelta(d: InventoryDelta): void;
+  /** a leader beaten again: when, so their guide line and pay know before the next GET /me */
+  rematchWon(leagueId: string, at: number): void;
   /** Phase C4: the identity fields a `POST /profile` response carries (title / motto / body) — not progression */
   applyProfile(p: Pick<Profile, 'title' | 'motto' | 'body'>): void;
   /** Phase C6: `POST /auth/verify` succeeded (or `/auth/resend` answered `alreadyVerified`) */
@@ -295,6 +297,11 @@ export const useSessionStore = create<SessionState>()(
               : p.missions.map((m) => (m.questId === d.missionClaimed!.questId && m.id === d.missionClaimed!.missionId ? { ...m, claimed: true } : m)),
         },
       });
+    },
+
+    rematchWon(leagueId, at) {
+      const p = get().progression;
+      if (p !== null) set({ progression: { ...p, rematchAt: { ...p.rematchAt, [leagueId]: at } } });
     },
 
     applyInventoryDelta(d) {

@@ -108,7 +108,7 @@ describe('menu sounds', () => {
 describe('the main menu', () => {
   it('holds every panel once, in five groups', () => {
     expect(new Set(NAV.map((n) => n.to)).size).toBe(NAV.length);
-    expect(NAV_GROUPS.map((g) => NAV.filter((n) => n.group === g.key).length)).toEqual([4, 6, 5, 4, 4]);
+    expect(NAV_GROUPS.map((g) => NAV.filter((n) => n.group === g.key).length)).toEqual([4, 7, 5, 4, 4]);
     expect(NAV_PRIMARY.map((n) => n.label)).toEqual(['Party', 'Box', 'Bag', 'Dex', 'Map', 'Quests']);
   });
 

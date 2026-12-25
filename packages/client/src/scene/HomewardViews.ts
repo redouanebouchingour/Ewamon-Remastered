@@ -21,8 +21,8 @@ export const HOME_VIEW = Object.freeze({
   hangMs: 1500, sceneMs: 1900,
   /** a card goes when its reader walks this far (m), or after this long (ms) */
   cardM: 6, keepMs: 16_000,
-  /** a step of somebody who is not there, every so far (m); how fast the lantern is drawn after where it is (1/s) */
-  stepM: 0.72, ease: 7,
+  /** a step of somebody who is not there, every so far (m); how fast the lantern may be drawn after where it is (m/s: over its own pace) */
+  stepM: 0.72, chase: 6,
 });
 
 export interface HomewardDeps {
@@ -149,8 +149,9 @@ export class HomewardViews {
     const ms = Math.min(phaseMs(w.lit) - 1, w.ms + dtMs); w.ms = 0;
     homewardStep(w, me, dtMs, sees);
     w.ms = ms;
-    const k = 1 - Math.exp((-dtMs / 1000) * HOME_VIEW.ease);
-    at.x += (w.x - at.x) * k; at.z += (w.z - at.z) * k; at.y = this.d.height(at.x, at.z); at.lit = w.lit;
+    const dx = w.x - at.x; const dz = w.z - at.z; const far = Math.hypot(dx, dz); const go = Math.min(far, (HOME_VIEW.chase * dtMs) / 1000);
+    if (far > 1e-4) { at.x += (dx / far) * go; at.z += (dz / far) * go; }
+    at.y = this.d.height(at.x, at.z); at.lit = w.lit;
   }
 
   /** What hangs where, when that changes. */

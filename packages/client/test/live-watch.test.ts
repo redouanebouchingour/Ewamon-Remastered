@@ -207,7 +207,7 @@ describe('watching a live match', () => {
     await r.poll();
     expect(useReplayStore.getState().replay).toBeNull();
     expect(useUiStore.getState().battle).toBeNull();
-    expect(useNotificationsStore.getState().toasts.at(-1)?.text).toMatch(/could not be followed/);
+    expect(useNotificationsStore.getState().toasts.at(-1)?.text).toMatch(/lost track of this match/);
 
     const g = rig();
     watchLive(feedAt(f, 0, false), g.deps);
