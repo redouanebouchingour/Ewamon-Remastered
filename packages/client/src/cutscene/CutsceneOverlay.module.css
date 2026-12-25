@@ -1,4 +1,4 @@
-/* Over a cutscene (CutsceneOverlay.tsx): the picture is the world's, this is the frame round it. No box behind the words unless the player asks for one. */
+/* Over a cutscene (CutsceneOverlay.tsx): the picture is the world's, this is the frame round it. Behind the words lies a soft shade without an edge; a box only when the player asks for one. */
 .root {
   position: fixed;
   inset: 0;
@@ -21,6 +21,10 @@
   padding: var(--s-3) var(--s-6);
   background: var(--glass);
   text-shadow: none;
+}
+
+.root[data-backing] .line::before {
+  content: none;
 }
 
 .curtain {
@@ -75,6 +79,22 @@
   text-align: center;
   text-shadow: 0 1px 2px #000, 0 0 12px rgb(0 0 0 / 0.85);
   text-wrap: balance;
+  position: relative;
+  isolation: isolate;
+}
+
+/* white words on snow or a white coat: a shade that rises out of the film bar behind them and is gone, on three sides, before it has an edge */
+.line::before {
+  content: '';
+  position: absolute;
+  inset: -4.5em -11em -4em;
+  z-index: -1;
+  background: rgb(0 0 0 / 0.58);
+  mask-image:
+    linear-gradient(to right, transparent, rgb(0 0 0 / 0.07) 6%, rgb(0 0 0 / 0.27) 12%, rgb(0 0 0 / 0.55) 18%, rgb(0 0 0 / 0.85) 26%, #000 34%, #000 66%, rgb(0 0 0 / 0.85) 74%, rgb(0 0 0 / 0.55) 82%, rgb(0 0 0 / 0.27) 88%, rgb(0 0 0 / 0.07) 94%, transparent),
+    linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.08) 0.9em, rgb(0 0 0 / 0.3) 1.8em, rgb(0 0 0 / 0.6) 2.7em, rgb(0 0 0 / 0.87) 3.6em, #000 4.5em);
+  mask-composite: intersect;
+  animation: title-in var(--motion-panel) var(--ease-out) both;
 }
 
 .over .text {

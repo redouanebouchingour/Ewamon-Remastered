@@ -52,6 +52,7 @@ import { createCharacterMaterial, type CharacterMaterial } from './characterMate
 import { disposeMouth } from './face.js';
 import { bodiesOf, pickHash, resolveLook, type CharacterSet, type CharacterSource, type PersonRef, type ShapeTemplate } from './looks.js';
 import { BIKE, BikeBody, BoardBody, SURF, createMountMaterial } from './mounts.js';
+import type { Listening } from './listening.js';
 import type { StageMood } from './scenePlayer.js';
 import type { PeopleActing } from './sceneStage.js';
 
@@ -716,6 +717,11 @@ export class CharacterPool implements ActorPool, PeopleActing {
   setSceneFace(id: string, mood: StageMood, mouth: number): void {
     const r = this.byId.get(id);
     if (r !== undefined) this.sceneOf(r).setFace(mood, mouth);
+  }
+  /** The small things a listener does, over the way they stand (`listening.ts`); null = none. */
+  setSceneListen(id: string, l: Listening | null): void {
+    const r = this.byId.get(id);
+    if (r !== undefined && (l !== null || r.scene !== null)) this.sceneOf(r).listen(l);
   }
   clearScene(id: string): void { this.byId.get(id)?.scene?.clear(); }
 

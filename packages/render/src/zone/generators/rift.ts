@@ -8,6 +8,7 @@ import { lathe, trs } from '../geo.js';
 import { createPrng } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
 import { addPropTier, disposeProp, finish, spLights, tiers3 } from './common.js';
+import { shard } from './dressing.js';
 import { TREE_SHAPES, buildRock } from './nature.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
@@ -34,7 +35,7 @@ function riftMaw(ctx: SetPieceContext): PropGeo {
   const l = spLights('rift_maw')[0]!;
   for (const [k, parts] of t.entries()) {
     lathe(parts, 'void_floor', [[8.5, 0.2], [6.2, 0.1], [4.0, -1.2], [0.001, -1.6]], { segments: k === 0 ? 32 : 16, smooth: true });
-    lathe(parts, 'rift_shard', [[0.001, l.y - 1.6], [0.7, l.y - 0.8], [0.55, l.y + 0.6], [0.001, l.y + 2.2]], { segments: 5, smooth: false, phase: 0.4 });
+    shard(parts, 'rift_shard', [[0.001, l.y - 1.6], [0.7, l.y - 0.8], [0.55, l.y + 0.6], [0.001, l.y + 2.2]], 5, 0, new Matrix4(), { phase: 0.4, gain: 1.3 });
   }
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * TAU + (p.next() - 0.5) * 0.2;
@@ -43,7 +44,14 @@ function riftMaw(ctx: SetPieceContext): PropGeo {
     const lean = 0.25 + p.next() * 0.35;
     const m = trs(Math.cos(a) * r, ctx.ground(Math.cos(a) * r, Math.sin(a) * r) - 0.4, Math.sin(a) * r, -a).multiply(new Matrix4().makeRotationZ(lean));
     const surf = i % 3 === 0 ? 'rift_shard' : 'unmade_stone';
-    lathe(t[0], surf, [[0.001, 0], [0.55, 0.3], [0.5, h * 0.6], [0.2, h * 0.95], [0.001, h]], { segments: 5, smooth: false, phase: p.next() * TAU }, m);
+    const phase = p.next() * TAU;
+    // the glowing ones wear a dark foot, which takes a ring of its own
+    if (surf === 'rift_shard') {
+      shard(t[0], surf, [[0.001, 0], [0.55, 0.3], [0.54, h * 0.24], [0.5, h * 0.6], [0.2, h * 0.95], [0.001, h]], 5, -a, m, { phase });
+      if (i % 2 === 0) shard(t[1], surf, [[0.5, 0], [0.001, h]], 4, -a, m);
+      continue;
+    }
+    lathe(t[0], surf, [[0.001, 0], [0.55, 0.3], [0.5, h * 0.6], [0.2, h * 0.95], [0.001, h]], { segments: 5, smooth: false, phase }, m);
     if (i % 2 === 0) lathe(t[1], surf, [[0.5, 0], [0.001, h]], { segments: 4, smooth: false }, m);
   }
   for (let k = 0; k < 5; k++) {

@@ -3,7 +3,7 @@
  * picture to "one of them is yours", `openingEnd` from the chosen partner to the player's first step. The square starts half
  * drained; the colour comes back from where the partner stands, which is what a second holder does to a memory.
  */
-import type { CastMember, SceneDef } from './types';
+import type { CamPose, CastMember, SceneDef } from './types';
 
 /** Part 1 is set in the world's own axes: anchored at the zone's middle, facing +z, so a point is [-x, up, z]. */
 const SQUARE = { kind: 'point', x: 0, z: 0, yaw: 0 } as const;
@@ -19,6 +19,9 @@ const YOU: CastMember = { kind: 'player', id: 'you', at: [0, 0, 3.6], yaw: Math.
 
 /** Where the player stands when the opening lets go (the last shot's own spot, in Mirevale): the server puts them there. */
 export const OPENING_EXIT = { zoneId: 'mirevale', x: 3.01, z: -10.54, angle: 0 } as const;
+
+/** The choice of a partner: Wynn whole, with air over her hair, and the three in front of her over their name cards (from 76 % of the height down). Nearer than this the lens cuts her hair, farther back a barrel of the square stands in the way. */
+const STARTER_CHOICE: CamPose = { pos: [-0.7, 1.0, 4.7], look: [0, 0.59, 1.45], fov: 45 };
 
 const vo = (text: string, gap?: number) => ({ who: null, name: 'Prof. Wynn', over: true, text, ...(gap !== undefined ? { gap } : {}) });
 
@@ -89,7 +92,7 @@ export const OPENING: SceneDef = {
         },
         {
           // through the player's eyes: from behind them their back stood before one of the three
-          cam: { from: { pos: [-1.1, 1.4, 4.3], look: [0, 0.4, 1.3], fov: 42 }, to: { pos: [-0.7, 1.05, 4.6], look: [0, 0.12, 1.45], fov: 40 }, ease: 'out' },
+          cam: { from: { pos: [-1.1, 1.25, 4.5], look: [0, 0.62, 1.3], fov: 46 }, to: STARTER_CHOICE, ease: 'out' },
           lead: 700,
           say: [{ who: 'wynn', text: "Three partners. I witnessed each one at the Seam on Mire Route. One of them is yours.", mood: 'glad' }],
           do: [{ a: 'show', who: 'you', on: false } as const, ...PARTNERS.flatMap((p, i) => [
@@ -100,7 +103,7 @@ export const OPENING: SceneDef = {
           ])],
         },
         {
-          cam: { from: { pos: [-0.7, 1.05, 4.6], look: [0, 0.12, 1.45], fov: 40 } },
+          cam: { from: STARTER_CHOICE },
           ms: 700,
           hold: 'starter',
         },

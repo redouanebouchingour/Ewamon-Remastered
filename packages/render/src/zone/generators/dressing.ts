@@ -17,8 +17,10 @@
  * per-chunk static meshes, so the pass adds instances and merged triangles, not draw calls or materials (one optional
  * scatter kind, `crystal_shard`, in shrine / rift / marrow zones).
  */
+import { Color, Vector3, type Matrix4 } from 'three/webgpu';
 import type { Biome, BuildingSpec } from '../../contracts.js';
-import type { SurfaceId } from '../../materials/surfaces.js';
+import { linearRgb } from '../../materials/graph.js';
+import { surfaceDef, type SurfaceId } from '../../materials/surfaces.js';
 import { Parts, beam, box, card, lathe, propGeo, trs } from '../geo.js';
 import { createPrng, hash2, valueNoise } from '../prng.js';
 import type { PropGeo } from '../types.js';
@@ -227,6 +229,47 @@ export function screeClusters(half: number, style: DressingStyle, salt: number, 
 
 // ---- crystal shard (scatter kind) ---------------------------------------------------------------------------------
 
+/**
+ * How a glowing shard is cut (share of the surface's own colour, which is also the light in it: `materials/graph.ts` paint).
+ * Its light is even, so without this every face of a cluster is the same and it reads as a paper cut-out: a dark foot, faces
+ * that turn from dim to lit round the crystal, and bright facets at the tip. A surface that is not here keeps its own look.
+ */
+const CUT: Readonly<Partial<Record<SurfaceId, { readonly foot: number; readonly dim: number; readonly lit: number; readonly tip: number }>>> = {
+  rift_shard: { foot: 0.1, dim: 0.16, lit: 0.5, tip: 0.85 },
+};
+
+/** A band of a shard that ends under this share of its height is its foot, one that starts over the other its tip. */
+const FOOT_TO = 0.4; const TIP_FROM = 0.55;
+
+/**
+ * One shard: `rings` of (radius, height) from the foot to the point, each face in its own light, the brightest toward `turn`.
+ * The triangles of the plain lathe, no more. `gain`: a shard that is a lamp shines more.
+ */
+export function shard(t: Parts, surface: SurfaceId, rings: readonly (readonly [number, number])[], seg: number, turn: number, m: Matrix4, o: { readonly phase?: number; readonly gain?: number } = {}): void {
+  const cut = CUT[surface]; const phase = o.phase ?? 0;
+  if (cut === undefined) { lathe(t, surface, rings, { segments: seg, smooth: false, capBottom: false, phase }, m); return; }
+  const own = linearRgb(surfaceDef(surface).albedo); const y0 = rings[0]![1]; const tall = rings[rings.length - 1]![1] - y0;
+  const share = (j: number): number => (rings[j]![1] - y0) / tall;
+  const gain = (o.gain ?? 1) * (rings.length > 2 && share(1) <= FOOT_TO ? 1 : FAR_CUT);
+  const at = (j: number, i: number): Vector3 => { const [r, y] = rings[j]!; const a = ((i % seg) / seg) * TAU + phase; return new Vector3(Math.cos(a) * r, y, Math.sin(a) * r).applyMatrix4(m); };
+  for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < seg; i++) {
+    // the light comes from one side; neighbours differ a little more than it alone would make them
+    const side = 0.5 + 0.5 * Math.cos(((i + 0.5) / seg) * TAU + phase + turn);
+    const face = side * 0.75 + (i % 2) * 0.25;
+    const k = gain * (share(j + 1) <= FOOT_TO ? cut.foot * (0.7 + 0.6 * face) : cut.dim + ((share(j) >= TIP_FROM ? cut.tip : cut.lit) - cut.dim) * face);
+    t.paint(`#${_paint.setRGB(own.x * k, own.y * k, own.z * k).getHexString()}`);
+    const a = at(j, i); const b = at(j, i + 1); const c = at(j + 1, i); const d = at(j + 1, i + 1);
+    const n = c.clone().sub(a).cross(b.clone().sub(a)).normalize().toArray();
+    const w = a.distanceTo(b); const h = a.distanceTo(c);
+    t.tri(surface, [...a.toArray(), ...c.toArray(), ...b.toArray()], n, [0, 0, 0, h, w, 0]);
+    if (j < rings.length - 2) t.tri(surface, [...b.toArray(), ...c.toArray(), ...d.toArray()], n, [w, 0, 0, h, w, h]);
+  }
+  t.paint(null);
+}
+const _paint = new Color();
+/** The lighter forms have no foot of their own: as bright on the whole as the near one with its dark foot. */
+const FAR_CUT = 0.8;
+
 /** A cluster of 3–5 hexagonal shards leaning out from a common foot (lod0 6-sided, lod1 4-sided, lod2 one shard). */
 export function buildShard(surface: SurfaceId, seed: number): PropGeo {
   const p = createPrng(seed);
@@ -235,12 +278,12 @@ export function buildShard(surface: SurfaceId, seed: number): PropGeo {
   for (let k = 0; k < n; k++) {
     const h = 0.35 + p.next() * 0.55; const r = 0.06 + p.next() * 0.06;
     const yaw = p.next() * TAU; const lean = k === 0 ? 0.05 : 0.25 + p.next() * 0.35;
-    const prof: [number, number][] = [[r * 0.8, -0.05], [r, h * 0.15], [r, h * 0.78], [0.001, h]];
+    const prof: [number, number][] = [[r * 0.8, -0.05], [r, h * (CUT[surface] === undefined ? 0.15 : 0.3)], [r, h * 0.78], [0.001, h]];
     const m = trs(Math.cos(yaw) * 0.06 * k, 0, Math.sin(yaw) * 0.06 * k, yaw);
     m.multiply(trs(0, 0, 0).makeRotationX(lean));
-    lathe(t[0]!, surface, prof, { segments: 6, smooth: false, capBottom: false }, m);
-    if (k < 3) lathe(t[1]!, surface, [prof[0]!, prof[2]!, prof[3]!], { segments: 4, smooth: false, capBottom: false }, m);
-    if (k === 0) lathe(t[2]!, surface, [prof[0]!, prof[3]!], { segments: 4, smooth: false, capBottom: false }, m);
+    shard(t[0]!, surface, prof, 6, -yaw, m);
+    if (k < 3) shard(t[1]!, surface, [prof[0]!, prof[2]!, prof[3]!], 4, -yaw, m);
+    if (k === 0) shard(t[2]!, surface, [prof[0]!, prof[3]!], 4, -yaw, m);
   }
   return propGeo(t[0]!, t[1]!, t[2]!, null, [surface]);
 }

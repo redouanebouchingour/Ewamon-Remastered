@@ -271,6 +271,44 @@ describe('letting go', () => {
   });
 });
 
+describe('a listener', () => {
+  const NOTHING = { nod: 0, lean: 0, start: 0 };
+  it('shifts their weight and starts with both feet where they stood, on every build', async () => {
+    const looks = [CHILD, GIANT, COAT]; const s = await stage(looks);
+    const feet = (l: string): Vector3[] => ['footl', 'footr'].map((n) => at(s.bone(l, n)));
+    s.run(30, () => { for (const l of looks) s.pool.setSceneListen(l, NOTHING); });
+    const before = new Map(looks.map((l) => [l, { feet: feet(l), hip: at(s.bone(l, 'root')), head: at(s.bone(l, 'head')) }]));
+    for (const l of [{ ...NOTHING, lean: 1 }, { ...NOTHING, lean: -1 }, { ...NOTHING, start: 1 }]) {
+      s.run(60, () => { for (const q of looks) s.pool.setSceneListen(q, l); });
+      for (const q of looks) {
+        const b = before.get(q)!; const tall = SET.models[SET.looks[q]!]!.heightM;
+        feet(q).forEach((f, i) => expect(f.distanceTo(b.feet[i]!), `${q} ${JSON.stringify(l)}`).toBeLessThan(0.02 * tall));
+        const over = (at(s.bone(q, 'root')).x - b.hip.x) / tall;
+        if (l.lean !== 0) { expect(over * l.lean).toBeGreaterThan(0.015); expect(over * l.lean).toBeLessThan(0.08); }
+        else expect(at(s.bone(q, 'head')).z).toBeLessThan(b.head.z - 0.01 * tall);
+      }
+    }
+    s.pool.dispose();
+  });
+
+  it('nods over a look, which would take it out again, and is themselves afterwards', async () => {
+    const s = await stage([CHILD, COAT]);
+    const down = (l: string): number => -new Vector3(0, 0, 1).applyQuaternion(s.bone(l, 'head').getWorldQuaternion(new Quaternion())).y;
+    const eye = new Vector3(0, 1.3, 3);
+    s.run(60, () => { s.pool.setSceneLook(CHILD, eye); s.pool.setSceneListen(CHILD, NOTHING); });
+    const level = down(CHILD);
+    s.run(30, () => { s.pool.setSceneLook(CHILD, eye); s.pool.setSceneListen(CHILD, { ...NOTHING, nod: 0.19 }); });
+    expect(Math.asin(down(CHILD)) - Math.asin(level)).toBeCloseTo(0.19, 1);
+    s.run(60, () => { s.pool.setSceneLook(CHILD, eye); s.pool.setSceneListen(CHILD, NOTHING); });
+    expect(down(CHILD)).toBeCloseTo(level, 1);
+    s.pool.clearScene(CHILD);
+    s.run(180);
+    const rig = (s.pool as unknown as { byId: Map<string, { scene: unknown }> }).byId.get(CHILD)!;
+    expect(rig.scene).toBeNull();
+    s.pool.dispose();
+  });
+});
+
 describe('sizes', () => {
   it('a person is as tall as the manifest says, a child\'s eyes stand lower', async () => {
     const s = await stage([CHILD, GIANT]);

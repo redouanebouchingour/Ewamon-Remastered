@@ -272,7 +272,7 @@ export class CutsceneDirector {
       const b = this.d.bodyOf(c);
       if (b === null) continue;
       bodies[c.id] = b.body;
-      cast.push({ id: c.id, kind: c.kind === 'player' ? 'person' : c.kind, heightM: b.heightM, at: c.at, yaw: c.yaw, hidden: c.hidden === true });
+      cast.push({ id: c.id, kind: c.kind === 'player' ? 'person' : c.kind, heightM: b.heightM, at: c.at, yaw: c.yaw, hidden: c.hidden === true, listens: c.kind === 'player' });
     }
     r.taken = part.cast.flatMap((c) => (c.kind === 'person' && c.npc !== undefined ? [c.npc] : []));
     this.d.clearSet(r.taken, true);

@@ -15,6 +15,7 @@ import type { AnimationAction, AnimationMixer, Material, Object3D, SkinnedMesh }
 import { tiltBone } from './boneAim.js';
 import { Blinker, FACE_SIZE, FaceRig, MOODS, faceHead } from './face.js';
 import type { ShapeTemplate } from './looks.js';
+import type { Listening } from './listening.js';
 import type { StageMood } from './scenePlayer.js';
 
 export const ACTING = Object.freeze({
@@ -26,6 +27,12 @@ export const ACTING = Object.freeze({
   moodRate: 9, mouthRate: 32,
   /** What hangs stays this far over the floor (m of the 1 m tall body). */
   floor: 0.012,
+  /** A listener (`listening.ts`) follows what is asked at this rate (1/s), so a line cut short leaves no jump. */
+  listenRate: 22,
+  /** The weight on one leg: the hips go over (leg lengths), sink and tip (rad), the chest straightens most of it. */
+  lean: { side: 0.13, sink: 0.012, tip: 0.05, turn: 0.05, back: 0.75 },
+  /** A start: hips and chest back (rad), a touch taller. */
+  start: { hips: 0.035, chest: 0.09, rise: 0.012, back: 0.05 },
 });
 
 // ---- the shared clips ---------------------------------------------------------------------------------------------------
@@ -265,6 +272,7 @@ function damp(x: number, goal: number, v: Float32Array, i: number, rate: number,
 
 const _pose = new Float32Array(FRAME);
 const _sum = new Float32Array(FRAME);
+const _more = new Float32Array(4);
 const _a = new Vector3(); const _b = new Vector3(); const _c = new Vector3(); const _d = new Vector3(); const _e = new Vector3();
 const _q = new Quaternion(); const _r = new Quaternion(); const _u = new Quaternion(); const _w = new Quaternion(); const _root = new Quaternion();
 const _hipQ = new Quaternion(); const _hipP = new Vector3(); const _hip0Q = new Quaternion(); const _hip0P = new Vector3();
@@ -292,6 +300,10 @@ export class SceneActor {
   private readonly blinker = new Blinker();
   private fresh = true;
   private worn = false;
+  /** a listener's nod, weight and start: asked for, and where the body has come; `hears` = the scene leaves the body to it */
+  private hears = false;
+  private readonly heard = new Float32Array(3);
+  private readonly want = new Float32Array(3);
   private going = false;
   /** seconds in the scene: the pose of an unknown clip moves on it */
   private t = 0;
@@ -301,6 +313,7 @@ export class SceneActor {
   start(seed: number): void {
     this.now.name = this.last.name = null; this.now.w = this.last.w = 0; this.now.own = this.last.own = null; this.lastLeft = 0;
     this.looking = false; this.gaze.fill(0); this.gazeV.fill(0); this.lead = this.leadUp = 0; this.mood = null; this.wantMouth = this.mouth = 0;
+    this.hears = false; this.heard.fill(0); this.want.fill(0);
     this.fresh = true; this.going = false; this.t = 0; this.away = 0; this.blinker.start(seed);
   }
 
@@ -321,7 +334,11 @@ export class SceneActor {
   }
   look(p: Vector3 | null): void { this.going = false; this.looking = p !== null && Number.isFinite(p.x + p.y + p.z); if (this.looking) this.at.copy(p!); }
   setFace(mood: StageMood, mouth: number): void { this.going = false; this.mood = MOODS[mood] === undefined ? 'neutral' : mood; this.wantMouth = Number.isFinite(mouth) ? Math.min(1, Math.max(0, mouth)) : 0; }
-  clear(): void { this.clip(null, 0, false); this.looking = false; this.mood = null; this.wantMouth = 0; this.going = true; }
+  listen(l: Listening | null): void {
+    this.going = false; this.hears = l !== null;
+    this.want[0] = l?.nod ?? 0; this.want[1] = l?.lean ?? 0; this.want[2] = l?.start ?? 0;
+  }
+  clear(): void { this.clip(null, 0, false); this.listen(null); this.looking = false; this.mood = null; this.wantMouth = 0; this.going = true; }
 
   /** The body was not drawn this frame: whatever changes meanwhile is there at once when it is. */
   skip(): void { this.fresh = true; }
@@ -348,6 +365,8 @@ export class SceneActor {
     if (this.fresh) this.face.set(this.mood === null ? rig.face.rest : to);
     for (let i = 0; i < FACE_SIZE; i++) this.face[i]! += (to[i]! - this.face[i]!) * k;
     this.mouth += (this.wantMouth - this.mouth) * (1 - Math.exp(-dt * ACTING.mouthRate));
+    const lk = this.fresh ? 1 : 1 - Math.exp(-dt * ACTING.listenRate);
+    for (let i = 0; i < 3; i++) this.heard[i]! += (this.want[i]! - this.heard[i]!) * lk;
     return Math.min(1, a + b);
   }
 
@@ -376,6 +395,7 @@ export class SceneActor {
       for (let q = P0; q < K0; q++) _sum[q]! += (_pose[q]! - _sum[q]!) * w;
       for (let s = 0; s < rig.arms.length; s++) this.poseArm(rig.arms[s]!, (s === 0 ? T.arml : T.armr) * 4, w * Math.min(1, Math.max(0, _pose[K0 + s]!)));
     }
+    if (this.hears || Math.abs(this.heard[1]!) + this.heard[2]! > 1e-3) { this.poseListen(calm); any = true; }
     if (any) {
       this.poseTrunk(rig);
       if (rig.legs.length === 2 && rig.hips !== null) this.poseLegs(rig);
@@ -385,15 +405,17 @@ export class SceneActor {
     const bow = faceHead(this.face);
     if (rig.head !== null && bow !== 0) { _root.setFromAxisAngle(UP, yaw); tiltBone(rig.head, _a.set(1, 0, 0).applyQuaternion(_root), bow * calm); }
     this.poseLook(rig, dt, yaw, gaze * calm);
-    if (any && rig.hangs.length > 0) this.poseHangs(rig, yaw, full);
+    const nod = this.heard[0]! * calm;
+    if (nod > 1e-3) this.poseNod(rig, yaw, nod);
+    if (any && full > 0 && rig.hangs.length > 0) this.poseHangs(rig, yaw, full);
     const shut = this.blinker.step(dt);
-    rig.face.apply(this.face, this.mouth, shut, this.lead, this.leadUp);
+    rig.face.apply(this.face, this.mouth, shut, this.lead, Math.min(1, this.leadUp + nod * 2.4));   // the eyes stay up on whoever speaks
     this.fresh = false;
   }
 
   /** Whether everything asked for has eased out: the actor is its own again. */
   get done(): boolean {
-    if (!this.going || this.now.name !== null || this.last.name !== null || this.gaze[2]! > 0.004 || this.mouth > 0.01 || this.rig === null) return this.going && this.rig === null;
+    if (!this.going || this.now.name !== null || this.last.name !== null || this.gaze[2]! > 0.004 || this.mouth > 0.01 || this.heard[0]! + Math.abs(this.heard[1]!) + this.heard[2]! > 0.004 || this.rig === null) return this.going && this.rig === null;
     for (let i = 0; i < FACE_SIZE; i++) if (Math.abs(this.face[i]! - this.rig.face.rest[i]!) > 0.012) return false;
     return true;
   }
@@ -445,6 +467,26 @@ export class SceneActor {
     _q.fromArray(_pose, at).multiply(a.cu); a.upper.quaternion.slerp(_q, k);
     _q.fromArray(_pose, at + 4).premultiply(a.cuInv).multiply(a.cf); a.lower.quaternion.slerp(_q, k);
     _q.fromArray(_pose, at + 8).premultiply(a.cfInv).multiply(a.cf); a.hand.quaternion.slerp(_q, k);
+  }
+
+  /** A listener's weight and start, on top of whatever the clips have put into `_sum`. */
+  private poseListen(calm: number): void {
+    const lean = this.heard[1]! * calm; const start = this.heard[2]! * calm;
+    const L = ACTING.lean; const S = ACTING.start;
+    _sum[P0]! += L.side * lean; _sum[P0 + 1]! += S.rise * start - L.sink * Math.abs(lean); _sum[P0 + 2]! -= S.back * start;
+    // over the leg that carries, the hip on that side stands higher and the shoulders come back level
+    turnMore(T.hips, -S.hips * start, L.turn * lean, L.tip * lean); turnMore(T.chest, -S.chest * start, -L.turn * L.back * lean, -L.tip * L.back * lean);
+  }
+
+  /** The head bows from where it looks: over the look, which would take a nod back out. */
+  private poseNod(rig: ActingRig, yaw: number, nod: number): void {
+    const head = rig.head;
+    if (head === null) return;
+    _root.setFromAxisAngle(UP, yaw);
+    this.facing(head, _u.copy(_root).invert());
+    _d.set(Math.cos(_c.x), 0, -Math.sin(_c.x)).applyQuaternion(_root);
+    if (rig.neck !== null) tiltBone(rig.neck, _d, nod * 0.3);
+    tiltBone(head, _d, nod * (rig.neck === null ? 1 : 0.7));
   }
 
   private poseTrunk(rig: ActingRig): void {
@@ -565,4 +607,6 @@ export class SceneActor {
 }
 
 function stopOwn(l: Layer): void { if (l.own !== null) { l.own.paused = false; l.own.setEffectiveWeight(0); l.own.stop(); l.own = null; } }
+/** A small further turn of a joint in `_sum`. */
+function turnMore(joint: number, x: number, y: number, z: number): void { turnInto(_more, 0, x / 2, y / 2, z / 2); _q.fromArray(_sum, joint * 4).multiply(_r.fromArray(_more, 0)).toArray(_sum, joint * 4); }
 function turnInto(out: Float32Array, joint: number, x: number, y: number, z: number): void { const n = 1 / Math.sqrt(1 + x * x + y * y + z * z); out[joint * 4] = x * n; out[joint * 4 + 1] = y * n; out[joint * 4 + 2] = z * n; out[joint * 4 + 3] = n; }

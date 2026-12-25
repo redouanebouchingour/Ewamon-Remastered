@@ -156,7 +156,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
             { a: 'mood', who: 'you', mood: 'shocked', t: 1500 },
           ],
         },
-        { cam: face('petra', 1), say: [{ who: 'petra', beat: 4, mood: 'sad' }], do: [{ a: 'clip', who: 'you', clip: 'idle' }] },
+        { cam: face('petra', 1), say: [{ who: 'petra', beat: 4, mood: 'sad' }], do: [{ a: 'clip', who: 'you', clip: 'idle' }, { a: 'mood', who: 'you', mood: 'sad', line: 0, t: 900 }] },
       ],
     }],
   },
@@ -177,7 +177,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
         shots: [
           { ms: 5600, lead: 1300, open: 'fade', cam: { from: { pos: [-4.0, 1.35, 4.9], look: [0.4, 0.95, 0.7], fov: 36 }, to: { pos: [-3.4, 1.2, 4.4], look: [0.4, 0.85, 0.8], fov: 36 }, ease: 'inOut' }, say: [{ who: 'nyx', beat: 0, mood: 'worried' }], do: [{ a: 'clip', who: 'you', clip: 'sit', loop: true, line: 0, t: 1900 }, { a: 'clip', who: 'nyx', clip: 'kneel', loop: true, line: 0, t: 2300 }, { a: 'grade', exposure: 1.22, vignette: 0.34 }, { a: 'music', theme: 'vesper', stems: { night: 0.9 }, ms: 2500 }] },
           { cam: { from: { pos: [-1.2, 1.05, 3.5], look: [0.1, 0.8, 0], fov: 30 }, to: { pos: [-1.12, 1.03, 3.35], look: [0.1, 0.8, 0], fov: 30 }, ease: 'linear' }, say: [{ who: 'nyx', beat: 1, mood: 'worried' }] },
-          { cam: LOW_NYX, say: [{ who: 'nyx', beat: 2, mood: 'sad' }], close: 'fade', fadeMs: 900 },
+          { cam: LOW_NYX, say: [{ who: 'nyx', beat: 2, mood: 'sad' }], do: [{ a: 'mood', who: 'you', mood: 'shocked', line: 0, t: 1800 }], close: 'fade', fadeMs: 900 },
         ],
       },
       {
@@ -237,7 +237,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
       anchor: { kind: 'hall', leagueId: 'phantom_gym' },
       cast: [npc('nyx', 'Nyx Hollow', 'phantom_gym'), you()],
       shots: [
-        { cam: overYou('nyx', 1), say: [{ who: 'nyx', beat: 0, mood: 'glad' }], do: [{ a: 'clip', who: 'nyx', clip: 'hand_over', t: 200 }, { a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
+        { cam: overYou('nyx', 1), say: [{ who: 'nyx', beat: 0, mood: 'glad' }], do: [{ a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
         { cam: face('nyx', 1), say: [{ who: 'nyx', beat: 1, mood: 'worried' }], hold: 'page' },
         { cam: twoShot(1), say: [{ who: 'nyx', beat: 2, mood: 'stern' }], hold: 'page' },
       ],
@@ -365,8 +365,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
           say: [{ who: 'sable', beat: 0, mood: 'worried' }],
           do: [{ a: 'grade', exposure: 1.34, vignette: 0.34 }, { a: 'face', who: 'sable', toward: { on: 'ledger' }, ms: 0 }, { a: 'look', who: 'sable', at: { on: 'ledger', off: [0, 1.05, 0] } }, { a: 'music', theme: 'shrine', stems: { night: 0.7 }, ms: 1500 }],
         },
-        { cam: face('sable', 1, 0.35), lead: 700, say: [{ who: 'sable', beat: 1, mood: 'sad' }], do: [{ a: 'face', who: 'sable', toward: 0, ms: 900, t: 300 }, { a: 'look', who: 'sable', at: null, t: 300 }] },
-        { cam: overThem(1, 2.8), ms: 1700, do: [{ a: 'mood', who: 'you', mood: 'worried' }] },
+        { cam: face('sable', 1, 0.35), lead: 700, say: [{ who: 'sable', beat: 1, mood: 'sad' }], do: [{ a: 'face', who: 'sable', toward: 0, ms: 900, t: 300 }, { a: 'look', who: 'sable', at: null, t: 300 }, { a: 'look', who: 'you', at: { on: 'ledger', off: [0, 1.05, 0] }, fromEnd: true, t: 700 }] },
+        // from the line in the book back to whoever wrote it
+        { cam: overThem(1, 2.8), ms: 1700, do: [{ a: 'mood', who: 'you', mood: 'worried' }, { a: 'look', who: 'you', at: null, t: 750 }] },
         {
           cam: { from: { pos: [1.3, 0.75, 2.75], look: { on: 'sable', at: 'head', off: [-0.25, -0.24, 0] }, fov: 37 }, to: { pos: [1.15, 0.78, 2.45], look: { on: 'sable', at: 'head', off: [-0.2, -0.22, 0] }, fov: 36 }, ease: 'out' },
           say: [{ who: 'sable', beat: 2, mood: 'stern' }],
@@ -414,7 +415,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
         { cam: twoShot(-1, 2.4), lead: 600, say: [{ who: 'rell', beat: 0, mood: 'stern' }], do: [{ a: 'clip', who: 'rell', clip: 'hand_over', t: 500 }, { a: 'music', theme: 'forge', stems: { base: 0.6 }, ms: 1500 }] },
         { cam: overYou('rell', -1, 2.4), say: [{ who: 'rell', beat: 1, mood: 'neutral' }], do: [{ a: 'show', who: 'paper', on: false, fromEnd: true, t: 200 }] },
         { cam: face('rell', -1, 0.3), say: [{ who: 'rell', beat: 2, mood: 'stern' }] },
-        { cam: { from: { pos: [-1.35, 0.7, 2.35], look: { on: 'rell', at: 'head', off: [0.08, -0.25, 0] }, fov: 38 }, to: { pos: [-1.2, 0.75, 2.1], look: { on: 'rell', at: 'head', off: [0.06, -0.22, 0] }, fov: 37 }, ease: 'out' }, say: [{ who: 'rell', beat: 3, mood: 'neutral' }], do: [{ a: 'clip', who: 'rell', clip: 'talk_b', line: 0 }] },
+        { cam: { from: { pos: [-1.35, 0.7, 2.35], look: { on: 'rell', at: 'head', off: [0.08, -0.25, 0] }, fov: 38 }, to: { pos: [-1.2, 0.75, 2.1], look: { on: 'rell', at: 'head', off: [0.06, -0.22, 0] }, fov: 37 }, ease: 'out' }, say: [{ who: 'rell', beat: 3, mood: 'neutral' }], do: [{ a: 'clip', who: 'rell', clip: 'talk_b', line: 0 }, { a: 'mood', who: 'you', mood: 'stern', line: 0, t: 5000 }] },
       ],
     }],
   },

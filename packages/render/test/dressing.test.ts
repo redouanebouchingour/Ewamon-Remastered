@@ -9,11 +9,37 @@ import { arrivalPoint, getHeightfield, isWalkable, type ZoneId } from '@ewa/cont
 import { buildZone } from '../src/zone/builder.js';
 import { BIOME_SURFACES } from '../src/materials/surfaces.js';
 import { BIOME_GENERATORS, PROP_BLOCKER } from '../src/zone/generators/index.js';
-import { DRESSING, GATE_HALF_GAP_M, PLAZA_CLUTTER, SKIRT_DEPTH_M, boundaryPieces, buildClutterItem, buildSkirtItem, dressingFor, plazaClutter, screeClusters, skirtPlacements, vergeClusters } from '../src/zone/generators/dressing.js';
+import { DRESSING, GATE_HALF_GAP_M, PLAZA_CLUTTER, SKIRT_DEPTH_M, boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, screeClusters, skirtPlacements, vergeClusters } from '../src/zone/generators/dressing.js';
 import { createSplatContext, doorOf, footprintDistance, inSetPiece, layoutOf, roadDistance, scatterClear } from '../src/zone/layout.js';
 import { mockLibrary, realSpec } from './zone-helpers.js';
 
 const TOWNS: ZoneId[] = ['mirevale', 'cinderhold', 'saltmourn', 'stormrook', 'marrowdig', 'vesperveil', 'forgewall', 'skyrend', 'solenne'];
+
+describe('crystal shards', () => {
+  /** each triangle of a form: how bright it is painted (its three corners agree) and how high it stands */
+  const faces = (g: ReturnType<typeof buildShard>['lod0']): { k: number; y: number }[] => {
+    const c = g.getAttribute('color'); const p = g.getAttribute('position'); const out: { k: number; y: number }[] = [];
+    for (let i = 0; i < c.count; i += 3) {
+      expect([c.getX(i + 1), c.getX(i + 2)]).toEqual([c.getX(i), c.getX(i)]);
+      out.push({ k: c.getX(i) + c.getY(i) + c.getZ(i), y: (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 });
+    }
+    return out;
+  };
+  it('a glowing one has faces in their own light, dark at the foot, and as much light far away as near', () => {
+    for (const seed of [1, 7, 23, 99]) {
+      const g = buildShard('rift_shard', seed);
+      const near = faces(g.lod0);
+      expect(new Set(near.map((f) => f.k.toFixed(4))).size).toBeGreaterThan(8);
+      const mean = (f: { k: number }[]): number => f.reduce((n, x) => n + x.k, 0) / f.length;
+      const sorted = [...near].sort((a, b) => a.y - b.y); const third = Math.floor(sorted.length / 3);
+      expect(mean(sorted.slice(0, third))).toBeLessThan(mean(sorted.slice(-third)) * 0.5);
+      for (const far of [g.lod1, g.lod2]) { const m = mean(faces(far)) / mean(near); expect(m).toBeGreaterThan(0.6); expect(m).toBeLessThan(1.7); }
+    }
+  });
+  it('any other surface keeps its own colour throughout', () => {
+    expect(new Set(faces(buildShard('void_glass', 7).lod0).map((f) => f.k.toFixed(4))).size).toBe(1);
+  });
+});
 
 describe('Phase E1 dressing', () => {
   it('has a style for every biome; extra bush leaves are surfaces the set already binds', () => {

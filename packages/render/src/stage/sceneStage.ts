@@ -13,6 +13,7 @@ import type { SpriteDescriptor } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import type { CharacterPool } from './actors.js';
+import type { Listening } from './listening.js';
 import { FLASH, sceneRecipe } from './sceneFx.js';
 import { ScenePlayer } from './scenePlayer.js';
 import type { SceneCastPort, SceneEnvPort, StageAction, StageCast, StageMood, StagePart } from './scenePlayer.js';
@@ -47,6 +48,8 @@ export interface PeopleActing {
   setSceneClip(id: string, name: string | null, s: number, loop: boolean): void;
   setSceneLook(id: string, at: Vector3 | null): void;
   setSceneFace(id: string, mood: StageMood, mouth: number): void;
+  /** A listener's nod, weight and start over the way they stand; null = none of it. */
+  setSceneListen(id: string, l: Listening | null): void;
   /** Everything a scene asked of `id` eases out. */
   clearScene(id: string): void;
 }
@@ -294,6 +297,7 @@ export class SceneStage {
       look: (id, at) => { const p = this.people.get(id); if (p !== undefined) acting(actors)?.setSceneLook(p.actor, at); },
       mood: (id, mood) => { const p = this.people.get(id); if (p !== undefined) this.moods.set(id, mood); },
       talk: (id, open) => { const p = this.people.get(id); if (p !== undefined) acting(actors)?.setSceneFace(p.actor, this.moods.get(id) ?? 'neutral', open); },
+      listen: (id, l) => { const p = this.people.get(id); if (p !== undefined) acting(actors)?.setSceneListen(p.actor, l); },
     };
   }
   private readonly moods = new Map<string, StageMood>();

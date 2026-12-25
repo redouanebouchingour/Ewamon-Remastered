@@ -74,7 +74,7 @@ export async function startSceneDemo(r: Renderer, api: Record<string, unknown>):
       if (c.kind === 'crowd') continue;
       const { body, heightM } = bodyOf(c, part.zoneId!);
       bodies[c.id] = body;
-      cast.push({ id: c.id, kind: c.kind === 'player' ? 'person' : c.kind, heightM, at: c.at, yaw: c.yaw, hidden: c.hidden === true });
+      cast.push({ id: c.id, kind: c.kind === 'player' ? 'person' : c.kind, heightM, at: c.at, yaw: c.yaw, hidden: c.hidden === true, listens: c.kind === 'player' });
     }
     let look: number | null = null;
     r.setSceneMode?.(true);

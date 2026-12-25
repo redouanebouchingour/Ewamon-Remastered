@@ -8,6 +8,8 @@
  * worked out again each frame from its keys.
  */
 import { Vector3 } from 'three/webgpu';
+import { LISTEN, listenAt, listenKeys, moodHeard } from './listening.js';
+import type { ListenKey, Listening } from './listening.js';
 
 // ---- the timeline, as content's scenes/compile.ts gives it --------------------------------------------------------
 
@@ -35,6 +37,8 @@ export interface StageCast {
   readonly at: SceneV3;
   readonly yaw: number;
   readonly hidden: boolean;
+  /** the player's own trainer: where the scene gives them nothing to do they listen (`listening.ts`) */
+  readonly listens?: boolean;
 }
 
 export interface StagePart {
@@ -63,6 +67,8 @@ export interface SceneCastPort {
   mood(id: string, mood: StageMood): void;
   /** How far the mouth is open, 0..1. */
   talk(id: string, open: number): void;
+  /** The small things a listener does on top of standing there; null = the scene has the body. */
+  listen?(id: string, l: Listening | null): void;
 }
 
 export interface SceneEnvPort {
@@ -124,6 +130,9 @@ interface Member {
   readonly moods: { readonly at: number; readonly mood: StageMood }[];
   readonly turns: Map<string, { readonly part: string; readonly axis: 'x' | 'y' | 'z'; readonly keys: Tween[] }>;
   readonly feet: Vector3;
+  /** a listener's own reactions, and the lines they hear (by number) */
+  reacts: readonly ListenKey[];
+  heard: readonly number[];
 }
 interface GreyKey { readonly at: number; readonly ms: number; readonly to: 0 | 1 | 2; readonly under: 0 | 1 | 2; readonly x: number; readonly z: number }
 
@@ -143,6 +152,7 @@ const pushTween = (keys: Tween[], at: number, ms: number, to: number, base: numb
 
 const _a = new Vector3();
 const _b = new Vector3();
+const _listen: Listening = { nod: 0, lean: 0, start: 0 };
 
 export class ScenePlayer {
   /** what the stage does not play itself: sounds, titles, the story's release; `skipped` = passed by a seek */
@@ -166,7 +176,7 @@ export class ScenePlayer {
     this.part = part;
     this.prev = -1;
     this.weatherNow = null;
-    this.members = new Map(part.cast.map((c) => [c.id, { c, yaws: [], shows: [], clips: [], looks: [], moods: [], turns: new Map(), feet: new Vector3() }]));
+    this.members = new Map(part.cast.map((c) => [c.id, { c, yaws: [], shows: [], clips: [], looks: [], moods: [], turns: new Map(), feet: new Vector3(), reacts: [], heard: [] }]));
     this.times = []; this.exposures = []; this.vignettes = []; this.greys = []; this.weathers = [];
     if (part.weather !== null) this.weathers.push({ at: 0, w: part.weather });
     const tl = part.timeline;
@@ -220,6 +230,17 @@ export class ScenePlayer {
     }
     for (const l of tl.lines) if (l.mood !== null && l.who !== null) this.members.get(l.who)?.moods.push({ at: l.start, mood: l.mood });
     for (const m of this.members.values()) m.moods.sort((a, b) => a.at - b.at);
+    for (const [id, m] of this.members) {
+      if (m.c.listens !== true) continue;
+      const hears = tl.lines.map((l) => {
+        const s = l.over || l.who === null || l.who === id ? undefined : this.members.get(l.who);
+        if (s === undefined) return false;
+        this.toWorld(this.localAt(l.who!, s, l.start), _a); this.toWorld(this.localAt(id, m, l.start), _b);
+        return _a.distanceTo(_b) <= SCENE.gazeM;
+      });
+      m.heard = hears.flatMap((h, i) => (h ? [i] : []));
+      m.reacts = listenKeys(tl, id, (i) => hears[i] === true);
+    }
   }
 
   /** Draws the part at `t` ms. Call before the camera rig's own update, so a cut never shows a wrong frame. */
@@ -327,18 +348,35 @@ export class ScenePlayer {
       else if (talks && !moving) this.p.cast.clip(id, lineNo % 2 === 0 ? 'talk_a' : 'talk_b', (t - line!.start) / 1000, true);
       else this.p.cast.clip(id, null, t / 1000, true);
       if (m.c.kind !== 'person') continue;
-      this.p.cast.mood(id, last(m.moods, t)?.mood ?? 'neutral');
+      if (m.c.listens === true) this.p.cast.listen?.(id, moving || talks ? null : listenAt(m.reacts, t, _listen));
+      this.p.cast.mood(id, last(m.moods, t)?.mood ?? (m.c.listens === true ? this.moodOf(m, t) : 'neutral'));
       this.p.cast.talk(id, talks ? (this.p.voice() ?? mouthAt(t - line!.start)) : 0);
     }
     for (const [id, m] of this.members) {
       if (m.c.kind === 'prop') continue;
       const l = last(m.looks, t);
-      if (l !== null) { this.p.cast.look(id, l.spot === null ? null : this.spot(l.spot, t, _a)); continue; }
-      const s = speaker !== null && speaker !== id ? this.members.get(speaker) : undefined;
+      // a listener whose look the scene lets go of listens again
+      if (l !== null && !(l.spot === null && m.c.listens === true)) { this.p.cast.look(id, l.spot === null ? null : this.spot(l.spot, t, _a)); continue; }
+      const heard = speaker === null && m.c.listens === true ? this.lineHeard(m, t, 0) : null;
+      const to = heard !== null && t < heard.end + LISTEN.gazeHoldMs ? heard.who : speaker;
+      const s = to !== null && to !== id ? this.members.get(to) : undefined;
       if (s === undefined || s.feet.distanceTo(m.feet) > SCENE.gazeM) { this.p.cast.look(id, null); continue; }
       _a.copy(s.feet); _a.y += s.c.heightM * SCENE.head;
       this.p.cast.look(id, _a);
     }
+  }
+
+  /** The last line a listener has heard at least `ms` of. */
+  private lineHeard(m: Member, t: number, ms: number): StageTimeline['lines'][number] | null {
+    let hit: StageTimeline['lines'][number] | null = null;
+    for (const i of m.heard) { const l = this.part!.timeline.lines[i]!; if (l.start + ms <= t) hit = l; else break; }
+    return hit;
+  }
+
+  /** What a listener's face says before the scene has given it a mood. */
+  private moodOf(m: Member, t: number): StageMood {
+    const l = this.lineHeard(m, t, LISTEN.moodAfterMs);
+    return l === null ? 'neutral' : moodHeard(last(this.members.get(l.who!)?.moods ?? [], l.start)?.mood ?? null);
   }
 
   private poseEnv(t: number): void {

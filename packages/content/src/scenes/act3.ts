@@ -21,7 +21,7 @@ export const ACT3_SCENES: readonly SceneDef[] = [
       shots: [
         { cam: twoShot(1), say: [{ who: 'sylvane', beat: 0, mood: 'neutral' }], hold: 'page' },
         { cam: overYou('sylvane', 1), say: [{ who: 'sylvane', beat: 1, mood: 'worried' }], do: [{ a: 'clip', who: 'sylvane', clip: 'talk_a', line: 0 }], hold: 'page' },
-        { cam: overThem(1), say: [{ who: 'sylvane', beat: 2, mood: 'glad' }], hold: 'page' },
+        { cam: overThem(1), say: [{ who: 'sylvane', beat: 2, mood: 'glad' }], do: [{ a: 'look', who: 'you', at: { on: 'you', at: 'chest', off: [0, -0.1, -0.5] }, fromEnd: true, t: 1900 }, { a: 'look', who: 'you', at: null, fromEnd: true, t: 500 }], hold: 'page' },
         { cam: face('sylvane', 1), say: [{ who: 'sylvane', beat: 3, mood: 'stern' }], hold: 'page' },
         { cam: letGo(1), say: [{ who: 'sylvane', beat: 4, mood: 'worried' }], do: [{ a: 'clip', who: 'sylvane', clip: 'look_up', t: 300 }], hold: 'page' },
       ],

@@ -3604,8 +3604,14 @@ Tests: `eye-level.test.ts`.
 - **Undone exactly**: the joints are kept after the mixer and put back before it, position and scale included.
 - **Cost**: about 0.08 ms per acting person per frame; an actor outside a scene has one null check.
 - **People keep colour and smooth normals at every harvest level** (`characterMaterial.ts`): flat facets broke a close-up.
+- **The player listens** (`stage/listening.ts`, 2026-12-24, not in the SPEC): the cast member with `listens` (the client sets it for the
+  player) nods as a line ends, shifts their weight in a long one, starts where a scene shocks them, wears the speaker's worry, and keeps
+  their eyes on the last speaker through a breath. Worked out once per part from the timeline, so a pure function of the clock; about one
+  line in two gets something. A clip, turn or walk of the scene keeps it away before and after; a look or mood of the scene stands
+  (`look: null` = listen again). A smile or a stern look is not mirrored: it may be an enemy's. The nod goes on after the look, which
+  would straighten the head again; the hips move over planted feet, never the mark.
 
-Tests: `acting.test.ts`, on the shipped bodies.
+Tests: `acting.test.ts`, on the shipped bodies; `listening.test.ts`.
 
 ## The adventure view (2026-12-24, not in the SPEC; an alternative to §10.7.1's diorama pose)
 

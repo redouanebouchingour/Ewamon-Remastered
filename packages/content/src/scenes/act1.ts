@@ -121,7 +121,7 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       anchor: { kind: 'hall', leagueId: 'verdant_gym' },
       cast: [npc('mira', 'Mira Thornwell', 'verdant_gym'), you()],
       shots: [
-        { cam: overYou('mira', 1), say: [{ who: 'mira', beat: 0, mood: 'glad' }], do: [{ a: 'clip', who: 'mira', clip: 'hand_over', t: 200 }, { a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
+        { cam: overYou('mira', 1), say: [{ who: 'mira', beat: 0, mood: 'glad' }], do: [{ a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
         { cam: twoShot(1), say: [{ who: 'mira', beat: 1, mood: 'neutral' }], hold: 'page' },
         { cam: face('mira', 1), say: [{ who: 'mira', beat: 2, mood: 'worried' }], hold: 'page' },
       ],
@@ -288,7 +288,7 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       anchor: { kind: 'hall', leagueId: 'tidal_gym' },
       cast: [npc('maren', 'Captain Maren', 'tidal_gym'), you()],
       shots: [
-        { cam: overYou('maren', 1), say: [{ who: 'maren', beat: 0, mood: 'glad' }], do: [{ a: 'clip', who: 'maren', clip: 'hand_over', t: 200 }, { a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
+        { cam: overYou('maren', 1), say: [{ who: 'maren', beat: 0, mood: 'glad' }], do: [{ a: 'stinger', id: 'ui_stinger_beat' }], hold: 'page' },
         { cam: twoShot(1), say: [{ who: 'maren', beat: 1, mood: 'neutral' }], hold: 'page' },
         { cam: face('maren', 1), say: [{ who: 'maren', beat: 2, mood: 'sad' }], hold: 'page' },
       ],

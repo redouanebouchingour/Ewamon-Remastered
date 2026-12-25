@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEAGUE, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, isWalkable, openingEnd, sceneForBeat, staticSpot, statics, staticsFor, zone, ZONES } from '../src/index';
+import { LEAGUE, OPENING, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, isWalkable, openingEnd, sceneForBeat, staticSpot, statics, staticsFor, zone, ZONES } from '../src/index';
 import { sceneErrors } from '../src/scenes/check';
 import type { SceneCheckContext } from '../src/scenes/check';
 import type { OpeningStarter } from '../src/index';
@@ -58,6 +58,31 @@ describe('scenes', () => {
     expect(broken({ parts: [{ ...p, cast: [] }] })).toContain('who is not in the cast');
     expect(broken({ parts: [{ ...p, shots: [{ ...p.shots[0]!, do: [{ a: 'clip', who: 'wynn', clip: 'moonwalk' }] }, ...p.shots.slice(1)] }] })).toContain('no clip moonwalk');
     expect(broken({ parts: [{ ...p, shots: [{ ...p.shots[0]!, do: [{ a: 'release', line: 5 }] }, ...p.shots.slice(1)] }] })).toContain('waits for line 6');
+  });
+});
+
+describe('the choice of a partner', () => {
+  it('has Wynn whole in the picture and the three above their name cards, on every landscape screen', () => {
+    const cam = OPENING.parts[1]!.shots.find((s) => s.hold === 'starter')!.cam.from;
+    const pos = cam.pos as readonly number[]; const look = cam.look as readonly number[];
+    const sub = (a: readonly number[], b: readonly number[]): number[] => a.map((v, i) => v - b[i]!);
+    const dot = (a: readonly number[], b: readonly number[]): number => a.reduce((n, v, i) => n + v * b[i]!, 0);
+    const unit = (a: readonly number[]): number[] => a.map((v) => v / Math.hypot(...a));
+    const cross = (a: readonly number[], b: readonly number[]): number[] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+    const into = unit(sub(look, pos)); const side = unit(cross(into, [0, 1, 0])); const up = cross(side, into);
+    const half = Math.tan(((cam.fov ?? 30) * Math.PI) / 360);
+    /** share of the height from the top, and how far to the side (1 = the edge) */
+    const at = (p: readonly number[], aspect: number): { y: number; x: number } => {
+      const d = sub(p, pos); const z = dot(d, into);
+      return { y: 0.5 - dot(d, up) / z / half / 2, x: Math.abs(dot(d, side) / z / half / aspect) };
+    };
+    // the film bar covers 10.5 %; she is 1.66 m
+    const head = at([0, 1.72, 0], 1.6).y;
+    expect(head).toBeGreaterThan(0.13); expect(head).toBeLessThan(0.25);
+    for (const p of Object.values(STARTER_SPOTS)) {
+      expect(at(p, 1.6).y).toBeLessThan(0.74);
+      expect(at(p, 4 / 3).x).toBeLessThan(0.85);
+    }
   });
 });
 
