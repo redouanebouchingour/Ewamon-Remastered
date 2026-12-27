@@ -97,7 +97,7 @@ export function MomentCard() {
   const navigate = useNavigate();
   const moment = useMomentsStore((st) => st.shown);
   const dismiss = useMomentsStore((st) => st.dismiss);
-  const busy = useUiStore((st) => st.battle !== null || st.dialogue !== null || st.evolution !== null || st.modal !== 'none' || st.prompts.length > 0 || st.trade !== null);
+  const busy = useUiStore((st) => st.battle !== null || st.dialogue !== null || st.evolution !== null || st.hatching || st.modal !== 'none' || st.prompts.length > 0 || st.trade !== null);
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null || st.credits);
   const inWorld = location.pathname === '/play' || location.pathname === '/play/';
   // behind the loading screen a card would pay and be gone before anybody saw it

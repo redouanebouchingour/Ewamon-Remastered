@@ -25,7 +25,7 @@ import {
 } from 'three/webgpu';
 import type { BufferGeometry, Material, PerspectiveCamera, UniformNode } from 'three/webgpu';
 import { float, uniform, vec4 } from 'three/tsl';
-import type { AuraKind, BattlerPose, BattlerRef, BattleStage, EvolutionHandle, EvolutionRequest, HallBounds, SpriteDescriptor, Terrain, TypeName, VfxId } from '../contracts.js';
+import type { AuraKind, BattlerPose, BattlerRef, BattleStage, EvolutionHandle, EvolutionRequest, HallBounds, HatchHandle, HatchRequest, SpriteDescriptor, Terrain, TypeName, VfxId } from '../contracts.js';
 import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
@@ -48,6 +48,7 @@ import { Sightline } from './sightline.js';
 import { WinShot, type WinShotKind } from './winShot.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
+import { HatchStage } from './hatch.js';
 import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
 import { isVfxId, type VfxAnchor, type VfxSystem } from './vfx.js';
 import { WILD, leaveGround, treadGround, type Trodden, type WildSlots } from './wildGround.js';
@@ -216,6 +217,8 @@ export interface StageDeps {
   readonly daylight?: () => number;
   /** Compiles an object's programs before it shows (a leader's hall set). */
   readonly compile?: (o: Object3D) => Promise<void>;
+  /** The plain lens of a cutscene (`Renderer.setSceneMode`): a hatch is filmed with it. */
+  readonly sceneMode?: (on: boolean) => void;
 }
 
 /**
@@ -448,6 +451,8 @@ export class Stage implements BattleStage {
   private beaconFadeMs: number = STAGE.dressMs;
   private pulse = 0;
   private evo: EvolutionSequence | null = null;
+  /** The egg's own stage (stage/hatch.ts). */
+  readonly hatching: HatchStage;
   private disposed = false;
   private giantLayout = false;
   /** a frame has shown this battle: from now on a battler that must move over walks there */
@@ -577,6 +582,16 @@ export class Stage implements BattleStage {
     }
     this.beaconLights = lights;
     this.beaconTargets = targets;
+    this.hatching = new HatchStage({
+      parent: this.root, sprites: d.sprites, vfx: d.vfx, rig: d.rig, kit: this.signatures.kit, lights, lightTargets: targets,
+      ground: (x, z) => this.groundAt(x, z), effects: d.effects, post: d.post ?? null,
+      occluded: (x, z) => this.ground?.blocked?.(x, z) ?? false,
+      standable: (x, z) => this.ground?.passable?.(x, z) ?? true,
+      clearSite: (on, x, z, cx, cz) => this.evolutionSite(on, x, z, cx, cz),
+      typeColor: (t) => this.typeTable[t],
+      ...(d.compile !== undefined ? { compile: d.compile } : {}),
+      ...(d.sceneMode !== undefined ? { scene: d.sceneMode } : {}),
+    });
     this.refreshAccent();
     this.main.root.visible = false;
   }
@@ -1119,6 +1134,17 @@ export class Stage implements BattleStage {
     return seq;
   }
 
+  /** §10.7.19 An egg hatches (`stage/hatch.ts`). A new one, `dress`, `inspect`, `evolve` and `dispose` cancel it. */
+  hatch(r: HatchRequest): HatchHandle {
+    this.cancelEvolution();
+    if (this.disposed) return { phase: 'done', done: Promise.resolve('cancelled'), tap: () => undefined, skip: () => undefined, leave: () => undefined, cancel: () => undefined };
+    if (this.inspected !== null) { this.inspected.dispose(); this.inspected = null; }
+    if (!this.main.dressed && this.main.rise > 0) { this.main.rise = 0; this.main.riseTarget = 0; this.hideArena(this.main); }
+    if (!this.main.dressed) { this.beaconLevel = 0; this.beaconTarget = 0; }
+    return this.hatching.play(r);
+  }
+  prepareHatch(): Promise<void> { return this.hatching.prepare(); }
+
   /** The running evolution sequence (null when none). */
   get evolution(): EvolutionSequence | null { return this.evo !== null && !this.evo.isFinished ? this.evo : null; }
 
@@ -1136,6 +1162,7 @@ export class Stage implements BattleStage {
   }
 
   private cancelEvolution(): void {
+    this.hatching.cancel();
     if (this.evo === null) return;
     this.evo.cancel();
     this.evo = null;
@@ -1144,6 +1171,7 @@ export class Stage implements BattleStage {
   dispose(): void {
     if (this.disposed) return;
     this.cancelEvolution();
+    this.hatching.dispose();
     this.disposed = true;
     this.aura.dispose();
     this.boss.dispose();
@@ -1283,6 +1311,7 @@ export class Stage implements BattleStage {
       this.evo.update(dtRealMs);
       if (this.evo.isFinished) this.evo = null;
     }
+    this.hatching.update(dtRealMs);
   }
 
   /** Projects battler `ref`'s sprite top to CSS px (HUD bar anchor). */

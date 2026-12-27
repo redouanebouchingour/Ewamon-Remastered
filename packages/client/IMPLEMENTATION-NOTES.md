@@ -3956,3 +3956,10 @@ look (`colourOnItsWay`). The circles go to the renderer from `frame`, only when 
 - A small one is drawn at least 1.25 m tall (`grow`), up to four times its size: at its own size Flampling was a speck on the road.
 - The map greys a copy of the painted region (`greyRegion`): `paintRegion` stays one picture for everybody.
 - The client knows the Dex only after the Dex page was open, so the guide may name a species that is still to be caught; the spot itself says so.
+
+## The hatch in 3D (2026-12-28, SPEC §20.9.9o)
+
+- `HatchReveal.tsx` asks `app/hatch.ts` for a run. With one, it is the layer over render's stage and marks itself `data-cutscene-overlay`, so `data-filming` clears the rest of the shell; without one it is the drawn egg of before, which the DOM tests see.
+- The egg leaves the queue when the run says `done`, never on the click: Continue only asks the stage to go back.
+- Cards of the world (`MomentCard`) wait on `ui.hatching`: in the first live run a finished quest stood right over the egg.
+- Live check: put a rested egg in the database (`eggs`, place `box`, parents `[]`, `laid_at` nine hours ago) and press "Open it".

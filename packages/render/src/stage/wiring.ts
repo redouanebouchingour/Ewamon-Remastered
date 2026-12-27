@@ -127,6 +127,7 @@ function build(ctx: HostContext): Part3 {
     dust: (x, y, z, k, dx, dz, wild) => { if (wild) worldFx.scuff(x, y, z, k, dx, dz); else worldFx.kick(x, y, z, k, dx, dz); },
     shadowsDue: () => ctx.lighting.refreshShadows(),
     compile, daylight: () => ctx.day.sample.daylight,
+    sceneMode: (on) => host.setSceneMode?.(on),
   });
   let sceneGround: StageGround | null = null;
   /** The foot of the loaded zone's great tree, which steps aside for the lens as one (materials/occlusion.ts). */

@@ -107,7 +107,7 @@ export type { BiomeSet } from './zone/generators/set.js';
 export type { BiomeGenerators, GeoLod, Palette, PropGeo, TreeKind } from './zone/types.js';
 
 export type {
-  ActorDescriptor, ActorPool, BattlerPose, BattlerRef, BattleStage, Biome, BuildingSpec, CameraRig, Dir, Edge, EvolutionHandle, EvolutionPhase,
+  ActorDescriptor, ActorPool, BattlerPose, BattlerRef, BattleStage, Biome, BuildingSpec, CameraRig, Dir, Edge, EvolutionHandle, EvolutionPhase, HatchBeat, HatchHandle, HatchPhase, HatchRequest, HatchTier,
   EvolutionRequest, GeneratorSet, HeightfieldData,
   HudLayer, HudModel, Layout, Marker, Pickup, PropPlacement, SetPieceId, ShinyPalette, SpriteDescriptor, AuraKind, SpriteFrame, Tablet, Terrain, TerrainColliderLike,
   TypeName, VfxId, WaterSpec, ZoneHandle, ZoneSpec, ActorSpawn, PlanRoadData, ZonePlanData, RegionLook, ZoneRegion, ZoneRegions,

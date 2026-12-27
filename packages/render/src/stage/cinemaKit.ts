@@ -22,19 +22,19 @@ import { rng } from './signatureKit.js';
 type F = Node<'float'>;
 type V2 = Node<'vec2'>;
 type V3 = Node<'vec3'>;
-type UF = UniformNode<'float', number>;
-type UV3 = UniformNode<'vec3', Vector3>;
+export type UF = UniformNode<'float', number>;
+export type UV3 = UniformNode<'vec3', Vector3>;
 const TAU = Math.PI * 2;
 
 /** The colours of a sequence, linear HDR: `hot` the white-hot core, `accent` the band's colour, `deep` its shadow. */
 export interface CinemaPalette { readonly hot: readonly [number, number, number]; readonly accent: readonly [number, number, number]; readonly deep: readonly [number, number, number]; readonly spark: readonly [number, number, number] }
 
-const f = (n: string, v = 0): UF => uniform(v).setName(n);
-const v3 = (n: string): UV3 => uniform(new Vector3()).setName(n);
-const N = (x: unknown): F => x as F;
-const N3 = (x: unknown): V3 => x as V3;
+export const f = (n: string, v = 0): UF => uniform(v).setName(n);
+export const v3 = (n: string): UV3 => uniform(new Vector3()).setName(n);
+export const N = (x: unknown): F => x as F;
+export const N3 = (x: unknown): V3 => x as V3;
 
-function piece(name: string, geo: BufferGeometry, mat: Material, order: number): Mesh {
+export function piece(name: string, geo: BufferGeometry, mat: Material, order: number): Mesh {
   const m = new Mesh(geo, mat);
   m.name = `ewa:cinema:${name}`;
   m.frustumCulled = false;        // moved in the vertex shader: the geometry's own bounds say nothing
@@ -50,12 +50,12 @@ let serial = 0;
  * Two pieces of one kind build the same node graph, and three then hands the second the first one's compiled bindings (its
  * uniforms with it): each material is its own program to the cache.
  */
-function ownProgram(m: MeshBasicNodeMaterial): void {
+export function ownProgram(m: MeshBasicNodeMaterial): void {
   const key = `ewa:cinema:${++serial}`;
   m.customProgramCacheKey = () => key;
 }
 
-function overlay(name: string, additive: boolean, facing = true): MeshBasicNodeMaterial {
+export function overlay(name: string, additive: boolean, facing = true): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial();
   m.transparent = true;
   m.blending = additive ? AdditiveBlending : NormalBlending;
@@ -72,7 +72,7 @@ function overlay(name: string, additive: boolean, facing = true): MeshBasicNodeM
 }
 
 /** `v` turned about the unit `axis` by `a` (Rodrigues). */
-function spun(v: V3, axis: V3, a: F): V3 {
+export function spun(v: V3, axis: V3, a: F): V3 {
   const c = cos(a); const s = sin(a);
   return N3(v.mul(c).add(cross(axis, v).mul(s)).add(axis.mul(dot(axis, v)).mul(float(1).sub(c))));
 }

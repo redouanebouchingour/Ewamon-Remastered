@@ -203,3 +203,278 @@
   justify-content: center;
   gap: var(--s-3);
 }
+
+/*
+ * Over the 3D hatch (`data-staged`): nothing between the player and the picture. The whole screen is the tap target; the prompt
+ * stands at the foot of it, and what came out gets a paper label over one wide black slab in the bottom third, so the
+ * creature in the middle stays free. The card slams in; reduced motion fades it.
+ */
+.staged {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.staged:has(.card) {
+  cursor: default;
+}
+
+.prompt {
+  position: absolute;
+  inset-block-end: calc(var(--s-7) + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--s-3);
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+/* the held breath and the burst: nothing to press, nothing in the way */
+.prompt[data-quiet] {
+  opacity: 0;
+}
+
+.tap,
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tap {
+  padding: var(--s-3) var(--s-5);
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+.skip {
+  padding: var(--s-3) var(--s-4);
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.skip:hover {
+  color: var(--text-hi);
+}
+
+.tap kbd,
+.skip kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding: 0 var(--s-2);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.cardSlot {
+  position: absolute;
+  inset-block-end: calc(var(--s-6) + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  inline-size: min(760px, 100% - 2 * var(--s-5));
+  pointer-events: auto;
+  animation: slam 340ms var(--ease-out) both;
+}
+
+.card[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-out);
+  animation: none;
+}
+
+.slab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-5);
+  align-self: stretch;
+  padding: var(--s-4) var(--s-5);
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-inline-size: 0;
+}
+
+.title,
+.marks,
+.small {
+  margin: 0;
+}
+
+.title,
+.marks,
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.big {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.stars {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.star {
+  inline-size: 20px;
+  block-size: 20px;
+  background: var(--line-2);
+  clip-path: polygon(50% 2%, 62% 37%, 98% 38%, 69% 60%, 80% 96%, 50% 75%, 20% 96%, 31% 60%, 2% 38%, 38% 37%);
+}
+
+.star[data-lit] {
+  background: var(--text-hi);
+}
+
+.rarity {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: var(--lh-body);
+  text-transform: uppercase;
+}
+
+.small {
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.go {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-3);
+}
+
+/* a phone lies on its side as a rule: a third of it is not much, so the card is lower and wider */
+:global(:root[data-phone]) .prompt {
+  inset-block-end: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+}
+
+:global(:root[data-phone]) .cardSlot {
+  inset-block-end: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+}
+
+:global(:root[data-phone]) .slab {
+  padding: var(--s-3) var(--s-4);
+}
+
+:global(:root[data-phone]) .facts {
+  gap: var(--s-1);
+}
+
+:global(:root[data-phone]) .big {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .star {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+:global(:root[data-phone]) .small {
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+}
+
+:global(:root[data-phone]) .go {
+  flex-direction: row;
+}
+
+:global(:root[data-touch]) :is(.tap, .skip),
+:global(:root[data-touch]) .go > button {
+  min-block-size: 44px;
+}
+
+/* held upright: the buttons go under the words */
+@media (max-width: 560px) {
+  .slab {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+
+  .go,
+  :global(:root[data-phone]) .go {
+    flex-direction: row;
+  }
+
+  .go > button {
+    flex: 1;
+  }
+
+  .big {
+    font-size: var(--t-h1);
+  }
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(1.12);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+:global(:root[data-reduced='1']) .card {
+  animation: fadeIn 240ms linear both;
+}

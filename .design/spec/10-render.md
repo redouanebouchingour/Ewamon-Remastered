@@ -1345,6 +1345,31 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 camera's focus stands in one (600 ms). Creatures, contact decals, ripples, fish shadows and prints read `harvestLook`: they follow the circles and the wave too <!-- amended 2026-12-27 -->.
 `worldFx.memories` (`worldfx/recolour.ts`): a beam and a pool of pale light over each spot that waits, in the bells' air material; `open(i)` lets one open wide and go.
 
+### 10.7.19 The hatch <!-- added 2026-12-28: the hatch in 3D -->
+
+`Stage.hatch(HatchRequest): HatchHandle` (`stage/hatch.ts`; the egg `hatchEgg.ts`, the sky and floor `hatchSky.ts`) plays an egg the server has already hatched. `prepareHatch()` builds and compiles the set once, off the frame loop; a hatch asked for earlier waits for it at `place` (at most 9 s, then `cancelled`: the client draws its flat egg).
+
+| phase | ms | what is seen |
+| --- | --- | --- |
+| `place` | 1000 | the egg hops down beside the trainer (the evolution's spots), the lens goes in |
+| `launch` | 850 | it burns white and shoots up; cut on the light |
+| `fall` | 1150 | the stage in the sky, 420 m over the trainer: a star comes down and is the egg |
+| `rock` | 1500, or a tap (from 180 on) | it rocks like a heart, three times, each from another side; the first one opens with the landing |
+| `crack` | 720 | light runs through the seams from where it was struck, chips jump off (2, 3, 5), a ring of the floor and a hoop light up, the colour climbs |
+| `swell` | 1250 | it lifts, shafts of light, everything is drawn in; it holds its breath until the body of what is inside is there |
+| `burst` | 1350 | the shell flies; a white shape before a dark sky |
+| `reveal` | 2100 | once round it while its colours come |
+| `hold` | until `leave()` | |
+| `exit` | 640 | a dip to black, back in the world |
+
+- **Colour** (`tierAfter`): blue for everybody until the second strike; then violet (uncommon), and gold with the third (rare). It never shows more than is inside. A shiny keeps its colour until the burst and then goes round the whole wheel; a bandborn's egg has the gold band with the crimson seam, and half its rays are crimson.
+- **The shell** is one mesh of 46 jagged pieces with a thickness of their own (Voronoi cells over a warped ball), moved in the vertex shader. Its spots have the colours of the types inside. It lights itself.
+- **One size**: what hatches is shown 1.5 m tall (at most 2.1 m wide or long), whatever it measures.
+- **Borrowed and given back exactly** on every way out (end, `cancel`, `dress`, `inspect`, `evolve`, `dispose`): `rig.cine`, exposure and vignette, both beacon lights, the scene lens, the ground cover. No new light. Programs: the egg, the sky, the floor, the shafts, the tail, a pillar and a flare.
+- **WCAG 2.3.1**: strikes are at least 900 ms apart however fast somebody taps; never more than three flashes in a second (test).
+- **Reduced effects**: no `launch`, no star, no flash, no shake; a lens that stands still within each shot, cuts and slow fades.
+- Sandbox: `?demo=hatch&species=&tier=&shiny=1&bandborn=1&reduced=1`, `part3.hatch`.
+
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.

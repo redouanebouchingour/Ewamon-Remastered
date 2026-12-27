@@ -9,6 +9,7 @@
 import { UTOPIA_CAMPS, campOf, regionAt, zonePlan } from '@ewa/content';
 import type { Biome, WaterBody, ZoneDef } from '@ewa/content';
 import type { SpeciesDef, TypeName, WeatherKind } from '@ewa/core';
+import type { HatchBeat, HatchTier } from '@ewa/render';
 import { HALL_SFX } from '../battle/hallRule';
 import { species as speciesDef } from '../data/content';
 import type { AudioDirector, Vec3 } from './AudioDirector';
@@ -55,6 +56,9 @@ export interface WorldSoundDeps {
 }
 
 const TICK_S = 0.125;
+/** The colours of a hatch, in the order they climb, and what is heard of it. */
+const HATCH_TIERS: readonly HatchTier[] = ['common', 'uncommon', 'rare'];
+const HATCH_SFX: readonly string[] = ['orb_land', 'orb_throw', 'orb_pull', 'orb_break', 'wind_gust', 'body_fall', 'hit_body', 'hit_crit', 'hit_super', 'impact_cosmic', 'impact_ice', 'impact_fairy', 'ui_levelup', 'spawn_shimmer', 'lens_hum', 'thunder', 'ui_evolve_done'];
 /** The water is looked for along these many rays, this far out (m), a few of them each tick. */
 const RAYS = 16;
 const REACH = [1.5, 4, 7, 11, 16, 22, 29, 37] as const;
@@ -484,6 +488,80 @@ export class WorldSound {
       case 'reveal': this.hush(false); this.audio.play('ui_evolve_done', null); this.creature(to, 'call', null, { priority: 3, delayS: 0.42 }); return;
       default: if (phase === 'exit' || phase === 'done') this.hush(false);
     }
+  }
+
+  /** The colour the hatch has climbed to, as it was last heard. */
+  private hatchTier: HatchTier = 'common';
+
+  /**
+   * An egg hatches on its stage (render `stage/hatch.ts`): up it goes, down it comes, its heart gets quicker with every crack,
+   * and before the shell flies the world holds its breath. Every crack is higher than the last; a chime goes with it, brighter when the
+   * colour climbs.
+   */
+  hatch(b: HatchBeat, speciesId: string, shiny: boolean): void {
+    const a = this.audio;
+    const last = Math.max(0, HATCH_TIERS.indexOf(this.hatchTier));
+    const now = HATCH_TIERS.indexOf(b.tier);
+    const climbed = now > last;
+    this.hatchTier = b.tier;
+    switch (b.phase) {
+      case 'place':
+        a.preload(HATCH_SFX); this.preloadVoices([speciesId]);
+        a.play('orb_land', null, { rate: 0.8, gainDb: -6, priority: 2 });
+        return;
+      case 'launch':
+        a.play('orb_throw', null, { rate: 0.7, bendTo: 1.5, priority: 3 });
+        a.play('wind_gust', null, { rate: 1.5, gainDb: -4, attackS: 0.05, releaseS: 0.4, priority: 2 });
+        return;
+      case 'fall':
+        a.play('orb_pull', null, { rate: 1.5, bendTo: 0.55, gainDb: -1, priority: 3 });
+        a.play('wind_gust', null, { rate: 1.1, bendTo: 0.6, gainDb: -3, attackS: 0.3, releaseS: 0.3, priority: 2 });
+        return;
+      case 'rock':
+        if (b.n === 0) {
+          a.play('body_fall', null, { rate: 0.8, priority: 3 });
+          a.play('impact_cosmic', null, { clip: 0, rate: 0.7, gainDb: -5, priority: 2 });
+        }
+        for (let i = 0; i < 2; i++) this.heartbeat(0.35 + i * (0.85 - 0.16 * b.n), b.n);
+        return;
+      case 'crack': {
+        const up = 0.86 + 0.14 * b.n;
+        a.play('impact_ice', null, { clip: b.n % 2, rate: up, priority: 3 });
+        a.play('hit_crit', null, { clip: 0, rate: 0.8 * up, gainDb: -7 + 2 * b.n, priority: 3 });
+        if (climbed) {
+          a.play('ui_levelup', null, { rate: 0.94 + 0.1 * now, gainDb: 1, delayS: 0.08, priority: 3 });
+          a.play('spawn_shimmer', null, { rate: 1 + 0.15 * now, gainDb: -2, delayS: 0.12, priority: 2 });
+        } else a.play('impact_fairy', null, { clip: 0, rate: 1 + 0.12 * b.n, gainDb: -8, delayS: 0.06, priority: 2 });
+        return;
+      }
+      case 'swell':
+        this.hush(true, 6);
+        a.play('orb_pull', null, { rate: 0.75, bendTo: 1.7, gainDb: 1, priority: 3 });
+        a.play('lens_hum', null, { rate: 1.1, bendTo: 1.9, gainDb: -3, attackS: 0.4, releaseS: 0.1, lengthS: 1.4, priority: 3 });
+        return;
+      case 'burst':
+        this.hush(false);
+        a.play('orb_break', null, { rate: 0.85, gainDb: 2, priority: 3 });
+        a.play('hit_super', null, { clip: 0, rate: 0.7, priority: 3 });
+        a.play('impact_ice', null, { clip: 0, rate: 0.62, gainDb: 1, priority: 3 });
+        a.play('thunder', null, { rate: 0.8, lowpassHz: 500, gainDb: -4, lengthS: 1.6, releaseS: 0.8, priority: 2 });
+        return;
+      case 'reveal':
+        a.play('ui_evolve_done', null, { priority: 3 });
+        this.creature(speciesId, 'call', null, { priority: 3, delayS: 0.42 });
+        if (shiny) for (let i = 0; i < 3; i++) a.play('spawn_shimmer', null, { rate: 1.1 + 0.25 * i, gainDb: 1 - i, delayS: 0.15 + 0.28 * i, priority: 3, key: `hatch:shiny${i}` });
+        return;
+      case 'done':
+        this.hatchTier = 'common';
+        this.hush(false);
+        return;
+      default:
+    }
+  }
+
+  /** Two soft knocks from inside, as through a door. */
+  private heartbeat(delayS: number, n: number): void {
+    for (const [i, off] of [0, 0.17].entries()) this.audio.play('hit_body', null, { clip: 0, rate: 0.6 + 0.05 * n - 0.06 * i, lowpassHz: 220, gainDb: 1 + n - 3 * i, delayS: delayS + off, priority: 2, key: `hatch:heart${i}` });
   }
 
   /** What the wild does (`scene/wild`): one of its own words for a sound, by the kind and the size of who makes it. */

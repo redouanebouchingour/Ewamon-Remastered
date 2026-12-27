@@ -48,12 +48,14 @@ import { CATCH_BEATS } from '@ewa/protocol';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { loadAudioManifest, validateAudioManifest } from '../audio/manifest';
 import { setEvolutionPlayer } from '../app/evolution';
+import { setHatchPlayer } from '../app/hatch';
 import { navigateTo } from '../app/navigation';
 import { getWorldBoot, setWorldBoot } from '../app/bootProgress';
 import { battlePanelTop, onBattlePanelTop } from '../battle/panelInset';
 import { createBattleController } from '../battle/BattleController';
 import { createCommentator } from '../battle/commentator';
 import { createBattleLogger, teeCommentary } from '../state/professor';
+import { useDaycareStore } from '../state/daycare';
 import { createBuddyLogger, resetBuddyAmbient, setBubbleAnchor, setBuddyPlace, stepBuddyAmbient, uiBusy, useBuddyBubbleStore, useBuddyTalkStore } from '../state/buddy';
 import { bubbleAnchor, buddySnapshot, pageAnchor } from './buddyWatch';
 import { BANTER_NEAR_M, DEV_TEAM_BANTER_REST_MS, clearBanterLine, createBanterClock, setBanterAnchor, showBanterLine } from '../state/foosballBanter';
@@ -132,6 +134,7 @@ import { albumKey, keepInAlbum } from '../photo/album';
 import { COMPANION_PICTURES, pictureOf } from '@ewa/content';
 import type { CompanionPicture } from '@ewa/content';
 import { EvolutionDirector } from './EvolutionDirector';
+import { HatchDirector, eggOnItsWay, onceDue } from './HatchDirector';
 import { createInputCapture } from './input';
 import { padWordFor } from '../pad/glyphs';
 import type { InputCapture } from './input';
@@ -470,6 +473,10 @@ class World implements World3D {
   private readonly afterLines = createAfterLines();
   /** §20.5.6 the evolution sequence (render's `stage.evolve` + the input lock), built at boot */
   private evolution: EvolutionDirector | null = null;
+  /** an egg hatching on render's stage in the sky (`stage.hatch`), built at boot */
+  private hatch: HatchDirector | null = null;
+  /** an evolution or a hatch has the lens: no first person, no photo, nobody at the player's heels */
+  private get staged(): boolean { return this.evolution?.active === true || this.hatch?.active === true; }
   /** §20.5.10 cutscenes: the director and what the world lends it, built with the renderer */
   private cutscenes: CutsceneHost | null = null;
   /** photo mode (client IMPLEMENTATION-NOTES), built with the renderer */
@@ -1015,6 +1022,31 @@ class World implements World3D {
       this.evolution = evoDirector;
       // the evolve prompt warms the new form's front (it idles until the sequence leases it, or the grace period ends)
       setEvolutionPlayer({ play: (req, cb) => evoDirector.play(req, cb), preload: (sp) => this.textures?.prefetch(sp, 'front') });
+      const hatchDirector = new HatchDirector({
+        phase: (b, sp, shiny) => this.sound.hatch(b, sp, shiny),
+        stage: p3.stage,
+        descriptor: (sp, key, a, sh) => this.catalog?.descriptor(sp, key, a, sh) ?? null,
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
+        canPlay: () => this.zoneLoaded && !this.disposed && !this.inArena && useUiStore.getState().battle === null && !this.director.inBattle && !evoDirector.active && !cutsceneOpen() && this.updrafts?.flying !== true,
+        position: () => ({ x: this.input.renderX, z: this.input.renderZ }),
+        reduced: () => getEffectiveSettings().reduced,
+        grey: { get: () => r.harvestLevel?.() ?? null, set: (l) => r.setHarvestLevel(l) },
+        setInputEnabled: (on) => this.input.setEnabled(on),
+        inputAfter: () => useUiStore.getState().battle === null && !this.director.inBattle,
+        setHudVisible: (on) => this.hudWriter.setVisible(on),
+        hudVisible: () => useUiStore.getState().hudVisible,
+      });
+      this.hatch = hatchDirector;
+      setHatchPlayer({
+        // both hold the lens: photo mode gives its own back first
+        play: (h, onBeat) => { closePhotoMode(); return hatchDirector.play(h, onBeat); },
+        prepare: () => hatchDirector.prepare(),
+      });
+      // the stage is built ahead of the first egg, once the zone's own compile is through
+      this.rendererOffs.push(onceDue(
+        () => this.zoneLoaded && useUiStore.getState().battle === null && eggOnItsWay(useDaycareStore.getState().view),
+        () => void (r.compileIdle?.() ?? Promise.resolve()).then(() => { if (!this.disposed && this.hatch === hatchDirector) hatchDirector.prepare(); }),
+      ));
       this.bootFollowers(r, p3);
       this.rendererOffs.push(bindSceneStage((id) => this.playMemory(id)));
       this.cutscenes = createCutsceneHost({
@@ -1127,6 +1159,9 @@ class World implements World3D {
     this.photo = null;
     this.evolution?.cancel();
     this.evolution = null;
+    this.hatch?.cancel();
+    this.hatch = null;
+    setHatchPlayer(null);
     this.cutscenes?.scenes.cancel();
     this.cutscenes = null;
     setEvolutionPlayer(null);
@@ -2196,6 +2231,7 @@ class World implements World3D {
     this.traceArena(`enterArenaScene battle=${this.battle.active}`);
     const r = this.renderer;
     this.evolution?.cancel();
+    this.hatch?.cancel();
     closePhotoMode();
     this.cutscenes?.scenes.cancel();
     this.fishing.cancel();
@@ -2623,7 +2659,7 @@ class World implements World3D {
    */
   private syncFirstPerson(frameMs: number): void {
     const want =
-      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true && this.cutscenes?.scenes.active !== true && this.photo?.active !== true;
+      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && !this.staged && this.cutscenes?.scenes.active !== true && this.photo?.active !== true;
     if (want !== this.fpOn) {
       if (want) {
         const rig = this.renderer.camera as unknown as { dioramaYaw?: number };
@@ -3208,7 +3244,7 @@ class World implements World3D {
   private worldBlocked(opts: { readonly battle?: boolean; readonly photo?: boolean } = {}): boolean {
     const ui = useUiStore.getState();
     return (
-      (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
+      (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.hatching || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
       menuOpen() || cutsceneOpen() || (opts.photo !== false && photoOpen()) ||
       this.fishing.active || this.rings?.open === true ||
       useBuddyTalkStore.getState().creatureId !== null
@@ -3222,7 +3258,7 @@ class World implements World3D {
   /** What keeps photo mode shut, or ends it; 'menu' = only a panel that is still closing. */
   private photoRefusal(): string | null {
     if (!this.ready || !this.zoneLoaded || this.room === null || this.openingStage || useUiStore.getState().connection !== 'connected') return 'The world is still loading.';
-    if (this.inArena || this.director.inBattle || this.approach?.active === true || this.evolution?.active === true || this.strikeFx?.active === true || this.playerStrikeFx?.active === true) return 'Not right now.';
+    if (this.inArena || this.director.inBattle || this.approach?.active === true || this.staged || this.strikeFx?.active === true || this.playerStrikeFx?.active === true) return 'Not right now.';
     if (this.input.flying || this.input.gliding !== null || this.updrafts?.flying === true) return 'Land first, then take your picture.';
     // the camera still flying in from the greeting
     if (this.photo?.active !== true && (part3Of(this.renderer)?.rig.cine.k ?? 0) > 0) return 'menu';
@@ -3988,7 +4024,7 @@ class World implements World3D {
       for (const id of this.remoteRiding) this.renderer.actors.setSeat?.(id, this.followerPool?.seatOf(id) ?? 0, this.followerPool?.seatWideOf(id));
       // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
       if (this.approach?.active !== true) this.partners?.home();
-      this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);
+      this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && !this.staged && !flying, flying);
       // an updraft glides far faster than the diorama camera's easing follows: it holds the flier centred until the landing
       // (free flight too: a boosted flier outruns the spring)
       if (flying || this.input.flying) this.renderer.camera.follow(selfId);
@@ -4551,7 +4587,7 @@ class World implements World3D {
     const f = this.companionFrame;
     f.x = this.input.renderX; f.z = this.input.renderZ; f.angle = this.input.pose.angle;
     f.moving = this.input.moving;
-    f.out = noBattle && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && this.director.pocket === null && this.updrafts?.flying !== true && !cutsceneOpen();
+    f.out = noBattle && !this.inArena && this.approach?.active !== true && !this.staged && this.director.pocket === null && this.updrafts?.flying !== true && !cutsceneOpen();
     f.free = f.out && !this.input.riding && !this.input.biking && !this.input.flying && this.input.gliding === null && this.throws?.aiming !== true && !this.worldBlocked();
     f.hour = this.lifeEnv.hour;
     c.frame(frameDt, f);
@@ -4820,6 +4856,8 @@ class World implements World3D {
     this.strikeFx?.finish();
     this.playerStrikeFx?.finish();
     this.evolution?.cancel();
+    this.hatch?.cancel();
+    setHatchPlayer(null);
     this.audio.dispose();
     for (const f of this.rendererOffs) f();
     this.rendererOffs = [];

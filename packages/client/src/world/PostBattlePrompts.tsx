@@ -186,7 +186,7 @@ export function PostBattlePrompts() {
   // a cutscene or its recap is read first too
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
   // the evolution sequence plays: the next prompt waits for it
-  const evolving = useUiStore((st) => st.evolution !== null);
+  const evolving = useUiStore((st) => st.evolution !== null || st.hatching);
   // re-render when the creature changes (an evolve answered, a party move)
   useSessionStore((st) => st.inventory);
   const ready = head !== null && !inBattle && !talking && !evolving && !filming;

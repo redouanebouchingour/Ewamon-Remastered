@@ -259,6 +259,8 @@ export interface UiState {
   readonly prompts: readonly QueuedPrompt[];
   /** the evolution sequence playing (null = none) */
   readonly evolution: EvolutionUi | null;
+  /** an egg hatches on its 3D stage (world/HatchReveal.tsx): world input, hotkeys, prompts and the open panel wait as for an evolution */
+  readonly hatching: boolean;
   readonly battleIntro: BattleIntro | null;
   /** the encounter transition over the push-in (§20.5.7): written at a fresh `battleStart`, cleared by the wipe */
   readonly encounterFx: EncounterFx | null;
@@ -288,6 +290,7 @@ export interface UiState {
   /** drops the head prompt (answered or skipped) */
   shiftPrompt(): void;
   setEvolution(e: EvolutionUi | null): void;
+  setHatching(on: boolean): void;
   setBattleIntro(i: BattleIntro | null): void;
   setEncounterFx(e: EncounterFx | null): void;
   setBattleCallout(c: BattleCallout | null): void;
@@ -320,6 +323,7 @@ const INITIAL = {
   renderApi: null,
   prompts: [] as readonly QueuedPrompt[],
   evolution: null,
+  hatching: false,
   battleIntro: null,
   encounterFx: null,
   battleCallout: null,
@@ -364,6 +368,7 @@ export const useUiStore = create<UiState>()(
     enqueuePrompt: (p) => set({ prompts: [...get().prompts, p] }),
     shiftPrompt: () => set({ prompts: get().prompts.slice(1) }),
     setEvolution: (evolution) => set({ evolution }),
+    setHatching: (hatching) => set({ hatching }),
     setBattleIntro: (battleIntro) => set({ battleIntro }),
     setEncounterFx: (encounterFx) => set({ encounterFx }),
     setBattleCallout: (battleCallout) => set({ battleCallout }),

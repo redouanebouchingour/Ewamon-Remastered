@@ -4389,3 +4389,11 @@ three circles in the picture: GPU p50 28.9 ms before, 28.8 after.
 - `Rig.stride` is the one gait clock. `setGait` puts every gait clip at it each frame with `timeScale` 0: never let the mixer move them, or a blend of two gaits crosses the legs.
 - `footfalls(slot)` is what dust, prints and step sounds follow; -1 while no gait is drawn (riding, culled, first person), and then `strideFor` counts metres as before.
 - Judge a gait at 60 pictures a second in the sandbox (`?demo=people`, `rig.cine` beside them), not from one frame: at 7 m/s a foot stands for about 0.08 s.
+
+## The hatch (2026-12-28, SPEC §10.7.19)
+
+- The set stands 420 m over the trainer, inside a sphere of its own sky: no tree, roof, rain or zone light comes into it, and the zone under it is out of the picture, so the frame is cheaper than the world's. `rig.cine.focus` stays on the ground: shadows, grass and rain keep their place.
+- `cinemaKit` exports its helpers (`piece`, `overlay`, `spun`, `ownProgram`) now; a class with uniforms as public fields needs the `UF` / `UV3` annotations, or the declaration build fails (TS4029).
+- Too much light hides the shell: heart, shafts and flares are additive and bloom lifts them. Judge a change on the third strike and the first 400 ms of the burst of a rare one, where they all meet.
+- The picture after the burst is dark on purpose (`hush`): the white shape needs a dark sky to be read, and the rays then have somewhere to come from.
+- The body of what hatches is asked for at the start and compiled during the strikes; `swell` is where it waits.

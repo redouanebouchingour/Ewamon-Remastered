@@ -728,6 +728,60 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     if (q.get('auto') === '1') setTimeout(() => play(), 300);
   }
 
+  if (mode === 'hatch') {
+    // §10.7.19 an egg hatches: `&species=dustcub&tier=rare&shiny=1&bandborn=1&reduced=1`; `part3.hatch.play(over?)`, `.tap()`, `.skip()`, `.leave()`,
+    // `.at(phase, ms, cracks?)` = a new egg run to that moment frame by frame with the loop paused, `.state()`. `&auto=1` plays once on load.
+    const q = new URLSearchParams(location.search);
+    const id = q.get('species') ?? 'dustcub';
+    walkers.forEach((_, i) => p.actors.despawn(`walker${i}`));
+    walkersOn = false;
+    const fwd = p.rig.dioramaForward(new Vector3());
+    const ground = (x: number, z: number): number => ((api.zone as (() => { collider: { sampleClamped(x: number, z: number): number } } | null) | undefined)?.()?.collider.sampleClamped(x, z) ?? 0);
+    const me = { x: focus.x + Number(q.get('dx') ?? 0), z: focus.z + Number(q.get('dz') ?? 0) };
+    p.actors.spawn('me', { look: q.get('look') ?? 'casual_male', name: 'Rowan', guildTag: '', isLocal: true });
+    p.actors.setTransform('me', me.x, me.z, Math.atan2(-fwd.x, -fwd.z), false, false);
+    p.rig.setFocus(me.x, ground(me.x, me.z), me.z);
+    p.hud.set({ nameplates: [], chat: [], prompt: null, zoneName: null, questHint: null, party: [] });
+    await bindSpecies([id]);
+    const t1 = performance.now();
+    await p.stage.prepareHatch();
+    console.info(`[part3] the hatch's stage compiled in ${(performance.now() - t1).toFixed(0)} ms`);
+    const beats: { phase: string; n: number; tier: string }[] = [];
+    type Over = { species?: string; tier?: 'common' | 'uncommon' | 'rare'; shiny?: boolean; bandborn?: boolean; reduced?: boolean };
+    let handle: ReturnType<typeof p.stage.hatch> | null = null;
+    const play = (o: Over = {}): void => {
+      beats.length = 0;
+      const sp = o.species ?? id; const own = SPECIES.find((x) => x.id === sp)?.rarity ?? 'common';
+      const tier = o.tier ?? (q.get('tier') as Over['tier'] | null) ?? (own === 'common' || own === 'uncommon' ? own : 'rare');
+      const shiny = o.shiny ?? q.get('shiny') === '1';
+      const d = descriptor(man, sp, `hatch:${sp}`);
+      handle = p.stage.hatch({
+        creature: shiny ? { ...d, isShiny: true, shinyPalette: { hue: 150, saturation: 1.1, lightness: 1.05 } } : d, tier, shiny, bandborn: o.bandborn ?? q.get('bandborn') === '1', at: me,
+        reduced: o.reduced ?? q.get('reduced') === '1', onBeat: (b) => beats.push({ ...b }),
+      });
+    };
+    const step = (ms: number): void => { const n = Math.max(1, Math.round(ms / (1000 / 60))); for (let i = 0; i < n; i++) r.frame(1000 / 60); };
+    const hatch = {
+      play, step, tap: () => handle?.tap(), skip: () => handle?.skip(), leave: () => handle?.leave(),
+      /** Runs a new egg to `ms` into `phase` (the `cracks`th time round for `rock` / `crack`); the caller pauses the loop first. */
+      at: async (phase: string, ms: number, cracks = 0, o: Over = {}) => {
+        await bindSpecies([o.species ?? id]);
+        play(o);
+        for (let i = 0; i < 2400; i++) {
+          const s = p.stage.hatching.current?.state;
+          if (s === undefined) break;
+          if (s.phase === phase && s.cracks >= cracks && s.tau >= ms) break;
+          if (s.waiting) await new Promise((res) => setTimeout(res, 16));
+          r.frame(1000 / 60);
+        }
+        return hatch.state();
+      },
+      state: () => ({ ...(p.stage.hatching.current?.state ?? { phase: 'done' }), beats: [...beats], rig: p.rig.cine.k, body: p.stage.hatching.current?.creature.hasBody ?? null }),
+    };
+    Object.assign(out, { hatch });
+    if (q.get('auto') === '1') setTimeout(() => play(), 300);
+  }
+
   // the sandbox walkers move inside the renderer's frame (before the actor pool's hook), so `shot()` frames animate too
   (host as unknown as { hooks: FrameHook[] }).hooks.unshift({ update: (dt: number) => walk(Math.min(100, dt)) });
   out.focus = focus;

@@ -189,6 +189,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.14 The ring anvil](#10.7.14-the-ring-anvil)
     - [10.7.17 The walk home](#10.7.17-the-walk-home)
     - [10.7.18 Circles of colour](#10.7.18-circles-of-colour)
+    - [10.7.19 The hatch](#10.7.19-the-hatch)
     - [10.7.15 The night line](#10.7.15-the-night-line)
     - [10.7.14 The guild's ground](#10.7.14-the-guilds-ground)
   - [§10.8 POST STACK](#§10.8-post-stack)
@@ -4997,6 +4998,31 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 camera's focus stands in one (600 ms). Creatures, contact decals, ripples, fish shadows and prints read `harvestLook`: they follow the circles and the wave too <!-- amended 2026-12-27 -->.
 `worldFx.memories` (`worldfx/recolour.ts`): a beam and a pool of pale light over each spot that waits, in the bells' air material; `open(i)` lets one open wide and go.
 
+### 10.7.19 The hatch <!-- added 2026-12-28: the hatch in 3D -->
+
+`Stage.hatch(HatchRequest): HatchHandle` (`stage/hatch.ts`; the egg `hatchEgg.ts`, the sky and floor `hatchSky.ts`) plays an egg the server has already hatched. `prepareHatch()` builds and compiles the set once, off the frame loop; a hatch asked for earlier waits for it at `place` (at most 9 s, then `cancelled`: the client draws its flat egg).
+
+| phase | ms | what is seen |
+| --- | --- | --- |
+| `place` | 1000 | the egg hops down beside the trainer (the evolution's spots), the lens goes in |
+| `launch` | 850 | it burns white and shoots up; cut on the light |
+| `fall` | 1150 | the stage in the sky, 420 m over the trainer: a star comes down and is the egg |
+| `rock` | 1500, or a tap (from 180 on) | it rocks like a heart, three times, each from another side; the first one opens with the landing |
+| `crack` | 720 | light runs through the seams from where it was struck, chips jump off (2, 3, 5), a ring of the floor and a hoop light up, the colour climbs |
+| `swell` | 1250 | it lifts, shafts of light, everything is drawn in; it holds its breath until the body of what is inside is there |
+| `burst` | 1350 | the shell flies; a white shape before a dark sky |
+| `reveal` | 2100 | once round it while its colours come |
+| `hold` | until `leave()` | |
+| `exit` | 640 | a dip to black, back in the world |
+
+- **Colour** (`tierAfter`): blue for everybody until the second strike; then violet (uncommon), and gold with the third (rare). It never shows more than is inside. A shiny keeps its colour until the burst and then goes round the whole wheel; a bandborn's egg has the gold band with the crimson seam, and half its rays are crimson.
+- **The shell** is one mesh of 46 jagged pieces with a thickness of their own (Voronoi cells over a warped ball), moved in the vertex shader. Its spots have the colours of the types inside. It lights itself.
+- **One size**: what hatches is shown 1.5 m tall (at most 2.1 m wide or long), whatever it measures.
+- **Borrowed and given back exactly** on every way out (end, `cancel`, `dress`, `inspect`, `evolve`, `dispose`): `rig.cine`, exposure and vignette, both beacon lights, the scene lens, the ground cover. No new light. Programs: the egg, the sky, the floor, the shafts, the tail, a pillar and a flare.
+- **WCAG 2.3.1**: strikes are at least 900 ms apart however fast somebody taps; never more than three flashes in a second (test).
+- **Reduced effects**: no `launch`, no star, no flash, no shake; a lens that stands still within each shot, cuts and slow fades.
+- Sandbox: `?demo=hatch&species=&tier=&shiny=1&bandborn=1&reduced=1`, `part3.hatch`.
+
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
@@ -6661,7 +6687,7 @@ the people who still wait, and one creature of the day the trainer has never met
 **20.4.18 Tracks** <!-- added 2026-12-25 --> (§3.32): `scene/RoamerViews.ts` lays the tracks read so far and the next one (render `worldFx.tracks`), with one prompt at a time: "Look at the tracks" opens two lines (content `ROAMER_TALES`, and
 the way they lead in words) and reads it; "Walk up to Sunjaw Lv 50" opens one line and "Go closer" / "Not now". The guide names the first track from anywhere on the route, the next ones only from within 24 m. The map marks the route.
 
-**20.9.9o Breeding** <!-- added 2026-10-21 -->. The Daycare keeper in Mirevale's house 1 is a "Talk to" interior NPC; paging past her lines opens `/play/daycare` (`screens/DaycareScreen.tsx`, `GET /daycare`): "Left with the keeper" as two slots (sprite, name, level, the first marked "its family hatches", Take back); the keeper's verdict strip (the egg drawn when they get along, "They get along. Their eggs hatch into <species>." or the refusal's line, the Bandborn tag, "The next egg in about n min", a ready egg turns the strip's edge orange with "Take the egg"); Your eggs; Leave one (party and box, fallen left out, the last party member disabled). The Party screen shows the carried eggs ("Eggs you carry", n / 3 carried) and the Box the waiting ones (`screens/EggShelf.tsx`): a drawn egg (`ui/Egg.tsx`: paper shell, carbon zigzag band; bandborn: gold band, crimson crack), "<parent> × <parent>", a steps bar with "n steps to go", To box / Carry. `eggHatched` queues the hatch reveal (`world/HatchReveal.tsx`, never over a battle): the egg rocks, cracks, a paper flash, then the hatchling's sprite and the broadcast banner "Hatched / <Species> hatched!", its parents, Shiny / Bandborn tags and where it went; Space / click skips, Continue closes; the world's `ui_evolve_start` / `ui_evolve_done` cues. A bandborn's detail says so (`BandbornNote`); its transform toggle offers the band whose line is met (`battle/transform.ts` over core `bandsFor`). The history line: "Hatched by <trainer> at <town> from <parent> and <parent>."
+**20.9.9o Breeding** <!-- added 2026-10-21 -->. The Daycare keeper in Mirevale's house 1 is a "Talk to" interior NPC; paging past her lines opens `/play/daycare` (`screens/DaycareScreen.tsx`, `GET /daycare`): "Left with the keeper" as two slots (sprite, name, level, the first marked "its family hatches", Take back); the keeper's verdict strip (the egg drawn when they get along, "They get along. Their eggs hatch into <species>." or the refusal's line, the Bandborn tag, "The next egg in about n min", a ready egg turns the strip's edge orange with "Take the egg"); Your eggs; Leave one (party and box, fallen left out, the last party member disabled). The Party screen shows the carried eggs ("Eggs you carry", n / 3 carried) and the Box the waiting ones (`screens/EggShelf.tsx`): a drawn egg (`ui/Egg.tsx`: paper shell, carbon zigzag band; bandborn: gold band, crimson crack), "<parent> × <parent>", a steps bar with "n steps to go", To box / Carry. `eggHatched` queues the hatch reveal (`world/HatchReveal.tsx`, never over a battle). <!-- amended 2026-12-28: the hatch in 3D --> With a world on the screen it plays on render's stage (§10.7.19) through `app/hatch.ts` / `scene/HatchDirector.ts`: `ui.hatching` clears everything of the world's off the screen as a cutscene does, a tap anywhere, `Space` or `Enter` strikes ("Tap to crack", three pips; it goes on by itself too), `Esc` or Skip goes to the burst; the card in the bottom third says the species, its types, one to three stars with its rarity, Shiny / Bandborn, where it came from and where it went, with Continue and Dex entry (keys are ignored for its first 700 ms). A battle cuts it off and it plays again after it. The stage is made ready as soon as an egg is carried or rests by the fire. Sound: `WorldSound.hatch`. Without a world, or when the stage cannot go on, it is the drawn egg: it rocks, cracks, a paper flash, then the hatchling's sprite and the broadcast banner "Hatched / <Species> hatched!", its parents, Shiny / Bandborn tags and where it went; Space / click skips, Continue closes; the world's `ui_evolve_start` / `ui_evolve_done` cues. A bandborn's detail says so (`BandbornNote`); its transform toggle offers the band whose line is met (`battle/transform.ts` over core `bandsFor`). The history line: "Hatched by <trainer> at <town> from <parent> and <parent>."
 **Lessons** <!-- added 2026-12-25 -->. Each guest's slot says what it has learned and when the next level comes, or why none does ("8 levels learned. That is all for one
 stay."), and what it costs ("Take it back at Lv 23 for 900."; without the money "The lessons cost 900 and you have 100. Taken back now, it is still Lv 20."), with one button,
 Take back. "Leave one" says how high each would get ("learns up to Lv 28"). From another town the screen shows everything and its buttons are off. A guest who has learned enough,

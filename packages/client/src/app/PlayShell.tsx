@@ -141,7 +141,7 @@ function useShellHotkeys(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       const ui = useUiStore.getState();
-      if (cutsceneOpen() || needsOpening(useSessionStore.getState()) || ui.evolution !== null || ui.modal !== 'none' || ui.dialogue !== null || ui.chatOpen || document.querySelector('[aria-modal="true"]') !== null) return;
+      if (cutsceneOpen() || needsOpening(useSessionStore.getState()) || ui.evolution !== null || ui.hatching || ui.modal !== 'none' || ui.dialogue !== null || ui.chatOpen || document.querySelector('[aria-modal="true"]') !== null) return;
       // LLM feature 6: the talk with a party creature holds the keys (its own Escape closes it)
       if (useBuddyTalkStore.getState().creatureId !== null) return;
       // the emote wheel (not a remappable binding: G was free); while it is up it owns G itself. A battle keeps it: the
@@ -320,8 +320,8 @@ export function PlayShell() {
   const { zoneId } = useLoaderData<typeof playLoader>();
   const location = useLocation();
   const hudVisible = useUiStore((st) => st.hudVisible);
-  // the evolution sequence has the stage: the open panel and the shortcut hint step aside until it ends (§20.5.6)
-  const evolving = useUiStore((st) => st.evolution !== null);
+  // the evolution sequence (or a hatch) has the stage: the open panel and the shortcut hint step aside until it ends (§20.5.6)
+  const evolving = useUiStore((st) => st.evolution !== null || st.hatching);
   const inBattle = useUiStore((st) => st.battle !== null);
   // a cutscene has the screen: everything but its own overlay steps aside (§20.5.10)
   const filming = useCutsceneStore((st) => st.scene !== null);
@@ -329,6 +329,8 @@ export function PlayShell() {
   const photo = usePhotoStore((st) => st.open);
   // and a hand on somebody's head: four seconds of it
   const petting = useCompanionStore((st) => st.petting);
+  // a hatch on its own stage: nothing of the world's lies over it
+  const hatching = useUiStore((st) => st.hatching);
   // and the first look over Ewa Utopia
   const arriving = useArrivalStore((st) => st.on);
   // arena PvP: no zone in the arena: the minimap, the key legend and the world tutorials wait for the return
@@ -363,7 +365,7 @@ export function PlayShell() {
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
   useMenuSounds();
   return (
-    <div className={s.shell} data-testid="playshell" data-world-shell data-hud={hudVisible ? 'on' : 'off'} data-bar={bar || undefined} data-strip={strip || undefined} data-evolving={evolving || undefined} data-filming={filming || photo || petting || arriving || opening || undefined}>
+    <div className={s.shell} data-testid="playshell" data-world-shell data-hud={hudVisible ? 'on' : 'off'} data-bar={bar || undefined} data-strip={strip || undefined} data-evolving={evolving || undefined} data-filming={filming || photo || petting || hatching || arriving || opening || undefined}>
       <HudKeeper hasPanel={hasPanel || pendingPanel !== null} />
       <TopBar />
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>

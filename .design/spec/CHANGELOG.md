@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-28 · `10-render.md` §10.7.19 (new); `20-client.md` §20.9.9o · An egg hatches in 3D
+Why: the user: "make the egg hatch animation way better in 3d like its a gacha game". It was a flat drawn egg on a scrim, 2.6 s, and the hatchling's sprite.
+Evidence: render `hatch.test` (the shell is whole and closed, the colour never oversells, order and time of the beats, three flashes a second at most, everything given back from every phase), client `hatch-director.test`, `breeding.test`; played in the real client with real eggs.
+Affects: `packages/render/src/{contracts.ts,stage/{hatch,hatchEgg,hatchSky,cinemaKit,battleStage,wiring}.ts}`, `packages/client/src/{app/hatch.ts,scene/{HatchDirector,World3D}.ts,world/HatchReveal.*,audio/worldSound.ts,app/PlayShell.tsx,state/ui.ts}`.
+
 ## 2026-12-28 · `10-render.md` §10.7.7 Animation, §10.7.8 Footsteps; `40-pipelines.md` §40.5 people: Pack, `PersonRef` · The people walk, jog and run anew
 Why: the user: "fix the running and walking animation it looks super off". There was one run clip, a low shuffle that never left the ground, played 1.5 to 2.4 times too fast at the game's walk and 2.4 to 3.9 times at its run: 8 to 12 steps a second.
 Evidence: render `actors.test` (one clock, turns per metre, footfalls), `world-fx.test` (a foot lands when the clip's does); in the sandbox a foot that stands moves 0 to 0.11 m/s over the ground at 1.2, 4.2 and 7 m/s (five people measured).

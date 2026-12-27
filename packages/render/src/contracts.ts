@@ -433,6 +433,10 @@ export interface BattleStage {
   inspect(d: SpriteDescriptor | null): void;            // 4 m close-up pose for the party/dex inspector; null exits
   /** The evolution sequence (amended 2026-10-05): call only after the server confirmed the evolution; a new call or `dress` cancels a running one. */
   evolve(r: EvolutionRequest): EvolutionHandle;
+  /** An egg hatches on a stage of its own in the sky (stage/hatch.ts); absent on fakes. */
+  hatch?(r: HatchRequest): HatchHandle;
+  /** Builds and compiles that stage ahead (an egg is on its way); a second call does nothing. */
+  prepareHatch?(): Promise<void>;
   dispose(): void;
 }
 
@@ -450,6 +454,36 @@ export interface EvolutionHandle {
   readonly phase: EvolutionPhase;
   readonly done: Promise<'done' | 'cancelled'>;          // after the cleanup: camera released, lights / post / bindings restored
   skip(): void;                                          // before the reveal → the reveal; during the reveal / hold → the exit
+  cancel(): void;                                        // immediate cleanup (a battle starting, the stage disposed)
+}
+
+// ---- §10.7.19 the hatch ----------------------------------------------------------------------------------------
+
+/** How good what is inside is: the colour the stage climbs to, crack by crack. */
+export type HatchTier = 'common' | 'uncommon' | 'rare';
+/**
+ * `place` the egg beside the trainer · `launch` up into the sky · `fall` it comes down on its stage · `rock` it waits for a tap (or a while) ·
+ * `crack` one of three · `swell` it lifts and holds its breath · `burst` the shell flies, what was inside stands white in the light · `reveal`
+ * its colours · `hold` until `leave()` · `exit` back to the world.
+ */
+export type HatchPhase = 'place' | 'launch' | 'fall' | 'rock' | 'crack' | 'swell' | 'burst' | 'reveal' | 'hold' | 'exit' | 'done';
+/** `n`: cracks so far (0..3); `tier`: the colour the stage shows from this beat on (it only climbs). */
+export interface HatchBeat { readonly phase: HatchPhase; readonly n: number; readonly tier: HatchTier }
+export interface HatchRequest {
+  readonly creature: SpriteDescriptor;
+  readonly tier: HatchTier;
+  readonly shiny: boolean;
+  readonly bandborn: boolean;
+  readonly at?: { readonly x: number; readonly z: number } | null;   // the trainer's feet (default: the camera focus)
+  readonly reduced: boolean;                             // effective reduced effects: cuts and slow fades, no flash, no shake, no flying lens
+  readonly onBeat?: (b: HatchBeat) => void;              // called from the frame hook on every phase entry: keep it cheap (defer store writes)
+}
+export interface HatchHandle {
+  readonly phase: HatchPhase;
+  readonly done: Promise<'done' | 'cancelled'>;          // after the cleanup: camera, lights and post restored
+  tap(): void;                                           // before it stands there: straight to that; while it rocks: the next crack
+  skip(): void;                                          // before the burst: the burst; during it: the colours
+  leave(): void;                                         // from `reveal` / `hold` on: back to the world
   cancel(): void;                                        // immediate cleanup (a battle starting, the stage disposed)
 }
 

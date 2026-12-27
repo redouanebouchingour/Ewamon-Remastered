@@ -30,7 +30,9 @@ import { useReturnStore } from '../src/state/returnVisit';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { setWorldBoot } from '../src/app/bootProgress';
-import { HatchReveal } from '../src/world/HatchReveal';
+import { CARD_GUARD_MS, HatchReveal } from '../src/world/HatchReveal';
+import { setHatchPlayer } from '../src/app/hatch';
+import type { HatchBeat } from '@ewa/render';
 import { creature, meFixture } from './fixtures';
 import { makeCreature } from './battleFuzz';
 
@@ -230,6 +232,106 @@ describe('the hatch', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('on its 3D stage', () => {
+    interface Play { onBeat: (b: HatchBeat) => void; end: (how: 'done' | 'cancelled') => void; tap: ReturnType<typeof vi.fn>; skip: ReturnType<typeof vi.fn>; leave: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }
+    let plays: Play[];
+    const stage = (): void => setHatchPlayer({
+      prepare: () => undefined,
+      play: (_h, onBeat) => {
+        let end: Play['end'] = () => undefined;
+        const done = new Promise<'done' | 'cancelled'>((res) => { end = res; });
+        const p: Play = { onBeat, end, tap: vi.fn(), skip: vi.fn(), leave: vi.fn(), cancel: vi.fn(() => end('cancelled')) };
+        plays.push(p);
+        return { tap: p.tap, skip: p.skip, leave: p.leave, cancel: p.cancel, done };
+      },
+    });
+    const queue = (id: string, over: Partial<CreatureInstance> = {}): void => useDaycareStore.getState().pushHatch({ eggId: id, creature: creature('dustcub', { id: `c-${id}`, level: 1, ...over }), placement: 'party', parents: ['Rex', 'Lawlander'], zoneId: 'mirevale' });
+    const layer = (): HTMLElement => screen.getByTestId('hatch-reveal');
+    const beat = (phase: HatchBeat['phase'], n = 0, tier: HatchBeat['tier'] = 'common'): void => act(() => plays.at(-1)!.onBeat({ phase, n, tier }));
+    const settle = async (f: () => void): Promise<void> => { await act(async () => { f(); await Promise.resolve(); await Promise.resolve(); }); };
+
+    beforeEach(() => { plays = []; stage(); vi.useFakeTimers(); });
+    afterEach(() => { cleanup(); setHatchPlayer(null); useUiStore.getState().setBattle(null); vi.useRealTimers(); });
+
+    it('nothing covers the picture; taps, Space and Enter crack, Escape and Skip go to the burst', () => {
+      queue('e1');
+      render(<HatchReveal />);
+      expect(plays).toHaveLength(1);
+      expect(useUiStore.getState().hatching).toBe(true);
+      expect(layer().hasAttribute('data-staged')).toBe(true);
+      expect(screen.queryByTestId('egg')).toBeNull();
+      expect(layer().textContent).toContain('Your egg is moving');
+      beat('rock', 1);
+      expect(layer().textContent).toContain('Tap to crack');
+      expect(screen.getByTestId('pips').getAttribute('data-lit')).toBe('1');
+      fireEvent.click(layer());
+      fireEvent.click(screen.getByRole('button', { name: /Tap to crack/ }));
+      const crack = screen.getByRole('button', { name: /Tap to crack/ });
+      expect(document.activeElement).toBe(crack);
+      fireEvent.keyDown(crack, { key: ' ' });
+      fireEvent.keyDown(crack, { key: ' ', repeat: true });            // a held key cracks once
+      fireEvent.keyDown(layer(), { key: 'Enter' });
+      expect(plays[0]!.tap).toHaveBeenCalledTimes(4);
+      expect(plays[0]!.skip).not.toHaveBeenCalled();
+      fireEvent.keyDown(crack, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: /Skip/ }));
+      expect(plays[0]!.skip).toHaveBeenCalledTimes(2);
+      expect(plays[0]!.tap).toHaveBeenCalledTimes(4);
+      beat('burst', 3);
+      fireEvent.click(layer());
+      expect(plays[0]!.skip).toHaveBeenCalledTimes(3);
+    });
+
+    it('the card says what came out; Continue leaves first and lets go of the egg once the world is back, then the next egg', async () => {
+      queue('e1', { isShiny: true, bandborn: true });
+      queue('e2');
+      render(<HatchReveal />);
+      expect(screen.queryByTestId('hatch-card')).toBeNull();
+      beat('reveal', 3, 'rare');
+      const card = screen.getByTestId('hatch-card');
+      for (const t of ['Hatched', 'Dustcub', 'From Rex and Lawlander', 'joined your party', 'Shiny', 'Bandborn']) expect(card.textContent).toContain(t);
+      expect(card.querySelectorAll('[data-testid="typebadge"]').length).toBeGreaterThan(0);
+      expect(screen.getByRole('img', { name: /of 3 stars/ })).toBeTruthy();
+      // the last press meant for the egg does not close the card
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }), { detail: 0 });
+      fireEvent.click(layer());
+      expect(plays[0]!.leave).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(CARD_GUARD_MS + 1); });
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(plays[0]!.leave).toHaveBeenCalledTimes(1);
+      expect(useDaycareStore.getState().hatches).toHaveLength(2);
+      await settle(() => plays[0]!.end('done'));
+      expect(useDaycareStore.getState().hatches.map((h) => h.eggId)).toEqual(['e2']);
+      expect(plays).toHaveLength(2);
+      expect(useUiStore.getState().hatching).toBe(true);
+      beat('reveal', 3);
+      act(() => { vi.advanceTimersByTime(CARD_GUARD_MS + 1); });
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      await settle(() => plays[1]!.end('done'));
+      expect(useUiStore.getState().hatching).toBe(false);
+      expect(screen.queryByTestId('hatch-reveal')).toBeNull();
+    });
+
+    it('a battle cuts it off and it plays again after; anything else that ends it leaves the drawn egg', async () => {
+      queue('e1');
+      render(<HatchReveal />);
+      await settle(() => useUiStore.getState().setBattle({ battleId: 'b1' } as unknown as Parameters<ReturnType<typeof useUiStore.getState>['setBattle']>[0]));
+      expect(plays[0]!.cancel).toHaveBeenCalled();
+      expect(screen.queryByTestId('hatch-reveal')).toBeNull();
+      expect(useUiStore.getState().hatching).toBe(false);
+      expect(useDaycareStore.getState().hatches).toHaveLength(1);
+      await settle(() => useUiStore.getState().setBattle(null));
+      expect(plays).toHaveLength(2);
+      await settle(() => plays[1]!.end('cancelled'));
+      expect(layer().hasAttribute('data-staged')).toBe(false);
+      expect(screen.getByTestId('egg')).toBeTruthy();
+      expect(useUiStore.getState().hatching).toBe(false);
+      expect(useDaycareStore.getState().hatches).toHaveLength(1);
+    });
   });
 
   it('a click skips to the reveal', () => {

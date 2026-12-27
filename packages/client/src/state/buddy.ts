@@ -359,7 +359,7 @@ let ambientAbort: AbortController | null = null;
 export function uiBusy(): boolean {
   const ui = useUiStore.getState();
   const panel = typeof location !== 'undefined' && location.pathname !== '/play' && location.pathname !== '/play/';
-  return cutsceneOpen() || ui.dialogue !== null || ui.modal !== 'none' || ui.evolution !== null || ui.chatOpen || useBuddyTalkStore.getState().creatureId !== null || panel;
+  return cutsceneOpen() || ui.dialogue !== null || ui.modal !== 'none' || ui.evolution !== null || ui.hatching || ui.chatOpen || useBuddyTalkStore.getState().creatureId !== null || panel;
 }
 
 /**

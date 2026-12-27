@@ -298,6 +298,7 @@ describe('WorldSound', () => {
     for (const f of ['wild', 'single', 'raid']) { sound.battleStart(f, 'water'); sound.battleEnd(false); sound.battleEnd(true); }
     for (const l of ['gym', 'elite', 'champion']) { sound.battleStart('league', null, l); sound.battleEnd(false); }
     for (const ph of ['stage', 'charge', 'peak', 'reveal', 'done']) sound.evolution(ph, 'bramblecub', 'briarbear');
+    for (const [phase, n] of [['place', 0], ['launch', 0], ['fall', 0], ['rock', 0], ['crack', 1], ['rock', 1], ['crack', 2], ['swell', 3], ['burst', 3], ['reveal', 3], ['done', 3]] as const) sound.hatch({ phase, n, tier: n === 2 ? 'rare' : 'common' }, 'dustcub', true);
     sound.pet('bramblecub', { x: 0, y: 0, z: 0 }); sound.bossBeat('half');
     for (const id of ['forgewall', 'solenne']) { sound.onZone(ZONES.find((z) => z.id === id)!); run(95, here()); }
     expect(ids()).toEqual(expect.arrayContaining(['hall_anvil', 'bell_toll', 'hall_wind']));
