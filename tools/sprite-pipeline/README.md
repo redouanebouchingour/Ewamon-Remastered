@@ -157,6 +157,8 @@ The pages are not the still, so `frame-select.json` shows front 15 and back 20: 
 
 2026-12-27: the image generator's watermark sparkle is gone from 49 sprites where it stood alone in a corner and from two where it lay over the art (`blizzraak` and `chrysotox` back, taken off by reversing its half white blend). Without it the trim box closes on the creature, so several stand larger in their cell and are sized rightly in the game (`bodyV`). That cost 0.27 MB and came out 623 B over the ceiling at the top rung; the manifest is now indented by one space (60 KB less) and the build is 222 entries / 115 atlases, **58.66 MB**, albedo q88 / normal q92, 23 atlases re-encoded, the rest byte-identical.
 
+2026-12-27 (later): `voltaura` is back (it was in `retired.js` since 2026-12-10), from its own two GIFs, page 0. 223 entries / 446 sprites, **116 atlases**, **58.92 MB** (58 922 929 B by the manifest and on disk, top rung, albedo q88 / normal q92), 0 actionable flags, no duplicates. The ceiling went to 57 MiB (59 768 832 B; the user's call), 0.85 MB left. `galvan_route` was at its cap of 8, so the plan was steered by hand: `voltaura` has the cell of `glimp` in `a-003`, `glimp` the new `a-115`, the other 114 atlases are byte-identical. `shiny` was run for voltaura's row only: the cleaned art would have turned murkrat's shiny from gold to rose.
+
 `packages/client/public/creatures/` after the 2026-10-06 build (`PIPELINE_VERSION` 6, `SPRITE_STAGE_VERSION` 4: atlases composed from the true-colour cache), with the 2026-09-25 build (`PIPELINE_VERSION` 5, composed from the palette cache) for comparison:
 
 | Item | 2026-10-06 (v6) | 2026-09-25 (v5) |

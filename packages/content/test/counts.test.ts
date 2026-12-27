@@ -25,14 +25,14 @@ import {
 } from '../src/index';
 
 describe('counts', () => {
-  it('193 species with dense dex numbers', () => {
-    expect(SPECIES.length).toBe(193);
+  it('194 species with dense dex numbers', () => {
+    expect(SPECIES.length).toBe(194);
     const dex = SPECIES.map((s) => s.dexNumber).sort((a, b) => a - b);
-    expect(dex).toEqual(Array.from({ length: 193 }, (_, i) => i + 1));
-    expect(SPECIES.filter((s) => s.legendary).length).toBe(16);
+    expect(dex).toEqual(Array.from({ length: 194 }, (_, i) => i + 1));
+    expect(SPECIES.filter((s) => s.legendary).length).toBe(17);
   });
-  it('201 moves (193 legacy - Cosmic Pyre, Sparking Grace + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {
-    expect(MOVES.length).toBe(201);
+  it('202 moves (193 legacy - Cosmic Pyre + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {
+    expect(MOVES.length).toBe(202);
     expect(ABILITIES.length).toBe(34);
     expect(ITEMS.length).toBe(17);
     expect(ORBS.length).toBe(10);
@@ -46,9 +46,9 @@ describe('counts', () => {
     expect(ZONES.length).toBe(22);
     expect(ZONES.map((z) => z.id)).toEqual([...ZONE_ORDER]);
   });
-  it('15 encounter tables, 10 statics, 12 league, 18 story quests + 46 achievements + the First Day checklist, ≥ 24 beats (34), live-ops 4/7/8, 100 battle-pass levels', () => {
+  it('15 encounter tables, 11 statics, 12 league, 18 story quests + 46 achievements + the First Day checklist, ≥ 24 beats (34), live-ops 4/7/8, 100 battle-pass levels', () => {
     expect(ENCOUNTER_TABLES.length).toBe(15);
-    expect(LEGENDARY_STATICS.length).toBe(10);
+    expect(LEGENDARY_STATICS.length).toBe(11);
     expect(LEAGUE.length).toBe(12);
     const tale = new Set(TALES.map((t) => t.id));
     expect(QUESTS.filter((q) => (q.kind ?? 'story') === 'story' && !tale.has(q.id)).length).toBe(21);

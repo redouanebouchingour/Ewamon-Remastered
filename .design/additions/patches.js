@@ -56,7 +56,11 @@ const EWAMON_SPECIES_PATCHES = {
   // A legendary / mythical knows its signature move whenever it is met (wild statics, league teams, rewards): the move
   // leaves the level-1 defaults and is pinned as its newest learnable move (`learnLevels`, at or below the lowest
   // level it is ever met at), so the server's last-four rule (movesAtLevel) always keeps it. The other levels do not move.
-  // (glacinid, galaxion and voltaura were retired on 2026-12-10, retired.js; the trio's rows pin theirs in species.js.)
+  // (glacinid and galaxion were retired on 2026-12-10, retired.js; the trio's rows pin theirs in species.js.)
+  voltaura: {
+    moves: ["Thunder Claw", "Volt Crash", "Fairy Wind"],
+    learnLevels: { "Sparking Grace": 39 },
+  },
   sunjaw: {
     moves: ["Champion Punch", "Flare Blitz", "Mach Punch"],
     learnLevels: { "Sunbreaker Barrage": 39 },

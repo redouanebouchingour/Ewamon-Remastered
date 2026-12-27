@@ -60,7 +60,7 @@ the baseline's worst shot fails as `regression.<metric> +N %` even under the cap
 
 | Line | Ceiling | Number held to it |
 |---|---|---|
-| `creatures/` | 58 720 256 B (56 MiB since 2026-12-11; the steps before it are in `src/bytes.ts`) | max(`creatures.manifest.json totalBytes`, disk) |
+| `creatures/` | 59 768 832 B (57 MiB since 2026-12-27; the steps before it are in `src/bytes.ts`) | max(`creatures.manifest.json totalBytes`, disk) |
 | `models/` | 12 MiB | max(`models.manifest.json totalBytes`, disk) |
 | `people/` | 24 MiB (since 2026-12-23) | max(Σ model `bytes` in `people.json` + the manifest itself, disk) |
 | `scene-models/` | 1.5 MiB (since 2026-12-23) | max(Σ model `bytes` in `index.json` + the index itself, disk) |

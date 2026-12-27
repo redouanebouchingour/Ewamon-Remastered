@@ -33,8 +33,8 @@ import {
 const content = createContentIndex();
 
 describe('giant den plan', () => {
-  it('legends are the ten legendaries, giants fully evolved and never legendary', () => {
-    expect(DEN_LEGENDS).toHaveLength(10);
+  it('legends are the eleven legendaries, giants fully evolved and never legendary', () => {
+    expect(DEN_LEGENDS).toHaveLength(11);
     for (const id of DEN_LEGENDS) expect(content.species(id).legendary).toBe(true);
     for (const id of DEN_GIANTS) {
       const s = content.species(id);

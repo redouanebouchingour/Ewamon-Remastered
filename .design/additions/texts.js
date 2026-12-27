@@ -173,6 +173,7 @@ const MOVES = {
   'Soul Burn': 'A fire you feel behind the ribs.',
   'Soulchain': 'Knows your name, and holds on to it.',
   'Spark': 'A snap, like a door handle in winter.',
+  'Sparking Grace': 'A ribbon of lightning dances to the target and opens like a flower.',
   'Sparkling Aria': 'The high note goes through glass, and you.',
   'Spectral Burn': 'Cold fire, blue at the edges.',
   'Starfall': 'Make a wish. Quickly.',

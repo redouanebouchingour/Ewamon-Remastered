@@ -3301,7 +3301,7 @@ effects (Vespera's Fourfold Halo first, then the other fifteen).
   through the pooled `VfxSystem.spawnRecipe` (one phase per beat: the 8 emitters are shared with the move's own VFX).
 - Deviation (no §10.7.5 change; `BattleStage` in contracts.ts is untouched): `Stage.signature(fx, from, to, { skipMs,
   clock })` / `stopSignature()`, called through `part3Of(r).stage`. It returns false when `fx` has no 3D effect
-  (`SIGNATURE_3D_IDS`, all sixteen today) or a battler is missing; the client then keeps its SVG layer. The clock is the client's
+  (`SIGNATURE_3D_IDS`, all seventeen today) or a battler is missing; the client then keeps its SVG layer. The clock is the client's
   cinematic clock (the timeline's ms since the `start` frame plus the skipped band), so the beats land on the damage
   frames however slowly the world steps; without one the system counts scaled frame time (the sandbox). It ends at the
   effect's total, on `stopSignature`, `syncFrom`, `undress`, `dress` and `dispose`.
@@ -3331,9 +3331,14 @@ effects (Vespera's Fourfold Halo first, then the other fifteen).
   Thermal Shock (fire and ice cores, a helix, a split blast, 2100). What a flat layer could do and a scene cannot: the
   "screen darkens round the target" beats rely on the shared dim; an additive glow cannot darken, so dark pieces (the
   crescent's wound, the rift's void, smoke, the black hole's core) are solid.
+- Sparking Grace (`grace`, voltaura, clock 2800 ms, impact 1760; added 2026-12-27 with voltaura's return, after its old SVG beats):
+  a pink band with a gold thread and a jagged white core pirouettes up round the attacker (1100 to 1450) and unwinds from the
+  feet, two braided ribbons run to the target (1520 to 1760), a flower of lightning opens there (eight outer petals, eight
+  inner), a glint, fairy sparkles; gone by 2670. Its strands are whole geometries shown a stretch at a time through the draw
+  range, so a ribbon is one mesh and not a row of beams.
 - Sandbox: `?demo=battle&mine=snapling&foe=vespera&sig=halo` (any fx id with its owner as `foe`) plays it every 4 s (`&sigSide=1` from the far side,
   `&sigAuto=0` waits); `part3.signature(fx, side, atMs?, cue?)` holds it at `atMs`, `part3.sigSeek(ms)` moves it.
-- Test: `test/signature.test.ts` (the halo's beats in detail; every one of the sixteen plays, draws in the arena, fires
+- Test: `test/signature.test.ts` (the halo's and the grace's beats in detail; every one of the seventeen plays, draws in the arena, fires
   its particles, stays finite and near the fight, ends at its total and leaves lights, materials and exposure as they
   were).
 

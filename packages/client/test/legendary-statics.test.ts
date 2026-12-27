@@ -61,8 +61,8 @@ describe('legendary statics (Phase B1)', () => {
     expect(visibleStatics('galvan_route', new Set(['badge:circuit', RAI.flag]))).toEqual([]);
     // beaten and not caught: back after the title, for as long as it is not caught
     const champion = new Set(['badge:circuit', RAI.flag, 'champion:zeon:beaten']);
-    expect(visibleStatics('galvan_route', champion, new Set()).map((s) => s.species)).toEqual(['raikitsune']);
-    expect(visibleStatics('galvan_route', champion, new Set(['raikitsune']))).toEqual([]);
+    expect(visibleStatics('galvan_route', champion, new Set()).map((s) => s.species)).toEqual(['raikitsune', 'voltaura']);
+    expect(visibleStatics('galvan_route', champion, new Set(['raikitsune'])).map((s) => s.species)).toEqual(['voltaura']);
     expect(visibleStatics('galvan_route', new Set(['badge:circuit', RAI.flag]), new Set())).toEqual([]);
     // every static of the game appears once its gate is held
     for (const st of statics()) {

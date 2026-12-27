@@ -465,6 +465,18 @@ sfx('sig_vendetta_volley_1', [
     (KS + 'lowFrequency_explosion_000.ogg', 0.84, -10, 1.0, ''),
 ], 2.0, fout=0.4)
 
+# Sparking Grace (impact 0.66): a sparkling rising ribbon, a dancing zap, a crackling bloom with a shimmer tail
+sfx('sig_sparking_grace_1', [
+    (KD + 'phaserUp2.ogg', 0.0, -6, 1.2, ''),
+    (MS + 'magical_5.ogg', 0.05, -8, 1.3, ''),
+    *[(KI + f'glass_00{i}.ogg', t, -14, 1.6, '') for i, t in ((2, 0.15), (4, 0.25), (6, 0.35))],
+    (KD + 'zapTwoTone.ogg', 0.42, -4, 1.0, ''),
+    (KD + 'laser4.ogg', 0.48, -8, 1.3, ''),
+    (KS + 'forceField_002.ogg', 0.66, -4, 1.4, ''),
+    (KX + 'impactGlass_light_002.ogg', 0.66, -6, 1.4, ''),
+    (MS + 'magical_3.ogg', 0.70, -8, 1.4, ''),
+], 1.6, fout=0.4)
+
 # Sunbreaker Barrage (fists land 0.55 + 0.07·i, the sun-burst 0.90): a radiant swell, six punches, a cracking blast
 sfx('sig_sunbreaker_barrage_1', [
     (MS + 'magical_7_0.ogg', 0.0, -8, 0.8, ''),

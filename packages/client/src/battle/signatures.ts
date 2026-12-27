@@ -19,7 +19,7 @@ import type { MoveAnimDef } from './moveAnims';
 
 /** The bespoke effect layer each cinematic draws (sigfx/index.ts). */
 export type SignatureFx =
-  | 'crescent' | 'volley' | 'chains' | 'halo' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'bankai' | 'rift' | 'soulchain'
+  | 'crescent' | 'volley' | 'chains' | 'halo' | 'grace' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'bankai' | 'rift' | 'soulchain'
   | 'lotus' | 'convergence' | 'descent' | 'thermal';
 
 export interface SignatureCinematic {
@@ -94,6 +94,14 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
     palette: { accent: '#8a4dff', deep: '#120a26', hot: '#ffd45a' },
     leadMs: 1100, windupMs: 460, travelMs: 200, totalMs: 3200, sfx: ['wind_gust', 'cry_psychic'], aimSfx: 'sig_fourfold_halo',
     anim: { recoverMs: 360, attackerPose: 'windup' },
+  },
+  // voltaura: a ribbon of pink-gold lightning pirouettes round it and dances to the foe in a graceful zig-zag, blooming
+  // there into a flower of lightning
+  'Sparking Grace': {
+    fx: 'grace', species: 'voltaura', portrait: 'voltaura', glint: [38, 27], lines: ['Sparking', 'Grace'], kicker: LEGENDARY,
+    palette: { accent: '#ffd23a', deep: '#3a1840', hot: '#ff8ad8' },
+    leadMs: 1100, windupMs: 420, travelMs: 240, totalMs: 2800, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_sparking_grace',
+    anim: { recoverMs: 340, attackerPose: 'windup' },
   },
   // sunjaw: a sun rises behind it, then a barrage of six blazing fists and a final sun-burst that cracks the air
   'Sunbreaker Barrage': {

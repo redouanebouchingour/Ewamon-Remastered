@@ -9,7 +9,7 @@
  *   act2    siege_route    7 badges, Act II done, raikitsune / bankaiser beaten
  *   act3a   solenne        8 badges, the three holds loosed, the Wardens + Champion beaten (the title)
  *   act3b   the_rift       + zenryu, hyoryu, titanox, astaroth, necrion, voidraxis
- *   act3c   mire_route     everything: all 34 beats, 10 statics, every league row
+ *   act3c   mire_route     everything: all 34 beats, 11 statics, every league row
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

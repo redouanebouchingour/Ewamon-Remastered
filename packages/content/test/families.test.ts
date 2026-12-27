@@ -2,7 +2,7 @@
  * §50.4.2 `families.test.ts`: evolution trees (spine §2.3 / §3.10 rule 7): exactly 95 trees, each rooted at
  * `evolvesFrom === null`; parent and child agree (`evolution.into` ⇔ `evolvesFrom`), every species sits in exactly one
  * tree, and no tree has a cycle; every family is completable — its root is obtainable directly (wild, gift, static,
- * quest, battle pass, raid, swarm or a starter) and the closure under `into` reaches all 193; the four `split`s
+ * quest, battle pass, raid, swarm or a starter) and the closure under `into` reaches all 194; the four `split`s
  * (`darkone`: Lightning Rod → `aonred`, default `darkyon`; `dustcub`: honor ≥ 0 → `lawlander`, default `badlander`;
  * `cryptorb`: honor ≥ 0 → `vysion`, default `ultraze`) carry their `null` (default) branch last.
  */
@@ -53,8 +53,8 @@ function treeOf(root: SpeciesDef): string[] {
 
 describe('evolution families (§2.3, rule 7)', () => {
   it('exactly 95 trees, each rooted at evolvesFrom === null; every species in exactly one tree', () => {
-    expect(SPECIES).toHaveLength(193);
-    expect(roots).toHaveLength(95);
+    expect(SPECIES).toHaveLength(194);
+    expect(roots).toHaveLength(96);
     const owner = new Map<string, string>();
     for (const r of roots) {
       for (const id of treeOf(r)) {
@@ -62,7 +62,7 @@ describe('evolution families (§2.3, rule 7)', () => {
         owner.set(id, r.id);
       }
     }
-    expect(owner.size).toBe(193);
+    expect(owner.size).toBe(194);
   });
 
   it('parent and child agree: every `into` names an existing species whose evolvesFrom is the parent, and back', () => {
@@ -79,7 +79,7 @@ describe('evolution families (§2.3, rule 7)', () => {
     }
   });
 
-  it('every family is completable: its root is directly obtainable, and the closure under `into` reaches all 193', () => {
+  it('every family is completable: its root is directly obtainable, and the closure under `into` reaches all 194', () => {
     const direct = directlyObtainable();
     for (const r of roots) expect(direct.has(r.id), `${r.id}: the family root has no wild / gift source`).toBe(true);
     const caught = new Set(direct.keys());

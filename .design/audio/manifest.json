@@ -2318,6 +2318,20 @@
     {
       "bus": "sfx",
       "gainDb": 6,
+      "id": "sig_sparking_grace",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.6,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2899286063,
+        "text": "A sparkling rising ribbon, a dancing electric zap, a crackling bloom with a shimmer tail."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
       "id": "sig_stellar_devour",
       "maxConcurrent": 1,
       "prompt": {

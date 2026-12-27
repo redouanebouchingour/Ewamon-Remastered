@@ -79,6 +79,7 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   { id: 'leg_sunjaw', setBy: 'sunjaw' },
   { id: 'leg_titanox', setBy: 'titanox' },
   { id: 'leg_vespera', setBy: 'vespera' },
+  { id: 'leg_voltaura', setBy: 'voltaura' },
   { id: 'leg_zenryu', setBy: 'zenryu' },
   { id: 'leg_voidraxis', setBy: 'voidraxis' },
   { id: 'leg_hyoryu', setBy: 'hyoryu' },

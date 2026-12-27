@@ -19,12 +19,13 @@ import { Stage } from '../src/stage/battleStage.js';
 import { SIGNATURE, SIGNATURE_3D_IDS, isSignature3d } from '../src/stage/signature.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 
-/** The client's sixteen `SignatureFx` ids and their cinematic totals (client battle/signatures.ts); all drawn in 3D. */
+/** The client's seventeen `SignatureFx` ids and their cinematic totals (client battle/signatures.ts); all drawn in 3D. */
 const TOTALS: Readonly<Record<string, number>> = {
   crescent: 2800, volley: 3000, chains: 3000, sunbreaker: 3000, foxfire: 3000, kamehameha: 3200, miracle: 3100, devour: 3100,
   bankai: 2900, rift: 3000, soulchain: 3200, lotus: 3000, convergence: 3000, descent: 3200, thermal: 3200, halo: 3200,
+  grace: 2800,
 };
-const ALL_SIXTEEN = Object.keys(TOTALS);
+const ALL_SEVENTEEN = Object.keys(TOTALS);
 
 function fakeDecoder(): AtlasDecoder {
   return { decode: async (_url, crop) => ({ width: crop ? crop[2] : 2048, height: crop ? crop[3] : 2048, close: () => {} }) };
@@ -80,7 +81,7 @@ function counts(root: Object3D): { lights: number; materials: Set<Material> } {
 describe('signature moves in 3D (stage/signature.ts)', () => {
   it('only the effects built in 3D play; a missing battler plays nothing', async () => {
     const { stage, A, B } = await makeStage();
-    expect([...SIGNATURE_3D_IDS].sort()).toEqual([...ALL_SIXTEEN].sort());
+    expect([...SIGNATURE_3D_IDS].sort()).toEqual([...ALL_SEVENTEEN].sort());
     expect(isSignature3d('halo')).toBe(true);
     expect(isSignature3d('nope')).toBe(false);
     expect(stage.signature('nope', A, B, { skipMs: 0 })).toBe(false);
@@ -129,6 +130,60 @@ describe('signature moves in 3D (stage/signature.ts)', () => {
     expect(after.materials.size).toBe(before.materials.size);
   });
 
+  it('Sparking Grace follows its clock: a ribbon round the attacker, a braid to the target, a flower opening on it', async () => {
+    const { scene, stage, vfx, A, B } = await makeStage();
+    const before = counts(scene);
+    const from = stage.battler(A)!.feet(new Vector3());
+    const target = stage.battler(B)!.feet(new Vector3());
+    const p = new Vector3();
+    let t = 0;
+    const to = (ms: number): void => { t = ms; stage.update(16, 16); };
+    expect(stage.signature('grace', A, B, { skipMs: 0, clock: () => t })).toBe(true);
+    for (const ms of [0, 600, 1090]) { to(ms); expect(shown(scene, 'grace:'), `${ms}`).toHaveLength(0); }   // the cut-in band
+    const spawned = vfx.spawned;
+    to(1200);
+    const early = shown(scene, 'grace:helix:core')[0]!.geometry.drawRange.count;
+    to(1400);
+    expect(vfx.spawned).toBe(spawned + 1);
+    expect(shown(scene, 'grace:helix:')).toHaveLength(3);          // the band, the gold thread, the white core
+    expect(shown(scene, 'grace:helix:core')[0]!.geometry.drawRange.count).toBeGreaterThan(early);   // it climbs
+    expect(shown(scene, 'grace:pop:').length).toBeGreaterThan(3);
+    for (const m of shown(scene, 'grace:')) {
+      m.getWorldPosition(p);
+      expect(p.distanceTo(from), m.name).toBeLessThan(p.distanceTo(target));    // all of it at the attacker
+    }
+    to(1640);
+    expect(shown(scene, 'grace:helix:')).toHaveLength(0);        // unwound
+    expect(shown(scene, 'grace:braid:')).toHaveLength(5);
+    const [gold, pink] = shown(scene, 'grace:head:').map((m) => m.getWorldPosition(new Vector3()));
+    for (const h of [gold!, pink!]) {                              // both heads are halfway along the line
+      expect(h.distanceTo(from)).toBeGreaterThan(1);
+      expect(h.distanceTo(target)).toBeGreaterThan(1);
+    }
+    expect(gold!.distanceTo(pink!)).toBeGreaterThan(0.2);         // on either side of it
+    to(1759);
+    expect(shown(scene, 'grace:petal:')).toHaveLength(0);        // no flower before the blow
+    expect(vfx.spawned).toBe(spawned + 1);
+    to(1761);
+    expect(vfx.spawned).toBe(spawned + 2);                         // the bloom's burst, once
+    stage.update(16, 16);
+    expect(vfx.spawned).toBe(spawned + 2);
+    expect(shown(scene, 'grace:core')).toHaveLength(1);
+    to(2000);
+    expect(shown(scene, 'grace:braid:')).toHaveLength(0);
+    expect(shown(scene, 'grace:petal:')).toHaveLength(16);       // both rings of petals
+    for (const m of shown(scene, 'grace:petal:')) expect(m.getWorldPosition(p).distanceTo(target), m.name).toBeLessThan(2.5);
+    to(2200);
+    expect(shown(scene, 'grace:fairy:').length).toBeGreaterThan(5);
+    to(2700);
+    expect(shown(scene, 'grace:')).toHaveLength(0);
+    to(2800);
+    expect(stage.signatures.playing).toBeNull();
+    const after = counts(scene);
+    expect(after.lights).toBe(before.lights);
+    expect(after.materials.size).toBe(before.materials.size);
+  });
+
   it('dims the world while it plays and restores the exposure exactly, at its end or when stopped', async () => {
     const { stage, post, A, B } = await makeStage();
     let t = 0;
@@ -154,7 +209,7 @@ describe('signature moves in 3D (stage/signature.ts)', () => {
     const before = counts(scene);
     const target = stage.battler(B)!.feet(new Vector3());
     const p = new Vector3();
-    for (const id of ALL_SIXTEEN) {
+    for (const id of ALL_SEVENTEEN) {
       let t = 0;
       const spawned = vfx.spawned;
       expect(stage.signature(id, A, B, { skipMs: 0, clock: () => t }), id).toBe(true);

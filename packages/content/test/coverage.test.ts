@@ -38,19 +38,19 @@ describe('roster coverage (independent)', () => {
   for (const l of LEGENDARY_STATICS) R.add(l.species);
   for (const m of ['lumyth', 'noxmyth']) R.add(m);
 
-  it('193/193 obtainable', () => {
+  it('194/194 obtainable', () => {
     const missing = SPECIES.map((s) => s.id).filter((id) => !R.has(id));
     expect(missing).toEqual([]);
-    expect(R.size).toBe(193);
+    expect(R.size).toBe(194);
   });
 
   it('105 directly placed: roster-coverage Appendix A reports 79, plus the post-legacy hollowmane, dustcub, veilpup, castlemaw, cryptorb, elemutt (quest q13), kelvyre (quest q15), the 14 type-gap roots, dondon, blotkit, periwick, gampire and marmug', () => {
     expect(E.size).toBe(105);
   });
 
-  it('95 roots; every non-legendary root spawns wild (RC-1); 81 families complete by level', () => {
+  it('96 roots; every non-legendary root spawns wild (RC-1); 81 families complete by level', () => {
     const roots = SPECIES.filter((s) => s.evolvesFrom === null);
-    expect(roots.length).toBe(95);
+    expect(roots.length).toBe(96);
     const legendary = new Set(SPECIES.filter((s) => s.legendary).map((s) => s.id));
     const wild = new Set(ENCOUNTER_TABLES.flatMap((t) => t.slots.map((s) => s.species)));
     const nonLeg = roots.filter((r) => !legendary.has(r.id));
@@ -64,7 +64,7 @@ describe('roster coverage (independent)', () => {
     for (const id of legendary) expect(inTables.has(id), id).toBe(false);
     for (const sw of DAILY_SWARMS) for (const s of sw.species) expect(legendary).not.toContain(s);
     for (const r of RAID_HOTSPOTS) expect(legendary).not.toContain(r.boss.species);
-    expect(new Set(LEGENDARY_STATICS.map((l) => l.species)).size).toBe(10);
+    expect(new Set(LEGENDARY_STATICS.map((l) => l.species)).size).toBe(11);
     for (const l of LEGENDARY_STATICS) expect(byId.get(l.species)?.legendary).toBe(true);
     expect(QUESTS.find((q) => q.id === 'q11_first_night')?.rewards.creature?.species).toBe('noxmyth');
     expect(QUESTS.find((q) => q.id === 'q12_first_morning')?.rewards.creature?.species).toBe('lumyth');
@@ -90,8 +90,8 @@ describe('roster coverage (independent)', () => {
     const r = validate({ skipHeightfields: true });
     expect(r.stats.roster.obtainable).toBe(R.size);
     expect(r.stats.roster.directlyPlaced).toBe(E.size);
-    expect(r.stats.roster.families).toBe(95);
-    expect(Object.keys(r.stats.roster.paths).length).toBe(193);
+    expect(r.stats.roster.families).toBe(96);
+    expect(Object.keys(r.stats.roster.paths).length).toBe(194);
     expect(r.stats.roster.paths['bramblecub']?.kind).toBe('wild');
     expect(r.stats.roster.paths['thornback']?.kind).toBe('raid');
     expect(r.stats.roster.paths['necrion']).toEqual({ kind: 'static', zoneId: 'umbral_observatory', when: 'flag:holds_loosed' });

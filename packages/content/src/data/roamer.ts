@@ -5,7 +5,8 @@
  */
 
 /** The season's roamer, in turn (season 1 the first). */
-// raikitsune and hyoryu took the retired Voltaura's and Glacinid's turns (2026-12-10): the trio stays singular
+// raikitsune and hyoryu took the retired Voltaura's and Glacinid's turns (2026-12-10): the trio stays singular, and
+// Voltaura, back since 2026-12-27, is met on Galvan Route only (a new roamer would move whose season it is)
 export const ROAMERS: readonly string[] = Object.freeze(['raikitsune', 'sunjaw', 'hyoryu']);
 export const ROAMER_LEVEL = 50;
 /** The routes it roams. */

@@ -4,17 +4,18 @@
 // move cannot be deleted there. The content generator (`packages/content/scripts/migrate-legacy.ts`) and the sprite
 // pipeline (`tools/sprite-pipeline/src/legacy.ts`) drop these after merging the additions.
 //
-// Galaxion, Voltaura and Glacinid made way for the legendary trio of Body, Mind and Soul (Titanox, Vespera, Necrion,
-// species.js). Their signature moves go with them; Spectral Burn stays (other species learn it). Saves are remapped by
-// the persist migration `0029_legendary_trio.sql`.
+// Galaxion and Glacinid made way for the legendary trio of Body, Mind and Soul (Titanox, Vespera, Necrion, species.js).
+// Their signature moves go with them; Spectral Burn stays (other species learn it). Voltaura went with them and came back
+// on 2026-12-27, beside Vespera, with Sparking Grace. The persist migration `0029_legendary_trio.sql` remapped the saves of
+// that day (a Voltaura became a Vespera, and stays one).
 //
 // Dependency-free CommonJS, evaluated the same way as ewamon.js.
 
 const EWAMON_RETIRED = {
-  species: ["galaxion", "voltaura", "glacinid"],
-  moves: ["Cosmic Pyre", "Sparking Grace"],
+  species: ["galaxion", "glacinid"],
+  moves: ["Cosmic Pyre"],
   // The legacy `world.js` league teams the sprite planner reads still name a retired species: it reads the species
-  // that took the slot in content `data/league.ts` instead.
+  // that took the slot in content `data/league.ts` instead. Stellaria keeps Warden Aurelia's slot now that Voltaura is back.
   teamReplacements: { galaxion: "hollowolf", voltaura: "stellaria", glacinid: "blizzraak" },
 };
 

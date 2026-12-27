@@ -123,6 +123,22 @@ const LEGENDARIES: readonly Reveal[] = [
     ],
   },
   {
+    // three places at once: a light here, a light there, and then it is right beside you
+    species: 'voltaura', epithet: 'The dancing lightning', time: 0.88, weather: 'none',
+    recap: 'A light danced over the hill, in three places at once. Then Voltaura was standing in front of you. This legendary Ewamon is as fast as lightning. You can try to catch it now.',
+    shots: (h) => [
+      {
+        ms: 4000, open: 'fade', cam: before(h),
+        do: [dark(1.8), { a: 'hush', to: 0.3, ms: 900 }, ...([[-3.2, 0, -5], [3, 0, -6], [-0.8, 0, -3]] as const).flatMap((at, i): SceneAction[] => [{ a: 'fx', fx: 'lightning', at, color: '#ffe27a', scale: 1.1 + i * 0.25, t: 900 + i * 750 }, { a: 'fx', fx: 'motes', at: [at[0], 0.8, at[2]], color: '#ff9fe0', scale: 1.4, t: 1000 + i * 750 }, { a: 'sfx', id: 'pylon_crackle', t: 900 + i * 750 }])],
+      },
+      { ms: 1500, cam: yours, do: [awe, { a: 'hush', to: 0, ms: 300 }] },
+      {
+        ms: 4400, cam: whole(h),
+        do: [hidden, appear(260), { a: 'fx', fx: 'lightning', at: [0, 0, 0], color: '#ffe27a', scale: 2.2, t: 200 }, { a: 'sfx', id: 'thunder', t: 200 }, { a: 'shake', amount: 0.12, ms: 600, t: 200 }, { a: 'hush', to: 1, ms: 200, t: 200 }, { a: 'fx', fx: 'motes', at: [0, 1, 0], color: '#ff9fe0', scale: 2.6, t: 500 }, dark(1.9, 400, 200), ...cry('electric', 1500), named('voltaura', 'The dancing lightning', 900)],
+      },
+    ],
+  },
+  {
     species: 'zenryu', epithet: 'The dragon that tests Champions', time: 0.79, there: true,
     recap: 'You bowed, and Zenryu bowed back. This dragon once tested the very first Champion, and now it wants to test you. You can try to catch it.',
     shots: (h) => [

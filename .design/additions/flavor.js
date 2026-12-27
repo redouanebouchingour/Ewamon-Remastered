@@ -192,6 +192,7 @@ const EWAMON_FLAVOR = {
   titanox: "The memory of the first thing that anybody ever did with their hands. It broke out of its chains at the Celestial Spire, and it still wears the pieces. It can lift a hill, and puts it back very gently.",
   vespera: "The memory of the first word that anybody ever said. It moves things without touching them, just by thinking of their names. When people nearby have forgotten a word, they suddenly know it again.",
   necrion: "The memory of the first name that people kept after somebody had died. It is chained to its rings, and there is a name in every ring. It has never let go of one of them.",
+  voltaura: "Lightning hit a falling star above the Galvan Span, and Voltaura flew out of the light. It is so quick that people see it in three places at once. Follow the trail of glowing dust, and you will know which one was real.",
   voidraxis: "The memory of the time before there was a world. It lives at the very edge, where there is nothing else. Nobody could remember its face until a trainer caught it and the Dex saved it.",
   sunjaw: "It once laughed so loudly on the edge of a volcano that the rock is still shaking a little. The harder you hit it, the funnier it thinks you are.",
   raikitsune: "A fox with nine tails and blue lightning in its fur. Lightning struck a pylon on the Galvan Span one night, and there it stood. The storm was over by morning. The sparks never stopped.",

@@ -3834,6 +3834,83 @@
       }
     ]
   },
+  "sfx/sig_sparking_grace_1": {
+    "file": "mix/sig_sparking_grace_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); JaggedStone",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: sig_sparking_grace_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/laser4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: laser4",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserUp2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserUp2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/zapTwoTone.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: zapTwoTone",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_002",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_004",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_006.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_006",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/forceField_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: forceField_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_3.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_3"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_5.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_5"
+      }
+    ]
+  },
   "sfx/sig_stellar_devour_1": {
     "file": "mix/sig_stellar_devour_1.wav",
     "licence": "CC0-1.0",

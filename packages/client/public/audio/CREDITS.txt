@@ -192,6 +192,10 @@ Digital Audio: laser3 - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
 
+Digital Audio: laser4 - Kenney (kenney.nl)
+  https://kenney.nl/assets/digital-audio
+  Licence: CC0-1.0
+
 Digital Audio: laser5 - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
@@ -257,6 +261,10 @@ Digital Audio: zap2 - Kenney (kenney.nl)
   Licence: CC0-1.0
 
 Digital Audio: zapThreeToneDown - Kenney (kenney.nl)
+  https://kenney.nl/assets/digital-audio
+  Licence: CC0-1.0
+
+Digital Audio: zapTwoTone - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
 

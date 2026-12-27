@@ -72,7 +72,8 @@ export const NORMAL_SCALE = 0.5;
 /** Pipeline-built mip levels 1..MIP_LEVELS per map. */
 export const MIP_LEVELS = 3;
 /**
- * Hard ceiling for every file under `public/creatures/` (spec §40.6). 56 MiB since 2026-12-11
+ * Hard ceiling for every file under `public/creatures/` (spec §40.6). 57 MiB since 2026-12-27 (Voltaura is back, about 60 KB
+ * were left; the user's call over a lower rung for every sprite); 56 MiB (58 720 256) from 2026-12-11
  * (the mythic band forms lumyth_tenjin, noxmyth_majin, kelvyre_majin, kelvyre_tenjin: 57.54 MB by the manifest at the top
  * encoder rung, 57.83 MB on disk, 0.16 MB over 55 MiB; the user's call over a lower rung); 55 MiB (57 671 680) from 2026-12-10
  * (the ink-brush weasel line: 56.34 MB by the manifest at the top encoder rung, but 56.63 MB on disk with the manifest's
@@ -86,7 +87,7 @@ export const MIP_LEVELS = 3;
  * (42 991 616) from 2026-10-24 (cryptorb, ultraze and vysion, kept at the top encoder rung); 40 MiB (41 943 040) from 2026-10-13 (hyoryu and its Majin form); 39.25 MiB (41 156 608) from 2026-10-11 (the 11 Majin / Tenjin form
  * entries); 35 MiB (36 700 160) before.
  */
-export const CREATURES_BUDGET_BYTES = 58_720_256;
+export const CREATURES_BUDGET_BYTES = 59_768_832;
 /** Bind cap per zone (= 2 × 4096² in texels). */
 export const MAX_ATLASES_PER_ZONE = 8;
 /** Planner duplicates allowed over the whole world. */

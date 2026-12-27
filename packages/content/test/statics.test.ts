@@ -3,7 +3,7 @@
  * beat / quest / league row sets); each static (and each raid hotspot) snaps with `nearestWalkable(h, x, z, 8)` — the
  * server's and the client's placement — to a walkable sample inside `playableBounds`, and the two authored on the
  * boundary (`voidraxis` at (0, 84), `raid_ascent_pyrothal` at (0, 104)) snap strictly inward; the trio of Body, Mind
- * and Soul waits on `flag:holds_loosed`; the 10 rows are the 10 non-mythical legendaries, once each.
+ * and Soul waits on `flag:holds_loosed`; the 11 rows are the 11 non-mythical legendaries, once each.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -46,16 +46,16 @@ function snap(zoneId: ZoneId, x: number, z: number): { p: readonly [number, numb
 }
 
 describe('LEGENDARY_STATICS (§3.2)', () => {
-  it('exactly the 9 non-mythical legendaries, once each, all legendary species', () => {
+  it('exactly the 11 non-mythical legendaries, once each, all legendary species', () => {
     expect(LEGENDARY_STATICS.map((s) => s.species).sort()).toEqual([...LEGENDARY_IDS].sort());
-    expect(new Set(LEGENDARY_STATICS.map((s) => s.species)).size).toBe(10);
+    expect(new Set(LEGENDARY_STATICS.map((s) => s.species)).size).toBe(11);
     const byId = new Map(SPECIES.map((s) => [s.id, s]));
     for (const s of LEGENDARY_STATICS) {
       expect(byId.get(s.species)?.legendary, s.species).toBe(true);
       expect(s.level, s.species).toBeGreaterThanOrEqual(1);
       expect(s.level, s.species).toBeLessThanOrEqual(100);
     }
-    expect(new Set(LEGENDARY_STATICS.map((s) => s.flag)).size).toBe(10);
+    expect(new Set(LEGENDARY_STATICS.map((s) => s.flag)).size).toBe(11);
   });
 
   it('every `when` gate resolves: a badge id, or a flag set by a beat / quest / league row', () => {
@@ -79,6 +79,12 @@ describe('LEGENDARY_STATICS (§3.2)', () => {
       const s = LEGENDARY_STATICS.find((r) => r.species === id)!;
       expect([s.when, s.level, s.zoneId, s.x, s.z]).toEqual(['flag:holds_loosed', 60, zoneId, x, z]);
     }
+  });
+
+  it("voltaura waits on Galvan Route after the title, well away from vespera and raikitsune, who stand there too", () => {
+    const v = LEGENDARY_STATICS.find((r) => r.species === 'voltaura')!;
+    expect([v.when, v.level, v.zoneId]).toEqual(['flag:champion:zeon:beaten', 55, 'galvan_route']);
+    for (const s of LEGENDARY_STATICS) if (s !== v && s.zoneId === v.zoneId) expect(Math.hypot(s.x - v.x, s.z - v.z), s.species).toBeGreaterThan(60);
   });
 
   it('every static snaps to a walkable sample inside the playable interior; voidraxis (0, 84) snaps strictly inward', () => {

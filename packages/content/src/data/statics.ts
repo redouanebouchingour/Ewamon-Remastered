@@ -1,6 +1,6 @@
 /**
- * §3.2 LEGENDARY_STATICS: exactly 10 rows (5 legacy legendaries, the post-legacy hyoryu and astaroth, and the trio of Body,
- * Mind and Soul in the retired Glacinid / Voltaura / Galaxion slots): roster-coverage.md §7 coordinates/levels with the gates of
+ * §3.2 LEGENDARY_STATICS: exactly 11 rows (6 legacy legendaries, the post-legacy hyoryu and astaroth, and the trio of Body,
+ * Mind and Soul in the slots Glacinid, Voltaura and Galaxion had): roster-coverage.md §7 coordinates/levels with the gates of
  * story-bible.md §7.2. The trio waits behind `flag:holds_loosed` (beat `three_holds`, Act III, before the league).
  * Coordinates are authored inside the playable interior and snapped with nearestWalkable(h, x, z, 8) at validate;
  * `voidraxis` (0, 84) sits exactly on the interior boundary of a story zone and snaps inward.
@@ -17,6 +17,8 @@ export const LEGENDARY_STATICS: readonly LegendaryStatic[] = [
   // the hands in the cirque whose steps were cut by hand; the word on the Span, where Tam lost his
   { species: 'titanox', level: 60, zoneId: 'ascent_route', x: -96, z: -96, flag: 'leg_titanox', when: 'flag:holds_loosed' },
   { species: 'vespera', level: 60, zoneId: 'galvan_route', x: 92, z: -40, flag: 'leg_vespera', when: 'flag:holds_loosed' },
+  // back since 2026-12-27, beside Vespera, who has its old spot: on the wooded hill in the south-east of the Span, after the title
+  { species: 'voltaura', level: 55, zoneId: 'galvan_route', x: 78, z: 78, flag: 'leg_voltaura', when: 'flag:champion:zeon:beaten' },
   { species: 'zenryu', level: 60, zoneId: 'eclipse_shrine', x: 0, z: -80, flag: 'leg_zenryu', when: 'flag:champion:zeon:beaten' },
   { species: 'voidraxis', level: 65, zoneId: 'the_rift', x: 0, z: 84, flag: 'leg_voidraxis', when: 'flag:champion:zeon:beaten' },
   // post-legacy (#138): the frozen terrace at the head of the Ascent, after the title. Not on ascent_route itself: there the
@@ -36,7 +38,7 @@ export function staticReturns(st: Pick<LegendaryStatic, 'flag' | 'species'>, fla
   return flags.has(st.flag) && flags.has('champion:zeon:beaten') && !caught.has(st.species);
 }
 
-/** The 10 non-mythical legendaries (rule 7; hyoryu, astaroth and the trio post-legacy); the mythicals are quest rewards / the battle-pass 50 choice. */
+/** The 11 non-mythical legendaries (rule 7; hyoryu, astaroth and the trio post-legacy); the mythicals are quest rewards / the battle-pass 50 choice. */
 export const LEGENDARY_IDS: readonly string[] = [
   'raikitsune',
   'bankaiser',
@@ -44,6 +46,7 @@ export const LEGENDARY_IDS: readonly string[] = [
   'sunjaw',
   'titanox',
   'vespera',
+  'voltaura',
   'zenryu',
   'voidraxis',
   'hyoryu',

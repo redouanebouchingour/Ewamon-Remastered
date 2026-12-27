@@ -240,6 +240,7 @@ const SFX = {
   sig_kamehameha: [MIX('sig_kamehameha_1')],
   sig_rift_collapse: [MIX('sig_rift_collapse_1')],
   sig_soulchain: [MIX('sig_soulchain_1')],
+  sig_sparking_grace: [MIX('sig_sparking_grace_1')],
   sig_stellar_devour: [MIX('sig_stellar_devour_1')],
   sig_sunbreaker_barrage: [MIX('sig_sunbreaker_barrage_1')],
   sig_vendetta_volley: [MIX('sig_vendetta_volley_1')],

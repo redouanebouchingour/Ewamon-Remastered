@@ -111,7 +111,7 @@
       "urlFallback": "/audio/ambience/vesper.m4a?v=38fd9649"
     }
   },
-  "builtAt": "2026-12-25T08:23:12.845Z",
+  "builtAt": "2026-12-27T17:23:33.541Z",
   "sfx": {
     "anvil_strike": {
       "bus": "sfx",
@@ -2982,6 +2982,20 @@
           "hash": "12639ba60e6472d9842a5f26cfd93e152ceeeec04e0a1ea9084361c8d389c3bd",
           "url": "/audio/sfx/sig_soulchain_1.webm?v=12639ba6",
           "urlFallback": "/audio/sfx/sig_soulchain_1.m4a?v=12639ba6"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "sig_sparking_grace": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 13896,
+          "durationSec": 1.556,
+          "hash": "2c9e9932edbb54423717fbba9d4930c6e3a0a047803b6e6f4612b3eab6d057e3",
+          "url": "/audio/sfx/sig_sparking_grace_1.webm?v=2c9e9932",
+          "urlFallback": "/audio/sfx/sig_sparking_grace_1.m4a?v=2c9e9932"
         }
       ],
       "gainDb": 6,

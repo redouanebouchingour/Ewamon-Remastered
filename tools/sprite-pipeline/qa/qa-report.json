@@ -1,7 +1,7 @@
 {
-  "total": 444,
+  "total": 446,
   "actionable": 0,
-  "informational": 204,
+  "informational": 206,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -27,7 +27,7 @@
   "counts": {
     "clipped": 78,
     "coverage": 1,
-    "multiframe": 56,
+    "multiframe": 58,
     "nonsquare": 51,
     "sidemismatch": 68
   },
@@ -1810,6 +1810,24 @@
       "actionable": []
     },
     {
+      "species": "voltaura",
+      "side": "back",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "back/voltaura(back).gif",
+      "actionable": []
+    },
+    {
+      "species": "voltaura",
+      "side": "front",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "front/voltaura(front).gif",
+      "actionable": []
+    },
+    {
       "species": "wooltug",
       "side": "back",
       "flags": [
@@ -1971,7 +1989,7 @@
       "unbound": []
     },
     "mire_route": {
-      "atlases": 6,
+      "atlases": 7,
       "duplicated": [],
       "unbound": []
     },
@@ -2008,6 +2026,7 @@
         "gemknight",
         "glimmereen",
         "hollowolf",
+        "pyrothal",
         "rexaloft",
         "starwhim",
         "stellaria",
@@ -2049,12 +2068,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 58660396
+        "totalBytes": 58922929
       }
     ],
     "thumbs": {
-      "count": 222,
-      "bytes": 1201858,
+      "count": 223,
+      "bytes": 1207872,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
@@ -2063,10 +2082,10 @@
         "q64/aq100/a8": 2,
         "q72/aq100/a8": 26,
         "q80/aq100/a16": 112,
-        "q80/aq100/a8": 13,
+        "q80/aq100/a8": 14,
         "q80/aq90": 54
       }
     }
   },
-  "totalBytes": 58660396
+  "totalBytes": 58922929
 }

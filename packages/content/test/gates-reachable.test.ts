@@ -162,7 +162,7 @@ describe('the world in play order (M3 progression audit)', () => {
     // league's elite; the post-title five need the Champion
     expect(w.log.indexOf('beat:three_holds')).toBeLessThan(w.log.indexOf('league:veil'));
     expect(LEGENDARY_STATICS.filter((s) => s.when === 'flag:holds_loosed').map((s) => s.species).sort()).toEqual(['necrion', 'titanox', 'vespera']);
-    expect(LEGENDARY_STATICS.filter((s) => s.when === `flag:${CHAMPION_FLAG}`).map((s) => s.species).sort()).toEqual(['astaroth', 'hyoryu', 'sunjaw', 'voidraxis', 'zenryu']);
+    expect(LEGENDARY_STATICS.filter((s) => s.when === `flag:${CHAMPION_FLAG}`).map((s) => s.species).sort()).toEqual(['astaroth', 'hyoryu', 'sunjaw', 'voidraxis', 'voltaura', 'zenryu']);
   });
 
   it('no zone ever has two eligible beats along either run (bible §5.4)', () => {

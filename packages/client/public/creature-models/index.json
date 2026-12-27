@@ -1058,6 +1058,11 @@
       "bytes": 232096,
       "rig": true
     },
+    "voltaura": {
+      "url": "voltaura.rig.glb",
+      "bytes": 249544,
+      "rig": true
+    },
     "voltide": {
       "url": "voltide.rig.glb",
       "bytes": 166304,

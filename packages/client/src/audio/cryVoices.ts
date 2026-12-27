@@ -368,6 +368,7 @@ export const CRY_OVERRIDES: Readonly<Record<string, CryOverride>> = {
   titanox: o('beast', 'raid', 'snap', { fierce: 0.2 }),
   vespera: o('cosmic', 'dizzy', 'swell'),
   necrion: o('spirit', 'moan', 'kneel'),
+  voltaura: o('cosmic', 'gasp', 'laugh', { colour: 'zap' }),
   voidraxis: o('serpent', 'troll', 'howl', { colour: 'whoop' }),
   sunjaw: o('beast', 'growl', 'laugh', { fierce: 0.1 }),
   raikitsune: o('hound', 'dizzy', 'howl', { colour: 'zap' }),

@@ -148,6 +148,7 @@ export const MOVE_STYLE: Readonly<Record<string, MoveStyle>> = {
   'Soul Burn': 'orb',
   Soulchain: 'beam',
   Spark: 'tackle',
+  'Sparking Grace': 'bolt',
   'Sparkling Aria': 'wave',
   'Spectral Burn': 'orb',
   Starfall: 'rain',

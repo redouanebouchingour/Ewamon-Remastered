@@ -28,6 +28,7 @@ const STATIC_FLAGS: readonly (readonly [string, string])[] = [
   ['leg_sunjaw', 'Sunjaw'],
   ['leg_titanox', 'Titanox'],
   ['leg_vespera', 'Vespera'],
+  ['leg_voltaura', 'Voltaura'],
   ['leg_zenryu', 'Zenryu'],
   ['leg_voidraxis', 'Voidraxis'],
   ['leg_hyoryu', 'Hyoryu'],
@@ -79,8 +80,8 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_dex_30', 'Thirty in the Dex', 'Save 30 different Ewamon in your Dex.', 1, one('dex', 'Save 30 different Ewamon', { kind: 'dexCaught', count: 30 }), reward(1500, { prism_orb: 3 })),
   ach('ach_dex_60', 'Sixty in the Dex', 'Save 60 different Ewamon in your Dex.', 2, one('dex', 'Save 60 different Ewamon', { kind: 'dexCaught', count: 60 }), reward(3000, { prism_orb: 5, superpotion: 3 })),
   ach('ach_dex_90', 'Ninety in the Dex', 'Save 90 different Ewamon in your Dex.', 2, one('dex', 'Save 90 different Ewamon', { kind: 'dexCaught', count: 90 }), reward(5000, { hyper_potion: 3, rarecandy: 1 })),
-  // id kept from the 130-species roster (persisted unlocks); the target is the whole dex (193 with the post-legacy additions)
-  ach('ach_dex_130', 'The Whole Dex', 'Save every single Ewamon in your Dex.', 3, one('dex', 'Save every Ewamon in your Dex', { kind: 'dexCaught', count: 193 }), reward(15000, { rarecandy: 3, max_revive: 2 })),
+  // id kept from the 130-species roster (persisted unlocks); the target is the whole dex (194 with the post-legacy additions)
+  ach('ach_dex_130', 'The Whole Dex', 'Save every single Ewamon in your Dex.', 3, one('dex', 'Save every Ewamon in your Dex', { kind: 'dexCaught', count: 194 }), reward(15000, { rarecandy: 3, max_revive: 2 })),
   // ---- catches (every catch counts) ----
   ach('ach_catch_1', 'First Catch', 'Catch your first wild Ewamon.', 1, one('catch', 'Catch 1 Ewamon', { kind: 'catchSpecies', count: 1 }), reward(200, { spark_orb: 5 })),
   ach('ach_catch_10', 'Ten Catches', 'Catch 10 Ewamon. Two of the same kind count as two.', 1, one('catch', 'Catch 10 Ewamon', { kind: 'catchSpecies', count: 10 }), reward(800, { crest_orb: 5 })),

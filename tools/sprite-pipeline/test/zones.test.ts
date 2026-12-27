@@ -69,18 +69,18 @@ describe('zone sets', () => {
   });
 
   describe.skipIf(!existsSync(ROSTER_PATH) || !existsSync(LEGACY_DIR))('the real roster + legacy data', () => {
-    it('has 15 spawn tables, 10 legendary statics, and every field zone set stays within 16 species', async () => {
+    it('has 15 spawn tables, 11 legendary statics, and every field zone set stays within 16 species', async () => {
       const roster = loadRosterTables(ROSTER_PATH);
       expect(roster.encounters.size).toBe(15);
-      expect(roster.statics.length).toBe(10);
+      expect(roster.statics.length).toBe(11);
       expect(roster.encounters.get('hollow_route')!.length).toBe(14);
       const legacy = await loadLegacyData(LEGACY_DIR);
-      // 130 legacy + hollowmane, dustcub, badlander, veilpup, hollowolf, castlemaw, lawlander, hyoryu, cryptorb, ultraze, vysion
+      // 128 legacy (galaxion and glacinid are retired) + hollowmane, dustcub, badlander, veilpup, hollowolf, castlemaw, lawlander, hyoryu, cryptorb, ultraze, vysion
       // (.design/additions) + the hollowmane_rage and castlemaw_rage form sprites + the 18 Majin / Tenjin form sprites (6 from
       // species.js, 12 from patches.js; raikoni_majin since 2026-12-09, calligrave_majin since 2026-12-10) + the mythic band
       // forms (2026-12-10: lumyth_tenjin and noxmyth_majin from patches.js, kelvyre_majin and kelvyre_tenjin from species.js)
       // + the lighthouse line (2026-12-25: periwick, glowhelk and beaconch, no form) and gampire (2026-12-25, no form) and the kettle line (2026-12-25: marmug and marmettle, no form)
-      expect(legacy.species.size).toBe(222);
+      expect(legacy.species.size).toBe(223);
       const forms = [...legacy.species.keys()].filter((id) => /_(majin|tenjin)$/.test(id)).sort();
       expect(forms).toEqual([
         'abysspark_tenjin', 'acier_majin', 'badlander_majin', 'calligrave_majin', 'clementar_majin', 'gemknight_tenjin', 'glimmereen_tenjin', 'hyoryu_majin', 'infernomorel_majin', 'kelvyre_majin', 'kelvyre_tenjin', 'kykaiser_tenjin',

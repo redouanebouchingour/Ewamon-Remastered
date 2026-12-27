@@ -570,7 +570,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     storyRole: {
       1: null,
       2: 'The lineman who cannot name his trade; the first person the player watches forgetting.',
-      3: 'Raikitsune at the struck pylon (badge gate); Vespera, the first word, on the Span after the Spire (§7).',
+      3: 'Raikitsune at the struck pylon (badge gate); Vespera, the first word, on the Span after the Spire; Voltaura on the south-east hill after the title (§7).',
     },
     harvestState: 'thinning',
   },

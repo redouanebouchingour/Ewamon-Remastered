@@ -60,6 +60,7 @@ describe('animated dex thumbnails', () => {
       'toxshade_majin',
       'vespera',
       'voidraxis',
+      'voltaura',
       'zenryu',
       'zenryu_majin',
     ]);

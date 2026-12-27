@@ -582,8 +582,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const f of FLAG_REGISTRY) if (!f.id.includes(':') && !/^[a-z0-9_]+$/.test(f.id)) err(`flag registry: '${f.id}' is not snake_case`);
 
   // ── 3. counts ──
-  if (species.length !== 193) err(`SPECIES.length ${species.length} !== 193`);
-  if (moves.length !== 201) err(`MOVES.length ${moves.length} !== 201`); // 193 legacy - Cosmic Pyre, Sparking Grace (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain (.design/additions/moves.js)
+  if (species.length !== 194) err(`SPECIES.length ${species.length} !== 194`);
+  if (moves.length !== 202) err(`MOVES.length ${moves.length} !== 202`); // 193 legacy - Cosmic Pyre (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain (.design/additions/moves.js)
   // Phase D6: every curated spread move exists, and only damaging or foe-targeted moves spread
   for (const [id, sp] of Object.entries(SPREAD_MOVES).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const m = moves.find((x) => x.id === id);
@@ -603,7 +603,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   });
   {
     const dex = [...species.map((s) => s.dexNumber)].sort((a, b) => a - b);
-    for (let i = 0; i < dex.length; i++) if (dex[i] !== i + 1) { err(`dex numbers are not dense 1..193 (got ${dex[i]} at ${i})`); break; }
+    for (let i = 0; i < dex.length; i++) if (dex[i] !== i + 1) { err(`dex numbers are not dense 1..194 (got ${dex[i]} at ${i})`); break; }
     const ids = new Set(species.map((s) => s.id));
     if (ids.size !== species.length) err('duplicate species ids');
     if (moveIds.size !== moves.length) err('duplicate move ids');
@@ -670,7 +670,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     }
     // roster-coverage: 73 roots (57 non-legendary legacy families + hollowmane + dustcub + veilpup + castlemaw + cryptorb + the 12 legendary/mythical singles, hyoryu and astaroth the post-legacy ones, plus kelvyre), each a tree root
     const families = species.filter((s) => s.evolvesFrom === null).length;
-    if (families !== 95) err(`evolution families (roots) ${families} !== 95`);
+    if (families !== 96) err(`evolution families (roots) ${families} !== 96`);
   }
 
   // ── 7 + 8. roster coverage and RC rules ──

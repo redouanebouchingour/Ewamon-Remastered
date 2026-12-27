@@ -10,6 +10,7 @@ import { CrescentEffect } from './crescent.js';
 import { DescentEffect } from './descent.js';
 import { DevourEffect } from './devour.js';
 import { FoxfireEffect } from './foxfire.js';
+import { GraceEffect } from './grace.js';
 import { HaloEffect } from './halo.js';
 import { KamehamehaEffect } from './kamehameha.js';
 import { LotusEffect } from './lotus.js';
@@ -37,4 +38,5 @@ export const SIGNATURE_EFFECTS: readonly SigFactory[] = [
   { id: 'descent', create: (k) => new DescentEffect(k) },
   { id: 'thermal', create: (k) => new ThermalEffect(k) },
   { id: 'halo', create: (k) => new HaloEffect(k) },
+  { id: 'grace', create: (k) => new GraceEffect(k) },
 ];

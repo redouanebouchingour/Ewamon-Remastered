@@ -416,12 +416,12 @@ describe('creature textures: the world views lease the side they show and releas
     const statics = new LegendaryViews({ ...common, descriptor: (sp, key) => ({ id: key } as never) });
     const live = (): string[] => leases.slice(2).filter((l) => !l.released).map((l) => `${l.sp}:${l.side}`).sort();
     statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten', 'holds_loosed']));
-    expect(live()).toEqual(['raikitsune:front', 'vespera:front']);
-    statics.setViewer(-84, 92);                                // beside raikitsune, ~150 m from vespera
-    expect(live()).toEqual(['raikitsune:front', 'vespera:front']);
-    expect(leases).toHaveLength(4);                            // one lease each, never taken again
+    expect(live()).toEqual(['raikitsune:front', 'vespera:front', 'voltaura:front']);
+    statics.setViewer(-84, 92);                                // beside raikitsune, ~150 m from vespera and voltaura
+    expect(live()).toEqual(['raikitsune:front', 'vespera:front', 'voltaura:front']);
+    expect(leases).toHaveLength(5);                            // one lease each, never taken again
     statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten', 'holds_loosed', 'leg_vespera']));   // caught
-    expect(live()).toEqual(['raikitsune:front']);
+    expect(live()).toEqual(['raikitsune:front', 'voltaura:front']);
     statics.clear();
     expect(leases.every((l) => l.released)).toBe(true);
     expect(NO_LEASE.release()).toBeUndefined();

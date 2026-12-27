@@ -17,6 +17,7 @@
 // species 'kygra': rarity "epic" → "rare" (no epic Rarity in the spine)
 // species 'raidori': rarity "epic" → "rare" (no epic Rarity in the spine)
 // species 'necrogeist': rarity "epic" → "rare" (no epic Rarity in the spine)
+// species 'voltaura': catchRate 2 clamped to 3 (schema range 3..255)
 // species 'lumyth': catchRate 1 clamped to 3 (schema range 3..255)
 // species 'noxmyth': catchRate 1 clamped to 3 (schema range 3..255)
 import type { SpeciesDef } from '@ewa/core';
@@ -6004,9 +6005,39 @@ export const SPECIES: readonly SpeciesDef[] = [
     legendary: true,
   },
   {
+    id: 'voltaura',
+    name: 'Voltaura',
+    dexNumber: 181,
+    flavor: 'Lightning hit a falling star above the Galvan Span, and Voltaura flew out of the light. It is so quick that people see it in three places at once. Follow the trail of glowing dust, and you will know which one was real.',
+    types: ['Electric', 'Fairy'],
+    baseHp: 112,
+    baseAtk: 146,
+    baseDef: 96,
+    baseSpd: 150,
+    rarity: 'legendary',
+    catchRate: 3,
+    heightM: 2,
+    expYield: 320,
+    moves: ['Thunder Claw', 'Volt Crash', 'Fairy Wind'],
+    learnableMoves: [
+      { move: 'Thunder Claw', level: 1 },
+      { move: 'Volt Crash', level: 1 },
+      { move: 'Fairy Wind', level: 1 },
+      { move: 'Dazzling Gleam', level: 6 },
+      { move: 'Thunderbolt', level: 39 },
+      { move: 'Sparking Grace', level: 39 },
+    ],
+    abilities: ['Lightning Rod', 'Competitive'],
+    role: 'Speed',
+    evolution: null,
+    evolvesFrom: null,
+    sprite: { front: 'voltaura_front', back: 'voltaura_back' },
+    legendary: true,
+  },
+  {
     id: 'voidraxis',
     name: 'Voidraxis',
-    dexNumber: 181,
+    dexNumber: 182,
     flavor: 'The memory of the time before there was a world. It lives at the very edge, where there is nothing else. Nobody could remember its face until a trainer caught it and the Dex saved it.',
     types: ['Cosmic', 'Dragon'],
     baseHp: 125,
@@ -6038,7 +6069,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'sunjaw',
     name: 'Sunjaw',
-    dexNumber: 182,
+    dexNumber: 183,
     flavor: 'It once laughed so loudly on the edge of a volcano that the rock is still shaking a little. The harder you hit it, the funnier it thinks you are.',
     types: ['Fire', 'Fighting'],
     baseHp: 126,
@@ -6069,7 +6100,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'raikitsune',
     name: 'Raikitsune',
-    dexNumber: 183,
+    dexNumber: 184,
     flavor: 'A fox with nine tails and blue lightning in its fur. Lightning struck a pylon on the Galvan Span one night, and there it stood. The storm was over by morning. The sparks never stopped.',
     types: ['Electric', 'Fire'],
     baseHp: 118,
@@ -6100,7 +6131,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'bankaiser',
     name: 'Bankaiser',
-    dexNumber: 184,
+    dexNumber: 185,
     flavor: 'Long ago somebody made a promise over this sword, and it was locked away under Forgewall. Everybody who made that promise is gone. The ghost in the sword still keeps it.',
     types: ['Ghost', 'Steel'],
     baseHp: 124,
@@ -6131,7 +6162,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'zenryu',
     name: 'Zenryu',
-    dexNumber: 185,
+    dexNumber: 186,
     flavor: 'The dragon that tested the very first Champion. It bowed, asked one question, and waited. The Wardens wrote down the question, but not the answer, so every trainer has to find their own.',
     types: ['Dragon', 'Fighting'],
     baseHp: 128,
@@ -6174,7 +6205,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'hyoryu',
     name: 'Hyoryu',
-    dexNumber: 186,
+    dexNumber: 187,
     flavor: 'A dragon of living ice that crosses the high passes on wings of frozen petals. Where it goes the air stands still, and flowers open in the sky one by one. Climbers count them. No one has wanted to see the last.',
     types: ['Ice', 'Dragon'],
     baseHp: 120,
@@ -6222,7 +6253,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'astaroth',
     name: 'Astaroth',
-    dexNumber: 187,
+    dexNumber: 188,
     flavor: 'It guards an empty throne in a crypt under Vesperveil, and it was there before the town was. One of its swords breaks spells, and the other drinks souls. The keeper upstairs says good night to it, to be safe.',
     types: ['Dark', 'Ghost'],
     baseHp: 118,
@@ -6257,7 +6288,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'lumyth',
     name: 'Lumyth',
-    dexNumber: 188,
+    dexNumber: 189,
     flavor: 'The memory of the first morning, when there was light to see by for the first time. It comes to trainers who have caught a great many Ewamon, because it would like to meet them all.',
     types: ['Cosmic', 'Psychic'],
     baseHp: 120,
@@ -6303,7 +6334,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'noxmyth',
     name: 'Noxmyth',
-    dexNumber: 189,
+    dexNumber: 190,
     flavor: 'The memory of the first night. People built the Eclipse Shrine for it, and then nobody saw it for three hundred years. It is not evil at all. It is only very dark, and very old.',
     types: ['Cosmic', 'Dark'],
     baseHp: 120,
@@ -6349,7 +6380,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'elemutt',
     name: 'Elemutt',
-    dexNumber: 190,
+    dexNumber: 191,
     flavor: 'It barks an ember, sneezes a puddle, and has no idea. All four elements live in this pup, and it thinks that everybody has them. The blue arrow on its brow has not lit yet.',
     types: ['Normal'],
     baseHp: 60,
@@ -6383,7 +6414,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'katamute',
     name: 'Katamute',
-    dexNumber: 191,
+    dexNumber: 192,
     flavor: 'It has put its games away. From dawn to dusk it practises one long dance, so that its body will hold when all four elements come at once. When it is sure that nobody is looking, it still chases its tail.',
     types: ['Normal'],
     baseHp: 85,
@@ -6418,7 +6449,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'ravatar',
     name: 'Ravatar',
-    dexNumber: 192,
+    dexNumber: 193,
     flavor: 'It keeps the peace by standing up, and that is usually enough. Hand it a relic of the old masters and the arrow lights, the armour closes, and it fights as the element it was given.',
     types: ['Normal'],
     baseHp: 115,
@@ -6515,7 +6546,7 @@ export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'kelvyre',
     name: 'Kelvyre',
-    dexNumber: 193,
+    dexNumber: 194,
     flavor: 'Somebody wanted a perfect creature and pressed a core of fire and a core of ice into one body. The cores never mixed. It tore off its ring on the night it woke up, and has trusted no one since.',
     types: ['Fire', 'Ice'],
     baseHp: 108,

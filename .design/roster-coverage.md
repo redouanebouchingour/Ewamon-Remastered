@@ -444,7 +444,7 @@ Before the type-gap lines: 85 species placed directly, 145 obtainable, 74 famili
 
 ## 7. LEGENDARY STATICS AND MYTHICAL REWARDS
 
-`LEGENDARY_STATICS`, exactly 10 rows: 5 legacy legendaries, the post-legacy `hyoryu` (#138, 2026-10-13) and `astaroth` (#180, 2026-10-26; its x / z are the crypt outside, the creature waits in the crypt's hall, `LegendaryStatic.interior`), and the trio of Body, Mind and Soul (2026-12-10: `titanox`, `vespera`, `necrion`, #172 to #174), which took the slots of the retired `glacinid`, `voltaura` and `galaxion` (`.design/additions/retired.js`) and waits behind `flag:holds_loosed` (story beat `three_holds`, Act III, before the league's elite). Gates keep the legacy conditions where the legacy flag survives the story rewrite (badges; the champion flag `champion:zeon:beaten`, which `30-server-netcode.md` §30.4.4 sets on `championWin`). Levels are the legacy levels; the trio stands at Lv 60, above Varn's ace (55). Coordinates are authored inside RC-13 bounds; `validate.ts` snaps them.
+`LEGENDARY_STATICS`, exactly 11 rows: 6 legacy legendaries (`voltaura` left on 2026-12-10 and came back on 2026-12-27, on another spot of the same route), the post-legacy `hyoryu` (#138, 2026-10-13) and `astaroth` (#180, 2026-10-26; its x / z are the crypt outside, the creature waits in the crypt's hall, `LegendaryStatic.interior`), and the trio of Body, Mind and Soul (2026-12-10: `titanox`, `vespera`, `necrion`, #172 to #174), which took the slots of the retired `glacinid`, `voltaura` and `galaxion` (`.design/additions/retired.js`) and waits behind `flag:holds_loosed` (story beat `three_holds`, Act III, before the league's elite). Gates keep the legacy conditions where the legacy flag survives the story rewrite (badges; the champion flag `champion:zeon:beaten`, which `30-server-netcode.md` §30.4.4 sets on `championWin`). Levels are the legacy levels; the trio stands at Lv 60, above Varn's ace (55). Coordinates are authored inside RC-13 bounds; `validate.ts` snaps them.
 
 | species | level | zoneId | x | z | flag | when | staging |
 |---|---|---|---|---|---|---|---|
@@ -454,6 +454,7 @@ Before the type-gap lines: 85 species placed directly, 145 obtainable, 74 famili
 | sunjaw | 55 | ash_route | 96 | -88 | `leg_sunjaw` | `flag:champion:zeon:beaten` | the caldera lip |
 | titanox | 60 | ascent_route | -96 | -96 | `leg_titanox` | `flag:holds_loosed` | the cirque where the Ascent's first step was cut |
 | vespera | 60 | galvan_route | 92 | -40 | `leg_vespera` | `flag:holds_loosed` | on the far pylon of the Span, where Tam lost his words |
+| voltaura | 55 | galvan_route | 78 | 78 | `leg_voltaura` | `flag:champion:zeon:beaten` | the wooded hill in the south-east of the Span |
 | zenryu | 60 | eclipse_shrine | 0 | -80 | `leg_zenryu` | `flag:champion:zeon:beaten` | the altar-stone |
 | voidraxis | 65 | the_rift | 0 | 84 | `leg_voidraxis` | `flag:champion:zeon:beaten` | the edge |
 | hyoryu | 60 | eclipse_shrine | -70 | -70 | `leg_hyoryu` | `flag:champion:zeon:beaten` | the frozen terrace at the head of the Ascent |
@@ -542,7 +543,7 @@ One row per evolution root (67) plus the legendary/mythical singles. `wild:` lis
 | kygra → kykaiser | wild: tide_route, saltmourn, the_rift (day, water) · raid tide_route | @45 |
 | raidori | wild: galvan_route (night) · raid galvan_route | single |
 | malice → devourest → necrogeist | wild: hollow_route, eclipse_shrine, the_rift (night); devourest wild eclipse_shrine, the_rift | @30, @50 |
-| titanox · vespera · necrion · voidraxis · sunjaw · raikitsune · bankaiser · zenryu · hyoryu · astaroth | `LEGENDARY_STATICS` (§7) | single |
+| titanox · vespera · necrion · voltaura · voidraxis · sunjaw · raikitsune · bankaiser · zenryu · hyoryu · astaroth | `LEGENDARY_STATICS` (§7) | single |
 | lumyth · noxmyth | quest rewards q12 / q11 (§12.1); battle-pass 50 choice | single |
 | elemutt → katamute → ravatar | quest reward q13 (§12.1), mythical | @16, @36 |
 | kelvyre | quest reward q15 (§12.1), mythical | single |

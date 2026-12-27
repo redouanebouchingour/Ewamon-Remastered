@@ -92,6 +92,7 @@ export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>> = {
   veilpup: { hue: -52, saturation: 1.05, lightness: 1 }, // cyan from 238°, chroma 0.11, value 0.44
   vespera: { hue: -70, saturation: 1.05, lightness: 1 }, // rose from 45°, chroma 0.27, value 0.61
   voidraxis: { hue: 145, saturation: 1.05, lightness: 1 }, // gold from 261°, chroma 0.15, value 0.23
+  voltaura: { hue: -84, saturation: 1.05, lightness: 1 }, // rose from 59°, chroma 0.30, value 0.70
   wickling: { hue: 70, saturation: 1.05, lightness: 1 }, // violet from 202°, chroma 0.18, value 0.54
   wraithtide: { hue: -87, saturation: 1.05, lightness: 1 }, // lime from 175°, chroma 0.20, value 0.51
   yahit: { hue: -60, saturation: 1.05, lightness: 1 }, // magenta from 2°, chroma 0.22, value 0.40

@@ -8,6 +8,7 @@ import { CrescentFx } from './Crescent';
 import { DescentFx } from './Descent';
 import { DevourFx } from './Devour';
 import { FoxfireFx } from './Foxfire';
+import { GraceFx } from './Grace';
 import { HaloFx } from './Halo';
 import { KamehamehaFx } from './Kamehameha';
 import { LotusFx } from './Lotus';
@@ -24,6 +25,7 @@ export const SIG_FX: Readonly<Record<SignatureFx, (p: FxProps) => ReactElement>>
   volley: VolleyFx,
   chains: ChainsFx,
   halo: HaloFx,
+  grace: GraceFx,
   sunbreaker: SunbreakerFx,
   foxfire: FoxfireFx,
   kamehameha: KamehamehaFx,

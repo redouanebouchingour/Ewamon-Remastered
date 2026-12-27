@@ -136,8 +136,8 @@
   {
    "id": "a-003",
    "species": [
-    "glimp",
-    "mufflo"
+    "mufflo",
+    "voltaura"
    ],
    "size": 2048,
    "slots": 4,
@@ -150,7 +150,7 @@
     ],
     "codec": "webp-lossy",
     "quality": 88,
-    "bytes": 159542
+    "bytes": 258004
    },
    "normal": {
     "url": "atlases/a-003.normal.webp",
@@ -161,7 +161,7 @@
     ],
     "codec": "webp-lossy",
     "quality": 92,
-    "bytes": 66474
+    "bytes": 106340
    },
    "emissive": {
     "url": "atlases/a-003.emissive.webp",
@@ -172,7 +172,7 @@
     ],
     "codec": "webp-lossless",
     "quality": null,
-    "bytes": 426
+    "bytes": 8306
    },
    "normalScale": 0.5
   },
@@ -4940,6 +4940,48 @@
     "bytes": 5632
    },
    "normalScale": 0.5
+  },
+  {
+   "id": "a-115",
+   "species": [
+    "glimp"
+   ],
+   "size": 2048,
+   "slots": 2,
+   "albedo": {
+    "url": "atlases/a-115.albedo.webp",
+    "mips": [
+     "atlases/a-115.albedo.m1.webp",
+     "atlases/a-115.albedo.m2.webp",
+     "atlases/a-115.albedo.m3.webp"
+    ],
+    "codec": "webp-lossy",
+    "quality": 88,
+    "bytes": 80602
+   },
+   "normal": {
+    "url": "atlases/a-115.normal.webp",
+    "mips": [
+     "atlases/a-115.normal.m1.webp",
+     "atlases/a-115.normal.m2.webp",
+     "atlases/a-115.normal.m3.webp"
+    ],
+    "codec": "webp-lossy",
+    "quality": 92,
+    "bytes": 27734
+   },
+   "emissive": {
+    "url": "atlases/a-115.emissive.webp",
+    "mips": [
+     "atlases/a-115.emissive.m1.webp",
+     "atlases/a-115.emissive.m2.webp",
+     "atlases/a-115.emissive.m3.webp"
+    ],
+    "codec": "webp-lossless",
+    "quality": null,
+    "bytes": 398
+   },
+   "normalScale": 0.5
   }
  ],
  "zones": {
@@ -5029,7 +5071,8 @@
    "a-003",
    "a-004",
    "a-005",
-   "a-006"
+   "a-006",
+   "a-115"
   ],
   "mirevale": [
    "a-000",
@@ -5067,7 +5110,7 @@
    "a-034",
    "a-038",
    "a-040",
-   "a-046"
+   "a-115"
   ],
   "stormrook": [
    "a-022",
@@ -8489,7 +8532,7 @@
   },
   "glimp": {
    "front": {
-    "atlas": "a-003",
+    "atlas": "a-115",
     "px": [
      1024,
      0,
@@ -8509,7 +8552,7 @@
     "source": "front/glimp(front).png"
    },
    "back": {
-    "atlas": "a-003",
+    "atlas": "a-115",
     "px": [
      0,
      0,
@@ -8529,7 +8572,7 @@
     "source": "back/glimp(back).png"
    },
    "sizeScale": 0.55,
-   "home": "a-003",
+   "home": "a-115",
    "thumb": "thumbs/glimp_front.webp"
   },
   "glowhelk": {
@@ -14607,6 +14650,51 @@
    "home": "a-064",
    "thumb": "thumbs/voidraxis_front.webp"
   },
+  "voltaura": {
+   "front": {
+    "atlas": "a-003",
+    "px": [
+     1024,
+     0,
+     1024,
+     1024
+    ],
+    "uv": [
+     0.5,
+     0.5,
+     1,
+     1
+    ],
+    "footV": 0.08,
+    "aspect": 1,
+    "bodyV": 0.8604,
+    "pixelScale": 4.078704,
+    "source": "front/voltaura(front).gif"
+   },
+   "back": {
+    "atlas": "a-003",
+    "px": [
+     0,
+     0,
+     1024,
+     1024
+    ],
+    "uv": [
+     0,
+     0.5,
+     0.5,
+     1
+    ],
+    "footV": 0.08,
+    "aspect": 1,
+    "bodyV": 0.8604,
+    "pixelScale": 4.472081,
+    "source": "back/voltaura(back).gif"
+   },
+   "sizeScale": 1.2,
+   "home": "a-003",
+   "thumb": "thumbs/voltaura_front.webp"
+  },
   "voltide": {
    "front": {
     "atlas": "a-016",
@@ -15103,5 +15191,5 @@
    "thumb": "thumbs/zenryu_majin_front.webp"
   }
  },
- "totalBytes": 58660396
+ "totalBytes": 58922929
 }

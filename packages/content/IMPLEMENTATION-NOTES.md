@@ -1410,3 +1410,11 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - **`homewardStep` writes into its argument** and is called twenty times a second by the room and every frame by the client. It hands out one crumb every half metre and drops each when the lantern has passed it.
 - **`turned`**: whoever presses `E` at the hook is looking at the lantern. Looking counts from the first moment they do not.
 - `lightTonight` goes by the day: a seventh light for the rota means a seventh door without another light, or `homeward.test` complains.
+
+## Voltaura is back (2026-12-27)
+
+- `.design/additions/retired.js` no longer names voltaura or Sparking Grace; `patches.js` pins the move at 39 again, `heights.js` gives 2.0 m, `flavor.js` and `texts.js` have new pages.
+  `teamReplacements` keeps its row: Stellaria stays on Warden Aurelia's team, so the league and the story walk's fights are the ones they were.
+- The static stands at (78, 78) on galvan_route, more than 60 m from vespera and raikitsune. A static feeds the sculpt's clearings, yet this spot moves nothing: the zone's heightfield is byte-identical.
+- It takes dex 181 (its place in the legacy rows, before voidraxis). 194 species, 96 families, 202 moves, 11 statics, 17 legendary flags; `ach_dex_130` asks for 194.
+- It is not a roamer: a new row in `ROAMERS` would change which season is whose.
