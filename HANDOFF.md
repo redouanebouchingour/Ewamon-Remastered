@@ -15,6 +15,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
 
+**v0.8.32 (`f29cba44`) is on ewamon.com since 28 December 2026, 00:48:** the people walk, jog and run anew (SPEC §10.7.7, `rigs/trainers/_gait.mjs`) and an egg hatches in 3D (SPEC §10.7.19). Client and
+models only. On a clean copy of exactly that tree lint, types, the build and all 5,416 tests were green. The story walk was not run. The deploy took under two minutes. The launch basics are not in it: they
+wait for `data/operator.ts`. Not done: the new gait was looked at in the render sandbox, not on foot in the live game.
+
 **v0.8.31 (`483ba963`) is on ewamon.com since 28 December 2026, 00:11:** on a phone, step by step how to put the browser's bars away (SPEC §20.2.3a, `touch/ScreenGuide.tsx`). Lint, types and
 the build were green on exactly that tree; of the tests two failed in the full run on a busy machine (`arena.test`, `zone-dispose.test`) and passed alone. The story walk was not run. The deploy took two minutes.
 Not done: a real phone.
