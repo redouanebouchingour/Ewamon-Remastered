@@ -2,19 +2,21 @@
  * The guide's answer to "what now?" (.design/first-hour.md): one objective, why it is worth doing, and the place it
  * happens. Pure over the save. What wins, in order: a team that cannot fight goes to the healer; the quest the player
  * tracks; the opening's own step while Prof. Wynn's card runs; the story's next scene, the nearest one when several are open; a started
- * quest; the next badge.
+ * quest; the next badge; after the title the Champion's road, and behind it the places that are still grey.
  * Beaten twice by whoever comes next, the player hears what to bring first (`lesson.ts`).
  *
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
+import { RECOLOUR_LAST, RECOLOUR_LAST_QUEST, RECOLOUR_LIST_FLAG, RECOLOUR_NAMES, RECOLOUR_PLACES, colourFlag, colourSpotFlag, recolourNext, recolourPlace, whereToFind } from '@ewa/content';
+import type { RecolourPlace } from '@ewa/content';
 import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, TALES, lampGuests, roundNext, talePlace } from '@ewa/content';
 import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
 import { HOMEWARD, HOMEWARD_FLAGS, LINE, LINE_FLAGS, RING_FLAGS, RING_FORGE } from '@ewa/content';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
-import { displayName, itemInfo, maxHpOf, zoneName } from '../data/content';
+import { displayName, itemInfo, maxHpOf, speciesName, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
@@ -23,6 +25,7 @@ import type { Challenge } from './champion';
 import { DAYCARE, isFallen } from '@ewa/content';
 import { adviceFor, growZone } from './train';
 import type { Advice } from './train';
+import { QUILL, VARN, aName, homesOf, isMissing, namesOf, openSpots } from './recolour';
 import { GRASS_ZONES, hopsBetween, nearestBeat, openTo, travelHops } from './zones';
 
 /** Where an objective happens. `x`/`z` null = the zone itself is the goal. */
@@ -57,6 +60,8 @@ export interface GuideInput {
   readonly losses?: Readonly<Record<string, number>>;
   /** how many are with the Daycare's keeper now */
   readonly guests?: number;
+  /** where the player stood when this was asked: of several spots the nearest is named */
+  readonly at?: { readonly x: number; readonly z: number };
 }
 
 /** Below this share of its total hp a party standing in a town with a healer is sent there first. */
@@ -254,6 +259,10 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       if (o.flag === RING_FLAGS.heard || o.flag === RING_FLAGS.tongs) return npcPlace(o.flag === RING_FLAGS.heard ? 'cinderhold.smith' : 'cinderhold.yardmaster', from);
       if (o.flag === RING_FLAGS.old || o.flag === RING_FLAGS.own) return from === RING_FORGE.zoneId ? spot(RING_FORGE.zoneId, RING_FORGE.stand.x, RING_FORGE.stand.z, 'The anvil on the jetty') : wholeZone(RING_FORGE.zoneId);
       if (step !== null) return step.npc !== null ? npcPlace(step.npc, from) : from === ROUND.zoneId ? spot(ROUND.zoneId, ROUND.perch.x, ROUND.perch.z, 'The perch') : wholeZone(ROUND.zoneId);
+      // the grey places: Quill, a spot, a whole place, Varn
+      if (o.flag === RECOLOUR_LIST_FLAG || o.flag === colourFlag(RECOLOUR_LAST)) return npcPlace(o.flag === RECOLOUR_LIST_FLAG ? QUILL : VARN, from);
+      const grey = RECOLOUR_PLACES.find((c) => o.flag === colourFlag(c.zoneId) || c.spots.some((_, n) => o.flag === colourSpotFlag(c.zoneId, n)));
+      if (grey !== undefined) { const s = grey.spots.find((_, n) => o.flag === colourSpotFlag(grey.zoneId, n)); return s === undefined || from !== grey.zoneId ? wholeZone(grey.zoneId) : spot(grey.zoneId, s.x, s.z, itsName(s.species)); }
       const told = TALES.flatMap((t) => t.steps).find((s) => s.flag === o.flag);
       if (told !== undefined) { const at = talePlace(told); return from === told.zoneId ? spot(told.zoneId, at.x, at.z, told.guide[0]) : wholeZone(told.zoneId); }
       const c = CHALLENGES.find((x) => x.flag === o.flag);
@@ -263,6 +272,32 @@ export function objectivePlace(o: QuestObjective, from: ZoneId | null, flags: Re
       return null;
   }
 }
+
+/**
+ * Bringing the colour back: Quill's question, then the spots of one place, then Varn. It never takes the place of the Champion's road (beside
+ * that it is named by `sides.ts`): it comes up when that road is done, or for `only` when the player follows that place's quest.
+ */
+function recolourObjective(g: GuideInput, p: Progression, flags: ReadonlySet<string>, only: RecolourPlace | null): Objective | null {
+  const from = g.zoneId;
+  const next = recolourNext(flags);
+  if (next === null) return null;
+  if (next.kind === 'list') return { id: 'colour:list', title: 'Quill has a question for you', why: 'Five places are still grey, and he knows which Ewamon used to live there.', place: npcPlace(QUILL, from), count: null };
+  const place = only ?? recolourPlace(next.zoneId);
+  if (place === null) return { id: 'colour:varn', title: 'Go to Varn at the Observatory', why: 'All five places are in colour again. The Observatory is the last grey one.', place: npcPlace(VARN, from), count: null };
+  const open = openSpots(place, flags);
+  const ready = open.filter((s) => !isMissing(s.species, p, g.inventory));
+  const where = RECOLOUR_NAMES[place.zoneId]!;
+  const count = { value: place.spots.length - open.length, target: place.spots.length };
+  const lost = open[0];
+  if (lost === undefined) return null;
+  if (ready.length === 0) return { id: `colour:catch:${lost.species}`, title: `Catch ${aName(lost.species)}`, why: `You need one in your Dex to bring the colour back to ${where}. ${whereToFind(lost.species, place.zoneId)}`, place: grassPlace(from, homesOf(lost.species, place.zoneId), p.badges), count };
+  if (from !== place.zoneId) return { id: `colour:${place.zoneId}`, title: `Bring the colour back to ${where}`, why: `Go there and call back ${namesOf(open.map((s) => s.species))}.`, place: wholeZone(place.zoneId), count };
+  const at = g.at ?? zoneDef(place.zoneId).spawn;
+  const s = ready.reduce((a, b) => (Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a));
+  return { id: `colour:${place.zoneId}:${s.species}`, title: `Call back ${speciesName(s.species)}`, why: 'It used to live here, until the Office took it. Walk to its grey shape and say its name.', place: spot(place.zoneId, s.x, s.z, itsName(s.species)), count };
+}
+/** what the marker over a spot says */
+const itsName = (species: string): string => `A grey ${speciesName(species)}`;
 
 /** Where a name on the Champion's road waits. */
 function challengePlace(c: Challenge, from: ZoneId | null, flags: ReadonlySet<string>): Place | null {
@@ -461,12 +496,16 @@ const BEAT_WHY: Readonly<Record<string, string>> = {
   rift_edge: 'She is at the edge of the world, below Marrowdig. This is the last scene of the story.',
 };
 
-function questObjective(id: string, p: Progression, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
+function questObjective(id: string, g: GuideInput, p: Progression, flags: ReadonlySet<string>): Objective | null {
+  const from = g.zoneId;
   const q = questById(id);
   if (q === undefined) return null;
   const status = questStatus(q, p);
   if (status === 'ready') return { id: `claim:${q.id}`, title: `Claim "${q.title}"`, why: 'You finished this quest. Your reward is waiting in Quests.', place: null, count: null };
   if (status !== 'active') return null;
+  // the grey places: the nearest spot goes first, not the first in the list
+  const grey = RECOLOUR_PLACES.find((c) => c.quest === q.id) ?? null;
+  if (grey !== null || q.id === RECOLOUR_LAST_QUEST) return recolourObjective(g, p, flags, grey);
   const views = objectivesOf(q, p);
   const i = views.findIndex((o) => !o.done);
   const v = views[i];
@@ -495,7 +534,7 @@ export function objectiveFor(g: GuideInput): Objective | null {
     return { id: 'heal:hurt', title: 'Heal your team first', why: healsFromParty(here) ? HEAL_IN_PARTY : 'Your team is badly hurt, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
   }
   if (g.tracked !== null) {
-    const t = questObjective(g.tracked, p, here, flags);
+    const t = questObjective(g.tracked, g, p, flags);
     if (t !== null) return t;
   }
   const tired = tiredObjective(g, p, here);
@@ -519,12 +558,12 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const lesson = next === undefined ? null : lessonObjective(next.id, g, p, leaguePlace(next, here, flags));
   if (lesson !== null) return lesson;
   const team: Team = { party, box: g.inventory?.box ?? [], money: g.inventory?.money ?? 0, guests: g.guests ?? 0 };
-  const gym = gymObjective(p, team, here, flags) ?? hallObjective(p, team, here, flags) ?? championObjective(p, team, here, flags);
+  const gym = gymObjective(p, team, here, flags) ?? hallObjective(p, team, here, flags) ?? championObjective(p, team, here, flags) ?? recolourObjective(g, p, flags, null);
   // under-levelled for the next gym with a quest open: the quest is the better way to spend the levels
   if (gym === null || gym.id.startsWith('train:')) {
     for (const q of QUESTS) {
       if (q.kind === 'achievement' || q.kind === 'checklist' || p.quests[q.id] === undefined || p.questsClaimed.includes(q.id)) continue;
-      const o = questObjective(q.id, p, here, flags);
+      const o = questObjective(q.id, g, p, flags);
       if (o !== null && o.place !== null) return o;
     }
   }

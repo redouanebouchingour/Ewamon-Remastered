@@ -253,6 +253,8 @@ export interface SceneDirectorDeps {
   /** Phase A: the prediction collider's removable blockers (gates); read after `onZone` gave it the new zone. */
   readonly blockers?: () => GateBlockers | null;
   /** Phase B1: the legendary statics' billboards + interactables (`LegendaryViews`), synced on load / flags / unload. */
+  /** bringing the colour back: true while the last wave is on its way, and the zone keeps its grey (RecolourViews) */
+  readonly colourOnItsWay?: () => boolean;
   readonly legendaries?: () => { sync(zoneId: ZoneId | null, flags: ReadonlySet<string>): void } | null;
   /** Phase D10: the prediction collider's obstacle hook (read after `onZone` gave it the new zone). */
   readonly obstacles?: () => ObstacleSink | null;
@@ -899,8 +901,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       gates?.sync(flags, handle?.interiors);
       d.legendaries?.()?.sync(z.id, flags);
       d.ambient?.()?.sync(z.id, flags);
-      const h = harvestStateFor(z.id, flags);
-      director.setHarvest(h);
+      // the colour of a place that is whole again is still on its way over it: whoever sends it says when it is there
+      if (d.colourOnItsWay?.() !== true) director.setHarvest(harvestStateFor(z.id, flags));
     },
 
     filmIn(p) {

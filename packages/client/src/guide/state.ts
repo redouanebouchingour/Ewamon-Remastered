@@ -201,7 +201,7 @@ export function guideTick(): void {
   const key = [s.progression, s.inventory, tracked, zoneId, step, losses, guests];
   if (key.some((v, i) => v !== memo[i])) {
     memo = key;
-    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step, losses, guests });
+    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step, losses, guests, at: { x: me.x, z: me.z } });
   }
   if (zoneId !== lastZone) {
     lastZone = zoneId;

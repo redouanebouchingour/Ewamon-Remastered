@@ -2129,6 +2129,15 @@ story bible, §5.6.
 - **On the wire**: `interact { kind: 'npc', targetId: 'tale:…' }`, within 3 m, judged by the flags and the hour of the room. The client never names a step.
 - **What the town says**: `Townsperson.since` holds one or more `{ flag, lines }`, the first that fits; `quest:<id>` stands for a quest whose reward was taken.
 
+### 3.38 Bring the colour back <!-- added 2026-12-27: bring the colour back -->
+
+Content `data/recolour.ts`, `recolour.ts` (design: `.design/recolour.md`). Five places the story leaves grey (`RECOLOUR_PLACES`: ash_route, tide_route, galvan_route, marrowdig, hollow_route), four spots each with the species that used to
+live there, and `umbral_observatory` last. State is the player's flags alone: `colour:list` (Quill's list, from `new_column` on), `colour:<zone>:<0..3>` (a name called), `colour:<zone>` (whole), `colour:<zone>:friend` (the one that stayed has
+joined). `harvestStateFor` returns `intact` for a zone whose `colour:<zone>` is set, before it looks at the beats.
+Rules: a name is called within `RECOLOUR.rangeM` (3 m), with the list, when its species is caught in the Dex; the call that completes the four also sets `colour:<zone>` (`flagsOfCall`). Then the place's `friend` stands there and joins once at
+Lv 50. `RECOLOUR_TALK`: Quill gives the list; Varn, once all five are whole, takes the last step. Quests `q22_colour_ash` to `q27_colour_observatory` count the flags; their first objective is the list, so the journal shows them from then on. The title
+"Bringer of Colour" is a `FLAG_TITLES` row. Scenes `colour_<zone>` (six). `recolourProblems()` runs in `validate`. Nothing else reads these flags.
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).

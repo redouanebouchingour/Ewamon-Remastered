@@ -75,6 +75,22 @@
   border-block-end: 9px solid var(--text-hi);
 }
 
+/* bringing the colour back: how many of the places are done, on the open sea in the north-west */
+.colour {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-start: 2%;
+  margin: 0;
+  padding: var(--s-1) var(--s-3);
+  background: rgb(13 13 15 / 0.82);
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  pointer-events: none;
+}
+
 /* found Ewa Utopia camps: little tents in the wild area */
 .camp {
   position: absolute;

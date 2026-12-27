@@ -1338,6 +1338,13 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/homeward.ts` (`WorldFx.homeward`), set by the client in Vesperveil and hidden everywhere else: seven posts with their cords and signs and the hook (one draw), and up to ten lanterns, each one of two merged geometries (`own`, `hook`, `hung` on at most two doors, `others` up to six). Solid parts wear the thrown orbs' material, the light round a lantern and under it is the bells' air material: no program and no light of its own. A carried lantern sways with the metres it has gone. Nothing here knows the rules.
 
+### 10.7.18 Circles of colour <!-- added 2026-12-27: bring the colour back -->
+
+`renderer.setHarvestCircles(list)`: at most `HARVEST_CIRCLES` (3) circles `(x, z, r)` of colour in a grey zone, kept until the next call. `harvestBlend` takes them out of the zone's level (soft edge `HARVEST_CIRCLE_SOFT_M` = 6 m) before the wave of
+§10.7.11 passes over; three `passUniform` vec4, so no binding is added. `circleShare` is the same edge on the CPU: a lamp inside a circle burns whatever the zone's lamps do (`rig.setPunctualLit`), and the sky gives up 85 % of the zone's grey while the
+camera's focus stands in one (600 ms). Creatures, contact decals, ripples, fish shadows and prints read `harvestLook`: they follow the circles and the wave too <!-- amended 2026-12-27 -->.
+`worldFx.memories` (`worldfx/recolour.ts`): a beam and a pool of pale light over each spot that waits, in the bells' air material; `open(i)` lets one open wide and go.
+
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.

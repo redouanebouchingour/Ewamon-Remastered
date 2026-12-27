@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BADGE_ORDER, LEAGUE, QUESTS, STORY, beatDoneFlag, interiorWarps, visitedFlag } from '@ewa/content';
+import { BADGE_ORDER, LEAGUE, QUESTS, RECOLOUR_FLAG_IDS, STORY, beatDoneFlag, interiorWarps, visitedFlag } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import { CHALLENGES, RIFT_ORB, nextChallenge } from '../src/guide/champion';
 import { objectiveFor, objectivePlace } from '../src/guide/objective';
@@ -57,7 +57,9 @@ describe('the Champion\'s road', () => {
     const some = [...CHAMPION, 'leg_raikitsune', 'leg_bankaiser'];
     expect(ask(some, 58)).toMatchObject({ id: 'road:legend:sunjaw', place: { zoneId: 'ash_route' }, count: { value: 2 } });
     expect(ask(some, 58, 'ash_route')!.place).toMatchObject({ x: expect.any(Number), label: 'A legendary Ewamon' });
-    expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag)], 80)).toBeNull();
+    // behind the last name wait the grey places, and behind those nothing
+    expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag)], 80)!.id).toBe('colour:list');
+    expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag), ...RECOLOUR_FLAG_IDS], 80)).toBeNull();
     // where the credits end lies an orb that never misses
     expect(ask(CHAMPION, 58, 'the_rift')).toMatchObject({ id: 'road:orb', place: { zoneId: 'the_rift', label: 'Aether Orb' } });
     expect(ask([...CHAMPION, RIFT_ORB.flag], 58, 'the_rift')!.id).toBe('road:legend:raikitsune');

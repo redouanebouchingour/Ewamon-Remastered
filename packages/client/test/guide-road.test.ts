@@ -4,7 +4,7 @@
  * `EWA_ROAD_LOG=1` prints every leg with its metres and what stands beside the way.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { LEAGUE, STORY, ZONES, badgeFlag, beatDoneFlag, interiorAt, interiorSwitches, interiorTrainers, interiorWarps, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
+import { LEAGUE, RECOLOUR_LAST, RECOLOUR_LIST_FLAG, RECOLOUR_PLACES, STORY, ZONES, badgeFlag, colourFlag, flagsOfCall, beatDoneFlag, interiorAt, interiorSwitches, interiorTrainers, interiorWarps, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LinkDir, ZoneId } from '@ewa/content';
 import { CHALLENGES, RIFT_ORB } from '../src/guide/champion';
 import { hallStep } from '../src/guide/hall';
@@ -67,7 +67,7 @@ function follow(start: { zoneId: ZoneId; x: number; z: number; badges: BadgeId[]
       flags.push(visitedFlag(zoneId));
     }
     const progression: Progression = { badges, trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags, quests: {}, questsClaimed: [], missions: [] };
-    const o = objectiveFor({ progression, inventory: { party: [strong] }, tracked: null, zoneId, step: null });
+    const o = objectiveFor({ progression, inventory: { party: [strong] }, tracked: null, zoneId, step: null, at: { x, z } });
     if (o === null && until === null) return out;
     if (o === null || o.place === null) throw new Error(`the guide has nothing to say in ${zoneId} after ${flags[flags.length - 1]}`);
     const jump = travels ? jumpTo(zoneId, o.place.zoneId, visited) : null;
@@ -126,7 +126,13 @@ function follow(start: { zoneId: ZoneId; x: number; z: number; badges: BadgeId[]
       flags.push(...gym.setsFlags);
     } else if (name !== undefined) flags.push(name.flag);
     else if (o.id === 'road:orb') flags.push(RIFT_ORB.flag);
-    else throw new Error(`the guide asks for ${o.id}`);
+    else if (o.id === 'colour:list') flags.push(RECOLOUR_LIST_FLAG);
+    else if (o.id === 'colour:varn') flags.push(colourFlag(RECOLOUR_LAST));
+    else if (o.id.startsWith('colour:')) {
+      // at a spot: its Ewamon is called back
+      const p = RECOLOUR_PLACES.find((c) => c.zoneId === zoneId)!;
+      flags.push(...flagsOfCall(p, p.spots.findIndex((s) => s.x === o.place!.x && s.z === o.place!.z), new Set(flags)));
+    } else throw new Error(`the guide asks for ${o.id}`);
     out.push({ did: o.id, zoneId, metres: Math.round(metres), zones });
     if (LOG) console.log(`${o.id} · ${o.title} · ${Math.round(metres)} m, ${Math.round(metres / 7)} s at a run, ${zones.join(' > ')}`);
     metres = 0;
@@ -184,7 +190,7 @@ describe('the road from the fourth badge to the title, and on', () => {
     flags: [...heard.flatMap((b) => [...b.set, beatDoneFlag(b.id)]), ...(['mirevale', 'mire_route', 'cinderhold', 'ash_route', 'saltmourn', 'tide_route', 'stormrook', 'galvan_route'] as const).map((v) => visitedFlag(v))],
   };
 
-  it('never leaves the player without a next step until the last name on the Champion\'s road', () => {
+  it('never leaves the player without a next step until the last grey place is in colour again', () => {
     const steps = follow(fourth, null, true);
     const did = steps.map((s) => s.did);
     // the hedge comes back before the Spire, as Wynn says; then the hall, all four, without leaving the capital
@@ -199,6 +205,12 @@ describe('the road from the fourth badge to the title, and on', () => {
     expect(road).toHaveLength(CHALLENGES.length);
     expect(road.map((c) => c.level)).toEqual([...road.map((c) => c.level)].sort((a, b) => a - b));
     expect(road[road.length - 1]!.who).toBe('zeon');
+    // then the grey places: Quill, twenty spots, one place after the other, and Varn
+    const colour = did.slice(did.indexOf('colour:list'));
+    expect(colour).toHaveLength(22);
+    expect([...new Set(colour.slice(1, -1).map((d) => d.split(':')[1]))]).toEqual(RECOLOUR_PLACES.map((p) => p.zoneId));
+    expect(new Set(colour).size).toBe(22);
+    expect(colour[21]).toBe('colour:varn');
     // no step of the story is a march across the world
     for (const s of steps.filter((v) => v.did.startsWith('beat:'))) expect(s.metres, s.did).toBeLessThan(700);
     if (LOG) {

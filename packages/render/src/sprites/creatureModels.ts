@@ -20,6 +20,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BILLBOARD } from './tables.js';
 import type { BillboardUniforms } from './billboard.js';
+import { harvestLook } from '../materials/harvest.js';
 import { evenSkeleton, splitClips } from './creatureRig.js';
 import type { CreatureRigTemplate } from './creatureRig.js';
 
@@ -167,7 +168,7 @@ export function createCreatureModelMaterial(u: BillboardUniforms): MeshStandardN
   const col = attribute('color', 'vec4') as unknown as Node<'vec4'>;
   const albedo = col.rgb;
   const em = col.a;
-  const h = u.harvestLevel.clamp(0, 2).div(2);
+  const h = harvestLook(u.harvestLevel, u.shared);
 
   // shiny palette, hurt flash: as the card
   let c: Node<'vec3'> = hue(albedo, f('hueShift')) as unknown as Node<'vec3'>;

@@ -127,8 +127,10 @@ import { interiorNpcs } from '@ewa/content';
 import { ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk } from '@ewa/content';
 import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../game/windRound';
 import type { RoundFlight } from '../game/windRound';
-import { taleTalk } from '@ewa/content';
+import { RECOLOUR, RECOLOUR_PREFIX, recolourTalk, taleTalk } from '@ewa/content';
 import { judgeTale } from '../game/tales';
+import { judgeColour } from '../game/recolour';
+import { grantCreature } from '../game/adminGrants';
 import { savedCatch } from '../game/savedCatch';
 import type { TaleSitting } from '../game/tales';
 import { purseOpen, RING_FORGE, RING_NOT_YET, ringTalk } from '@ewa/content';
@@ -2013,6 +2015,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (m.kind === 'call') return this.onCallGuild(client, ud, ps);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     if (m.kind === 'npc' && m.targetId.startsWith('tale:')) return this.onTale(client, ud, ps, m.targetId);
+    if (m.kind === 'npc' && m.targetId.startsWith(RECOLOUR_PREFIX)) return this.onColour(client, ud, ps, m.targetId);
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
     const cell = ud.cell ?? cellOf(ps.x, ps.z);
     let tx = target?.x ?? 0;
@@ -2094,6 +2097,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (ringStep !== null) await this.roundFlag(client, [ringStep]);
         const told = taleTalk(npcId, ud.flags)?.sets ?? null;
         if (told !== null) await this.roundFlag(client, [told]);
+        const colour = recolourTalk(npcId, ud.flags)?.sets ?? null;
+        if (colour !== null) await this.roundFlag(client, [colour]);
         for (const s of r.short) this.sendMsg(client, { type: 'toast', level: 'info', text: `Bring ${s.qty} × ${this.itemName(s.item)} to deliver.` });
         return;
       }
@@ -4518,6 +4523,39 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (v.kind === 'none') return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (v.kind === 'far') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
     if (v.kind === 'step') await this.roundFlag(client, [v.flag]);
+  }
+
+  /**
+   * Bringing the colour back (SPEC §3.38): a name called at its spot, or the one that stayed going along. Both are judged again from the saved
+   * flags under the player's own row lock, so two presses in a row, or two tabs, are one circle and one Ewamon.
+   */
+  private async onColour(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, id: string): Promise<void> {
+    const { repos, content } = this.deps;
+    const now = this.now();
+    const at = { zoneId: this.zone.id, id, x: ps.x, z: ps.z };
+    const r = await repos.db.transaction(async (tx) => {
+      await repos.players.lock(tx, ud.playerId);
+      const v = judgeColour({ ...at, flags: new Set(await repos.progress.flags(tx, ud.playerId)), caught: new Set((await repos.progress.dex(tx, ud.playerId)).caught) });
+      if (v.kind === 'called') return { v, took: await this.takeSteps(tx, ud.playerId, v.flags, now), got: null };
+      if (v.kind !== 'joins') return { v, took: null, got: null };
+      const took = await this.takeSteps(tx, ud.playerId, [v.flag], now);
+      const got = await grantCreature(tx, repos, content, ud.playerId, { speciesId: v.species, level: RECOLOUR.friendLevel }, new Date(now));
+      const quest = await advanceQuests(tx, repos, ud.playerId, [
+        { kind: 'dex', caught: await repos.progress.caughtCount(tx, ud.playerId) }, { kind: 'party', size: (await repos.creatures.party(tx, ud.playerId)).length },
+      ], now);
+      await repos.audit.write(tx, { actorId: ud.playerId, action: 'colour.friend', subject: got.creature.id, detail: { zone: v.zoneId, species: v.species, placement: got.placement } }, new Date(now));
+      return { v, took: took === null ? null : { ...took, quest: [...took.quest, ...quest] }, got };
+    });
+    const { v } = r;
+    if (v.kind === 'none') return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (v.kind === 'far') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    if (v.kind === 'list' || v.kind === 'missing') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: v.kind === 'list' ? 'colourList' : 'colourMissing' });
+    if (r.got !== null) {
+      this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: null, creaturesAdded: [toInstance(r.got.creature)], creaturesRemoved: [], creaturesUpdated: [], placement: { [r.got.creature.id]: r.got.placement } });
+    }
+    if (r.took === null) return;
+    this.applyFlags(ud, r.took.fresh);
+    this.sendMsg(client, progressionOnly({ flags: r.took.fresh, ...(r.got !== null ? { dexSeen: [v.species], dexCaught: [v.species] } : {}), ...(r.took.quest.length > 0 ? { questProgress: r.took.quest } : {}) }));
   }
 
   /** Writes the steps the trainer has not taken yet (and `gift`, once, with the first), and tells the client. */

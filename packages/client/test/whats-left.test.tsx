@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BADGE_ORDER, LEAGUE, POSTGAME_FLAG, QUESTS, STORY, beatDoneFlag, towerWeek, towerWeekEnds, visitedFlag, zone as zoneDef } from '@ewa/content';
+import { BADGE_ORDER, LEAGUE, POSTGAME_FLAG, QUESTS, RECOLOUR_FLAG_IDS, RECOLOUR_LAST, RECOLOUR_LIST_FLAG, RECOLOUR_PLACES, STORY, beatDoneFlag, colourFlag, colourSpotFlag, towerWeek, towerWeekEnds, visitedFlag, zone as zoneDef } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { TowerWeekView } from '@ewa/protocol';
 import { CHALLENGES } from '../src/guide/champion';
@@ -31,8 +31,8 @@ const row = (l: ReturnType<typeof ask>, id: string) => l.open.find((r) => r.id =
 describe('what is left', () => {
   it('is a handful of rows, each with something to do next, in lines short enough to read', () => {
     const l = ask();
-    expect(l.open.map((r) => r.id)).toEqual(['road', 'trail', 'tower', 'count', 'people', 'unmet']);
-    for (const r of l.open) { expect(r.line.length, r.line).toBeLessThanOrEqual(170); expect(r.line).toMatch(/\.$/); expect(r.way === null, r.id).toBe(r.id === 'tower'); expect(r.line + r.title).not.toMatch(/undefined|NaN|null/); }
+    expect(l.open.map((r) => r.id)).toEqual(['road', 'colour', 'trail', 'tower', 'count', 'people', 'unmet']);
+    for (const r of l.open) { expect(r.line.length, r.line).toBeLessThanOrEqual(170); expect(r.line).toMatch(/\.$/); expect(r.way === null, r.id).toBe(r.id === 'tower' || r.id === 'colour'); expect(r.line + r.title).not.toMatch(/undefined|NaN|null/); }
     expect(row(l, 'road')).toMatchObject({ count: { value: 0, target: CHALLENGES.length } });
     expect(row(l, 'tower')!.line).toMatch(/^Floor 3 still has a reward for you\. Its keeper is .+, and its rule is ".+"\. Talk to the attendant by the door of the League Hall\. \d days? left\.$/);
     expect(row(l, 'trail')!.line).toBe('Sunjaw has left tracks on Ash Road.'.replace('Ash Road', row(l, 'trail')!.line.match(/on (.*)\.$/)![1]!));
@@ -49,11 +49,34 @@ describe('what is left', () => {
     expect(row(ask({ questsClaimed: ['q11_first_night'] }), 'count')!.title).toBe('Lumyth, the First Morning');
   });
 
+  it('the grey places: Quill first, then who is left at the next place and who has to be caught, then Varn', () => {
+    expect(row(ask(), 'colour')).toMatchObject({ title: 'Bring the colour back', count: { value: 0, target: 5 }, way: null });
+    expect(row(ask({}, { zoneId: 'mirevale' }), 'colour')).toMatchObject({ line: 'Five places are still grey. Talk to Quill in Solenne: he knows how to bring them back.', way: { kind: 'travel', zoneId: 'solenne' } });
+    const on = [...FLAGS, RECOLOUR_LIST_FLAG];
+    expect(row(ask({ flags: on }), 'colour')!.line).toBe('Go to Ash Route and call back Flampling, Embrock, Coalette and Moflame.');
+    // one that has been begun goes first; once the Dex has been read it says who is missing
+    const tide = [...on, colourSpotFlag('tide_route', 0)];
+    expect(row(ask({ flags: tide, dexResearch: {}, dexCaught: ['brookrawl', 'slushpup'] }), 'colour')!.line).toBe('Go to Tide Route and call back Brookrawl, Slushpup and Glowtent. You need to catch Glowtent first.');
+    for (const p of RECOLOUR_PLACES) for (let n = 0; n < 4; n++) {
+      const some = [...on, ...RECOLOUR_PLACES.filter((x) => x !== p).map((x) => colourFlag(x.zoneId)), ...p.spots.flatMap((_, k) => (k < n ? [colourSpotFlag(p.zoneId, k)] : []))];
+      for (const dexCaught of [[], [p.spots[3].species]]) { const r = row(ask({ flags: some, dexResearch: {}, dexCaught }), 'colour')!; expect(r.line.length, r.line).toBeLessThanOrEqual(170); expect(r.line).not.toMatch(/undefined/); expect(r.count).toEqual({ value: 4, target: 5 }); }
+    }
+    expect(row(ask({ flags: [...on, ...RECOLOUR_PLACES.map((p) => colourFlag(p.zoneId))] }), 'colour')).toMatchObject({ line: 'All five places are in colour again. Go to Varn at the Umbral Observatory, the last grey place.', count: { value: 5, target: 5 } });
+    // nothing about it before the story is over, and its quests are no second row
+    expect(row(ask({ flags: FLAGS.filter((f) => f !== 'new_column') }), 'colour')).toBeUndefined();
+    const over = ask({ flags: [...FLAGS, ...RECOLOUR_FLAG_IDS] });
+    expect(row(over, 'colour')).toBeUndefined();
+    expect(over.done).toContain('the grey places, all in colour again');
+    const begun = Object.fromEntries(RECOLOUR_PLACES.map((p) => [p.quest, { list: { count: 1, done: true } }]));
+    expect(row(ask({ flags: on, quests: begun, questsClaimed: QUESTS.filter((q) => begun[q.id] === undefined && q.id !== 'q11_first_night').map((q) => q.id) }), 'people')).toBeUndefined();
+    expect(colourFlag(RECOLOUR_LAST)).toBe('colour:umbral_observatory');
+  });
+
   it('what is finished steps back into one line', () => {
     const all = SPECIES_BY_DEX.map((s) => s.id);
-    const l = ask({ flags: [...FLAGS, ...CHALLENGES.map((c) => c.flag)], questsClaimed: QUESTS.map((q) => q.id), dexSeen: all, dexCaught: all }, { tower: week(5), trail: trail({ caught: true, zoneId: null }) });
+    const l = ask({ flags: [...FLAGS, ...RECOLOUR_FLAG_IDS, ...CHALLENGES.map((c) => c.flag)], questsClaimed: QUESTS.map((q) => q.id), dexSeen: all, dexCaught: all }, { tower: week(5), trail: trail({ caught: true, zoneId: null }) });
     expect(l.open).toEqual([]);
-    expect(l.done).toHaveLength(6);
+    expect(l.done).toHaveLength(7);
   });
 
   it('names one stranger a day, where they really live', () => {

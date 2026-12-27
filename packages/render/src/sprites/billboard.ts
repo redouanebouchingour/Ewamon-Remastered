@@ -35,6 +35,7 @@ import {
 } from 'three/tsl';
 import type { BattlerPose, ShinyPalette, SpriteDescriptor, SpriteFrame, TypeName } from '../contracts.js';
 import type { HarvestLevel } from '../descriptors.js';
+import { harvestLook, type SharedUniforms } from '../materials/harvest.js';
 import { LAYERS } from '../descriptors.js';
 import {
   AtlasCache, assertSingleBudget, browserDecoder, disposeAtlasTextures, infoOvercountBytes, loadAtlasTextures, loadSingleTextures,
@@ -67,6 +68,7 @@ export interface SpritePool {
 /** Pool uniforms: the verbatim two plus the lean and the scaled animation clock (documented additions). */
 export interface BillboardUniforms {
   readonly harvestLevel: UniformNode<'float', number>;
+  readonly shared?: SharedUniforms;
   readonly cameraYaw: UniformNode<'float', number>;
   /** Lean of the card toward the camera (radians about the foot line), `leanFraction × camera pitch-down`. */
   readonly cameraLean: UniformNode<'float', number>;
@@ -138,7 +140,7 @@ export function createBillboardMaterial(tex: AtlasTextures, u: BillboardUniforms
   const a = texture(tex.albedo, uvRect);
   const n = texture(tex.normal, uvRect);
   const em = texture(tex.emissive, uvRect).r;
-  const h = u.harvestLevel.clamp(0, 2).div(2);
+  const h = harvestLook(u.harvestLevel, u.shared);
 
   // palette (shiny): 4 per-object values (never re-baked pixels, Pillar 6)
   let c: Node<'vec3'> = hue(a.rgb, f('hueShift')) as unknown as Node<'vec3'>;
@@ -203,7 +205,7 @@ export function createBillboardMaterial(tex: AtlasTextures, u: BillboardUniforms
 /** §10.4.7 — the one contact-decal material shared by every billboard. */
 export function createDecalMaterial(u: BillboardUniforms): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial();
-  const h = u.harvestLevel.clamp(0, 2).div(2);
+  const h = harvestLook(u.harvestLevel, u.shared);
   m.colorNode = vec4(0, 0, 0, 1);
   m.opacityNode = smoothstep(B.decalOuter, B.decalInner, length(uv().sub(0.5))).mul(B.decalOpacity).mul(oneMinus(h)).mul(f('shade'));
   m.transparent = true;
@@ -251,6 +253,8 @@ export interface BillboardPoolOptions {
   readonly decoder?: AtlasDecoder;
   /** Share the material library's `harvestLevel` uniform (one write reaches every material, §10.0.3 rule 6). */
   readonly harvestLevel?: UniformNode<'float', number>;
+  /** With it a creature is grey or not by where it stands (the wave and the circles of colour, §10.7.18), not by the zone alone. */
+  readonly shared?: SharedUniforms;
   /** Eager GPU upload (`renderer.initTexture`) so the first frame after a bind uploads nothing. */
   readonly upload?: (t: Texture) => void;
   /** Camera whose direction drives `cameraYaw` / `cameraLean`. */
@@ -337,6 +341,7 @@ export class BillboardPool implements SpritePool {
   constructor(o: BillboardPoolOptions = {}) {
     this.uniforms = {
       harvestLevel: o.harvestLevel ?? uniform(0).setName('ewaSpriteHarvest'),
+      ...(o.shared !== undefined ? { shared: o.shared } : {}),
       cameraYaw: uniform(0).setName('ewaCameraYaw'),
       cameraLean: uniform(0).setName('ewaCameraLean'),
       animTime: uniform(0).setName('ewaSpriteTime'),

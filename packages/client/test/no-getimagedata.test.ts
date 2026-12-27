@@ -26,7 +26,7 @@ const ROOTS = {
  * The only writers of 2D pixel buffers, each with its reason. Neither reads pixels back and neither touches a sprite.
  * - client world/minimapDraw.ts (Phase C3): `createImageData` + `putImageData` once per zone to paint the minimap base
  *   from the heightfield (walkable / water / height shading); the 4 Hz tick only blits it.
- * - client screens/MapScreen.tsx (2026-12-21): `createImageData` + `putImageData` once per open to show the world map's
+ * - client screens/MapScreen.tsx (2026-12-21): `createImageData` + `putImageData` once per open, and when a grey place gets its colour back, to show the world map's
  *   region art (`data/regionMap.ts` paints land, sea and terrain from noise and the zone layout, no sprite involved).
  */
 const PIXEL_WRITERS = new Set(['client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);

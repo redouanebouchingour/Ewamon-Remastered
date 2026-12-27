@@ -9,11 +9,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
-import { ZONES, interiorWarps, interiorsFor, utopiaCampFlag, visitedFlag } from '@ewa/content';
+import { RECOLOUR_LIST_FLAG, RECOLOUR_PLACES, ZONES, colourFlag, colourSpotFlag, interiorWarps, interiorsFor, utopiaCampFlag, visitedFlag } from '@ewa/content';
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
 import { MAP_LINKS, MAP_NODES, campsFound, canTravelTo, visitedSet } from '../src/data/worldMap';
-import { REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../src/data/regionMap';
+import { NO_ZONE, REGION_H, REGION_SPOTS, REGION_W, REGION_ZONES, greyOf, greyRegion, paintRegion } from '../src/data/regionMap';
 import { nextPlace } from '../src/screens/MapScreen';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
@@ -143,6 +143,61 @@ describe('world map model', () => {
     expect(paintRegion()).toBe(art); // painted once
   });
 
+  // how much colour a pixel has: the widest gap between its three channels
+  const chroma = (px: Uint8ClampedArray, i: number): number => Math.max(px[i * 4]!, px[i * 4 + 1]!, px[i * 4 + 2]!) - Math.min(px[i * 4]!, px[i * 4 + 1]!, px[i * 4 + 2]!);
+  const pixels = (id: string): number[] => { const z = REGION_ZONES.indexOf(id as (typeof REGION_ZONES)[number]); return [...paintRegion().zoneOf.keys()].filter((i) => paintRegion().zoneOf[i] === z); };
+  const mean = (px: Uint8ClampedArray, at: readonly number[]): number => at.reduce((n, i) => n + chroma(px, i), 0) / at.length;
+  const drawn = (...flags: string[]): Uint8ClampedArray => greyRegion(paintRegion(), greyOf(new Set(flags)));
+
+  it('the region says whose land each pixel is: every zone has some, round its own marker, and the open sea is nobody\'s', () => {
+    const { zoneOf } = paintRegion();
+    expect(zoneOf).toHaveLength(REGION_W * REGION_H);
+    for (const [n, id] of REGION_ZONES.entries()) {
+      expect(pixels(id).length, id).toBeGreaterThan(60);
+      expect(zoneOf[REGION_SPOTS[id].y * REGION_W + REGION_SPOTS[id].x], id).toBe(n);
+    }
+    expect(zoneOf[0]).toBe(NO_ZONE);
+  });
+
+  it('a grey place loses its colour, a fading one part of it; one that was brought back has all of it, and nothing else changes', () => {
+    const art = paintRegion();
+    const before = Uint8ClampedArray.from(art.data);
+    const px = drawn('beat:first_harvest:done');
+    expect(art.data).toEqual(before); // a copy
+    const share = (id: string, of = px): number => mean(of, pixels(id)) / mean(art.data, pixels(id));
+    for (const id of ['ash_route', 'umbral_observatory']) expect(share(id), id).toBeLessThan(0.3);
+    for (const id of ['tide_route', 'galvan_route', 'marrowdig', 'hollow_route']) { expect(share(id), id).toBeLessThan(0.6); expect(share(id), id).toBeGreaterThan(0.25); }
+    for (const id of ['mirevale', 'ewa_utopia', 'solenne', 'the_rift']) expect(share(id), id).toBeGreaterThan(0.9);
+    const back = drawn('beat:first_harvest:done', colourFlag('ash_route'), colourFlag('tide_route'));
+    for (const id of ['ash_route', 'tide_route']) expect(share(id, back), id).toBeGreaterThan(0.93);
+    expect(share('marrowdig', back)).toBeCloseTo(share('marrowdig'), 5);
+    expect(drawn('beat:first_harvest:done', ...[...RECOLOUR_PLACES.map((p) => p.zoneId), 'umbral_observatory'].map(colourFlag))).toEqual(before);
+  });
+
+  it('the border of a grey place is a few pixels of both, never a line', () => {
+    const { data, zoneOf } = paintRegion();
+    const px = drawn();
+    const mine = REGION_ZONES.indexOf('umbral_observatory');
+    const changed = (i: number): boolean => px[i * 4] !== data[i * 4] || px[i * 4 + 1] !== data[i * 4 + 1] || px[i * 4 + 2] !== data[i * 4 + 2];
+    // how far each pixel near the Observatory is from the other side
+    const near = (i: number, inside: boolean): number => {
+      const x = i % REGION_W; const y = (i - x) / REGION_W; let best = Infinity;
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if ((zoneOf[(y + dy) * REGION_W + x + dx] === mine) !== inside) best = Math.min(best, Math.hypot(dx, dy));
+      return best;
+    };
+    const land = [...zoneOf.keys()].filter((i) => { const x = i % REGION_W; const y = (i - x) / REGION_W; return Math.hypot(x - 158, y - 62) < 24; });
+    const inEdge = land.filter((i) => zoneOf[i] === mine && near(i, true) <= 2);
+    const outEdge = land.filter((i) => zoneOf[i] === NO_ZONE && near(i, false) <= 2);
+    for (const [name, edge] of [['inside', inEdge], ['outside', outEdge]] as const) {
+      const part = edge.filter(changed).length / edge.length;
+      expect(part, name).toBeGreaterThan(0.1);
+      expect(part, name).toBeLessThan(0.9);
+    }
+    // and further in than the edge every pixel is grey, further out none is
+    for (const i of land) if (zoneOf[i] === mine && near(i, true) > 5) expect(chroma(px, i)).toBeLessThan(12);
+    for (const i of land) if (zoneOf[i] === NO_ZONE && near(i, false) > 5 && near(i, false) !== Infinity) expect(changed(i)).toBe(false);
+  });
+
   it('the arrow keys move the cursor to the nearest place that way', () => {
     expect(nextPlace('mirevale', 'ArrowRight')).toBe('mire_route');
     expect(nextPlace('mirevale', 'ArrowLeft')).toBeNull();
@@ -209,6 +264,37 @@ describe('/play/map', () => {
     await screen.findByTestId('playshell', {}, { timeout: 15000 });
     fireEvent.keyDown(window, { code: 'KeyM', key: 'm' });
     await waitFor(() => expect(router.state.location.pathname).toBe('/play/map'));
+  }, 30_000);
+});
+
+describe('the grey places on the map', () => {
+  const open = async (flags: string[]) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.replace(/^\/api/, '').startsWith('/me') ? json(meFixture({ flags: [...FLAGS, ...flags], badges: ['bloom'] })) : respond(url))));
+    render(<RouterProvider router={createMemoryRouter(routes as RouteObject[], { initialEntries: ['/play/map'] })} />);
+    const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
+    const card = within(panel).getByRole('complementary', { name: 'Selected place' });
+    const read = (name: string): string => { fireEvent.click(within(panel).getByRole('button', { name })); return card.textContent!; };
+    return { panel, read };
+  };
+
+  it('counts them from the last scene in Solenne on, and the card says how far each of them is', async () => {
+    const { panel, read } = await open(['new_column', RECOLOUR_LIST_FLAG, colourFlag('ash_route'), colourSpotFlag('tide_route', 1), colourSpotFlag('tide_route', 3)]);
+    expect(panel.textContent).toContain('Colour back in 1 of 5 places');
+    expect(read('Tide Route')).toContain('2 of 4 Ewamon called back');
+    expect(read('Marrowdig')).toContain('0 of 4 Ewamon called back');
+    expect(read('Ash Route')).toContain('In full colour again');
+    expect(read('Umbral Observatory')).toContain('Bring back the other five first');
+    for (const other of ['Mirevale', 'The Rift Below']) expect(read(other), other).not.toContain('Colour');
+  }, 30_000);
+
+  it('says nothing before that, and stops counting once the Observatory is back too', async () => {
+    const early = await open([]);
+    expect(early.panel.textContent).not.toContain('Colour back');
+    expect(early.read('Tide Route')).not.toContain('called back');
+    cleanup();
+    const done = await open(['new_column', RECOLOUR_LIST_FLAG, ...[...RECOLOUR_PLACES.map((p) => p.zoneId), 'umbral_observatory'].map(colourFlag)]);
+    expect(done.panel.textContent).not.toContain('Colour back');
+    expect(done.read('Umbral Observatory')).toContain('In full colour again');
   }, 30_000);
 });
 

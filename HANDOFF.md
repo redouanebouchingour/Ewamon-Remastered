@@ -5,6 +5,15 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## Bring the colour back (2026-12-27, not released yet)
+
+- Read `.design/recolour.md`: after the title a Champion restores the five places the story leaves grey, four names a place, and Varn the last one. SPEC §3.38, §10.7.18, §20.4.21, §30.3.18.
+- All of it is flags (`colour:*`): no table, no migration, no story beat, nothing in `ZoneDef`. Places, names and words are content `data/recolour.ts`; `recolourProblems` walks it from the list to the end and says
+  when somebody the player has to speak to is not there (`npcIsHere`: Varn leaves in Act 3 and comes back for this).
+- Render: `setHarvestCircles` (three lasting circles in the grey shader), and creatures now follow the wave and the circles too. It costs nothing that can be measured on the Intel laptop at low.
+- To play it: `seed:progression act3c <name>`, then give the Dex the species (`dex_entries.caught_at`) and put the trainer at a spot with SQL while logged out; a session that just closed saves its place over yours for some 25 seconds.
+- Not done: the voices of the six scenes, a real phone, and the release's "what is new" card.
+
 **v0.8.29 (`39ddb90b`) is on ewamon.com since 27 December 2026, 20:20:** the words below, Voltaura, and the creature sprites without the generator's watermark. All tests, lint, the
 build and the whole story walk were green on exactly that tree. The deploy took a minute and a half; the server did not answer for some seconds while it was replaced.
 

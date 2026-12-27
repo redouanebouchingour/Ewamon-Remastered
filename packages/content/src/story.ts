@@ -3,6 +3,7 @@
  */
 import type { HarvestState, StoryBeat, ZoneDef, ZoneId } from './types';
 import { LEAGUE_STORY_GATES } from './data/league';
+import { colourFlag } from './data/recolour';
 import { STORY } from './data/story';
 import { ZONES } from './data/zones';
 import { mustParseDreamZoneId, isDreamZoneId } from './dreamrift';
@@ -39,7 +40,8 @@ export function nextStoryBeat(zoneId: ZoneId, flags: ReadonlySet<string>): Story
 
 /**
  * The player's effective HarvestState for a zone: the LAST beat in STORY order whose `harvest.zoneId === zoneId`
- * and whose done flag is in `flags` wins; otherwise the zone's content default.
+ * and whose done flag is in `flags` wins; otherwise the zone's content default. A place whose colour a Champion brought back
+ * (data/recolour.ts, `colour:<zone>`) is intact, whatever the story did to it.
  */
 export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): HarvestState {
   const zone = ZONE_BY_ID.get(zoneId);
@@ -50,6 +52,7 @@ export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): Har
     return 'thinning';
   }
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
+  if (flags.has(colourFlag(zoneId))) return 'intact';
   let state: HarvestState = zone.harvestState;
   for (const beat of STORY) {
     if (beat.harvest !== null && beat.harvest.zoneId === zoneId && flags.has(beatDoneFlag(beat.id))) {

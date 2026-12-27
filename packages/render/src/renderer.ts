@@ -43,7 +43,7 @@ import {
   ALL_EFFECTS, LAYERS, type Backend, type BudgetCounts, type BudgetPass, type EffectsFlags, type HarvestLevel, type RenderCaps,
   type RenderStats, type WeatherKind,
 } from './descriptors.js';
-import { toHarvestLevel } from './materials/harvest.js';
+import { HARVEST_CIRCLES, circleShare, toHarvestLevel } from './materials/harvest.js';
 import { countMaterials, createMaterialLibrary, MaterialBudget, type MaterialLibrary } from './materials/library.js';
 import { SURFACES, SURFACE_IDS } from './materials/surfaces.js';
 import { WATER_DEPTH_ATTRIBUTE } from './materials/graph.js';
@@ -249,6 +249,8 @@ export interface Renderer {
   harvestLevel?(): HarvestLevel;
   /** §10.7.11: `level` spreading `radius` m round (x, z) over the look the zone has (absent on fakes). */
   setHarvestWave?(level: HarvestLevel, x: number, z: number, radius: number): void;
+  /** §10.7.18: the circles of colour that stand in this zone (at most three; an empty list = none). Kept until the next zone or the next call. */
+  setHarvestCircles?(circles: readonly HarvestCircle[]): void;
   /** §10.3.3: how many of the night's stars are left, 0..1 (1 = all). Absent on fakes. */
   setStars?(share: number): void;
   /** §10.7.11: a cutscene films the zone at eye level: full models further out, a plain lens (`setSceneLens`). Absent on fakes. */
@@ -383,6 +385,9 @@ export interface HostContext {
 const HARVEST_WAVE_SKY_M = 110;
 /** How long the sky and the lamps take over what a wave left them to go when it lands. */
 const HARVEST_SETTLE_MS = 1200;
+/** How fast the sky follows into a circle of colour (ms), and how much of the zone's grey it gives up there. */
+const CIRCLE_SKY_MS = 600;
+const CIRCLE_SKY_SHARE = 0.85;
 /** The LOD distance multiplier while a cutscene films at eye level (§10.7.11). */
 export const SCENE_LOD_SCALE = 3;
 /** The adventure view: LOD distances times this on top of the preset's own (the far half of the picture is 40 to 120 m away). */
@@ -609,6 +614,9 @@ type CreateObjectPipeline = (
 const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObjectPipeline?: CreateObjectPipeline })._createObjectPipeline;
 
 /** What `ZoneSystem.prepare` takes from the renderer (Handover II: the sliced build's controls). */
+/** A circle of colour in a grey zone (§10.7.18): the ground point and how far it reaches (m). */
+export interface HarvestCircle { readonly x: number; readonly z: number; readonly r: number }
+
 interface PrepareOptions { readonly focus?: { readonly x: number; readonly z: number } | null; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void; /** between an eager build's slices (default `nextSlice`) */ readonly wait?: () => Promise<void> }
 
 /** A zone being prepared off-scene (handover (b)): its build, its compile run and when that run ends. */
@@ -766,6 +774,9 @@ class RendererHost implements Renderer, HostContext {
   private scale = 1;
   private playback = 1;
   private harvest: HarvestLevel = 0;
+  /** the circles of colour of this zone (§10.7.18), and how much of their colour is over the lens now */
+  private circles: readonly HarvestCircle[] = [];
+  private circleOver = 0;
   private waveAt: { readonly level: HarvestLevel; readonly share: number; readonly lamps: number } | null = null;
   private harvestSettle: { readonly from: number; readonly to: number; k: number } | null = null;
   private sceneMode = false;
@@ -1949,6 +1960,27 @@ class RendererHost implements Renderer, HostContext {
     this.waveAt = r > 0 ? { level: lv, share, lamps } : null;
   }
 
+  /**
+   * §10.7.18: circles of colour that stay in a grey zone. Inside one everything is as it was, its lamps burn, and the sky is blue over whoever
+   * stands in it. Uniform writes only.
+   */
+  setHarvestCircles(circles: readonly HarvestCircle[]): void {
+    this.circles = circles.slice(0, HARVEST_CIRCLES);
+    this.materials.uniforms.harvestCircles?.forEach((u, i) => { const c = this.circles[i]; u.value.set(c?.x ?? 0, c?.z ?? 0, Math.max(0, c?.r ?? 0), 0); });
+    this.lighting.setPunctualLit(this.circles.length === 0 ? null : (x, z) => circleShare(this.circles, x, z));
+    if (this.circles.length === 0 && this.circleOver > 0) { this.circleOver = 0; if (this.waveAt === null && this.harvestSettle === null) this.sky.setHarvestShare(this.harvest / 2); }
+  }
+
+  /** The sky follows whoever walks into a circle of colour or out of one, over a second or so. */
+  private skyOverCircles(dtMs: number): void {
+    if (this.circles.length === 0 || this.waveAt !== null || this.harvestSettle !== null || this.harvest === 0) return;
+    const focus = (this.camera.focus as Vector3 | undefined) ?? _focusFallback;
+    const to = circleShare(this.circles, focus.x, focus.z);
+    if (Math.abs(to - this.circleOver) < 0.002) return;
+    this.circleOver += (to - this.circleOver) * Math.min(1, dtMs / CIRCLE_SKY_MS);
+    this.sky.setHarvestShare((this.harvest / 2) * (1 - CIRCLE_SKY_SHARE * this.circleOver));
+  }
+
   /** The last of a wave's change in the sky and the lamps, over `HARVEST_SETTLE_MS` after it landed. */
   private settleHarvest(dtMs: number): void {
     const s = this.harvestSettle;
@@ -2156,6 +2188,7 @@ class RendererHost implements Renderer, HostContext {
       setOcclusion(occ, this.camera3.position, focus, occlusionStrength(shot, rig.firstPersonActive === true), rig.adventureBlend ?? 0);
     }
     this.settleHarvest(dt);
+    this.skyOverCircles(dt);
     // (2) day cycle: uniforms only (+ PMREM re-bake when due)
     this.materials.uniforms.windTime.value += scaled / 1000;
     this.renderClockS += scaled / 1000;

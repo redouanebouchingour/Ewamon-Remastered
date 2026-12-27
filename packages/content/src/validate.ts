@@ -9,6 +9,8 @@ import { RING_FLAG_IDS } from './data/ringForge';
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { lineProblems } from './nightLine';
 import { homewardProblems } from './homeward';
+import { RECOLOUR_FLAG_IDS } from './data/recolour';
+import { recolourProblems } from './recolour';
 import { ringProblems } from './ringForge';
 import { roundProblems } from './windRound';
 import { TALE_FLAG_IDS } from './data/tales';
@@ -254,7 +256,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   setFlags.add('utopia:wishgranted');
   for (const c of UTOPIA_CAMPS) setFlags.add(utopiaCampFlag(c.id));
   // the bells of Skyrend: the room writes each step (quest q18)
-  for (const f of [...ROUND_FLAG_IDS, ...RING_FLAG_IDS, ...LINE_FLAG_IDS, ...HOMEWARD_FLAG_IDS]) setFlags.add(f);
+  for (const f of [...ROUND_FLAG_IDS, ...RING_FLAG_IDS, ...LINE_FLAG_IDS, ...HOMEWARD_FLAG_IDS, ...RECOLOUR_FLAG_IDS]) setFlags.add(f);
   for (const p of roundProblems()) err(`skyrend bells: ${p}`);
   // the side stories: the room writes each step
   for (const f of TALE_FLAG_IDS) setFlags.add(f);
@@ -262,6 +264,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const p of ringProblems()) err(`cinderhold rings: ${p}`);
   for (const p of lineProblems()) err(`stormrook night line: ${p}`);
   for (const p of homewardProblems()) err(`vesperveil walk home: ${p}`);
+  for (const p of recolourProblems()) err(`bring the colour back: ${p}`);
   {
     // every landmark and star stone stands on reachable ground in the playable field
     const uh = getZoneSurface('ewa_utopia').heightfield;

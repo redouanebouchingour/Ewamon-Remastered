@@ -1418,3 +1418,7 @@ The first build in a fresh process, before the engine has compiled the code, tak
 - The static stands at (78, 78) on galvan_route, more than 60 m from vespera and raikitsune. A static feeds the sculpt's clearings, yet this spot moves nothing: the zone's heightfield is byte-identical.
 - It takes dex 181 (its place in the legacy rows, before voidraxis). 194 species, 96 families, 202 moves, 11 statics, 17 legendary flags; `ach_dex_130` asks for 194.
 - It is not a roamer: a new row in `ROAMERS` would change which season is whose.
+
+## Bring the colour back (2026-12-27, SPEC §3.38)
+
+`recolourProblems` checks more than positions: it walks the story from all beats done to the end and asks at each step whether the person is there. The first version sent the player to Varn, who had left the Observatory in Act 3, and no test saw it.

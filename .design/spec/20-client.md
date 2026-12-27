@@ -737,6 +737,13 @@ to climb down mid-air.
 
 `world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
 
+### 20.4.21 Bring the colour back <!-- added 2026-12-27: bring the colour back -->
+
+`scene/RecolourViews.ts` (§3.38, §10.7.18). At a spot not called yet the species stands as a pale shape (dissolve 0.42, glow 0.8), at least 1.25 m tall, with the light over it and `E` "Call back the <species>". The step comes from the server; a refusal
+(`colourList`, `colourMissing`) is said in the dialogue box in the words of content. A call: the shape becomes whole in 0.9 s, its circle opens from 0.45 s on in 2.6 s. The fourth: the wave sets out after 1.5 s at 24 m/s over 190 m; until it is
+over `holding` is true and `SceneDirector` leaves the zone's look alone (`colourOnItsWay`), then `setHarvest('intact')` and the scene `colour_<zone>` once. No circles while a cutscene is open. Varn's step is taken at the end of her scene, or by her
+lines when it cannot play. The world map draws a place without its colour while `harvestStateFor` says so.
+
 ### 20.4.20 The walk home <!-- added 2026-12-25: the walk home -->
 
 `scene/HomewardViews.ts` owns it (spine §3.37). `E` at the hook turns one's back on the lantern; `E` at a cord reads it, or asks there while somebody is behind the player. Between two words of the room the client walks the lantern with the same `homewardStep` and draws it a little after; when the candle turns, and that somebody looked round, is only ever the room's to say. Other people's lanterns are walked the same way behind where the room has them. At the right door the lantern goes to the hook on the cord in 1.5 s and the first time the scene `vesperveil_home` follows.

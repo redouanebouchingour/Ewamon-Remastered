@@ -12,11 +12,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { SHADOW_MAX, allZones } from '@ewa/content';
+import { RECOLOUR_PLACES, SHADOW_MAX, allZones, placesBack } from '@ewa/content';
 import type { Biome, LinkDir, UtopiaCamp, ZoneId } from '@ewa/content';
 import type { BadgeId } from '@ewa/protocol';
 import { BADGE_GLYPH } from '../data/badgeIcon';
-import { CAMP_SPOTS, REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../data/regionMap';
+import { CAMP_SPOTS, REGION_H, REGION_SPOTS, REGION_W, greyOf, greyRegion, paintRegion } from '../data/regionMap';
+import { colourLine, recolourOpen } from '../guide/recolour';
 import { useGuideStore } from '../guide/state';
 import { jumpTo } from '../guide/zones';
 import { KIND_LABEL, MAP_LINKS, MAP_NODES, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
@@ -24,6 +25,7 @@ import type { MapNode } from '../data/worldMap';
 import { apiFetch } from '../net/api';
 import { speciesName } from '../data/content';
 import { getWorldSession } from '../net/WorldSession';
+import { storyFlagSet } from '../scene/dialogue';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
 import { useTouchView } from '../touch/device';
@@ -122,8 +124,8 @@ export function nextPlace(from: ZoneId, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLef
   return best;
 }
 
-/** The painted region, drawn once into a canvas the size of the art (CSS scales it up, nearest-neighbour). */
-function RegionCanvas() {
+/** The painted region in a canvas the size of the art (CSS scales it up, nearest-neighbour), the places that are grey for this player without their colour. */
+function RegionCanvas({ grey }: { readonly grey: readonly number[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -137,9 +139,9 @@ function RegionCanvas() {
     if (ctx === null) return;
     const art = paintRegion();
     const img = ctx.createImageData(art.width, art.height);
-    img.data.set(art.data);
+    img.data.set(greyRegion(art, grey));
     ctx.putImageData(img, 0, 0);
-  }, []);
+  }, [grey]);
   return <canvas ref={ref} className={s.canvas} width={REGION_W} height={REGION_H} aria-hidden />;
 }
 
@@ -168,6 +170,8 @@ function WorldMap({ close }: { readonly close: () => void }) {
   const inArena = useArenaStore((st) => st.inArena);
   const inBattle = battling || inArena;
   const visited = visitedSet(flags, current);
+  const story = useMemo(() => storyFlagSet(flags, earned), [flags, earned]);
+  const grey = useMemo(() => greyOf(story), [story]);
   // honor shapes the world: this season's shadowed zones (a failed read shows none)
   const [shadows, setShadows] = useState<ReadonlyMap<string, number>>(new Map());
   // the season's roamer: the route this trainer's own trail of it leads over (none once they caught it)
@@ -228,7 +232,12 @@ function WorldMap({ close }: { readonly close: () => void }) {
       <div className={s.layout}>
         <div className={s.mapCol}>
           <div className={s.frame}>
-            <RegionCanvas />
+            <RegionCanvas grey={grey} />
+            {recolourOpen(story) && (
+              <p className={s.colour}>
+                Colour back in {placesBack(story)} of {RECOLOUR_PLACES.length} places
+              </p>
+            )}
             <span className={s.compass} aria-hidden>
               <span className={s.compassNeedle} />N
             </span>
@@ -321,6 +330,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
           shadow={shadows.get(node.id) ?? 0}
           roamer={roamer !== null && roamer.zoneId === node.id ? roamer.name : null}
           goal={node.id === goal ? objective!.title : null}
+          colour={colourLine(node.id, story)}
           camps={visited.has(node.id) ? campsFound(node, flags) : []}
           canTravel={!inBattle && canTravelTo(node, visited, current)}
           near={inBattle || current === null || node.kind === 'town' ? null : (jumpTo(current, node.id, visited)?.town ?? null)}
@@ -342,6 +352,7 @@ function PlaceCard({
   shadow,
   roamer,
   goal,
+  colour,
   camps,
   canTravel,
   near,
@@ -360,6 +371,8 @@ function PlaceCard({
   readonly roamer: string | null;
   /** what the guide leads to here (null elsewhere) */
   readonly goal: string | null;
+  /** a place the Office left grey: how far its colour is back (null elsewhere, and before the title) */
+  readonly colour: string | null;
   /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
   readonly camps: readonly UtopiaCamp[];
   readonly canTravel: boolean;
@@ -388,6 +401,12 @@ function PlaceCard({
       )}
 
       <dl className={s.facts}>
+        {colour !== null && (
+          <div className={s.fact}>
+            <dt>Colour</dt>
+            <dd>{colour}</dd>
+          </div>
+        )}
         {n.kind === 'town' && (
           <div className={s.fact}>
             <dt>Services</dt>

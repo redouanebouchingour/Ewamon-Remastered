@@ -2166,3 +2166,7 @@ What holds, and where it is kept. Tests: `fair-play.test.ts` (REST), `fair-play-
 - **By `ps.angle`**, the heading the movement code keeps. In first person that is where the feet go, not where the mouse looks.
 - What was heard tonight and whether the walk is still a clean one lives in `tonight`, per trainer, in memory: another shard or a restart forgets it, the walk itself is in the database.
 - The test drives the keeper with a clock of its own; only the last case waits for real seconds.
+
+## Bring the colour back (2026-12-27, SPEC §30.3.18)
+
+No message of its own: `interact` with a `colour:` id. `judgeColour` runs on the flags and the Dex read inside the transaction, after the player's row lock, not on the room's copy, so two tabs cannot both take the Ewamon that stayed.

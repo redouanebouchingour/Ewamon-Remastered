@@ -4,7 +4,7 @@
  * keys and the announcements read this: the server refuses nothing for it, a link into a panel always works, and an
  * account made before `UNLOCKS_SINCE` has everything open, so no save loses a panel it uses.
  */
-import { BIKE_ITEM, BIKE_PRICE, POSTGAME_FLAG } from '@ewa/content';
+import { BIKE_ITEM, BIKE_PRICE, POSTGAME_FLAG, RECOLOUR_LAST, colourFlag } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { IconName } from '../ui/Icon';
 import type { Inventory, Profile, Progression } from '../state/session';
@@ -85,6 +85,7 @@ export const POINTERS: readonly Pointer[] = [
   // the second half (.design/third-hour.md): a new thing on every stretch, and three as the credits end
   { id: 'tutors', label: 'Lessons', icon: 'shop', when: (f) => f.visited('vesperveil'), until: 7, line: 'The lantern-maker in Vesperveil can teach your Ewamon moves they do not learn by themselves. The roost-keeper in Skyrend knows four more.', to: null },
   { id: 'roamer', label: 'A legendary Ewamon on the road', icon: 'star', when: (f) => f.badges >= 6, until: 7, line: 'A legendary Ewamon walks the routes this season and leaves tracks. The map shows you on which road. Find three tracks, and you find the Ewamon.', to: '/play/map' },
+  { id: 'colour', label: 'Five places are still grey', icon: 'map', when: (f) => f.flag('new_column') && !f.flag(colourFlag(RECOLOUR_LAST)), until: 8, line: 'You can bring their colour back. Talk to Quill in Solenne: he knows which Ewamon used to live there. The map shows you which places are grey.', to: '/play/map' },
   { id: 'champion', label: "The Champion's road", icon: 'trophy', when: (f) => f.flag('rift_seen'), until: 8, line: 'Legendary Ewamon have woken up, and all the gym leaders have stronger teams now. The guide takes you to them one by one. This page shows what is left.', to: '/play/champion' },
   { id: 'tower', label: 'The battle tower', icon: 'sword', when: (f) => f.flag('rift_seen'), until: 8, line: 'Talk to the attendant by the door of the League Hall. The tower has five floors, you take three Ewamon at Lv 50, and the opponents change every week.', to: null },
   { id: 'witness', label: 'Catch a hundred Ewamon', icon: 'dex', when: (f) => f.flag('rift_seen'), until: 8, line: 'When you have caught a hundred, an Ewamon can come to the Eclipse Shrine that nobody has seen for three hundred years. Quests tells you what else you need.', to: '/play/quests' },

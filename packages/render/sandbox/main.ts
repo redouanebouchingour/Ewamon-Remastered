@@ -435,6 +435,7 @@ async function main(): Promise<void> {
     programsAtLoad = programCodes(r);
     console.info(`[sandbox] loaded ${zoneId} in ${(performance.now() - t0).toFixed(0)} ms`, zoneHandle.info);
     rig.setFocus(fx, zoneHandle.collider.sampleClamped(fx, fz), fz);
+    if (params.get('circles') !== null) r.setHarvestCircles?.(params.get('circles')!.split(';').map((c) => { const [x, z, cr] = c.split(',').map(Number); return { x: x!, z: z!, r: cr! }; }));
     if (interior && zoneHandle.interiors) {
       zoneHandle.interiors.setActive(interior.id);
       zoneHandle.interiors.setView(((interior.yaw * 180) / Math.PI + 90 * (Number(params.get('h') ?? 0) & 3)) * (Math.PI / 180));
@@ -614,6 +615,8 @@ async function main(): Promise<void> {
     setTime: (h: number) => { hours = h; r.setTimeOfDay(h / 24); (document.getElementById('time') as HTMLInputElement).value = String(h); },
     setReducedEffects: (on: boolean) => r.setEffects(on ? applyReducedEffects(ALL_EFFECTS) : ALL_EFFECTS),
     setHarvest: (l: HarvestLevel) => r.setHarvestLevel(l),
+    /** circles of colour (§10.7.18), as `&circles=x,z,r;x,z,r` in the address */
+    setCircles: (c: readonly { x: number; z: number; r: number }[]) => r.setHarvestCircles?.(c),
     setWeather: (w: WeatherKind) => r.setWeather(w),
     capViolations: () => capViolations(probe.counts()),
     /** Real-zone mode: move the focus (feet height from the collider), heading, zoom. */

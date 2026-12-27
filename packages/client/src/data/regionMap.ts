@@ -5,9 +5,10 @@
  * screen scales it up with nearest-neighbour sampling, so it reads like a handheld region map.
  *
  * Pure and deterministic: a fixed seed, no Math.random, no DOM. `paintRegion()` is memoised; the markers, labels and
- * the player's state sit on top of it in the DOM (MapScreen), so the image never changes per player.
+ * the player's state sit on top of it in the DOM (MapScreen), so the image never changes per player. It also says which
+ * zone each pixel belongs to: a place that is grey for this player is greyed in a copy of the pixels (`greyRegion`).
  */
-import { UTOPIA_CAMPS, allZones } from '@ewa/content';
+import { UTOPIA_CAMPS, allZones, harvestStateFor } from '@ewa/content';
 import type { Biome, ZoneId, ZoneKind } from '@ewa/content';
 import { MAP_LINKS } from './worldMap';
 
@@ -50,6 +51,11 @@ export const REGION_SPOTS: Readonly<Record<ZoneId, RegionSpot>> = {
   solenne: { x: 234, y: 66, label: 's' },
   celestial_spire: { x: 236, y: 34, label: 'n' },
 };
+
+/** The zones in the order `RegionImage.zoneOf` numbers them. */
+export const REGION_ZONES = Object.keys(REGION_SPOTS) as readonly ZoneId[];
+/** `RegionImage.zoneOf` where no zone lies: the open sea, the islands, the land between. */
+export const NO_ZONE = 255;
 
 /** Ewa Utopia's wild area on the map: a disc this many map pixels across its 768 m side's half. */
 const UTOPIA_R = 34;
@@ -98,6 +104,8 @@ const PAL: Readonly<Record<Paint, Palette>> = {
   rift: { base: hex('#3f3646'), dark: hex('#2c2532'), light: hex('#574b60'), shore: 'cliff' },
 };
 
+/** This many pixels of sea along a coast go with the zone on it. */
+const SHALLOWS = 4;
 const SEA_DEEP = hex('#1e4560');
 const SEA_MID = hex('#285a7a');
 const SEA_SHALLOW = hex('#3a7594');
@@ -118,6 +126,8 @@ interface Anchor {
   readonly y: number;
   readonly r: number;
   readonly paint: Paint;
+  /** its number in REGION_ZONES; none for land no zone stands on */
+  readonly zone?: number;
 }
 
 const KIND_R: Readonly<Record<ZoneKind, number>> = { town: 16, route: 15, story: 13, wild: UTOPIA_R };
@@ -157,7 +167,7 @@ function anchors(): readonly Anchor[] {
   const out: Anchor[] = [];
   for (const z of allZones()) {
     const s = REGION_SPOTS[z.id];
-    out.push({ x: s.x, y: s.y, r: KIND_R[z.kind], paint: z.kind === 'wild' ? 'wild' : z.biome });
+    out.push({ x: s.x, y: s.y, r: KIND_R[z.kind], paint: z.kind === 'wild' ? 'wild' : z.biome, zone: REGION_ZONES.indexOf(z.id) });
   }
   return [...out, ...SCENERY];
 }
@@ -243,6 +253,8 @@ export interface RegionImage {
   readonly height: number;
   /** RGBA, row-major */
   readonly data: Uint8ClampedArray;
+  /** the zone of each pixel, a number in REGION_ZONES, or NO_ZONE */
+  readonly zoneOf: Uint8Array;
 }
 
 let painted: RegionImage | null = null;
@@ -251,6 +263,45 @@ let painted: RegionImage | null = null;
 export function paintRegion(): RegionImage {
   painted ??= paint();
   return painted;
+}
+
+// ─── the grey places ─────────────────────────────────────────────────────────
+
+/** How much of its colour a place has lost: nearly all of it once the Office took its Ewamon, partly while it is fading. */
+const LOST = { intact: 0, thinning: 0.76, harvested: 0.96 } as const;
+/** A grey place is paler as well: this far toward `ASH` at most. */
+const PALER = 0.42;
+const ASH = 168;
+/** The border between grey and colour is mixed over this many pixels, in the dither the ground is painted with. */
+const EDGE = 6;
+
+/** How grey each zone of REGION_ZONES is for a player with these flags (0 = in colour). The Rift never had any colour, so it stays as it is painted. */
+export function greyOf(flags: ReadonlySet<string>): readonly number[] {
+  return REGION_ZONES.map((id) => (id === 'the_rift' ? 0 : LOST[harvestStateFor(id, flags)]));
+}
+
+/** The region's pixels with those zones greyed: a copy, the painted one stays as it is. */
+export function greyRegion(art: RegionImage, grey: readonly number[]): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(art.data);
+  if (!grey.some((g) => g > 0)) return out;
+  const { width: W, height: H, zoneOf } = art;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      // each pixel asks a neighbour a few steps away: at a border some of them stand on the other side
+      const xx = Math.min(W - 1, Math.max(0, x + Math.round((BAYER4[(y % 4) * 4 + (x % 4)]! - 0.5) * EDGE)));
+      const yy = Math.min(H - 1, Math.max(0, y + Math.round((BAYER4[((x + 2) % 4) * 4 + (y % 4)]! - 0.5) * EDGE)));
+      const g = grey[zoneOf[yy * W + xx]!] ?? 0;
+      if (g === 0) continue;
+      const [r, gr, b] = [out[i * 4]!, out[i * 4 + 1]!, out[i * 4 + 2]!];
+      const l = 0.3 * r + 0.59 * gr + 0.11 * b;
+      const pale = l + (ASH - l) * PALER * g;
+      out[i * 4] = r + (pale - r) * g;
+      out[i * 4 + 1] = gr + (pale - gr) * g;
+      out[i * 4 + 2] = b + (pale - b) * g;
+    }
+  }
+  return out;
 }
 
 /** Ewa Utopia's own looks: snow to the north-west, ash in the east, a mesa south-west, a lake in the middle. */
@@ -274,6 +325,7 @@ function paint(): RegionImage {
   const land = new Uint8Array(N);
   const water = new Uint8Array(N); // inland water: lake, river
   const paintOf: (Paint | null)[] = new Array<Paint | null>(N).fill(null);
+  const zoneOf = new Uint8Array(N).fill(NO_ZONE);
 
   // 1. land and biome: the nearest anchor by distance / radius, the coast and the borders wobbled by noise
   for (let y = 0; y < H; y++) {
@@ -284,6 +336,7 @@ function paint(): RegionImage {
       const wy = y + (fbm(x / 9, y / 9, 13) - 0.5) * 12;
       let best = Infinity;
       let bestPaint: Paint = 'grove';
+      let bestZone = NO_ZONE;
       let field = 0;
       for (const a of all) {
         const d = Math.hypot(x - a.x, y - a.y) / a.r;
@@ -298,6 +351,7 @@ function paint(): RegionImage {
         if (dw < best) {
           best = dw;
           bestPaint = a.paint;
+          bestZone = a.zone ?? NO_ZONE;
         }
       }
       // keep a sea margin round the frame
@@ -305,6 +359,7 @@ function paint(): RegionImage {
       const margin = edge < 7 ? (7 - edge) * 0.08 : 0;
       if (field + coast - margin > 0.5) {
         land[i] = 1;
+        zoneOf[i] = bestZone;
         let p: Paint | 'lake' = bestPaint;
         if (p === 'wild') p = utopiaPaint(x, y);
         if (p === 'lake') water[i] = 1;
@@ -370,6 +425,8 @@ function paint(): RegionImage {
       const j = yy * W + xx;
       if (seaDist[j] !== -1) continue;
       seaDist[j] = seaDist[i]! + 1;
+      // the shallows belong to the coast they lie at
+      if (seaDist[j]! <= SHALLOWS) zoneOf[j] = zoneOf[i]!;
       queue.push(j);
     }
   }
@@ -594,7 +651,7 @@ function paint(): RegionImage {
     }
   }
 
-  return { width: W, height: H, data: img };
+  return { width: W, height: H, data: img, zoneOf };
 }
 
 /** Visits integer cells along a polyline, every `step` map pixels. */

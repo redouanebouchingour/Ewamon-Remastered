@@ -181,6 +181,7 @@ import { NightLineViews } from './NightLineViews';
 import { HomewardViews } from './HomewardViews';
 import { TaleViews } from './TaleViews';
 import type { TaleFrame } from './TaleViews';
+import { RecolourViews } from './RecolourViews';
 import { noNotice, noticed } from '../state/tales';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
@@ -195,7 +196,7 @@ import { PhotoTeam } from './PhotoTeam';
 import type { CompanyDeps } from './CompanyViews';
 import { DUSK_MS, dropLight, dusk, duskFalls, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
-import { HOMEWARD_SCENE_ID, LAMPS_SCENE_ID, LINE_SCENE_ID, RING_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
+import { HOMEWARD_SCENE_ID, LAMPS_SCENE_ID, LINE_SCENE_ID, RECOLOUR, RECOLOUR_LAST, RING_SCENE_ID, ROUND, ROUND_SPINNER, colourFlag, colourSceneId, reachFromSpawn, recolourTalk, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat, towerPosition, towerRule, towerWeek } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
@@ -544,6 +545,8 @@ class World implements World3D {
   /** the people of the towns and roads who have no part in the story (content `townsfolkFor`) */
   private folk: TownsfolkViews | null = null;
   private tales: TaleViews | null = null;
+  /** the places a Champion brings the colour back to */
+  private recolour: RecolourViews | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
@@ -780,6 +783,7 @@ class World implements World3D {
       reducedMotion: () => getEffectiveSettings().reduced,
       blockers: () => this.stepCollider,
       legendaries: () => this.legendaries,
+      colourOnItsWay: () => this.recolour?.holding === true,
       pocketPets: () => this.pocketPets,
       partners: () => this.partners,
       ambient: () => this.ambient,
@@ -940,6 +944,26 @@ class World implements World3D {
         partnerAt: (at) => { p3.followers.hold(this.ws.selfId, at, 'tale'); },
         send: (id) => this.ws.send('interact', { targetId: id, kind: 'npc' }),
         open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),
+      });
+      this.recolour = new RecolourViews({
+        standing, targets: this.targets,
+        interactKey: () => this.keyLabel('interact'),
+        flags: () => this.flags(),
+        send: (id) => this.ws.send('interact', { targetId: id, kind: 'npc' }),
+        open: (d) => useUiStore.getState().setDialogue({ ...d, index: 0, noTalk: true }),
+        inParty: (sp) => (useSessionStore.getState().inventory?.party ?? []).some((c) => c.speciesId === sp && c.level === RECOLOUR.friendLevel),
+        notice: noticed,
+        cry: (sp, x, y, z) => this.sound.creature(sp, 'call', { x, y, z }),
+        sound: (id, at) => this.audio.play(id, at),
+        spark: (kind, x, y, z) => p3.worldFx.catchFx(kind, x, y, z),
+        cheer: () => { if (this.ready) r.actors.setEmote(this.ws.selfId, EMOTE_CHEER); },
+        lights: (spots) => { if (!this.disposed) p3.worldFx.memories.set(spots); },
+        opened: (n) => p3.worldFx.memories.open(n),
+        circles: (list) => r.setHarvestCircles?.(list),
+        wave: (x, z, m) => r.setHarvestWave?.(0, x, z, m),
+        landed: () => { if (this.ready && this.zone !== null) this.director.setHarvest('intact'); },
+        scene: (zoneId) => void this.playFirst(colourSceneId(zoneId), () => {}),
+        inScene: () => cutsceneOpen(),
       });
       // small birds burst out of the grass before somebody who runs (render worldfx/flyers.ts)
       p3.worldFx.life.flyers.onStartle = (x, y, z) => this.audio.play('wings_burst', { x, y, z }, { group: 'life' });
@@ -1120,6 +1144,7 @@ class World implements World3D {
     this.ambient?.clear();
     this.folk?.clear();
     this.tales?.clear();
+    this.recolour?.clear();
     this.wild?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
@@ -1137,6 +1162,7 @@ class World implements World3D {
     this.photoTeam = null;
     this.folk = null;
     this.tales = null;
+    this.recolour = null;
     this.wild = null;
     this.arrival?.stop();
     this.arrival = null;
@@ -1406,6 +1432,8 @@ class World implements World3D {
       useSessionStore.subscribe(
         (s) => s.progression,
         () => {
+          // first: the last name sends a wave, and the zone keeps its grey until that has crossed
+          this.recolour?.sync(this.flags());
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
           this.bells?.sync(this.flags());
           this.rings?.sync(this.flags());
@@ -2089,6 +2117,7 @@ class World implements World3D {
     this.roamer?.onZone(h === null || z === null || this.inArena ? null : z.id);
     this.ownEwamon?.onZone(h === null || z === null || this.inArena || this.dreamFloor() !== null ? null : z);
     this.tales?.onZone(h === null ? null : z);
+    this.recolour?.onZone(h === null || this.inArena || this.dreamFloor() !== null ? null : z);
     this.folk?.onZone(h === null ? null : z);
     this.wild?.onZone(h === null ? null : z);
     this.arrival?.stop();
@@ -2382,6 +2411,10 @@ class World implements World3D {
         return;
       case 'homeward':
         this.homeward?.onMessage(m, performance.now());
+        return;
+      case 'error':
+        // a name that can not be called yet is explained at its spot (the router says nothing of these two)
+        if (m.detail !== null) this.recolour?.refused(m.detail);
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -2846,6 +2879,7 @@ class World implements World3D {
         const npc = z.npcs.find((n) => n.id === t.id);
         if (npc === undefined) {
           if (this.tales?.activate(t.id) === true) return;
+          if (this.recolour?.activate(t.id) === true) return;
           const said = this.folk?.talk(t.id, this.sinceFlags()) ?? null;
           if (said !== null) {
             ui.setDialogue({ speaker: said.speaker, lines: [said.line], index: 0, targetId: t.id, noTalk: true });
@@ -2871,6 +2905,8 @@ class World implements World3D {
         }
         const plan = npcPlan(z.id, npc, this.flags(), useSessionStore.getState().progression);
         const talk = (): void => this.ws.send('interact', { targetId: npc.id, kind: 'npc' });
+        // bringing the colour back: the last place is a film, and the step is taken at its end; without it her lines are said here
+        if (recolourTalk(npc.id, this.flags())?.sets === colourFlag(RECOLOUR_LAST) && this.playFirst(colourSceneId(RECOLOUR_LAST), talk)) return;
         // Phase D2 move tutor: its lines, then (paging past the last one) the party's Teach section with its moves
         if (npc.tutor !== undefined && (plan.dialogue === null || plan.dialogue.beatId === null)) {
           const lines = plan.dialogue?.lines ?? npc.lines;
@@ -4122,6 +4158,7 @@ class World implements World3D {
       raid: room === null ? null : raidInfoOf(room.state, selfId), raidDen: this.raidDen === null ? null : { id: this.raidDen.raidId, phase: this.raidDen.phase, visible: this.raidDen.visible, dressed: this.raidDen.dressed }, modal: ui.modal,
       folk: this.folk?.list() ?? [],
       tales: this.tales?.list() ?? [],
+      recolour: this.recolour?.list() ?? [],
       ownEwamon: this.ownEwamon?.debug() ?? null,
       company: this.company?.debug() ?? null,
       wild: this.wild === null ? null : { bodies: this.wild.bodies, cap: this.wild.cap, groups: this.wild.list() },
@@ -4649,6 +4686,7 @@ class World implements World3D {
     const st = this.taleFrame;
     st.hour = hour; st.x = x; st.z = z; st.moving = this.input.moving; st.battleX = f.battleX; st.battleZ = f.battleZ; st.shown = f.shown; st.talking = f.talking;
     this.tales?.frame(frameDt, st);
+    this.recolour?.frame(frameDt, f.shown);
     // the wild ones of the routes; whoever creeps goes low
     const creeping = this.input.sneaking && f.shown && battle === null;
     if (creeping !== this.creeping) { this.creeping = creeping; part3Of(this.renderer)?.actors.setCrouch(this.ws.selfId, creeping); }
@@ -4672,6 +4710,7 @@ class World implements World3D {
     this.partners?.setViewer(sx, sz);
     this.ambient?.setViewer(sx, sz);
     this.tales?.setViewer(sx, sz);
+    this.recolour?.setViewer(sx, sz);
     if (this.wild !== null) {
       const q = this.wildFrame;
       q.lead = this.field?.currentLead?.speciesId ?? null;

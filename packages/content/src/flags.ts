@@ -12,6 +12,7 @@ import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
 import { LINE_FLAG_IDS } from './data/nightLine';
 import { HOMEWARD_FLAG_IDS } from './data/homeward';
+import { RECOLOUR_FLAG_IDS } from './data/recolour';
 import { RING_FLAG_IDS } from './data/ringForge';
 import { ROUND_FLAG_IDS } from './data/windRound';
 import { TALE_FLAG_IDS } from './data/tales';
@@ -114,6 +115,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   ...LINE_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
   // the walk home in Vesperveil (data/homeward.ts): the same (quest q21 counts three)
   ...HOMEWARD_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
+  // bringing the colour back (data/recolour.ts): the room, as a name is called or somebody is heard (quests q22 to q27 count them)
+  ...RECOLOUR_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

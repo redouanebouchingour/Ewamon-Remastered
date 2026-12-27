@@ -3,21 +3,22 @@
  * thing that comes next and a way there. No boxes to tick: a row that is finished steps back into one line at the end. Pure over the save,
  * the tower's week and the trainer's own trail; nothing here is new, it only says where things stand.
  */
-import { POSTGAME_FLAG, QUESTS, ROAMER_TRAIL, TOWER, TOWER_REWARDS, towerKeeper, towerRule, towerRuleText, zone as zoneDef } from '@ewa/content';
+import { POSTGAME_FLAG, QUESTS, RECOLOUR_LAST, RECOLOUR_LAST_QUEST, RECOLOUR_NAMES, RECOLOUR_PLACES, ROAMER_TRAIL, TOWER, TOWER_REWARDS, colourFlag, placesBack, recolourNext, recolourPlace, towerKeeper, towerRule, towerRuleText, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, QuestDef, ZoneId } from '@ewa/content';
 import type { TowerWeekView } from '@ewa/protocol';
 import { CHALLENGES, championProgress, nextChallenge } from '../guide/champion';
+import { isMissing, namesOf, openSpots } from '../guide/recolour';
 import { jumpTo, openTo } from '../guide/zones';
 import { storyFlagSet } from '../scene/dialogue';
 import type { RoamerTrailView } from '../state/roamerTrail';
-import type { Progression } from '../state/session';
+import type { Inventory, Progression } from '../state/session';
 import { SPECIES_BY_DEX, speciesName, zoneName } from './content';
 import { habitatsOf } from './dexInfo';
 import { objectivesOf, questOffered, questStatus, storyQuests } from './quests';
 
 export type Way = { readonly kind: 'open'; readonly to: string; readonly label: string } | { readonly kind: 'travel'; readonly zoneId: ZoneId; readonly label: string };
 export interface LeftRow {
-  readonly id: 'road' | 'tower' | 'trail' | 'count' | 'people' | 'unmet';
+  readonly id: 'road' | 'colour' | 'tower' | 'trail' | 'count' | 'people' | 'unmet';
   readonly title: string;
   readonly line: string;
   readonly count: { readonly value: number; readonly target: number } | null;
@@ -31,6 +32,8 @@ export interface Left {
 
 export interface LeftInput {
   readonly progression: Progression;
+  /** what the player owns counts as caught while the Dex has not been read */
+  readonly inventory?: Pick<Inventory, 'party' | 'box'> | null;
   readonly zoneId: ZoneId | null;
   readonly trail: RoamerTrailView | null;
   /** null: not known (yet) */
@@ -41,7 +44,7 @@ export interface LeftInput {
 /** The three that come to be counted, in the order they come. */
 const COUNTED = ['q11_first_night', 'q12_first_morning', 'q15_divided_core'] as const;
 /** Quests that have a row of their own here. */
-const OWN_ROW: ReadonlySet<string> = new Set([...COUNTED, 'q17_second_climb']);
+const OWN_ROW: ReadonlySet<string> = new Set([...COUNTED, 'q17_second_climb', ...RECOLOUR_PLACES.map((c) => c.quest), RECOLOUR_LAST_QUEST]);
 const DAY_MS = 86_400_000;
 
 const visitedOf = (flags: ReadonlySet<string>): ReadonlySet<string> => new Set([...flags].filter((f) => f.startsWith('visited:')).map((f) => f.slice('visited:'.length)));
@@ -64,6 +67,17 @@ function halfDone(quests: readonly QuestDef[]): string {
   return [waits, open].filter((x) => x !== '').join(' ');
 }
 
+/** The grey places: Quill, then who is still to be called at the next place, then Varn. */
+function colourNext(next: NonNullable<ReturnType<typeof recolourNext>>, g: LeftInput, flags: ReadonlySet<string>): string {
+  if (next.kind === 'list') return `Five places are still grey. Talk to Quill in Solenne${g.zoneId === 'solenne' ? ', he is in this town' : ''}: he knows how to bring them back.`;
+  const place = recolourPlace(next.zoneId);
+  if (place === null) return 'All five places are in colour again. Go to Varn at the Umbral Observatory, the last grey place.';
+  const open = openSpots(place, flags).map((s) => s.species);
+  const missing = open.filter((s) => isMissing(s, g.progression, g.inventory ?? null));
+  const first = missing.length === 0 ? '' : missing.length === open.length && open.length > 1 ? ` You need to catch ${open.length === 2 ? 'both' : `all ${['', '', '', 'three', 'four'][open.length]!}`} first.` : ` You need to catch ${namesOf(missing)} first.`;
+  return `Go to ${RECOLOUR_NAMES[place.zoneId]!} and call back ${namesOf(open)}.${first}`;
+}
+
 export const isChampion = (p: Pick<Progression, 'flags'> | null): boolean => p?.flags.includes(POSTGAME_FLAG) === true;
 
 export function whatsLeft(g: LeftInput): Left {
@@ -82,6 +96,10 @@ export function whatsLeft(g: LeftInput): Left {
   const road = championProgress(flags);
   if (next === null) done.push(`all ${CHALLENGES.length} battles of the Champion's road`);
   else open.push({ id: 'road', title: "The Champion's road", line: `${next.title}. ${next.note === undefined ? '' : `${next.note} `}Lv ${next.level}${next.title.includes(zoneName(next.zoneId)) ? '' : `, ${zoneName(next.zoneId)}`}.`, count: road, way: go(next.zoneId) });
+
+  const colour = recolourNext(flags);
+  if (colour !== null) open.push({ id: 'colour', title: 'Bring the colour back', line: colourNext(colour, g, flags), count: { value: placesBack(flags), target: RECOLOUR_PLACES.length }, way: colour.zoneId === zoneId ? null : go(colour.zoneId) });
+  else if (flags.has(colourFlag(RECOLOUR_LAST))) done.push('the grey places, all in colour again');
 
   if (g.trail?.caught === true) done.push(`${speciesName(g.trail.species)}, this season's roamer`);
   else if (g.trail !== null && g.trail.zoneId !== null) {

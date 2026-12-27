@@ -234,7 +234,7 @@ export {
 export type { BannerBackdropDef, BannerChoice, BannerCount, BannerFrameDef, BannerPinDef, BannerRarity, BannerStats, BannerTrackerDef, BannerUnlock } from './data/banners';
 export { BADGE_FLAGS, FLAG_IDS, FLAG_REGISTRY, VISITED_FLAGS, VISITED_PREFIX, badgeFlag, isKnownFlag, visitedFlag } from './flags';
 export type { FlagEntry } from './flags';
-export { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, RING_SCENE_ID, LINE_SCENE_ID, HOMEWARD_SCENE_ID, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
+export { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, RING_SCENE_ID, LINE_SCENE_ID, HOMEWARD_SCENE_ID, OPENING_SCENE_ID, RECOLOUR_SCENE_IDS, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, colourSceneId, sceneSeenFlag } from './sceneIds';
 
 // ─── schemas ─────────────────────────────────────────────────────────────────
 export * from './schema';
@@ -969,6 +969,13 @@ export { HOMEWARD, HOMEWARD_ALL_IN, HOMEWARD_DAY, HOMEWARD_FLAGS, HOMEWARD_FLAG_
 export type { HomeDoor, HomeLight, HomeSign } from './data/homeward';
 export { doorsWith, heardNext, homeDoor, homeLight, homeSign, homewardAt, homewardNext, homewardProblems, homewardStep, homewardTalk, leadHelp, lightTonight, looksAt, phaseMs } from './homeward';
 export type { Homeward } from './homeward';
+// bringing the colour back (SPEC §3.38)
+export {
+  RECOLOUR, RECOLOUR_FLAG_IDS, RECOLOUR_LAST, RECOLOUR_LAST_QUEST, RECOLOUR_LIST_FLAG, RECOLOUR_NAMES, RECOLOUR_NOT_YET, RECOLOUR_PLACES, RECOLOUR_PREFIX, RECOLOUR_TALK, RECOLOUR_TITLES, colourFlag, colourFriendFlag, colourSpotFlag,
+} from './data/recolour';
+export type { RecolourPlace, RecolourSpot } from './data/recolour';
+export { circlesFor, flagsOfCall, friendId, missingLine, npcIsHere, placesBack, recolourNext, recolourPlace, recolourProblems, recolourTalk, recolourThings, spotId, spotsDone, whereToFind } from './recolour';
+export type { RecolourThing } from './recolour';
 // the ring anvil of Cinderhold (.design/cinderhold.md)
 export { OLD_RING, RING_FLAGS, RING_FLAG_IDS, RING_FORGE, RING_MARKS, RING_METALS, RING_NOT_YET, RING_ORDERS, RING_PLACES, RING_TALK, RING_TITLES } from './data/ringForge';
 export type { RingMark, RingOrder } from './data/ringForge';

@@ -19,6 +19,11 @@ export interface SharedUniforms {
    * (x, z) the surfaces already read `level`, outside still `harvestLevel`; radius 0 = none.
    */
   readonly harvestWave?: UniformNode<'vec4', Vector4>;
+  /**
+   * Addition (§10.7.18): circles of colour that stay in a grey zone, each (x, z, radius, 0); radius 0 = none. Inside one the surfaces read
+   * as intact whatever `harvestLevel` says. A wave passes over them.
+   */
+  readonly harvestCircles?: readonly UniformNode<'vec4', Vector4>[];
   readonly wetness: UniformNode<'float', number>;        // 0..1; 'rain' ramps to 1 over 4 s, back over 12 s
   readonly windTime: UniformNode<'float', number>;       // seconds × timeScale
   readonly windDir: UniformNode<'vec2', Vector2>;        // unit xz
@@ -38,6 +43,9 @@ export interface SharedUniforms {
   readonly waterBackdrop?: WaterBackdrop;
 }
 
+/** Circles of colour a zone can hold (§10.7.18): the fourth one makes the place whole, and there are none any more. */
+export const HARVEST_CIRCLES = 3;
+
 /** Pushers the grass reads (§10.7.8). */
 export const PUSHERS = 4;
 
@@ -45,6 +53,7 @@ export function createSharedUniforms(): SharedUniforms {
   return {
     harvestLevel: passUniform(0).setName('ewaHarvestLevel'),
     harvestWave: passUniform(new Vector4(0, 0, 0, 0)).setName('ewaHarvestWave'),
+    harvestCircles: Array.from({ length: HARVEST_CIRCLES }, (_, i) => passUniform(new Vector4(0, 0, 0, 0)).setName(`ewaHarvestCircle${i}`)),
     wetness: passUniform(0).setName('ewaWetness'),
     windTime: passUniform(0).setName('ewaWindTime'),
     windDir: passUniform(new Vector2(0.8, 0.6)).setName('ewaWindDir'),
@@ -60,9 +69,41 @@ export function createSharedUniforms(): SharedUniforms {
 /** How far behind the wave's front a surface has turned completely (m). */
 export const HARVEST_WAVE_SOFT_M = 7;
 
-/** §10.2.4 `h`: 0 intact … 1 harvested, `harvestLevel` over two, or the wave's level behind its front (§10.7.11) at the ground point `at`. */
+/** How soft the edge of a circle of colour is (m). */
+export const HARVEST_CIRCLE_SOFT_M = 6;
+
+/** The share of colour the circles give the point (x, z): 1 inside one, 0 outside all (the same edge as the shader's). */
+export function circleShare(circles: readonly { readonly x: number; readonly z: number; readonly r: number }[], x: number, z: number): number {
+  let most = 0;
+  for (const c of circles) {
+    if (c.r <= 0) continue;
+    const k = Math.min(1, Math.max(0, (c.r - Math.hypot(x - c.x, z - c.z)) / Math.min(HARVEST_CIRCLE_SOFT_M, c.r)));
+    most = Math.max(most, k * k * (3 - 2 * k));
+  }
+  return most;
+}
+
+/** What is left of the grey at `at` once the circles of colour are taken out: 1 outside all, 0 inside one. */
+function outsideCircles(u: SharedUniforms, at: Node<'vec2'>): Node<'float'> | null {
+  if (u.harvestCircles === undefined) return null;
+  let left: Node<'float'> = float(1) as unknown as Node<'float'>;
+  for (const c of u.harvestCircles) {
+    // radius 0 lies below its own soft edge everywhere, so an empty one leaves everything as it is
+    left = left.mul(smoothstep(c.z.sub(HARVEST_CIRCLE_SOFT_M), c.z.add(0.001), distance(at, vec2(c.x, c.y)).add(c.z.lessThanEqual(0).select(float(1), float(0))))) as unknown as Node<'float'>;
+  }
+  return left;
+}
+
+/** The look of whatever only knew the zone's level so far (creatures, shadows, prints): `harvestBlend` when it has the shared uniforms, else the level alone. */
+export function harvestLook(level: UniformNode<'float', number>, shared: SharedUniforms | undefined): Node<'float'> {
+  return (shared === undefined ? level.clamp(0, 2).div(2) : harvestBlend(shared)) as Node<'float'>;
+}
+
+/** §10.2.4 `h`: 0 intact … 1 harvested, `harvestLevel` over two outside the circles of colour (§10.7.18), or the wave's level behind its front (§10.7.11) at the ground point `at`. */
 export function harvestBlend(u: SharedUniforms, at: Node<'vec2'> = positionWorld.xz as Node<'vec2'>): Node {
-  const h = u.harvestLevel.clamp(0, 2).div(2);
+  const left = outsideCircles(u, at);
+  const zone = u.harvestLevel.clamp(0, 2).div(2);
+  const h = (left === null ? zone : zone.mul(left)) as typeof zone;
   const w = u.harvestWave;
   if (w === undefined) return h;
   const behind = float(1).sub(smoothstep(w.z.sub(HARVEST_WAVE_SOFT_M), w.z, distance(at, vec2(w.x, w.y))));

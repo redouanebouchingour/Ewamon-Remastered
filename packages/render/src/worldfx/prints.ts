@@ -8,6 +8,7 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Mes
 import type { Node, UniformNode } from 'three/webgpu';
 import { float, instancedBufferAttribute, length, max, oneMinus, smoothstep, uv, vec2, vec4 } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
+import { harvestLook, type SharedUniforms } from '../materials/harvest.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { BILLBOARD } from '../sprites/tables.js';
 import type { GroundKind } from './ground.js';
@@ -47,7 +48,7 @@ export class FootprintDecals {
   private placed = 0;
   private disposed = false;
 
-  constructor(private readonly clock: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>) {
+  constructor(private readonly clock: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>, shared?: SharedUniforms) {
     this.geometry = new PlaneGeometry(1, 1);
     this.geometry.name = 'ewa:footprints';
     this.aPrint = new InstancedBufferAttribute(new Float32Array(PRINT_SLOTS * 4), 4);
@@ -55,7 +56,7 @@ export class FootprintDecals {
     this.aStrength = new InstancedBufferAttribute(new Float32Array(PRINT_SLOTS), 1);
     this.aStrength.setUsage(DynamicDrawUsage);
     for (let i = 0; i < PRINT_SLOTS; i++) this.aPrint.array[i * 4] = -1e6;
-    this.material = this.buildMaterial(harvestLevel);
+    this.material = this.buildMaterial(harvestLevel, shared);
     const mesh = new InstancedMesh(this.geometry, this.material, PRINT_SLOTS);
     mesh.name = 'ewa:footprints';
     mesh.userData = { ewaDecal: true };
@@ -117,7 +118,7 @@ export class FootprintDecals {
     this.material.dispose();
   }
 
-  private buildMaterial(harvestLevel: UniformNode<'float', number>): MeshBasicNodeMaterial {
+  private buildMaterial(harvestLevel: UniformNode<'float', number>, shared?: SharedUniforms): MeshBasicNodeMaterial {
     const m = new MeshBasicNodeMaterial();
     const p = instancedBufferAttribute(this.aPrint) as unknown as Node<'vec4'>;
     const strength = instancedBufferAttribute(this.aStrength) as unknown as Node<'float'>;
@@ -129,7 +130,7 @@ export class FootprintDecals {
     const toe = smoothstep(0.5, 0.36, length(vec2(q.x.mul(1.15), q.y.sub(0.17).mul(1.45))));
     const heel = smoothstep(0.5, 0.34, length(vec2(q.x.mul(1.35), q.y.add(0.25).mul(2.1))));
     const shape = max(toe, heel);
-    const h = harvestLevel.clamp(0, 2).div(2);
+    const h = harvestLook(harvestLevel, shared);
     m.colorNode = vec4(p.yzw, 1);
     m.opacityNode = shape.mul(fade).mul(strength).mul(oneMinus(h)).mul(float(1));
     m.transparent = true;

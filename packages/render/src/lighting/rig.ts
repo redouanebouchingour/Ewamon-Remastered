@@ -243,14 +243,19 @@ export class LightRig {
 
   get punctualEnabled(): boolean { return this.punctualOn; }
 
+  private lit: (x: number, z: number) => number = () => 0;
+
+  /** §10.7.18: the share of colour a place has of its own (0..1): a lamp that stands in a circle of colour burns, also where the zone's are out. */
+  setPunctualLit(lit: ((x: number, z: number) => number) | null): void { this.lit = lit ?? (() => 0); }
+
   /** Writes every punctual intensity once for this frame (flicker from the render-side clock `t`, seconds). */
   update(t: number): void { this.writeIntensities(t); }
 
   private writeIntensities(t: number): void {
-    const base = this.punctualOn ? this.punctualMul * this.punctualShare : 0;
+    const share = this.punctualOn ? this.punctualShare : 0;
     for (const h of this.handles) {
       const f = h.source.flicker ? flickerFactor(h.source.flicker.amplitude, h.source.flicker.hz, t) : 1;
-      h.light.intensity = h.source.intensity * base * f;
+      h.light.intensity = h.source.intensity * this.punctualMul * (share >= 1 ? 1 : Math.max(share, this.lit(h.source.position[0], h.source.position[2]))) * f;
     }
   }
 

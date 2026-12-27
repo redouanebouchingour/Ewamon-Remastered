@@ -23,6 +23,7 @@ function take(w: Way): void {
 export function ChampionScreen() {
   const close = useClosePanel();
   const progression = useSessionStore((st) => st.progression);
+  const inventory = useSessionStore((st) => st.inventory);
   const zoneId = useSessionStore((st) => st.zoneId);
   const trail = useTrailStore((st) => st.trail);
   const [tower, setTower] = useState<TowerWeekView | null>(null);
@@ -32,7 +33,7 @@ export function ChampionScreen() {
     apiFetch('tower', { signal: ctl.signal }).then(setTower).catch(() => undefined);
     return () => ctl.abort();
   }, []);
-  const left = useMemo(() => (progression === null || !isChampion(progression) ? null : whatsLeft({ progression, zoneId, trail, tower, now })), [progression, zoneId, trail, tower, now]);
+  const left = useMemo(() => (progression === null || !isChampion(progression) ? null : whatsLeft({ progression, inventory, zoneId, trail, tower, now })), [progression, inventory, zoneId, trail, tower, now]);
   return (
     <Panel title="What is left" eyebrow="Champion of Ewa" subtitle="Everything you can still do, now that you are the Champion. There is no hurry." onClose={close}>
       {left === null ? (

@@ -19,7 +19,7 @@ export {
   chooseKtx2Target, clampPixelRatio, createBudgetProbe, createRenderer, createZoneView, rendererInternals, watchDeviceLost,
 } from './renderer.js';
 export type {
-  BudgetProbe, CameraShot, CompileProgress, DeviceLostInfo, DeviceLostSource, FrameHook, HostContext, HudBinding, PassMeasureOptions, Renderer, RendererOptions, RendererProbe,
+  BudgetProbe, CameraShot, CompileProgress, DeviceLostInfo, DeviceLostSource, FrameHook, HarvestCircle, HostContext, HudBinding, PassMeasureOptions, Renderer, RendererOptions, RendererProbe,
   RendererSubsystems, RenderInitErrorCode, ZoneView, ZoneViewOptions,
 } from './renderer.js';
 export { QUALITY_PROFILES, isIntegratedIntel, recommendedQuality } from './quality.js';
@@ -42,7 +42,7 @@ export { WATER_DEPTH_ATTRIBUTE, buildSurfaceGraph } from './materials/graph.js';
 export { windDisplace } from './materials/wind.js';
 export type { WindParams } from './materials/wind.js';
 export { triplanarSample } from './materials/triplanar.js';
-export { createSharedUniforms, harvestBlend, stepWetness, toHarvestLevel } from './materials/harvest.js';
+export { HARVEST_CIRCLES, circleShare, createSharedUniforms, harvestBlend, stepWetness, toHarvestLevel } from './materials/harvest.js';
 
 // ---- §10.3 lighting ----
 export {

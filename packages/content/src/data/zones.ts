@@ -110,13 +110,17 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "I'm the archivist. I write down everything that happens in Mirevale, so that nobody forgets it. Tell me when you catch something new!",
       ], {
         react: [
+          { when: 'colour:umbral_observatory', lines: ['All the places that the Office turned grey have their colour back! I had to start a new book for it, and your name is on every page.'] },
           { when: 'grove_restored', lines: ['The hedge on Mire Route is alive again! In forty-one years, no grey place ever came back. I wrote it on the first page of a new book.'] },
         ],
       }),
       npc('mirevale.child', 'a child', -6, 10, 'casual3_male', [
         "When I'm big, I'm going to win all eight badges and catch every Ewamon there is. Even the worms!",
       ], {
-        react: [{ when: 'grove_harvested', lines: ["The road to school is all grey now. Mum says it's fine. It's not fine! I want the green one back."] }],
+        react: [
+          { when: 'grove_restored', lines: ['The road to school is green again! Mum cried a little bit when she saw it. She says it was only the pollen.'] },
+          { when: 'grove_harvested', lines: ["The road to school is all grey now. Mum says it's fine. It's not fine! I want the green one back."] },
+        ],
       }),
       npc('mirevale.gardener', 'the berry-gardener', 14, 12, 'casual_female', [
         "Talk to your partner while you're walking! It can't answer you, but I'm sure it likes to hear your voice.",
@@ -178,12 +182,16 @@ const BASE_ZONES: readonly ZoneDef[] = [
       }),
       npc('mire_route.wynn', 'Prof. Wynn', 10, -8, 'old_classy_female', ["Stand next to me and hold up your Dex. We'll read the names of the Ewamon out loud together."], {
         when: 'act3_started',
-        react: [{ when: 'grove_reremembered', lines: ['I wrote down the exact time. This is the first grey place that ever came back, and you did it!'] }],
+        react: [
+          { when: 'colour:umbral_observatory', lines: ["Every place that the Office turned grey has its colour back! I never thought I'd see that. I'm so proud of you."] },
+          { when: 'grove_reremembered', lines: ['I wrote down the exact time. This is the first grey place that ever came back, and you did it!'] },
+        ],
       }),
       npc('mire_route.walker', 'a route-walker', 40, -30, 'casual_male', [
         'Mossling like the wet ditch, and Glimp like the dry one. Walk softly, or the Glimp will run away.',
       ], {
         react: [
+          { when: 'grove_restored', lines: ["I know what this road is called again! It's Mire Route. I say it out loud every time I walk past the sign."] },
           { when: 'grove_harvested', lines: ["I've walked this road since I was six. Today I forgot what it's called! It came back to me, and then I forgot it again."] },
         ],
       }),
@@ -250,7 +258,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('cinderhold.smith', 'a smith', -20, 20, 'emberwright', [
         "I work for Karn. The Office gave his family this forge when the old one burned down. It's the best one in the whole region!",
       ], {
-        react: [{ when: 'act3_started', lines: ['Karn found out that the Office made his forge from the wild Ewamon of Ash Route. He tells everybody about it, so nobody forgets them.'] }],
+        react: [
+          { when: 'colour:ash_route', lines: ['Ash Route has its colour back! Karn went to look at it straight away, and he took a whole sack of coal with him for the Coalette.'] },
+          { when: 'act3_started', lines: ['Karn found out that the Office made his forge from the wild Ewamon of Ash Route. He tells everybody about it, so nobody forgets them.'] },
+        ],
       }),
     ],
     trainers: [],
@@ -301,11 +312,14 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('ash_route.charcoal_burner', 'a charcoal-burner', -40, -30, 'casual3_male', [
         "I make charcoal here. The Office is working at the hedge further down the road. There were birds in it this morning, and now they're gone.",
       ], {
-        react: [{ when: 'heard_grey_year', lines: ["I'm not angry with the Office. My daughter has enough to eat because of them. But I wish they had asked us before they took the hedge."] }],
+        react: [
+          { when: 'colour:ash_route', lines: ['The birds are back, and so is the colour! I sing along with them while I make my charcoal. Thank you for helping this road.'] },
+          { when: 'heard_grey_year', lines: ["I'm not angry with the Office. My daughter has enough to eat because of them. But I wish they had asked us before they took the hedge."] },
+        ],
       }),
       npc('ash_route.provisioner_b', 'Provisioner Cole', 8, 24, 'suit_male', [
         "I'm from the Office. The others have gone home, but I stay for a day, in case somebody is upset about the hedge. Are you all right?",
-      ], { when: 'saw_assessment' }),
+      ], { when: 'saw_assessment', react: [{ when: 'colour:ash_route', lines: ["The colour is back, so nobody is upset any more. Now I can finally go home! I've never been so happy to have nothing to do."] }] }),
     ],
     trainers: [
       tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 8], ['wickling', 8], ['embrock', 9]], [
@@ -369,7 +383,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('saltmourn.provisioner_a', 'Assessor Wren Tally', -14, -26, 'doctor_female_young', [
         "I'm Wren, from the Office. We don't take any wild Ewamon here in town, only on Tide Route. You can ask me anything you like.",
       ], {
-        react: [{ when: 'ledger_read', lines: ["So you've read it: we made this harbour with the wild Ewamon of Tide Route. The marsh went grey, but Saltmourn has work and food."] }],
+        react: [
+          { when: 'colour:tide_route', lines: ["The marsh has its colour back, and the harbour is still here too! I never knew that we could have both. I'm so glad."] },
+          { when: 'ledger_read', lines: ["So you've read it: we made this harbour with the wild Ewamon of Tide Route. The marsh went grey, but Saltmourn has work and food."] },
+        ],
       }),
       npc('saltmourn.diver', 'a salvage diver', 12, 26, 'casual2_male', [
         "I dive here for things that fell off the boats. There's an old stone quay down there, and nobody knows who built it!",
@@ -423,14 +440,19 @@ const BASE_ZONES: readonly ZoneDef[] = [
         until: 'sable_refused',
       }),
       npc('tide_route.marsh_warden', 'the marsh-warden', -60, -30, 'cowboy_male', ["I look after this marsh. It's always been this grey, as far as I know. Stay on the planks, because the mud is deep!"], {
-        react: [{ when: 'ledger_read', lines: ["So the Office took all the Ewamon here, and that's why the marsh is grey? I've been telling visitors for years that it was always like this!"] }],
+        react: [
+          { when: 'colour:tide_route', lines: ["The marsh has its colour back! For years I told visitors that it was always grey. Now I show them around, and I'm really proud of it."] },
+          { when: 'ledger_read', lines: ["So the Office took all the Ewamon here, and that's why the marsh is grey? I've been telling visitors for years that it was always like this!"] },
+        ],
       }),
       npc('tide_route.surfer', 'a surf-hand', 40, 30, 'casual2_female', [
         'There are Glimfin and Ripshell in the water here. By day you may even meet a Kygra, but you have to be very lucky.',
       ]),
       npc('tide_route.lamp_lighter', 'the lamp-lighter', 70, -20, 'old_classy_male', [
         "I light these lamps every evening, but half of them won't burn any more. I've tried new oil and new wicks. I just don't understand it.",
-      ]),
+      ], {
+        react: [{ when: 'colour:tide_route', lines: ["All of my lamps burn now, every evening! It takes me twice as long to light them, and I don't mind at all."] }],
+      }),
     ],
     trainers: [
       tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Careful, these planks are slippery! Don't say later that you only lost because of that."], 700, null),
@@ -480,7 +502,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('stormrook.linekeeper', 'Linekeeper Dov Marrat', 20, -16, 'blue_soldier_male', [
         'I repair the power lines. Ampmite and Darkone keep chewing holes in them! They live on the Galvan Span. Darkone only come out at night.',
       ], {
-        react: [{ when: 'saw_forgetting', lines: ["You met old Tam? He taught me this job. He can't remember the word 'junction' any more, but he can repair one with his eyes shut."] }],
+        react: [
+          { when: 'colour:galvan_route', lines: ["Tam knows all of his words again! He came by and told me the name of every tool I have, twice. I've never seen him so happy."] },
+          { when: 'saw_forgetting', lines: ["You met old Tam? He taught me this job. He can't remember the word 'junction' any more, but he can repair one with his eyes shut."] },
+        ],
       }),
       npc('stormrook.provisioner_a', "Bursar's courier Ilse Penn", -10, 22, 'suit_male', [
         "I'm a courier for the Office. Every month I bring a copy of their book to Solenne. It's very heavy, and nobody ever reads it.",
@@ -534,6 +559,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('galvan_route.lineman', 'Tam Ossory, lineman', -20, 30, 'old_classy_male', ["I repair the, the... this thing here. I know how it works. I just can't find the word for it."], {
         when: 'saw_grid_draw',
         react: [
+          { when: 'colour:galvan_route', lines: ["Hello! I'm writing down every word I got back: junction, insulator, cable clamp. The list is three pages long already!"] },
           { when: 'name_held', lines: ["Junction! It's called a junction! I said it this morning, and I still know it now. Please tell Wynn!"] },
           { when: 'holds_loosed', lines: ["There's a big Ewamon on the far pylon. It said a word to me, and I... I remembered it! That's the first word I got back in a year."] },
         ],
@@ -544,7 +570,9 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('galvan_route.provisioner_b', 'Assessor Pim Corrow', 60, 40, 'suit_male', [
         "I'm from the Office. We took the wild Ewamon from this place once, to make the power line to our Observatory. That was fourteen years ago.",
         "You've met Tam? He taught half of the people who work on the power lines. We know he forgets things because of us. I'm sorry about that.",
-      ]),
+      ], {
+        react: [{ when: 'colour:galvan_route', lines: ['The Span has its colour back, and Tam knows all his words again. I told him I was sorry, and he gave me half of his sandwich.'] }],
+      }),
     ],
     trainers: [
       doubles(tr('galvan_route.rocker', 'Rocker Jinx', -50, -40, 'casual2_female', [['ampmite', 22], ['thundrum', 24]], ['I like my music loud and my battles two against two. Turn it up!'], 980)),
@@ -593,16 +621,24 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('marrowdig.foreman', 'Foreman Aldous Grell', 20, -20, 'viking_male', [
         "I'm Grell, the foreman of the mine. If you want to train, go to Deepcut. You can find Yahit there, a strong Fighting type.",
         "I was one of the sixty-one miners under the rock, and the Office saved me. But now I can't remember how to hold up a tunnel roof.",
-      ]),
+      ], {
+        react: [{ when: 'colour:marrowdig', lines: ["I remember how to hold up a tunnel roof again! I checked every tunnel today, and they're all safe.", 'If you want to train, go to Deepcut. You can find Yahit there, a strong Fighting type.'] }],
+      }),
       npc('marrowdig.cutter', 'a cutter', -16, 18, 'cowboy_male', [
         "I've cut stone for twenty years. On Tuesday I wanted to teach the new boy, and I couldn't explain how it's done any more. It scared me.",
       ], {
-        react: [{ when: 'read_lease', lines: ["So the Office used the Ewamon from your road to save us. I'm alive because of that. I'm so sorry about your home."] }],
+        react: [
+          { when: 'colour:marrowdig', lines: ["I taught the new boy how to cut stone today, and I could explain every step! He's already better at it than I am."] },
+          { when: 'read_lease', lines: ["So the Office used the Ewamon from your road to save us. I'm alive because of that. I'm so sorry about your home."] },
+        ],
       }),
       npc('marrowdig.provisioner_a', 'Assessor Hal Bray', -8, -28, 'suit_male', [
         "I'm from the Office. We have a contract for the Ewamon under this mine. I'm sorry that the miners forget things, but they're alive.",
       ], {
-        react: [{ when: 'siege_held', lines: ["I heard about Forgewall. They said no to us, and you won the battle for them! I honestly don't know what the Office will do now."] }],
+        react: [
+          { when: 'colour:marrowdig', lines: ['Petra gave me our contract back, and I was glad to take it. The miners remember their work, and the Ewamon can stay in the mine.'] },
+          { when: 'siege_held', lines: ["I heard about Forgewall. They said no to us, and you won the battle for them! I honestly don't know what the Office will do now."] },
+        ],
       }),
       npc('marrowdig.widow_not', "a miner's wife", 28, 22, 'casual_female', [
         'My husband was trapped in the mine for two days, and the Office got him out. I would have given them anything for that.',
@@ -771,18 +807,25 @@ const BASE_ZONES: readonly ZoneDef[] = [
     npcs: [
       npc('hollow_route.pilgrim', 'a Grey Year pilgrim', 0, 12, 'kimono_male', [
         'I bring flowers here every autumn. My mother only survived the Grey Year because of the Ewamon from this road.',
-      ]),
+      ], {
+        react: [{ when: 'colour:hollow_route', lines: ['I still bring flowers here every autumn, to say thank you. But now there are so many other colours that you can hardly see them!'] }],
+      }),
       npc('hollow_route.night_walker', 'a night-walker', -50, -30, 'ninja_male', [
         "After dark you'll find Nettlewisp and Murkrat here, and sometimes a Miscarmen. You can fish for Wraithtide in the black pool.",
       ]),
       npc('hollow_route.provisioner_a', 'Assessor Neve Odell', 10, 20, 'doctor_female_young', [
         "I'm from the Office. This is the first place where we ever took wild Ewamon, in the Grey Year. We still bring flowers here.",
       ], {
-        react: [{ when: 'escorted_out', lines: ["Reeve let you walk out of the Observatory, I heard. She'll tell you that those are the rules. I think she just likes you!"] }],
+        react: [
+          { when: 'colour:hollow_route', lines: ["This is the first place where we ever took wild Ewamon, and now its colour is back. I've cried twice today, because I'm so happy."] },
+          { when: 'escorted_out', lines: ["Reeve let you walk out of the Observatory, I heard. She'll tell you that those are the rules. I think she just likes you!"] },
+        ],
       }),
       npc('hollow_route.zaptus_watcher', 'a child with a notebook', 50, 40, 'casual3_male', [
         "I count the Zaptus on this road every day. There are fewer than last year. Or maybe I'm just bad at counting!",
-      ]),
+      ], {
+        react: [{ when: 'colour:hollow_route', lines: ["There are more Zaptus than last year! I counted them three times, so I'm sure. I need a new notebook!"] }],
+      }),
     ],
     trainers: [
       doubles(tr('hollow_route.medium', 'Medium Sael', -40, 50, 'old_classy_female', [['briarvaunt', 36], ['toxshade', 36]], ["The ghosts told me that somebody strong was coming. I think they mean you! Let's have a double battle."], 1500)),
@@ -1193,16 +1236,24 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Please, go on reading. Hardly anybody ever opens this book, and I would like to know what you think of it.'], {
         when: 'saw_holding',
         until: 'act3_started',
-        react: [{ when: 'sable_turned', lines: ['Sable has quit. They left their badge on our book. I will let it lie there, because this should not be forgotten.'] }],
+        react: [
+          { when: 'colour:umbral_observatory', lines: ['Good day. My name is Odile Varn. I say all of the names out loud every morning, and I have not missed one yet.'] },
+          { when: 'sable_turned', lines: ['Sable has quit. They left their badge on our book. I will let it lie there, because this should not be forgotten.'] },
+        ],
       }),
       npc('umbral_observatory.sable', 'Sable', 10, -44, 'casual2_male', ['You go on without me. I want to read what else I helped them do.'], { when: 'ledger_read', until: 'escorted_out' }),
       npc('umbral_observatory.assessor_reeve', 'Assessor Tamsin Reeve', -10, 0, 'doctor_female_young', ['The door is over there! I was supposed to throw you out, but you beat me. So take your time.'], {
         when: 'sable_turned',
-        react: [{ when: 'new_column', lines: ['We have a new rule: before we take any wild Ewamon, I go and ask the people who live there. Nobody ever did that before. I like it!'] }],
+        react: [
+          { when: 'colour:umbral_observatory', lines: ["Look how green it is here! I've worked in this place for years, and I never knew we had such lovely trees.", "I still ask people before we take any wild Ewamon. If they say no, we don't do it."] },
+          { when: 'new_column', lines: ['We have a new rule: before we take any wild Ewamon, I go and ask the people who live there. Nobody ever did that before. I like it!'] },
+        ],
       }),
       npc('umbral_observatory.aonred_keeper', 'a lens-technician', 40, -20, 'casual2_female', [
         'Sometimes a Darkone turns into an Aonred or a Darkyon under our lens. We let those go. You can meet them outside at night.',
-      ]),
+      ], {
+        react: [{ when: 'colour:umbral_observatory', lines: ["In the evening we look at the stars through the great lens. I've worked with it for years, and I had no idea you could do that!", 'You can still meet an Aonred or a Darkyon outside at night.'] }],
+      }),
     ],
     trainers: [
       tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["Please don't hold back. I don't deserve it."], 2500, null),

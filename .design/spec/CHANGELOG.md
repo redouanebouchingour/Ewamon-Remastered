@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-27 · `00-spine.md` §3.38; `10-render.md` §10.7.18; `20-client.md` §20.4.21; `30-server-netcode.md` §30.3.18 · Bring the colour back
+Why: the user picked it from a list of ideas and approved the plan. The story says what the Office did to five places and left them grey for ever; a Champion had no goal that belongs to it.
+Evidence: content `recolour.test`, client `recolour-views.test`, server `recolour-room.test` (over the wire: refusals, two presses at once, the one that stays joins once), render `harvest-wave.test`; Ash Route played in the real client from the first name to its scene; on the Intel laptop at low, with three circles in the picture, 28.8 ms a frame against 28.9 without the feature (three paired rounds).
+Affects: `packages/content/src/{data/recolour,recolour,story,flags,validate,sceneIds}.ts`, `data/{quests,zones,windRound}.ts`, `scenes/recolour.ts`; `packages/server/src/{game/recolour,rooms/ZoneRoom}.ts`; `packages/render/src/{materials/harvest,renderer,lighting/rig,worldfx/recolour}.ts`; `packages/client/src/{scene/{RecolourViews,World3D,SceneDirector,dialogue}.ts,data/regionMap.ts,screens/MapScreen.tsx,guide/,data/whatsLeft.ts}`.
+
 ## 2026-12-27 · `20-client.md` §20.9.5 · Plain words: every line of the game written anew
 Why: the user: "the story dialogue is super vague and cringe, it's not clear what's happening, like everyone else's dialogue". `.design/voice.md` had asked for lines somebody would repeat to a friend, and the story had a language of its own (Seam, Attestor, witness, held, settled). Now a line says what happens, why, and what to do; the Attestor is the Dex, to witness is to catch, and Reeve says on Ash Route what the Office does and what it costs. Ids, flags, plot and staging are the same.
 Evidence: a token-by-token comparison with the version before shows only text changed in the content's line files; content `story`, `scenes`, `league`, `quests`, `tales`, `zones` and `interiors` tests; voice-pipeline `script.test`; the client and server tests that quote a line.

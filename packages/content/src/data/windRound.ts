@@ -10,6 +10,7 @@ import { BOX_TITLES } from './healersBox';
 import type { EncounterSlot, InteriorDef } from '../types';
 import { LINE_TITLES } from './nightLine';
 import { HOMEWARD_TITLES } from './homeward';
+import { RECOLOUR_TITLES } from './recolour';
 import { RING_TITLES } from './ringForge';
 
 /** One bell: where its pole stands and how high over the ground it hangs. */
@@ -179,5 +180,6 @@ export const FLAG_TITLES: readonly { readonly title: string; readonly flag: stri
   ...RING_TITLES,
   ...LINE_TITLES,
   ...HOMEWARD_TITLES,
+  ...RECOLOUR_TITLES,
   ...BOX_TITLES,
 ]);

@@ -14,6 +14,7 @@ import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
 import { LINE_FLAGS } from './nightLine';
 import { HOMEWARD_FLAGS } from './homeward';
+import { RECOLOUR_LAST, RECOLOUR_LAST_QUEST, RECOLOUR_LIST_FLAG, RECOLOUR_NAMES, RECOLOUR_PLACES, colourFlag, colourSpotFlag } from './recolour';
 import { RING_FLAGS } from './ringForge';
 import { ROUND, ROUND_FLAGS } from './windRound';
 import { TALE_QUESTS } from './tales';
@@ -419,6 +420,131 @@ export const QUESTS: readonly QuestDef[] = [
     talk: {
       open: 'A lantern floats through Vesperveil, and nobody is holding it.',
       done: "Linnet's lantern is home at last. Now Nyx knows who says 'All in' every night, and she says good night back.",
+    },
+  },
+  // Bringing the colour back (.design/recolour.md): a row per place and one for the last, the steps the room's flags
+  {
+    id: 'q22_colour_ash',
+    title: 'Colour for Ash Route',
+    summary: 'The Office took the wild Ewamon on Ash Route, and it went grey. Call back Flampling, Embrock, Coalette and Moflame at the four spots where they used to live.',
+    giver: null,
+    zoneId: 'ash_route',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      { id: 'flampling', label: 'Call back Flampling', objective: { kind: 'flag', flag: colourSpotFlag('ash_route', 0) } },
+      { id: 'embrock', label: 'Call back Embrock', objective: { kind: 'flag', flag: colourSpotFlag('ash_route', 1) } },
+      { id: 'coalette', label: 'Call back Coalette', objective: { kind: 'flag', flag: colourSpotFlag('ash_route', 2) } },
+      { id: 'moflame', label: 'Call back Moflame', objective: { kind: 'flag', flag: colourSpotFlag('ash_route', 3) } },
+    ],
+    rewards: { money: 6000, items: { ember_orb: 5, hyper_potion: 3 }, creature: null, flag: null },
+    talk: {
+      open: 'Four spots, and one Ewamon to call back at each of them.',
+      done: "The birds are back on Ash Route, and the red earth glows again! The charcoal burner thanks you with all his heart.",
+    },
+  },
+  {
+    id: 'q23_colour_tide',
+    title: 'Colour for Tide Route',
+    summary: 'The Office took the wild Ewamon on Tide Route, and it went grey. Call back Mudbub, Brookrawl, Slushpup and Glowtent at the four spots where they used to live.',
+    giver: null,
+    zoneId: 'tide_route',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      { id: 'mudbub', label: 'Call back Mudbub', objective: { kind: 'flag', flag: colourSpotFlag('tide_route', 0) } },
+      { id: 'brookrawl', label: 'Call back Brookrawl', objective: { kind: 'flag', flag: colourSpotFlag('tide_route', 1) } },
+      { id: 'slushpup', label: 'Call back Slushpup', objective: { kind: 'flag', flag: colourSpotFlag('tide_route', 2) } },
+      { id: 'glowtent', label: 'Call back Glowtent', objective: { kind: 'flag', flag: colourSpotFlag('tide_route', 3) } },
+    ],
+    rewards: { money: 6000, items: { dusk_orb: 5, hyper_potion: 3 }, creature: null, flag: null },
+    talk: {
+      open: 'Four spots, and one Ewamon to call back at each of them.',
+      done: 'The marsh on Tide Route has its colour back, for the first time in thirty-five years. And all of the lamps burn!',
+    },
+  },
+  {
+    id: 'q24_colour_galvan',
+    title: 'Colour for the Galvan Span',
+    summary: 'The Office took the wild Ewamon on the Galvan Span, and it went grey. Call back Ampmite, Stormchick, Gustuff and Shardling at the four spots where they used to live.',
+    giver: null,
+    zoneId: 'galvan_route',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      { id: 'ampmite', label: 'Call back Ampmite', objective: { kind: 'flag', flag: colourSpotFlag('galvan_route', 0) } },
+      { id: 'stormchick', label: 'Call back Stormchick', objective: { kind: 'flag', flag: colourSpotFlag('galvan_route', 1) } },
+      { id: 'gustuff', label: 'Call back Gustuff', objective: { kind: 'flag', flag: colourSpotFlag('galvan_route', 2) } },
+      { id: 'shardling', label: 'Call back Shardling', objective: { kind: 'flag', flag: colourSpotFlag('galvan_route', 3) } },
+    ],
+    rewards: { money: 6000, items: { prism_orb: 3, full_heal: 3 }, creature: null, flag: null },
+    talk: {
+      open: 'Four spots, and one Ewamon to call back at each of them.',
+      done: "Tam knows all of his words again! He says 'junction' to everybody he meets, just because he can.",
+    },
+  },
+  {
+    id: 'q25_colour_marrowdig',
+    title: 'Colour for Marrowdig',
+    summary: 'The Office took the wild Ewamon in Marrowdig, and it went grey. Call back Pebblit, Lithokrysm, Caldermole and Dustcub at the four spots where they used to live.',
+    giver: null,
+    zoneId: 'marrowdig',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      { id: 'pebblit', label: 'Call back Pebblit', objective: { kind: 'flag', flag: colourSpotFlag('marrowdig', 0) } },
+      { id: 'lithokrysm', label: 'Call back Lithokrysm', objective: { kind: 'flag', flag: colourSpotFlag('marrowdig', 1) } },
+      { id: 'caldermole', label: 'Call back Caldermole', objective: { kind: 'flag', flag: colourSpotFlag('marrowdig', 2) } },
+      { id: 'dustcub', label: 'Call back Dustcub', objective: { kind: 'flag', flag: colourSpotFlag('marrowdig', 3) } },
+    ],
+    rewards: { money: 6000, items: { prism_orb: 3, max_revive: 1 }, creature: null, flag: null },
+    talk: {
+      open: 'Four spots, and one Ewamon to call back at each of them.',
+      done: 'The miners of Marrowdig remember how to do their work. Petra has taken the contract off her wall.',
+    },
+  },
+  {
+    id: 'q26_colour_hollow',
+    title: 'Colour for Hollow Road',
+    summary: 'The Office took the wild Ewamon on Hollow Road, and it went grey. Call back Nettlewisp, Zaptus, Hexroach and Murkrat at the four spots where they used to live.',
+    giver: null,
+    zoneId: 'hollow_route',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      { id: 'nettlewisp', label: 'Call back Nettlewisp', objective: { kind: 'flag', flag: colourSpotFlag('hollow_route', 0) } },
+      { id: 'zaptus', label: 'Call back Zaptus', objective: { kind: 'flag', flag: colourSpotFlag('hollow_route', 1) } },
+      { id: 'hexroach', label: 'Call back Hexroach', objective: { kind: 'flag', flag: colourSpotFlag('hollow_route', 2) } },
+      { id: 'murkrat', label: 'Call back Murkrat', objective: { kind: 'flag', flag: colourSpotFlag('hollow_route', 3) } },
+    ],
+    rewards: { money: 6000, items: { aether_orb: 1 }, creature: null, flag: null },
+    talk: {
+      open: 'Four spots, and one Ewamon to call back at each of them.',
+      done: 'Hollow Road was the first place that ever went grey, forty-one years ago. Now it is in full colour again, thanks to you.',
+    },
+  },
+  {
+    id: RECOLOUR_LAST_QUEST,
+    title: 'The Last Grey Place',
+    summary: 'Bring the colour back to Ash Route, Tide Route, the Galvan Span, Marrowdig and Hollow Road. Then go to Varn at the Umbral Observatory.',
+    giver: null,
+    zoneId: 'umbral_observatory',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'list', label: "Get Quill's list in Solenne", objective: { kind: 'flag', flag: RECOLOUR_LIST_FLAG } },
+      ...RECOLOUR_PLACES.map((p) => ({ id: p.zoneId, label: `Bring back ${RECOLOUR_NAMES[p.zoneId]!}`, objective: { kind: 'flag' as const, flag: colourFlag(p.zoneId) } })),
+      { id: 'varn', label: 'Go to Varn at the Umbral Observatory', objective: { kind: 'flag', flag: colourFlag(RECOLOUR_LAST) } },
+    ],
+    rewards: { money: 25000, items: { aether_orb: 2, rarecandy: 5 }, creature: null, flag: null },
+    talk: {
+      open: 'Five places are grey, and then there is one more.',
+      done: 'There are no grey places left that the Office made. Varn sent you a card with one word on it: your name. She wrote it from memory.',
     },
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim

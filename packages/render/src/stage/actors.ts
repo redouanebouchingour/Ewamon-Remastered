@@ -52,6 +52,7 @@ import { createCharacterMaterial, type CharacterMaterial } from './characterMate
 import { disposeMouth } from './face.js';
 import { bodiesOf, pickHash, resolveLook, type CharacterSet, type CharacterSource, type PersonRef, type ShapeTemplate } from './looks.js';
 import { BIKE, BikeBody, BoardBody, SURF, createMountMaterial } from './mounts.js';
+import { harvestLook, type SharedUniforms } from '../materials/harvest.js';
 import type { Listening } from './listening.js';
 import type { StageMood } from './scenePlayer.js';
 import type { PeopleActing } from './sceneStage.js';
@@ -221,10 +222,10 @@ export const RIPPLE = Object.freeze({ sizeM: 1.6, hz: 0.7, width: 0.09, opacity:
  * Phase D8: two rings expanding from the centre and fading as they grow (time = `t` seconds). Additive white over the
  * water, depth-tested, no depth write; class 'decal' (no three-map audit). One program for every surfer.
  */
-export function createRippleMaterial(t: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>): MeshBasicNodeMaterial {
+export function createRippleMaterial(t: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>, shared?: SharedUniforms): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial();
   const d = length(uv().sub(0.5)).mul(2);
-  const h = harvestLevel.clamp(0, 2).div(2);
+  const h = harvestLook(harvestLevel, shared);
   const ring = (phase: number) => {
     const r = fract(t.mul(RIPPLE.hz).add(phase));
     return smoothstep(RIPPLE.width, 0, abs(d.sub(r))).mul(oneMinus(r));
@@ -478,7 +479,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     for (let i = 0; i < ACTOR_POOL_SIZE; i++) this.decals.setMatrixAt(i, ZERO_SCALE);
     this.decals.count = 0;
     this.root.add(this.decals);
-    this.rippleMaterial = createRippleMaterial(this.rippleTime, o.harvestLevel);
+    this.rippleMaterial = createRippleMaterial(this.rippleTime, o.harvestLevel, o.uniforms?.shared);
     this.ripples = new InstancedMesh(this.decalGeometry, this.rippleMaterial, ACTOR_POOL_SIZE);
     this.ripples.name = 'ewa:surf-ripples';
     this.ripples.userData = { ewaDecal: true };

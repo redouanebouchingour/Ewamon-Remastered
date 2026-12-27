@@ -30,6 +30,7 @@ import { Tracks } from './tracks.js';
 import { WindBells } from './windBells.js';
 import { NightLineFx } from './nightLine.js';
 import { HomewardFx } from './homeward.js';
+import { MemoryLights } from './recolour.js';
 import { RingForgeFx } from './ringForge.js';
 import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
@@ -129,6 +130,8 @@ export class WorldFx {
   readonly nightLine: NightLineFx;
   /** the walk home in Vesperveil (likewise) */
   readonly homeward: HomewardFx;
+  /** bringing the colour back: a light over each spot (SPEC §10.7.18) */
+  readonly memories: MemoryLights;
   /** the tracks of a roaming legendary (set by the client for its own player) */
   readonly tracks: Tracks;
   /** the flames over the bowls near the focus */
@@ -146,22 +149,23 @@ export class WorldFx {
   constructor(private readonly d: WorldFxDeps) {
     this.root.name = 'ewa:worldfx';
     this.particles = new WorldParticles();
-    this.prints = new FootprintDecals(this.particles.clock, d.harvestLevel);
+    this.prints = new FootprintDecals(this.particles.clock, d.harvestLevel, d.shared);
     this.steps = new Footsteps(this.particles, this.prints);
     this.grass = new GrassPush(d.push);
     this.ambient = new AmbientMotes(this.particles.light);
     this.shafts = new SunShafts();
-    this.fish = new FishShadows(this.particles.clock, d.harvestLevel);
+    this.fish = new FishShadows(this.particles.clock, d.harvestLevel, d.shared);
     this.life = new LifeFx(this.particles.light, d.camera, d.shared?.windDir ?? null);
     this.orbs = new ThrownOrbs();
     this.bells = new WindBells(this.orbs.material);
     this.ringForge = new RingForgeFx(this.orbs.material);
     this.nightLine = new NightLineFx(this.orbs.material, this.bells.air);
     this.homeward = new HomewardFx(this.orbs.material, this.bells.air);
+    this.memories = new MemoryLights(this.bells.air);
     this.tracks = new Tracks(this.orbs.material);
     this.braziers = new Braziers(this.particles);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.ringForge.root, this.nightLine.root, this.homeward.root, this.tracks.root);
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root, this.ringForge.root, this.nightLine.root, this.homeward.root, this.memories.root, this.tracks.root);
     this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
@@ -209,6 +213,7 @@ export class WorldFx {
     this.ringForge.update(dtScaledMs / 1000);
     this.nightLine.update(dtScaledMs / 1000, this.d.camera, daylight);
     this.homeward.update(dtScaledMs / 1000, this.d.camera, daylight);
+    this.memories.update(dtScaledMs / 1000, this.d.camera, daylight);
     this.braziers.update(dtScaledMs, focus, !this.d.effects().shake);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
@@ -380,6 +385,7 @@ export class WorldFx {
     this.ringForge.dispose();
     this.nightLine.dispose();
     this.homeward.dispose();
+    this.memories.dispose();
     this.tracks.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();

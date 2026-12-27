@@ -85,7 +85,7 @@ function build(ctx: HostContext): Part3 {
   // hitch round (2026-12-10): a battler's card material and a new person's layout compile (pipelines async) first
   const compile = (o: Object3D): Promise<void> => ctx.precompileObjects?.([o]) ?? Promise.resolve();
   const sprites = createSpritePool({
-    harvestLevel: harvestUniform, camera: ctx.camera3, upload: (t) => ctx.gpu.initTexture(t), compile,
+    harvestLevel: harvestUniform, shared: ctx.materials.uniforms, camera: ctx.camera3, upload: (t) => ctx.gpu.initTexture(t), compile,
     models: ctx.creatureModelsUrl === null ? null : createCreatureModelSource({ baseUrl: ctx.creatureModelsUrl, warn: (m) => { if (isDevBuild()) console.warn(`[@ewa/render creatures] ${m}`); } }),
   });
   // characters: the sculpted people of people.json (§10.7.7); the decal reads the sprite pool's camera uniforms

@@ -7,7 +7,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
-import { ROUND, homewardTalk, lineTalk, ringTalk, roundTalk, taleTalk } from '@ewa/content';
+import { ROUND, homewardTalk, lineTalk, npcIsHere, recolourTalk, ringTalk, roundTalk, taleTalk } from '@ewa/content';
 import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueRematchPay, leagueRests, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
@@ -33,10 +33,8 @@ export function storyFlagSet(flags: readonly string[], badges: readonly BadgeId[
 }
 
 /** Whether an NPC is present for these flags (`when` held or null, `until` not held). */
-export function npcVisible(npc: Pick<NpcDef, 'when' | 'until'>, flags: ReadonlySet<string>): boolean {
-  if (npc.when !== null && !flags.has(npc.when)) return false;
-  if (npc.until !== null && flags.has(npc.until)) return false;
-  return true;
+export function npcVisible(npc: Pick<NpcDef, 'when' | 'until'> & { readonly id?: string }, flags: ReadonlySet<string>): boolean {
+  return npcIsHere(npc, flags);
 }
 
 export type QuestSave = Pick<Progression, 'quests' | 'questsClaimed'>;
@@ -78,6 +76,9 @@ export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<stri
   // and so does a step of a side story (content data/tales.ts)
   const tale = taleTalk(npc.id, flags);
   if (tale !== null) return { speaker: npc.name, lines: tale.lines, beatId: null };
+  // bringing the colour back: Quill's list, and Varn at the end of it (content data/recolour.ts)
+  const colour = recolourTalk(npc.id, flags);
+  if (colour !== null) return { speaker: npc.name, lines: colour.lines, beatId: null };
   const open = quests === null ? null : openQuestLines(npc.id, quests);
   if (open !== null) return { speaker: npc.name, lines: open, beatId: null };
   for (const r of npc.react) if (flags.has(r.when)) return { speaker: npc.name, lines: r.lines, beatId: null };

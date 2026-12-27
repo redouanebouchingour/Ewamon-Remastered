@@ -107,6 +107,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.33 The night line of Stormrook](#3.33-the-night-line-of-stormrook)
     - [3.37 The walk home in Vesperveil](#3.37-the-walk-home-in-vesperveil)
     - [3.35 Side stories](#3.35-side-stories)
+    - [3.38 Bring the colour back](#3.38-bring-the-colour-back)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -187,6 +188,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.13 The bells of Skyrend](#10.7.13-the-bells-of-skyrend)
     - [10.7.14 The ring anvil](#10.7.14-the-ring-anvil)
     - [10.7.17 The walk home](#10.7.17-the-walk-home)
+    - [10.7.18 Circles of colour](#10.7.18-circles-of-colour)
     - [10.7.15 The night line](#10.7.15-the-night-line)
     - [10.7.14 The guild's ground](#10.7.14-the-guilds-ground)
   - [§10.8 POST STACK](#§10.8-post-stack)
@@ -241,6 +243,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.16 Free flight (Ewa Utopia)](#20.4.16-free-flight-ewa-utopia)
     - [20.4.17 The bells of Skyrend](#20.4.17-the-bells-of-skyrend)
     - [20.4.18 The ring anvil](#20.4.18-the-ring-anvil)
+    - [20.4.21 Bring the colour back](#20.4.21-bring-the-colour-back)
     - [20.4.20 The walk home](#20.4.20-the-walk-home)
     - [20.4.19 The night line](#20.4.19-the-night-line)
     - [20.4.19 The guild's ground](#20.4.19-the-guilds-ground)
@@ -304,6 +307,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.3.12 A player in a cutscene](#30.3.12-a-player-in-a-cutscene)
     - [30.3.13 A flight round the bells](#30.3.13-a-flight-round-the-bells)
     - [30.3.14 The ring anvil](#30.3.14-the-ring-anvil)
+    - [30.3.18 Bring the colour back](#30.3.18-bring-the-colour-back)
     - [30.3.17 The walk home](#30.3.17-the-walk-home)
     - [30.3.15 The night line](#30.3.15-the-night-line)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
@@ -2568,6 +2572,15 @@ story bible, §5.6.
   against where they sat (`judgeTale`). Whoever moves begins again.
 - **On the wire**: `interact { kind: 'npc', targetId: 'tale:…' }`, within 3 m, judged by the flags and the hour of the room. The client never names a step.
 - **What the town says**: `Townsperson.since` holds one or more `{ flag, lines }`, the first that fits; `quest:<id>` stands for a quest whose reward was taken.
+
+### 3.38 Bring the colour back <!-- added 2026-12-27: bring the colour back -->
+
+Content `data/recolour.ts`, `recolour.ts` (design: `.design/recolour.md`). Five places the story leaves grey (`RECOLOUR_PLACES`: ash_route, tide_route, galvan_route, marrowdig, hollow_route), four spots each with the species that used to
+live there, and `umbral_observatory` last. State is the player's flags alone: `colour:list` (Quill's list, from `new_column` on), `colour:<zone>:<0..3>` (a name called), `colour:<zone>` (whole), `colour:<zone>:friend` (the one that stayed has
+joined). `harvestStateFor` returns `intact` for a zone whose `colour:<zone>` is set, before it looks at the beats.
+Rules: a name is called within `RECOLOUR.rangeM` (3 m), with the list, when its species is caught in the Dex; the call that completes the four also sets `colour:<zone>` (`flagsOfCall`). Then the place's `friend` stands there and joins once at
+Lv 50. `RECOLOUR_TALK`: Quill gives the list; Varn, once all five are whole, takes the last step. Quests `q22_colour_ash` to `q27_colour_observatory` count the flags; their first objective is the list, so the journal shows them from then on. The title
+"Bringer of Colour" is a `FLAG_TITLES` row. Scenes `colour_<zone>` (six). `recolourProblems()` runs in `validate`. Nothing else reads these flags.
 
 ## §4 @ewa/protocol WIRE
 
@@ -4977,6 +4990,13 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 
 `worldfx/homeward.ts` (`WorldFx.homeward`), set by the client in Vesperveil and hidden everywhere else: seven posts with their cords and signs and the hook (one draw), and up to ten lanterns, each one of two merged geometries (`own`, `hook`, `hung` on at most two doors, `others` up to six). Solid parts wear the thrown orbs' material, the light round a lantern and under it is the bells' air material: no program and no light of its own. A carried lantern sways with the metres it has gone. Nothing here knows the rules.
 
+### 10.7.18 Circles of colour <!-- added 2026-12-27: bring the colour back -->
+
+`renderer.setHarvestCircles(list)`: at most `HARVEST_CIRCLES` (3) circles `(x, z, r)` of colour in a grey zone, kept until the next call. `harvestBlend` takes them out of the zone's level (soft edge `HARVEST_CIRCLE_SOFT_M` = 6 m) before the wave of
+§10.7.11 passes over; three `passUniform` vec4, so no binding is added. `circleShare` is the same edge on the CPU: a lamp inside a circle burns whatever the zone's lamps do (`rig.setPunctualLit`), and the sky gives up 85 % of the zone's grey while the
+camera's focus stands in one (600 ms). Creatures, contact decals, ripples, fish shadows and prints read `harvestLook`: they follow the circles and the wave too <!-- amended 2026-12-27 -->.
+`worldFx.memories` (`worldfx/recolour.ts`): a beam and a pool of pale light over each spot that waits, in the bells' air material; `open(i)` lets one open wide and go.
+
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->
 
 `worldfx/nightLine.ts` (`WorldFx.nightLine`), set by the client in Stormrook and hidden everywhere else: the posts (one draw), the drum with its tally, the wires as hanging tubes (`line` the player's own, `carry` the piece from the last knot to a hand, `others` up to six more trainers'), written only when they change but for the one in the hand. A lamp is a pane that shines, a card round it and a card on the ground, in the bells' air material: no program of its own and no light. `light(on, inOrder)` lets them come on one after the other, `stepS` 0.55 s apart along the line, each with a flicker; by day they are glass.
@@ -6038,6 +6058,13 @@ to climb down mid-air.
 `scene/RingForgeViews.ts` owns the anvil (spine §3.31). `E` there walks the trainer the last steps, sends the lead behind the bellows (`FollowerPool.hold`, on a floor of its own), brings the lens in over the lava (`DioramaRig.cine`; not under reduced motion) and opens the jobs, or lays the old ring on when that is the only one. Every act goes to the room and is played when it answers; acts that come faster than the hammer queue up and are played faster. The world waits meanwhile (`worldBlocked`). Somebody else at the anvil shows as sparks and a fire (`seen`). The first ring of one's own plays the scene `cinderhold_ring` when the trainer steps back; it is in Memories, under "Along the way".
 
 `world/RingForgeHud.tsx`: the jobs, the work (what the iron is, what a blow leaves now, five places, breath and water; keys 1 to 5, `E`, `Q`, `Esc`), the finished ring, the rail and one's own rings to change between. Only what the rule allows can be pressed. `world/RingIcon.tsx` draws a ring flat, from the renderer's own colours and angles.
+
+### 20.4.21 Bring the colour back <!-- added 2026-12-27: bring the colour back -->
+
+`scene/RecolourViews.ts` (§3.38, §10.7.18). At a spot not called yet the species stands as a pale shape (dissolve 0.42, glow 0.8), at least 1.25 m tall, with the light over it and `E` "Call back the <species>". The step comes from the server; a refusal
+(`colourList`, `colourMissing`) is said in the dialogue box in the words of content. A call: the shape becomes whole in 0.9 s, its circle opens from 0.45 s on in 2.6 s. The fourth: the wave sets out after 1.5 s at 24 m/s over 190 m; until it is
+over `holding` is true and `SceneDirector` leaves the zone's look alone (`colourOnItsWay`), then `setHarvest('intact')` and the scene `colour_<zone>` once. No circles while a cutscene is open. Varn's step is taken at the end of her scene, or by her
+lines when it cannot play. The world map draws a place without its colour while `harvestStateFor` says so.
 
 ### 20.4.20 The walk home <!-- added 2026-12-25: the walk home -->
 
@@ -7284,6 +7311,11 @@ A flier is not handed over at a zone's edge, not challenged, meets nothing, and 
 ### 30.3.14 The ring anvil <!-- added 2026-12-25: the ring anvil -->
 
 `rooms/ringForge.ts` (no Colyseus; the room hands in who, where and how to send) keeps one piece of iron per trainer, only in Cinderhold's room and only in memory. `ringForge { start }` within `useM` 3.5 m of the stand, by a trainer who is free, whose flags allow the job and whose team has somebody on its feet; every act after that within `leaveM` 5 m. Refusals: `notAllowed` with `noAnvil`, `ringFar`, `ringBusy`, `ringNotYet`, `ringNoLead` (each with a toast), `ringNone`, `ringCannot`. The iron goes when its trainer walks off, is drawn into something else or does nothing for 5 minutes (`end`). A connection that is gone for a moment (§30.2.2) keeps it; a second page of the same trainer ends it. `leave`, and any act without iron, is always answered with `end`. The last blow on a ring of one's own writes it (`orb_rings`, under the player's row lock), with the step of the story in the same transaction, before `made` goes out. The others near get `seen`. 10 messages a second, a row of its own in `LIMITS`: a lost blow would be a lie about the iron.
+
+### 30.3.18 Bring the colour back <!-- added 2026-12-27: bring the colour back -->
+
+`interact { kind: 'npc', targetId: 'colour:<zone>:<n>' | 'colour:<zone>:friend' }` → `ZoneRoom.onColour`: under the player's row lock the saved flags and Dex are judged (`game/recolour.ts` `judgeColour`), the steps written with `takeSteps`, and for the
+one that stayed `grantCreature` (party, else box; audit `colour.friend`) in the same transaction. Refusals: `notFound`, `notAllowed` with `tooFar`, `colourList` or `colourMissing`. Quill's and Varn's steps go with their talk, as the towns' do.
 
 ### 30.3.17 The walk home <!-- added 2026-12-25: the walk home -->
 

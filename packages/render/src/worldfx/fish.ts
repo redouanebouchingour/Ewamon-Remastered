@@ -9,6 +9,7 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Mes
 import type { Node, UniformNode } from 'three/webgpu';
 import { abs, float, instancedBufferAttribute, length, max, sin, smoothstep, step, uv, vec2, vec4 } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
+import { harvestLook, type SharedUniforms } from '../materials/harvest.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { BILLBOARD } from '../sprites/tables.js';
 import { mulberry32 } from '../stage/vfx.js';
@@ -51,13 +52,13 @@ export class FishShadows {
   private water: FishWater | null = null;
   private disposed = false;
 
-  constructor(private readonly clock: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>) {
+  constructor(private readonly clock: UniformNode<'float', number>, harvestLevel: UniformNode<'float', number>, shared?: SharedUniforms) {
     this.geometry = new PlaneGeometry(1, 1);
     this.geometry.name = 'ewa:fish';
     this.aFade = new InstancedBufferAttribute(new Float32Array(FISH.count), 1);
     this.aFade.setUsage(DynamicDrawUsage);
     for (let i = 0; i < FISH.count; i++) this.fish.push({ cx: 0, cz: 0, r: 2, w: 0.5, a: 0, len: 0.6, vis: 0, leaving: false, alive: false });
-    this.material = this.buildMaterial(harvestLevel);
+    this.material = this.buildMaterial(harvestLevel, shared);
     const mesh = new InstancedMesh(this.geometry, this.material, FISH.count);
     mesh.name = 'ewa:fish';
     mesh.userData = { ewaDecal: true };
@@ -143,7 +144,7 @@ export class FishShadows {
     return false;
   }
 
-  private buildMaterial(harvestLevel: UniformNode<'float', number>): MeshBasicNodeMaterial {
+  private buildMaterial(harvestLevel: UniformNode<'float', number>, shared?: SharedUniforms): MeshBasicNodeMaterial {
     const m = new MeshBasicNodeMaterial();
     const fade = instancedBufferAttribute(this.aFade) as unknown as Node<'float'>;
     // a fish seen from above: a tapered body and a tail that beats (uv y up = toward the head)
@@ -155,7 +156,7 @@ export class FishShadows {
     const ty = q.y.add(0.22).negate();
     const tail = smoothstep(0.03, 0, abs(bx).sub(ty.mul(0.9))).mul(step(0, ty)).mul(smoothstep(0.28, 0.22, ty));
     const shape = max(body, tail);
-    const h = harvestLevel.clamp(0, 2).div(2);
+    const h = harvestLook(harvestLevel, shared);
     m.colorNode = vec4(0.12, 0.16, 0.18, 1);
     m.opacityNode = shape.mul(fade).mul(FISH.strength).mul(float(1).sub(h));
     m.transparent = true;

@@ -4372,3 +4372,13 @@ A walk through the four towns in the real client, and a look at the set-pieces n
 
 - A bell hangs left of the post, glass right of it; what stands goes left, right, and then in front. A new sign needs its own silhouette: they are read at night, from a camera five metres up.
 - Not looked at yet: neither the size of the things against a trainer nor the reach of the light on the ground.
+
+## Circles of colour (2026-12-27, SPEC §10.7.18)
+
+Three `passUniform` vec4 beside the wave; an empty one (radius 0) multiplies by one, so there is no branch and no second program. Measured with `measure-frames.mjs --base <before>,<after> --rounds 3 --still` on the Intel laptop at low, Tide Route with
+three circles in the picture: GPU p50 28.9 ms before, 28.8 after.
+
+- Creatures, contact decals, ripples, fish and prints read `harvestLook` now. Before, they knew only the zone's level, so in a cutscene's wave a creature kept the old look until the wave had landed.
+- The sky follows the camera's focus into a circle (`skyOverCircles`), through the same share the wave uses; both never run at once.
+- The light over a spot (`worldfx/recolour.ts`) wears the bells' air material: kind 0 for the beam (soft at its sides and ends), kind 1 for the pool.
+- Sandbox: `&circles=x,z,r;x,z,r`, `__ewaSandbox.setCircles([...])`.

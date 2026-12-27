@@ -21,6 +21,9 @@ import type { IconName } from '../ui/Icon';
 import { DAYCARE } from '@ewa/content';
 import { daycareNews } from '../state/daycareLessons';
 import type { DaycareView } from '@ewa/protocol';
+import { RECOLOUR_LAST, recolourNext, recolourThings, whereToFind } from '@ewa/content';
+import { QUILL, VARN, isMissing } from './recolour';
+import type { DexSave } from './recolour';
 
 export interface Side {
   readonly id: string;
@@ -36,8 +39,8 @@ export interface Side {
 }
 
 export interface SideInput {
-  readonly progression: Pick<Progression, 'badges' | 'flags' | 'quests' | 'questsClaimed'>;
-  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items'>>) | null;
+  readonly progression: Pick<Progression, 'badges' | 'flags' | 'quests' | 'questsClaimed'> & DexSave;
+  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items' | 'box'>>) | null;
   readonly zoneId: ZoneId;
   /** the Daycare as the server last answered: a guest who has learned enough, or an egg, is worth a few steps in its town */
   readonly daycare?: DaycareView | null;
@@ -172,6 +175,17 @@ export function sidesFor(g: SideInput): readonly Side[] {
     const next = ringNext(flags); const say = next === null ? null : RINGS[next.flag];
     const at = next?.npc == null ? RING_FORGE.stand : (z.npcs.find((n) => n.id === next.npc) ?? RING_FORGE.stand);
     if (say != null) out.push({ id: `rings:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
+  }
+  // the grey places: Quill's question, then every spot of the place one stands in (whoever is in the Dex already first), then Varn
+  const colour = recolourNext(flags);
+  const asks = colour === null || colour.kind === 'place' || colour.zoneId !== zoneId ? undefined : z.npcs.find((n) => n.id === (colour.kind === 'list' ? QUILL : VARN));
+  if (asks !== undefined) out.push({ id: `colour:${colour!.kind}`, icon: 'star', title: zoneId === RECOLOUR_LAST ? 'Varn is waiting for you' : 'Quill has a question for you', note: zoneId === RECOLOUR_LAST ? 'this is the last grey place' : 'it is about the places that are still grey', x: asks.x, z: asks.z, rank: 1, within: null });
+  for (const t of colour?.kind === 'list' ? [] : recolourThings(zoneId, flags)) {
+    if (t.kind === 'friend') out.push({ id: t.id, icon: 'heart', title: `${speciesName(t.place.friend.species)} came back here`, note: 'talk to it, it wants to come with you', x: t.x, z: t.z, rank: 1, within: null });
+    else {
+      const missing = isMissing(t.spot.species, p, g.inventory);
+      out.push({ id: t.id, icon: 'star', title: `Call back ${speciesName(t.spot.species)}`, note: missing ? `catch one first. ${whereToFind(t.spot.species, zoneId).slice(0, -1)}` : 'it used to live here', x: t.spot.x, z: t.spot.z, rank: missing ? 2 : 1, within: null });
+    }
   }
   for (const [dir, to] of Object.entries(z.links) as [LinkDir, ZoneId][]) {
     const wild = zoneDef(to);

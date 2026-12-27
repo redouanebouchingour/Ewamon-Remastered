@@ -3943,3 +3943,12 @@ toasts. It runs on a logout here and on one in another tab (`sessionKeeper`); lo
 - `npcDialogue` asks this story before the town's bad week (`HOLLOWED_LINES`): the room takes the step whichever line is shown.
 
 - One beat for one thing (`timeline.ts` `joined`): a sandstorm or hail takes both sides at the same moment, and an ability and what it does right after (`OUTCOMES`) share their moment. Every line is still written. In a standing storm each turn ended on 2 to 3 s in which nobody did anything. A switch-out by `faint` draws nothing: the fallen creature stood up again and vanished a second time. An opening's own weather comes after its entrances, in a face-off as well.
+
+## Bring the colour back (2026-12-27, SPEC §20.4.21)
+
+`scene/RecolourViews.ts` draws what the flags say and asks the server for the rest. Order matters in `World3D`'s progression listener: `recolour.sync` runs before `director.refreshFlags`, so that `holding` is up before the zone would take its new
+look (`colourOnItsWay`). The circles go to the renderer from `frame`, only when their key changes, and are taken away while a cutscene is open: a scene brings its own look and may play in another zone.
+
+- A small one is drawn at least 1.25 m tall (`grow`), up to four times its size: at its own size Flampling was a speck on the road.
+- The map greys a copy of the painted region (`greyRegion`): `paintRegion` stays one picture for everybody.
+- The client knows the Dex only after the Dex page was open, so the guide may name a species that is still to be caught; the spot itself says so.
