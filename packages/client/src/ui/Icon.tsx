@@ -55,6 +55,12 @@ const PATHS = {
   play: 'M7 4.5v15L19.5 12 7 4.5z',
   pause: 'M7.5 5v14M16.5 5v14',
   link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1',
+  // a browser's own buttons, as they look there (touch/ScreenGuide.tsx)
+  share: 'M12 15V3M8 7l4-4 4 4M8.5 10H5v11h14V10h-3.5',
+  pageMenu: 'M4 4h16v9H4V4zM4 17h16M4 20.5h10',
+  more: 'M5 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM19 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  moreUp: 'M12 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 18a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  menuLines: 'M4 6.5h16M4 12h16M4 17.5h16',
   // photo mode
   camera: 'M4 7.5h3.5L9.5 5h5l2 2.5H20v11.5H4V7.5zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   // LLM feature 10: push-to-talk

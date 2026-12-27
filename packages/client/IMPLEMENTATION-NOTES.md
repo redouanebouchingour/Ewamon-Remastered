@@ -3687,6 +3687,10 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - **To try it without a phone:** Chrome over CDP with `Emulation.setTouchEmulationEnabled`, `setDeviceMetricsOverride { mobile: true }` and
   `Input.dispatchTouchEvent`; `(pointer: coarse)` follows from the first. A drag has to start in the left 42 % to be the stick.
 - Never tried on a real phone: heat, a notch, a real on-screen keyboard, Safari.
+- **The browser's bars (2026-12-27).** `touch/ScreenGuide.tsx` has the steps per device and browser, `touch/fullScreen.ts` tells them apart and measures the bars
+  (the short side of `screen` less `innerHeight`). Apple and Google move these buttons about: a step names both places where one has moved, so check the
+  words when a new iOS comes out. Safari 26 and later says "iPhone OS 18" in its user agent, so the version is not to be trusted from there.
+  A page opened from an iPhone's Home Screen has a storage of its own, which is why the steps say that you log in once more.
 
 ## The words of the interface (2026-12-24, voice: `.design/voice.md`)
 

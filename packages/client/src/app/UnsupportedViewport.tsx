@@ -4,14 +4,20 @@
  * resumes exactly where the player was. The front page shows at any size, and so do the pages with a form on a phone: a form is
  * filled in upright, where the keyboard leaves room to read it.
  * A browser that cannot draw the world at all is told so before anybody makes an account (`CannotDraw`).
+ * Where the bars of a phone's browser take a part of the picture, the way to put them away comes first, step by step and once
+ * (touch/ScreenGuide.tsx); where they leave too little for the world, it stays until there is room.
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { worldCapability } from '../scene/worldHost';
-import { TOUCH_ROOM, useTouchView } from '../touch/device';
+import { useTouchView } from '../touch/device';
 import type { TouchView } from '../touch/device';
+import { ScreenGuide, TurnHelp } from '../touch/ScreenGuide';
+import { canTurn, fillScreen, guideSeen, markGuideSeen } from '../touch/fullScreen';
 import { Button } from '../ui/Button';
 import { KeyArt } from '../ui/KeyArt';
+import { SendLink } from '../ui/SendLink';
+import { cx } from '../ui/cx';
 import s from './UnsupportedViewport.module.css';
 
 export const MIN_WIDTH = 1280;
@@ -46,76 +52,36 @@ export interface GateRouter {
 }
 
 /** What stands in the way, if anything. */
-export type Gate = 'open' | 'wider' | 'turn' | 'small' | 'cannot';
+export type Gate = 'open' | 'wider' | 'turn' | 'small' | 'bars' | 'cannot';
 
 /** The pages with a form, upright on a phone. */
 const FORMS = /^\/(login|register|forgot|reset|verify)(\/|$)/;
 
-export function gateFor(path: string, wide: boolean, v: TouchView, draws: boolean): Gate {
+export function gateFor(path: string, wide: boolean, v: TouchView, draws: boolean, guided = true): Gate {
   if (path === '/') return 'open';
   if (!draws && (path.startsWith('/play') || path.startsWith('/register'))) return 'cannot';
   if (!v.touch) return wide ? 'open' : 'wider';
   if (FORMS.test(path)) return 'open';
   if (!v.landscape) return 'turn';
-  return v.room ? 'open' : 'small';
-}
-
-/** Sends the front page's address to somewhere else: the phone's own share sheet, or the clipboard. */
-export function SendLink({ className, children = 'Send the link' }: { readonly className?: string | undefined; readonly children?: string }) {
-  const [copied, setCopied] = useState(false);
-  const send = async (): Promise<void> => {
-    const url = window.location.origin;
-    try {
-      if (typeof navigator.share === 'function') await navigator.share({ title: 'Ewamon Remastered', url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      }
-    } catch (_e) {
-      // the share sheet was closed, or the browser keeps its clipboard
-    }
-  };
-  if (className !== undefined) {
-    return (
-      <button type="button" className={className} onClick={() => void send()}>
-        <span aria-live="polite">{copied ? 'Link copied' : children}</span>
-      </button>
-    );
-  }
-  return (
-    <Button variant="primary" size="lg" onClick={() => void send()}>
-      {copied ? 'Link copied' : children}
-    </Button>
-  );
-}
-
-type Turnable = ScreenOrientation & { lock?(to: 'landscape'): Promise<void> };
-
-/** Android turns the page itself once it is full screen; an iPhone has neither, there the hand does it. */
-const canTurn = (): boolean => typeof document.documentElement.requestFullscreen === 'function' && typeof (screen.orientation as Turnable | undefined)?.lock === 'function';
-
-async function turn(): Promise<void> {
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    await (screen.orientation as Turnable).lock?.('landscape');
-  } catch (_e) {
-    // not allowed here: the words above still say what to do
-  }
+  if (!v.room) return 'small';
+  return v.phone && v.bars && !guided && path.startsWith('/play') ? 'bars' : 'open';
 }
 
 const SAYS: Readonly<Record<Exclude<Gate, 'open'>, { readonly title: string; readonly text: string }>> = {
   wider: { title: 'Make the window wider', text: `Ewamon needs a window at least ${MIN_WIDTH} pixels wide. Make this one wider, or zoom out, and the world will be right where you left it.` },
   turn: { title: 'Now turn it on its side', text: 'The world is wider than it is high. Turn your screen, and you walk right in.' },
-  small: { title: 'A little more room', text: `The world needs at least ${TOUCH_ROOM.w} by ${TOUCH_ROOM.h} pixels. Close the bars of your browser, or zoom out.` },
+  small: { title: 'The game needs more room', text: 'The screen is too small for the game like this. Here is how to make room. The game opens by itself when it fits.' },
+  bars: { title: 'Get a bigger picture', text: 'The bars of your browser cover a part of the game. You can put them away:' },
   cannot: { title: 'This browser cannot draw the world', text: 'Ewamon draws its world with your graphics chip, and this browser does not let it. An up-to-date Chrome, Edge or Safari does. Or play on a computer: send yourself the link.' },
 };
 
-export function UnsupportedViewport({ gate = 'wider' }: { readonly gate?: Exclude<Gate, 'open'> }) {
+export function UnsupportedViewport({ gate = 'wider', onSkip }: { readonly gate?: Exclude<Gate, 'open'>; readonly onSkip?: () => void }) {
   const { title, text } = SAYS[gate];
+  const guide = gate === 'small' || gate === 'bars';
   return (
     <div className={s.page} role="alert" data-testid="unsupportedviewport" data-gate={gate}>
       <KeyArt dim />
-      <div className={s.card}>
+      <div className={cx(s.card, guide && s.guide)}>
         {gate === 'turn' && (
           <svg className={s.turn} viewBox="0 0 48 48" aria-hidden="true">
             <path d="M15 5h18v38H15zM21 39h6" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -125,12 +91,29 @@ export function UnsupportedViewport({ gate = 'wider' }: { readonly gate?: Exclud
         <p className={s.text}>{text}</p>
         {gate === 'turn' && canTurn() && (
           <p className={s.act}>
-            <Button variant="primary" size="lg" onClick={() => void turn()}>
+            <Button variant="primary" size="lg" onClick={() => void fillScreen()}>
               Turn it for me
             </Button>
           </p>
         )}
-        {gate === 'turn' && !canTurn() && <p className={s.note}>Nothing happens? Switch off the rotation lock, or open this page in Safari.</p>}
+        {gate === 'turn' && (
+          <div className={s.act}>
+            <TurnHelp />
+          </div>
+        )}
+        {guide && (
+          <div className={s.act}>
+            <ScreenGuide tight={gate === 'small'} />
+          </div>
+        )}
+        {gate === 'bars' && (
+          <p className={s.act}>
+            <Button size="lg" onClick={() => onSkip?.()}>
+              Play with the bars
+            </Button>
+            <span className={s.later}>You can read this again in Settings, under Picture.</span>
+          </p>
+        )}
         {gate === 'cannot' && (
           <p className={s.act}>
             <SendLink />
@@ -145,13 +128,22 @@ export function ViewportGate({ router, children }: { readonly router: GateRouter
   const wide = useWideEnough();
   const view = useTouchView();
   const path = useSyncExternalStore((cb) => router.subscribe(cb), () => router.state.location.pathname);
-  const gate = gateFor(path, wide, view, view.touch || path === '/register' || path.startsWith('/play') ? worldCapability() : true);
+  const [guided, setGuided] = useState(guideSeen);
+  const gate = gateFor(path, wide, view, view.touch || path === '/register' || path.startsWith('/play') ? worldCapability() : true, guided);
+  // it comes by itself once; it stays while the phone is turned over in between, and is done when the bars are gone
+  const shown = useRef(false);
+  useEffect(() => {
+    if (gate === 'bars' || gate === 'small') {
+      shown.current = true;
+      markGuideSeen();
+    } else if (gate === 'open' && shown.current) setGuided(true);
+  }, [gate]);
   return (
     <>
       <div hidden={gate !== 'open'} className={s.app}>
         {children}
       </div>
-      {gate !== 'open' && <UnsupportedViewport gate={gate} />}
+      {gate !== 'open' && <UnsupportedViewport gate={gate} onSkip={() => setGuided(true)} />}
     </>
   );
 }

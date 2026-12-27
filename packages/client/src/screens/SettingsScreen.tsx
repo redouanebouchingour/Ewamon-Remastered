@@ -15,6 +15,8 @@ import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { toast } from '../state/notifications';
 import { useTouchView } from '../touch/device';
+import { ScreenGuide } from '../touch/ScreenGuide';
+import { installed } from '../touch/fullScreen';
 import { REDUCED_LOCKED } from '../state/effective';
 import { useEffectiveSettings } from '../state/applySettings';
 import { useUiStore } from '../state/ui';
@@ -24,6 +26,7 @@ import { Button } from '../ui/Button';
 import { Segmented, Select } from '../ui/Field';
 import { EFFECTIVENESS_MARK } from '../ui/MoveButton';
 import { StatusChip } from '../ui/HpBar';
+import { Modal } from '../ui/Modal';
 import { Panel } from '../ui/Panel';
 import { Slider } from '../ui/Slider';
 import { Tabs } from '../ui/Tabs';
@@ -146,6 +149,19 @@ export function keyLabel(code: string): string {
   return code;
 }
 
+/** On a phone or a tablet in a browser: the steps the gate showed once, to read again. */
+function BarsRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Row label="Bigger picture" line="How to put the bars of your browser away, step by step.">
+      <Button onClick={() => setOpen(true)}>Show me how</Button>
+      <Modal open={open} title="Get a bigger picture" size="lg" onClose={() => setOpen(false)}>
+        <ScreenGuide />
+      </Modal>
+    </Row>
+  );
+}
+
 function PictureTab() {
   const { touch, phone } = useTouchView();
   const g = useSettingsStore((st) => st.graphics);
@@ -156,6 +172,7 @@ function PictureTab() {
   const gl = api?.backend === 'webgl2';
   return (
     <div className={s.tab}>
+      {touch && !installed() && <BarsRow />}
       <Row label="Quality" line={touch ? 'Low is made for older phones. Auto chooses for you.' : 'Low is made for laptops. Auto chooses for you.'}>
         <Segmented<GraphicsQualitySetting>
           label="Quality"

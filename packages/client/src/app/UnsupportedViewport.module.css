@@ -73,8 +73,13 @@
 }
 
 /* a phone or a tablet */
-.note {
-  margin-block-start: var(--s-4);
+.guide {
+  max-inline-size: 760px;
+}
+
+.later {
+  display: block;
+  margin-block-start: var(--s-3);
   color: var(--text-2);
   font-size: var(--t-body);
   line-height: var(--lh-body);
@@ -83,6 +88,8 @@
 :global(:root[data-touch]) .page {
   inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
   overflow: auto;
+  /* a card higher than the screen starts at its top */
+  place-items: safe center;
 }
 
 :global(:root[data-phone]) .page {
@@ -93,6 +100,19 @@
   padding: var(--s-6);
 }
 
-:global(:root[data-touch]) .act > button {
+:global(:root[data-touch]) .act button {
   block-size: 54px;
+}
+
+:global(:root[data-phone]) .guide .title {
+  font-size: var(--t-h2);
+}
+
+:global(:root[data-phone]) .act {
+  margin-block-start: var(--s-4);
+}
+
+/* the picture stays where it is while a long card scrolls */
+:global(:root[data-touch]) .page > :first-child {
+  position: fixed;
 }

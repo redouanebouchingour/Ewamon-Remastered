@@ -103,9 +103,9 @@ describe('the call to play', () => {
 });
 
 describe('what stands between a page and its reader', () => {
-  const computer: TouchView = { touch: false, phone: false, landscape: true, room: true };
-  const upright: TouchView = { touch: true, phone: true, landscape: false, room: false };
-  const side: TouchView = { touch: true, phone: true, landscape: true, room: true };
+  const computer: TouchView = { touch: false, phone: false, landscape: true, room: true, bars: false };
+  const upright: TouchView = { touch: true, phone: true, landscape: false, room: false, bars: false };
+  const side: TouchView = { touch: true, phone: true, landscape: true, room: true, bars: false };
   const tiny: TouchView = { ...side, room: false };
 
   it.each<[string, string, boolean, TouchView, boolean, ReturnType<typeof gateFor>]>([
@@ -135,7 +135,7 @@ describe('what stands between a page and its reader', () => {
     expect(gate.dataset['gate']).toBe('turn');
     expect(gate.textContent).toContain('on its side');
     // jsdom cannot turn a page, like an iPhone: the hand does it, and the lock is the usual reason that nothing happens
-    expect(gate.textContent).toContain('rotation lock');
+    expect(screen.getByTestId('turnhelp').textContent).toContain('Auto-rotate');
     expect(screen.getByText('world')).toBeTruthy();
   });
 

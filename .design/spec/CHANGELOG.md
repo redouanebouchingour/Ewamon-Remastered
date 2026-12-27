@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-27 · `20-client.md` §20.2.3a · Step by step to a bigger picture on a phone
+Why: the user asked for it: in Safari on a phone the browser's bars take a part of the screen, a page cannot put them away itself on an iPhone, and nothing told the player how.
+Evidence: client `screen-guide.test` (nine browsers told apart, the steps of each, the gate once, gone with the bars, never on a tablet or from the Home Screen) and `landing.test`; seen in emulated phones at 844 x 330, 800 x 310 and 667 x 290, and upright. Button names from Apple's and Google's help pages; not tried on a real phone.
+Affects: `packages/client/src/{touch/{ScreenGuide.tsx,ScreenGuide.module.css,fullScreen,device}.ts,app/UnsupportedViewport.tsx,screens/{SettingsScreen,LandingPage}.tsx,ui/{SendLink,Icon}.tsx}`.
+
 ## 2026-12-27 · `00-spine.md` §3.38; `10-render.md` §10.7.18; `20-client.md` §20.4.21; `30-server-netcode.md` §30.3.18 · Bring the colour back
 Why: the user picked it from a list of ideas and approved the plan. The story says what the Office did to five places and left them grey for ever; a Champion had no goal that belongs to it.
 Evidence: content `recolour.test`, client `recolour-views.test`, server `recolour-room.test` (over the wire: refusals, two presses at once, the one that stays joins once), render `harvest-wave.test`; Ash Route played in the real client from the first name to its scene; on the Intel laptop at low, with three circles in the picture, 28.8 ms a frame against 28.9 without the feature (three paired rounds).

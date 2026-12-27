@@ -6,12 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { MIN_WIDTH, SendLink, useCanPlayHere } from '../app/UnsupportedViewport';
+import { MIN_WIDTH, useCanPlayHere } from '../app/UnsupportedViewport';
 import { worldCapability } from '../scene/worldHost';
 import { useTouchView } from '../touch/device';
 import { publicDir } from '../data/publicUrl';
 import { PadGlyph } from '../pad/KeyCap';
 import { Icon } from '../ui/Icon';
+import { SendLink } from '../ui/SendLink';
 import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
 import { BATTLE, CATCH, DEX_TOTAL, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA, srcOf, srcSet } from './landing';

@@ -6,6 +6,7 @@
  *   --keyboard          how much of the page the on-screen keyboard covers
  */
 import { useSyncExternalStore } from 'react';
+import { barsInTheWay } from './fullScreen';
 
 /** A phone on its side; a tablet has more. */
 export const PHONE_H = 500;
@@ -19,6 +20,8 @@ export interface TouchView {
   readonly landscape: boolean;
   /** room for the world */
   readonly room: boolean;
+  /** on its side, and the browser's own bars take a part of the height */
+  readonly bars: boolean;
 }
 
 function fingers(): boolean {
@@ -33,7 +36,7 @@ const read = (): TouchView => {
   const w = typeof window === 'undefined' ? 1440 : window.innerWidth;
   const h = typeof window === 'undefined' ? 900 : window.innerHeight;
   const landscape = w > h;
-  return { touch, phone: touch && Math.min(w, h) < PHONE_H, landscape, room: landscape && w >= TOUCH_ROOM.w && h >= TOUCH_ROOM.h };
+  return { touch, phone: touch && Math.min(w, h) < PHONE_H, landscape, room: landscape && w >= TOUCH_ROOM.w && h >= TOUCH_ROOM.h, bars: touch && landscape && barsInTheWay() };
 };
 
 let view: TouchView = read();
@@ -69,7 +72,7 @@ export function startTouchDevice(): () => void {
     window.removeEventListener('orientationchange', look);
     vv?.removeEventListener('resize', keyboard);
     for (const a of ['data-touch', 'data-phone']) document.documentElement.removeAttribute(a);
-    view = { touch: false, phone: false, landscape: true, room: true };
+    view = { touch: false, phone: false, landscape: true, room: true, bars: false };
   };
 }
 
