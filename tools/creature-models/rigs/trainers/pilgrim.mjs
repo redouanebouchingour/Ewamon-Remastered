@@ -29,13 +29,13 @@ const rig = people(P, {
   ],
   sinkEyes: true, arms: { L: OPEN, R: [[0.4, 0.05, -1], [0.16, -0.3, -1]] }, wave: 'L', throwArm: 'R',
   stand: { shift: 0.45, turn: 4, tilt: 1.8, head: [0, 2.5, 1], feet: { L: { p: [0.35, -0.6, 0], r: [0, 0, 8] }, R: { p: [-0.1, 0.3, 0], r: [0, 0, -7] } } },
-  gait: { narrow: 0.6, walk: { reach: 3.0, lift: 1.2, heel: 28, drop: 0.7, bob: 0.2, lean: 2, twist: 4 }, run: { reach: 5.0, lift: 3.3, heel: 52, drop: 1.3, bob: 0.5, lean: 8, twist: 7 } },
+  gait: { narrow: 0.6, reach: 0.82, lift: 0.6, bob: 0.8, lean: -2, twist: 0.8 },
   clips: { poses: { swingF: [[0.32, -0.4, -1], [0.0, -1, -0.6]], swingB: [[0.4, 0.4, -1], [0.25, -0.1, -1]] } },
 });
-const SLOW = { walk: 1.1, run: 0.7, cheer: 1.6 };
+const SLOW = { cheer: 1.6 };
 const follow = (t, u, q) => {
   const rx = (j, i = 0) => q[j]?.r?.[i] ?? 0; const out = {};
-  for (const s of ['L', 'R']) { const a = rx(`leg${s}`); out[`robe${s}`] = { r: [Math.max(-34, Math.min(10, 0.62 * a)), 0.5 * rx(`leg${s}`, 1), 0] }; }
+  for (const s of ['L', 'R']) { const a = rx(`leg${s}`); out[`robe${s}`] = { r: [Math.max(-46, Math.min(10, 0.8 * a)), 0.5 * rx(`leg${s}`, 1), 0] }; }
   out.robeB = { r: [Math.max(0, 0.5 * Math.max(rx('legL'), rx('legR')) - 2), 0, 0] };
   const up = [0, 1].map((i) => rx('root', i) + rx('chest', i));
   out.beads = { r: [Math.min(2, -0.7 * up[0]), -0.7 * up[1], 0] };

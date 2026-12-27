@@ -17,5 +17,5 @@ export default people(P, {
   arms: { L: [[0.74, 0.3, -0.62], [-0.56, -0.32, -0.78]], R: [[0.42, 0.1, -1], [-0.3, -0.62, 0.75]] },
   clips: { poses: { up: [[0.95, -0.42, 0.42], [0.42, -0.3, 1]] } },   // wider than the shared one: a raised left arm must clear the hair
   stand: { shift: 1.0, turn: 7, tilt: 3.6, head: [-3, 4, 3], feet: { L: { p: [0.9, -0.9, 0], r: [0, 0, 12] } } },
-  gait: { run: { reach: 5.9, lift: 4.8, heel: 70, drop: 1.5, bob: 0.7, lean: 17, twist: 9 }, walk: { lean: 3.5, twist: 5.5, bob: 0.28 } },
+  gait: { lift: 1.08, lean: 4 },
 });

@@ -39,7 +39,7 @@ async function person(id) {
   if (!frame) throw new Error(`${id}: not in .cache/trainers/frames.json (node src/build.mjs --trainers ${id})`);
   const mod = await import(pathToFileURL(join(PKG, 'sculpt/trainers', `${sourceOf(id)}.mjs`)).href);
   const k = 1 / frame.height;
-  const gait = { walk: groundSpeed(doc, 'walk'), run: groundSpeed(doc, 'run') };
+  const gait = Object.fromEntries(['walk', 'jog', 'run'].map((n) => [n, round(groundSpeed(doc, n))]));
 
   const bodyNode = root.listNodes().find((n) => n.getMesh() !== null); const mesh = bodyNode.getMesh(); const prim = mesh.listPrimitives()[0];
   bodyNode.setName('body'); mesh.setName('skin');
@@ -65,7 +65,7 @@ async function person(id) {
   const bytes = Buffer.from(await io.writeBinary(doc));
   writeFileSync(join(OUT, `${id}.glb`), bytes);
   const heightM = Math.round(frame.height * UNIT_M * (mod.SCALE ?? 1) * (SCALE_OF[sourceOf(id).replace(/_[a-z]+$/, '')] ?? 1) * 1e4) / 1e4;
-  return { url: `${id}.glb`, bytes: bytes.length, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), heightM, triangles, gait: { walk: round(gait.walk), run: round(gait.run) }, eyeM: round(heightM * eyeShare(bytes)) };
+  return { url: `${id}.glb`, bytes: bytes.length, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), heightM, triangles, gait, eyeM: round(heightM * eyeShare(bytes)) };
 }
 const round = (x) => Math.round(x * 1e4) / 1e4;
 
@@ -82,13 +82,15 @@ export function groundSpeed(doc, name) {
   };
   const turn = ([x, y, z, w], v) => { const c = [y * v[2] - z * v[1] + w * v[0], z * v[0] - x * v[2] + w * v[1], x * v[1] - y * v[0] + w * v[2]]; return [v[0] + 2 * (y * c[2] - z * c[1]), v[1] + 2 * (z * c[0] - x * c[2]), v[2] + 2 * (x * c[1] - y * c[0])]; };
   const at = (toe, t) => { let p = [0, 0, 0]; for (let nd = toe; nd?.propertyType === 'Node'; nd = nd.getParentNode()) { const r = val(nd, 'rotation', t, nd.getRotation()); const m = val(nd, 'translation', t, nd.getTranslation()); p = turn(r, p).map((x, j) => x + m[j]); } return p; };
-  const N = 60; let sum = 0; let count = 0;
+  // the median over the moments the foot stands flat (toe and ankle both at their lowest): as it lands and as it rolls off over the toe, the toe is slower
+  const N = 240; const pace = [];
   for (const s of ['toesl', 'toesr']) {
     const toe = root.listNodes().find((x) => x.getName() === s); const pts = Array.from({ length: N + 1 }, (_, i) => at(toe, a + ((b - a) * i) / N)); const low = Math.min(...pts.map((p) => p[1]));
-    for (let i = 0; i < N; i++) if (pts[i][1] < low + 0.012 && pts[i + 1][1] < low + 0.012) { const v = ((pts[i][2] - pts[i + 1][2]) * N) / (b - a); if (v > 0) { sum += v; count++; } }
+    const ankle = Array.from({ length: N + 1 }, (_, i) => at(toe.getParentNode(), a + ((b - a) * i) / N)[1]); const sole = Math.min(...ankle);
+    for (let i = 0; i < N; i++) if (pts[i][1] < low + 0.02 && pts[i + 1][1] < low + 0.02 && ankle[i] < sole + 0.004 && ankle[i + 1] < sole + 0.004) { const v = ((pts[i][2] - pts[i + 1][2]) * N) / (b - a); if (v > 0) pace.push(v); }
   }
-  if (count === 0) throw new Error(`${name}: no planted toe`);
-  return sum / count;
+  if (pace.length === 0) throw new Error(`${name}: no planted toe`);
+  return pace.sort((x, y) => x - y)[pace.length >> 1];
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
@@ -98,7 +100,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   for (const id of CAST) {
     if (only.length > 0 && !only.includes(id) && old[id]) { models[id] = old[id]; continue; }
     models[id] = await person(id); const m = models[id];
-    console.log(`${id}: ${m.triangles.join(' / ')} triangles, ${(m.bytes / 1024).toFixed(0)} KB, ${m.heightM} m, gait ${m.gait.walk} / ${m.gait.run}`);
+    console.log(`${id}: ${m.triangles.join(' / ')} triangles, ${(m.bytes / 1024).toFixed(0)} KB, ${m.heightM} m, gait ${m.gait.walk} / ${m.gait.jog} / ${m.gait.run}`);
   }
   for (const f of readdirSync(OUT)) if (f.endsWith('.glb') && !models[f.slice(0, -4)]) { rmSync(join(OUT, f)); console.log(`removed ${f}`); }
   for (const [look, id] of Object.entries(LOOK_OF)) if (!models[id]) throw new Error(`look '${look}' wears '${id}', which is not in the cast`);

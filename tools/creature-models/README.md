@@ -156,8 +156,11 @@ game into `packages/client/public/people/`.
   skin, other hair and other colours; there is no file per version. 49 of them.
 - `sculpt/trainers/cast.mjs`: which look id of the content wears whom (`LOOK_OF`), who stands taller or shorter (`SCALE_OF`)
   and `CAST`, all 75 models (21 people, 5 palettes, 49 versions).
-- `rigs/trainers/_people.mjs`: the shared rig: the joints under the names the game poses by, the clips `idle idle_look walk run
-  wave cheer throw flinch use`, and what hangs. A person's own rig file gives the rest pose and their extras.
+- `rigs/trainers/_people.mjs`: the shared rig: the joints under the names the game poses by, the clips `idle idle_look walk jog
+  run wave cheer throw flinch use`, and what hangs. A person's own rig file gives the rest pose and their extras.
+- `rigs/trainers/_gait.mjs`: the feet and the numbers of the walk (up to 2 m/s), the jog (the game's 4.2) and the run (its 7): how far a cycle goes, so
+  how many steps a second. A person's `gait` holds their manner as factors on it (`reach lift bob twist wind`, `lean` in degrees). After a change:
+  `node src/rig.mjs --trainers <id …>` (no sculpt is rebuilt), then `people.mjs`.
 
 ```bash
 node src/look.mjs trainers/witness --out <scratch>/a.png    # a quick look, no build

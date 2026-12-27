@@ -116,6 +116,22 @@ describe('footsteps', () => {
     expect(steps.steps).toBe(before);
   });
 
+  it('a walker whose gait is on show lands a foot exactly when the clip does, left and right in turn', () => {
+    const { g } = groundFor('tide_route');
+    const sand = kindsOn('tide_route').get('sand')!;
+    const p = new WorldParticles();
+    const steps = new Footsteps(p, new FootprintDecals(p.clock, uniform(0)));
+    steps.setGround(g);
+    const at = new Vector3(sand.x, 0, sand.z);
+    const side: number[] = []; steps.onStep = (_s, _k, x) => side.push(Math.sign(x - at.x));
+    let falls = 4;
+    const w: WalkerSource = { ...walker(at, 4.2), footfalls: () => falls };
+    for (let i = 0; i < 90; i++) { if (i % 15 === 14) falls++; steps.update(1 / 30, w, at, 0); }
+    expect(steps.steps).toBe(6);                                            // not one more for the 12.6 m covered
+    expect(new Set(side.slice(0, 2)).size).toBe(2);
+    expect(side[0]).toBe(side[2]);
+  });
+
   it('walkers beyond the range of the camera focus take no steps', () => {
     const { g } = groundFor('tide_route');
     const p = new WorldParticles();

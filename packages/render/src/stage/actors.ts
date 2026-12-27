@@ -7,9 +7,10 @@
  *   despawn. A person's GLB is 1 m tall; the manifest's `heightM` scales it.
  * - Material: ONE `'character'` material for everyone (`characterMaterial.ts`): painted vertex colours, the glow mask in their
  *   alpha, the DOF-sharp bit in `userData.sharp`.
- * - Animation: one `AnimationMixer` per actor over that person's own clips. Idle / walk / run are blended by the MEASURED
- *   ground speed and each gait clip plays at `speed / (its toe speed × height)` (the pipeline measures the planted
- *   toe), so planted feet move with the ground; emotes (spine §4.1) play a clip over the blend while standing; now and then a
+ * - Animation: one `AnimationMixer` per actor over that person's own clips. Idle / walk / jog / run are blended by the MEASURED
+ *   ground speed (the protocol's walk, 4.2 m/s, is a jog; its run, 7 m/s, a sprint). The gaits share one clock (`Rig.stride`: 0 the left
+ *   foot lands, 0.5 the right one), which turns once per `toe speed × height × clip length` of ground (the pipeline measures the planted
+ *   toe), so planted feet move with the ground and a change of gait never crosses the legs; emotes (spine §4.1) play a clip over the blend while standing; now and then a
  *   standing person looks round (`idle_look`). Facing is smoothed toward the actor's heading (shortest arc).
  * - A tool held in the hand (a joint `prop_…`, e.g. the starcounter's staff) is put away while a pose of the pool's own needs the hands:
  *   riding, surfing, the procedural emotes, the staged battle acts.
@@ -96,10 +97,10 @@ export const CHARACTER = Object.freeze({
   teleportM: 3,
   /** Below this measured speed an actor stands (m/s). */
   standMps: 0.25,
-  /** Walk → run blend band (m/s): the walk clips' natural speed is 0.3 to 0.9 m/s, the runs' 1.8 to 2.9 m/s. */
-  runFromMps: 1.1, runToMps: 1.7,
-  /** Gait time-scale clamps (the clips stay readable at the protocol's 4.2 / 7 m/s: run × 1.8 / × 3.0). */
-  walkScaleMax: 3.2, runScaleMax: 4,
+  /** Walk → jog and jog → run blend bands (m/s). Sneaking (1.9) is a walk, the protocol's walk (4.2) a jog, its run (7) a sprint. */
+  jogFromMps: 2.0, jogToMps: 2.9, runFromMps: 5.0, runToMps: 6.4,
+  /** Slowest and fastest turn of the gait clock (cycles/s, two steps each): a grown-up jogs at about 1.9 and sprints at 2.4, a child at 2.3 and 2.9. */
+  cadence: Object.freeze([0.45, 3.6] as const),
   /**
    * The lighter bodies take over beyond these camera distances (m), with `lodHysteresis` of slack so nobody flickers on the border. The
    * diorama camera stands 14 m and more away: the full body is for battles, close-ups, dialogue and first person.
@@ -266,6 +267,7 @@ interface Instance {
   readonly mixer: AnimationMixer;
   readonly idle: AnimationAction | null;
   readonly walk: AnimationAction | null;
+  readonly jog: AnimationAction | null;
   readonly run: AnimationAction | null;
   /** Looking round while standing (null: this person has no such clip). */
   readonly look: AnimationAction | null;
@@ -315,7 +317,12 @@ interface Rig {
   hasLast: boolean;
   idleW: number;
   walkW: number;
+  jogW: number;
   runW: number;
+  /** the gait clock, 0..1: at 0 the left foot lands, at 0.5 the right one; `strides` counts the landings, `striding` whether it turned this frame */
+  stride: number;
+  strides: number;
+  striding: boolean;
   /** looking round: seconds until the next time, the blend, and how often this actor has */
   lookIn: number;
   lookW: number;
@@ -393,6 +400,13 @@ function wrapPi(a: number): number {
   return x;
 }
 const smooth01 = (e0: number, e1: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+/** The ground (m) one loop of gait clip `a` covers for a body `h` m tall; `toe` its planted toe's speed in body heights per second. */
+const strideM = (a: AnimationAction | null, toe: number | undefined, h: number): number => a === null || toe === undefined ? 1.6 : Math.max(0.05, toe * h * a.getClip().duration);
+/** A gait clip at weight `w`, held on the gait clock: the mixer never moves it on by itself. */
+function setGait(a: AnimationAction | null, w: number, stride: number): void {
+  if (a === null) return;
+  a.setEffectiveWeight(w); a.timeScale = 0; a.time = stride * a.getClip().duration;
+}
 
 /** Riding: the highest seat a ridden creature gives (m): an alpha of the tallest (Rimetusk) fits under it. */
 export const RIDE_SEAT_MAX_M = 3.7;
@@ -565,7 +579,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       r.id = id;
       this.byId.set(id, r);
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
-      r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
+      r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.jogW = 0; r.runW = 0; r.striding = false; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
       r.lookN = 0; r.lookW = 0; r.lookIn = nextLook(id, 0);
       r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.reach = false; r.reachW = 0; r.reachLow = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
@@ -891,9 +905,13 @@ export class CharacterPool implements ActorPool, PeopleActing {
       // a rider sits still on the saddle (the idle clip under the riding pose)
       const locomote = r.speed > C.standMps && !riding && !surfing && !astride;
       const s = r.speed;
-      const runT = locomote ? smooth01(C.runFromMps, C.runToMps, s) : 0;
+      const jogT = smooth01(C.jogFromMps, C.jogToMps, s); const runT = smooth01(C.runFromMps, C.runToMps, s);
+      // off from standing: the left foot is the one that has just landed
+      if (locomote && r.idleW > 0.98) r.stride = 0;
+      r.striding = false;
       r.idleW += ((locomote ? 0 : 1) - r.idleW) * kGait;
-      r.walkW += ((locomote ? 1 - runT : 0) - r.walkW) * kGait;
+      r.walkW += ((locomote ? 1 - jogT : 0) - r.walkW) * kGait;
+      r.jogW += ((locomote ? jogT * (1 - runT) : 0) - r.jogW) * kGait;
       r.runW += ((locomote ? runT : 0) - r.runW) * kGait;
       // facing
       if (r.hasYaw) r.yaw = wrapPi(r.yaw + wrapPi(r.angle - r.yaw) * kTurn);
@@ -937,7 +955,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
         sc.undo(); g.look?.setEffectiveWeight(0);
         base *= 1 - sc.step(dt, g, g.acting, this.acting);
       }
-      const sum = Math.max(1e-6, r.idleW + r.walkW + r.runW);
+      const sum = Math.max(1e-6, r.idleW + r.walkW + r.jogW + r.runW);
       // standing with nothing else to do, a person looks round now and then
       if (g.look !== null && sc === null) {
         const free = r.idleW > 0.98 && r.emoteW < 0.01 && r.act === null && !riding && !surfing && !astride;
@@ -949,11 +967,16 @@ export class CharacterPool implements ActorPool, PeopleActing {
         g.look.setEffectiveWeight((r.idleW / sum) * base * r.lookW);
       }
       const p = r.person;
-      const walkV = p !== null ? Math.max(0.05, p.gait.walk * p.heightM) : 0.9;
-      const runV = p !== null ? Math.max(0.05, p.gait.run * p.heightM) : 2.8;
       g.idle?.setEffectiveWeight((r.idleW / sum) * base * (g.look !== null && sc === null ? 1 - r.lookW : 1));
-      if (g.walk !== null) { g.walk.setEffectiveWeight((r.walkW / sum) * base); g.walk.setEffectiveTimeScale(Math.min(C.walkScaleMax, Math.max(0.4, s / walkV))); }
-      if (g.run !== null) { g.run.setEffectiveWeight((r.runW / sum) * base); g.run.setEffectiveTimeScale(Math.min(C.runScaleMax, Math.max(0.4, s / runV))); }
+      // the ground one turn of the gait clock covers, over the gaits on show (a set without a jog runs instead)
+      const jog = g.jog ?? g.run; const jogV = g.jog !== null ? p?.gait.jog : p?.gait.run; const h = p !== null ? p.heightM : 1.6;
+      const far = (r.walkW * strideM(g.walk, p?.gait.walk, h) + r.jogW * strideM(jog, jogV, h) + r.runW * strideM(g.run, p?.gait.run, h)) / Math.max(1e-6, r.walkW + r.jogW + r.runW);
+      if (locomote && far > 0) {
+        const before = r.stride; const to = before + Math.min(C.cadence[1], Math.max(C.cadence[0], s / far)) * dt;
+        r.strides += Math.floor(to * 2) - Math.floor(before * 2); r.stride = to % 1; r.striding = true;
+      }
+      const jogW = g.jog === null ? 0 : r.jogW; const runW = r.runW + r.jogW - jogW;
+      setGait(g.walk, (r.walkW / sum) * base, r.stride); setGait(g.jog, (jogW / sum) * base, r.stride); setGait(g.run, (runW / sum) * base, r.stride);
       if (r.emoteAction !== null) r.emoteAction.setEffectiveWeight(r.emoteW);
       // The mixer skips a value that did not change (and a joint no clip moves), so a pose of the pool's own is taken off again first: what it
       // turns would add up frame after frame.
@@ -1010,6 +1033,12 @@ export class CharacterPool implements ActorPool, PeopleActing {
   /** Live actor ids in slot order (the order `screenPositions` writes). */
   forEachLive(cb: (id: string, name: string, guildTag: string, emote: EmoteId, emoteT: number) => void): void {
     for (let i = 0; i < this.rigs.length; i++) { const r = this.rigs[i]!; if (r.id !== null) cb(r.id, r.name, r.guildTag, r.emote, r.emoteLeft / emoteMs(r.emote)); }
+  }
+
+  /** How often the actor in `slot` has set a foot down (odd after a right one), by the clip it shows; -1 while no gait of its own is on show. */
+  footfalls(slot: number): number {
+    const r = this.rigs[slot];
+    return r === undefined || r.id === null || !r.striding ? -1 : r.strides * 2 + (r.stride < 0.5 ? 0 : 1);
   }
 
   /**
@@ -1108,11 +1137,11 @@ export class CharacterPool implements ActorPool, PeopleActing {
   /** The actor's DOF-sharp bit (the local player: 1). */
   sharpOf(id: string): number { return this.byId.get(id)?.ud.sharp ?? 0; }
   /** Gait weights of an actor (sandbox, tests). */
-  gaitOf(id: string): { readonly idle: number; readonly walk: number; readonly run: number; readonly emote: number; readonly speed: number; readonly yaw: number } | null {
+  gaitOf(id: string): { readonly idle: number; readonly walk: number; readonly jog: number; readonly run: number; /** the gait clock, 0..1 */ readonly stride: number; readonly emote: number; readonly speed: number; readonly yaw: number } | null {
     const r = this.byId.get(id);
     if (r === undefined) return null;
-    const sum = Math.max(1e-6, r.idleW + r.walkW + r.runW);
-    return { idle: r.idleW / sum, walk: r.walkW / sum, run: r.runW / sum, emote: r.emoteW, speed: r.speed, yaw: r.yaw };
+    const sum = Math.max(1e-6, r.idleW + r.walkW + r.jogW + r.runW);
+    return { idle: r.idleW / sum, walk: r.walkW / sum, jog: r.jogW / sum, run: r.runW / sum, stride: r.stride, emote: r.emoteW, speed: r.speed, yaw: r.yaw };
   }
   /** Counts for the budget: live, attached bodies, visible bodies, shadow casters, triangles of the visible bodies. */
   stats(): { readonly live: number; readonly bodies: number; readonly visible: number; readonly shadowCasters: number; readonly triangles: number } {
@@ -1209,13 +1238,12 @@ export class CharacterPool implements ActorPool, PeopleActing {
     g.idle?.reset().play();
     g.look?.reset().play().setEffectiveWeight(0);
     g.walk?.reset().play();
+    g.jog?.reset().play();
     g.run?.reset().play();
-    // the cycle phase is per actor, so a crowd does not march in step
+    // the breath is per actor, so a crowd does not sway in step
     const phase = hash01(r.id ?? '');
-    if (g.walk !== null) g.walk.time = phase * g.walk.getClip().duration;
-    if (g.run !== null) g.run.time = phase * g.run.getClip().duration;
     if (g.idle !== null) g.idle.time = phase * g.idle.getClip().duration;
-    g.idle?.setEffectiveWeight(1); g.walk?.setEffectiveWeight(0); g.run?.setEffectiveWeight(0);
+    g.idle?.setEffectiveWeight(1); g.walk?.setEffectiveWeight(0); g.jog?.setEffectiveWeight(0); g.run?.setEffectiveWeight(0);
     if (g.root.parent !== this.root) this.root.add(g.root);
     r.inst = g;
     if (r.emote !== 0) this.startEmote(r);
@@ -1296,7 +1324,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       const a = action(name, false);
       if (a !== null) emotes.set(name, a);
     }
-    return { shape: t.id, root, bodies, lod: 0, props, propsShown: 1, posed, clean: posed.map((b) => b.quaternion.clone()), dirty: false, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), run: action('run', true), look: action('idle_look', true), emotes, headRestY, headRest, headRestQ, hipRestY, acting: null, headless: false };
+    return { shape: t.id, root, bodies, lod: 0, props, propsShown: 1, posed, clean: posed.map((b) => b.quaternion.clone()), dirty: false, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), jog: action('jog', true), run: action('run', true), look: action('idle_look', true), emotes, headRestY, headRest, headRestQ, hipRestY, acting: null, headless: false };
   }
 
   private measure(g: Instance): ActingRig {
@@ -2029,7 +2057,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     return {
       slot: i, ud: { sharp: 0, ewaActor: '' }, id: null, look: '', lookId: null, model: '', person: null,
       name: '', guildTag: '', isLocal: false, hidden: false, bare: false, veiled: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
-      moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
+      moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, jogW: 0, runW: 0, stride: 0, strides: 0, striding: false, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, creep: false, creepW: 0, reachAt: new Vector3(), reach: false, reachBend: true, reachW: 0, reachLow: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };

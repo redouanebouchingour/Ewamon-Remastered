@@ -14,7 +14,7 @@ const rig = people(P, {
   ],
   arms: { L: [[0.42, 0.1, -1], [0.02, -0.5, -1]], R: [[0.66, 0.32, -0.8], [-0.6, -0.72, -0.62]] },
   stand: { shift: 0.85, turn: 9, tilt: 2.6, head: [-2.5, 2.5, 5], feet: { L: { p: [0.5, -1.0, 0], r: [0, 0, 12] } } },
-  gait: { walk: { reach: 3.3, lift: 1.6, heel: 32, drop: 0.8, bob: 0.2, lean: 3.5, twist: 5 }, run: { reach: 6.6, lift: 4.6, heel: 64, drop: 1.8, bob: 0.6, lean: 13, twist: 8 } },
+  gait: { lean: 3 },
 });
 
 /** The coat gives way to the legs: a thigh that comes forward opens its front tail, one that goes back carries the back tail with it. */

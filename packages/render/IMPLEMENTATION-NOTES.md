@@ -4382,3 +4382,10 @@ three circles in the picture: GPU p50 28.9 ms before, 28.8 after.
 - The sky follows the camera's focus into a circle (`skyOverCircles`), through the same share the wave uses; both never run at once.
 - The light over a spot (`worldfx/recolour.ts`) wears the bells' air material: kind 0 for the beam (soft at its sides and ends), kind 1 for the pool.
 - Sandbox: `&circles=x,z,r;x,z,r`, `__ewaSandbox.setCircles([...])`.
+
+## Walking, jogging, running (2026-12-28, SPEC §10.7.7)
+
+- The game is fast for people of 1.6 m: its walk is 4.2 m/s, its run 7. A clip of a slow run sped up to that is a blur of 8 to 12 steps a second. The clips are made for those speeds now: long flights between short stands.
+- `Rig.stride` is the one gait clock. `setGait` puts every gait clip at it each frame with `timeScale` 0: never let the mixer move them, or a blend of two gaits crosses the legs.
+- `footfalls(slot)` is what dust, prints and step sounds follow; -1 while no gait is drawn (riding, culled, first person), and then `strideFor` counts metres as before.
+- Judge a gait at 60 pictures a second in the sandbox (`?demo=people`, `rig.cine` beside them), not from one frame: at 7 m/s a foot stands for about 0.08 s.

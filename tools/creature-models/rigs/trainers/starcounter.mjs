@@ -60,11 +60,7 @@ const base = people(P, {
   ],
   sinkEyes: true, arms: { L: OPEN, R: HOLD }, wave: 'L', throwArm: 'L',
   stand: { shift: 0.5, turn: 4, tilt: 1.8, head: [-1.5, 3.2, 1], feet: { L: { p: [0.1, -0.7, 0], r: [0, 0, 5] }, R: { p: [0.2, 0.2, 0], r: [0, 0, -4] } } },
-  gait: {
-    narrow: 0.75,
-    walk: { reach: 2.3, lift: 1.0, heel: 24, drop: 0.5, bob: 0.13, lean: 1, twist: 3, wind: 0.5 },
-    run: { reach: 5.6, lift: 3.0, heel: 50, drop: 1.5, air: 0.72, bob: 0.35, lean: 6, twist: 5, wind: 1 },
-  },
+  gait: { narrow: 0.75, reach: 0.85, lift: 0.62, bob: 0.55, lean: -4, twist: 0.55 },
   clips: {
     poses: { swingF: [[0.34, -0.3, -1], [-0.22, -1, -0.1]], swingB: [[0.38, 0.12, -1], [-0.05, -1, -0.5]], runF: [[0.4, -0.35, -0.95], [-0.25, -1, 0.1]], runB: [[0.5, 0.45, -0.9], [0.05, -1, -0.35]],
       cock: [[0.9, 0.1, -0.25], [0.3, -0.05, 1]], cast: [[0.3, -1, -0.05], [-0.05, -1, 0.12]], down: [[0.2, -0.8, -0.75], [-0.25, -1, -0.25]] },
@@ -81,7 +77,7 @@ const stand = (p) => { staff(p, { plant: PLANT }); offer(p); droop(p, 'L'); droo
 for (const n of ['idle', 'idle_look']) wrap(n, stand);
 wrap('wave', (p, t, u) => { const k = win(u, 0.02, 0.98, 0.16); Object.assign(p, arm('L', k, [[0, 'open'], [1, 'hail']]));
   p.foreL.r = add(p.foreL.r, [0, 9 * Math.sin(t * Math.PI * 3) * k, 0]); staff(p, { plant: PLANT }); if (k < 0.5) offer(p, 1 - k * 2); else aim(p, 'L', [0.15 + 0.3 * Math.sin(t * Math.PI * 3), -0.15, 1], [-0.1, -1, 0]); droop(p, 'L'); droop(p, 'R'); });
-for (const [n, low, tip] of [['walk', 1.3, 0.05], ['run', 2.6, 0.2]]) wrap(n, (p, t, u) => { const w = Math.sin(u * Math.PI * 2); Object.assign(p, arm('R', 0, [[0, 'carry']], [0, 0.07 * Math.cos(u * Math.PI * 2), 0]));
+for (const [n, low, tip] of [['walk', 1.3, 0.05], ['jog', 2.1, 0.13], ['run', 2.6, 0.2]]) wrap(n, (p, t, u) => { const w = Math.sin(u * Math.PI * 2); Object.assign(p, arm('R', 0, [[0, 'carry']], [0, 0.07 * Math.cos(u * Math.PI * 2), 0]));
   staff(p, { carry: unit([-0.03, -tip - 0.04 * w, 1]), low }); droop(p, 'L', 0.7); droop(p, 'R', 0.7); });
 wrap('cheer', (p, t, u) => { const k = win(u, 0.14, 0.92, 0.2); Object.assign(p, arm('R', k, [[0, 'hold'], [1, 'lift']]), arm('L', k, [[0, 'open'], [1, 'sky']]));
   const g = reach(p, 'R').wrist; const foot = lerp(PLANT, [g[0] - 0.6, g[1] - 0.6, g[2] - 25.5], smooth(k)); staff(p, { plant: foot }); aim(p, 'L', lerp([-0.25, -1, 0.12], [0.35, -0.5, 1], k), lerp([-0.35, -0.15, 1], [-0.6, -0.35, 0.8], k)); droop(p, 'L'); droop(p, 'R'); });

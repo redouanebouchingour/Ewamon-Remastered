@@ -12,5 +12,5 @@ export default people(P, {
   arms: { L: [[0.46, 0.02, -1], [0.14, -0.36, -1]], R: [[0.62, 0.22, -1], [-0.72, -0.72, -0.8]] },
   stand: { shift: 0.4, turn: 4, lean: -1, tilt: 1.8, head: [1, -2, 3], feet: { L: { p: [0.65, -0.5, 0], r: [0, 0, 9] }, R: { p: [-0.45, 0.35, 0], r: [0, 0, -8] } } },
   clips: { poses: { salute: [[0.95, -0.42, 0.0], [-0.2, -0.3, 0.95]] } },   // short arms, a big head: the hand goes beside the lamp, not before the nose
-  gait: { narrow: 0.35, walk: { reach: 2.9, lift: 1.4, heel: 30, drop: 0.7, bob: 0.28, lean: 2, twist: 6 }, run: { reach: 5.4, lift: 3.6, heel: 54, drop: 1.4, bob: 0.6, lean: 10, twist: 9 } },
+  gait: { narrow: 0.35, reach: 0.95, lift: 0.9, twist: 1.15 },
 });

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-28 · `10-render.md` §10.7.7 Animation, §10.7.8 Footsteps; `40-pipelines.md` §40.5 people: Pack, `PersonRef` · The people walk, jog and run anew
+Why: the user: "fix the running and walking animation it looks super off". There was one run clip, a low shuffle that never left the ground, played 1.5 to 2.4 times too fast at the game's walk and 2.4 to 3.9 times at its run: 8 to 12 steps a second.
+Evidence: render `actors.test` (one clock, turns per metre, footfalls), `world-fx.test` (a foot lands when the clip's does); in the sandbox a foot that stands moves 0 to 0.11 m/s over the ground at 1.2, 4.2 and 7 m/s (five people measured).
+Affects: `tools/creature-models/{rigs/trainers/*.mjs,src/people.mjs,glb/trainers/}`, `packages/client/public/people/`, `packages/render/src/{stage/{actors,looks,followers}.ts,worldfx/footsteps.ts}`.
+
 ## 2026-12-27 · `20-client.md` §20.2.3a · Step by step to a bigger picture on a phone
 Why: the user asked for it: in Safari on a phone the browser's bars take a part of the screen, a page cannot put them away itself on an iPhone, and nothing told the player how.
 Evidence: client `screen-guide.test` (nine browsers told apart, the steps of each, the gate once, gone with the bars, never on a tablet or from the Home Screen) and `landing.test`; seen in emulated phones at 844 x 330, 800 x 310 and 667 x 290, and upright. Button names from Apple's and Google's help pages; not tried on a real phone.

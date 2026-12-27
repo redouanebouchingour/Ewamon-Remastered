@@ -1,7 +1,7 @@
 /**
- * World effects (SPEC §10.7.8): footsteps. Every actor near the camera focus lands a foot each stride of the ground
- * it covers (the actor pool's MEASURED speed, the same number the gait blends by, so the effect falls with the
- * animation's feet), alternating left and right of its centre line. Each landing asks `classify` what the foot is on
+ * World effects (SPEC §10.7.8): footsteps. A person near the camera focus lands a foot when the clip they show does
+ * (`WalkerSource.footfalls`); whoever has no gait on show (a follower, a body not drawn) lands one each stride of the
+ * ground covered, by the MEASURED speed, alternating left and right of its centre line. Each landing asks `classify` what the foot is on
  * and throws that ground's burst behind the walker; sand, snow and mud keep a print. Fast movers (the bike) also
  * leave a dust trail between strides. Allocation-free per frame.
  */
@@ -15,7 +15,7 @@ import { PRINTS } from './prints.js';
 const SCUFFS = 5;
 
 export const STEPS = Object.freeze({
-  /** ground covered per foot (m) at a walk, and at a run (the stride lengthens with speed between them) */
+  /** without a gait on show: ground covered per foot (m) at a walk, and at a run (the stride lengthens with speed between them) */
   strideWalkM: 0.62, strideRunM: 1.0, runFromMps: 1.6, runToMps: 4.2,
   /** below this an actor stands (the actor pool's standMps, with a margin) */
   minMps: 0.4,
@@ -37,7 +37,11 @@ export function strideFor(speed: number): number {
 
 /** A live actor as the world effects see it (the actor pool's `forEachWalker`). */
 export type WalkerVisitor = (slot: number, feet: Vector3, normal: Vector3, speed: number, yaw: number, dist2: number) => void;
-export interface WalkerSource { forEachWalker(visit: WalkerVisitor): void }
+export interface WalkerSource {
+  forEachWalker(visit: WalkerVisitor): void;
+  /** A number that changes whenever `slot` sets a foot down in the clip it shows, odd after a right foot; -1 (or absent): no gait on show. */
+  footfalls?(slot: number): number;
+}
 
 /** Burst scale per gait: a run throws more. Pure. */
 export function burstScale(speed: number): number {
@@ -51,6 +55,8 @@ export class Footsteps {
   private readonly trail = new Float32Array(STEPS.slots);
   private readonly left = new Uint8Array(STEPS.slots);
   private readonly seen = new Uint8Array(STEPS.slots);
+  private readonly falls = new Int32Array(STEPS.slots).fill(-1);
+  private walkers: WalkerSource | null = null;
   private ground: GroundSource | null = null;
   private wet = 0;
   private dt = 0;
@@ -80,9 +86,10 @@ export class Footsteps {
     this.wet = wetness;
     _focus.copy(focus);
     this.seen.fill(0);
+    this.walkers = walkers;
     walkers.forEachWalker(this.visit);
     // a slot nobody stood in this frame starts its next walk on a fresh stride
-    for (let i = 0; i < STEPS.slots; i++) if (this.seen[i] === 0) { this.covered[i] = 0; this.trail[i] = 0; }
+    for (let i = 0; i < STEPS.slots; i++) if (this.seen[i] === 0) { this.covered[i] = 0; this.trail[i] = 0; this.falls[i] = -1; }
   }
 
   private readonly visit: WalkerVisitor = (slot, feet, normal, speed, yaw) => {
@@ -97,6 +104,15 @@ export class Footsteps {
     if (speed > STEPS.trailMps) {
       this.trail[slot] = this.trail[slot]! + d;
       if (this.trail[slot]! >= STEPS.trailEveryM) { this.trail[slot] = 0; this.land(slot, feet, normal, speed, yaw, true); }
+    }
+    const falls = this.walkers?.footfalls?.(slot) ?? -1; const last = this.falls[slot]!;
+    this.falls[slot] = falls;
+    if (falls >= 0) {
+      this.covered[slot] = 0;
+      if (last < 0 || falls === last) return;
+      this.left[slot] = falls % 2 === 0 ? 1 : 0;
+      this.land(slot, feet, normal, speed, yaw, false);
+      return;
     }
     if (this.covered[slot]! < stride) return;
     this.covered[slot] = this.covered[slot]! - stride;

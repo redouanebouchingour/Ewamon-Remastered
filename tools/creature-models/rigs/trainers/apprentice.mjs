@@ -14,6 +14,6 @@ export default people(P, {
   ],
   arms: { L: STRAP, R: STRAP },
   stand: { shift: 0.3, turn: 3, lean: 2.5, tilt: 1.6, head: [-3.5, 3.5, 2], feet: { L: { p: [0.2, -0.3, 0], r: [0, 0, -7] }, R: { p: [-0.2, 0.15, 0], r: [0, 0, 6] } } },
-  gait: { narrow: 0.35, walk: { reach: 2.6, lift: 1.7, heel: 34, drop: 0.55, bob: 0.4, lean: 3, twist: 6.5 }, run: { reach: 4.9, lift: 3.6, heel: 60, drop: 1.2, bob: 0.9, lean: 11, twist: 11 } },
+  gait: { narrow: 0.35, far: 1.15, bob: 1.3, twist: 1.25, lean: 2, walk: { reach: 6 } },
   wave: 'L',
 });

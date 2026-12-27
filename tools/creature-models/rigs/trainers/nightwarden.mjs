@@ -14,10 +14,9 @@ const rig = people(P, {
   ],
   sinkEyes: true, arms: REST, wave: 'R', throwArm: 'R',
   stand: { shift: 0.6, turn: 5, tilt: 2.4, head: [1, 4, 1], feet: { L: { p: [0.2, -0.8, 0], r: [0, 0, 8] }, R: { p: [0, 0.3, 0], r: [0, 0, -6] } } },
-  gait: { narrow: 0.95, walk: { reach: 3.0, lift: 1.3, heel: 30, drop: 0.7, bob: 0.13, lean: 2, twist: 3.5, wind: 0.4 }, run: { reach: 6.2, lift: 4.0, heel: 58, drop: 1.6, bob: 0.45, lean: 12, twist: 6, wind: 1.1 } },
+  gait: { narrow: 0.95, bob: 0.75, lean: 2, twist: 0.75 },
   clips: { poses: { swingF: [[0.26, -0.36, -1], [0.0, -1, -0.8]], swingB: [[0.3, 0.42, -1], [0.18, 0, -1]], runF: [[0.32, -0.3, -1], [-0.1, -1, -0.35]], runB: [[0.42, 0.75, -0.85], [0.15, 0.1, -1]], up: [[0.8, -0.35, 0.42], [0.1, -0.25, 1]] } },
 });
-const SLOW = { walk: 1.08, run: 0.68 };
 /** The chest leans, the cloth does not: wings, scarf end and lantern hang from the world's vertical; what the legs throw back lifts the hems. */
 const hangTrue = (q) => {
   const rx = (j, i = 0) => q[j]?.r?.[i] ?? 0; const up = [0, 1].map((i) => rx('root', i) + rx('chest', i)); const out = {};
@@ -26,4 +25,4 @@ const hangTrue = (q) => {
   out.lamp = { r: [Math.min(3, 0.6 * rx('legL') - 0.7 * rx('root')), -0.7 * rx('root', 1), 0] }; out.orbs = { r: [Math.min(3, 0.6 * rx('legR') - 0.7 * rx('root')), -0.7 * rx('root', 1), 0] };
   return merge(q, out);
 };
-export default { ...rig, clips: Object.fromEntries(Object.entries(rig.clips).map(([n, c]) => { const seconds = SLOW[n] ?? c.seconds; return [n, { ...c, seconds, pose: (t, u) => hangTrue(c.pose((t * c.seconds) / seconds, u)) }]; })) };
+export default { ...rig, clips: Object.fromEntries(Object.entries(rig.clips).map(([n, c]) => [n, { ...c, pose: (t, u) => hangTrue(c.pose(t, u)) }])) };

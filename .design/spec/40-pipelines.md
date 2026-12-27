@@ -363,7 +363,7 @@ Determinism: gltf-transform assigns no random ids; `NodeIO.writeBinary` is byte-
 
 - **Sources**: `sculpt/trainers/<id>.mjs` (one person on the shared kit `_human.mjs`), `rigs/trainers/<id>.mjs` (their rest pose, hanging parts and own touches on the shared rig `_people.mjs`), `sculpt/trainers/_versions.mjs` (the coloured versions: a skin, a hair colour and the lit middle colour of any ramp of the sculpt), `sculpt/trainers/cast.mjs` (`LOOK_OF`: look id → person, `SCALE_OF`). 21 people, 5 palette bodies, 49 versions: 75 models.
 - **Build**: `node src/build.mjs --trainers <id>` (or `node src/trainers-all.mjs --all`) writes `glb/trainers/<id>.rig.glb`: one skinned mesh, at most 40 joints, the clips `idle idle_look walk run wave cheer throw flinch use` on one timeline (`ewaClips`).
-- **Pack**: `node src/people.mjs [id …]` writes `public/people/<id>.glb` and the whole `people.json`. It stands the person on their feet (the build centres a model on its bounding box, which a scarf or a staff pulls aside), adds two lighter bodies as index lists over the same vertices and skeleton (`MeshoptSimplifier.simplifyWithAttributes` over normals, colours and glow: 7 000 triangles at error 0.012, 2 200 at 0.05), and measures each gait: the mean backward speed of the planted toe (within 1.2 % of the body's height of its lowest point), in body heights per second. A look whose person is missing from the cast fails the run; a GLB nobody wears any more is removed.
+- **Pack**: `node src/people.mjs [id …]` writes `public/people/<id>.glb` and the whole `people.json`. It stands the person on their feet (the build centres a model on its bounding box, which a scarf or a staff pulls aside), adds two lighter bodies as index lists over the same vertices and skeleton (`MeshoptSimplifier.simplifyWithAttributes` over normals, colours and glow: 7 000 triangles at error 0.012, 2 200 at 0.05), and measures each gait: the median backward speed of the toe while the foot stands flat (toe and ankle both at their lowest <!-- amended 2026-12-28 -->), in body heights per second. A look whose person is missing from the cast fails the run; a GLB nobody wears any more is removed.
 - **Scale**: the sculpts share one scale, 0.038 m per unit, so a grown-up's bare head stands at 1.56 m; `SCALE_OF` and a child's own `SCALE` vary it. `heightM` is the whole model's height, hair and hat included.
 
 ### 40.2.4 Texture plan
@@ -405,7 +405,7 @@ export interface PersonRef {
   readonly hash: string;                                     // first 16 hex digits of the GLB's sha256
   readonly heightM: number;                                  // the whole height at rest, hair and hat included; the GLB is 1 m tall
   readonly triangles: readonly number[];                     // the full body and the two lighter ones
-  readonly gait: { readonly walk: number; readonly run: number };   // the planted toe, body heights per second at time scale 1
+  readonly gait: { readonly walk: number; readonly jog?: number; readonly run: number };   // (`jog` since 2026-12-28) the planted toe, body heights per second at time scale 1
 }
 export interface PeopleManifest {
   readonly version: 1;

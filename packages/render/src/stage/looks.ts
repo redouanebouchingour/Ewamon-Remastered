@@ -28,8 +28,8 @@ export interface PersonRef {
   readonly eyeM?: number;
   /** Triangles of the full body and the two lighter ones. */
   readonly triangles: readonly number[];
-  /** Speed of the planted toe over the ground at time scale 1, in body heights per second. */
-  readonly gait: { readonly walk: number; readonly run: number };
+  /** Speed of the planted toe over the ground at time scale 1, in body heights per second (`jog` absent in an older manifest). */
+  readonly gait: { readonly walk: number; readonly jog?: number; readonly run: number };
 }
 export interface CharacterSet {
   readonly models: Readonly<Record<string, PersonRef>>;
@@ -50,7 +50,7 @@ export function parseCharacterSet(json: unknown): CharacterSet | null {
     const p = v as Partial<PersonRef> | null;
     if (p === null || typeof p !== 'object' || typeof p.url !== 'string' || typeof p.hash !== 'string' || !positive(p.heightM)) continue;
     if (!positive(p.gait?.walk) || !positive(p.gait.run)) continue;
-    models[id] = { url: p.url, bytes: p.bytes ?? 0, hash: p.hash, heightM: p.heightM, ...(positive(p.eyeM) ? { eyeM: p.eyeM } : {}), triangles: Array.isArray(p.triangles) ? p.triangles : [], gait: { walk: p.gait.walk, run: p.gait.run } };
+    models[id] = { url: p.url, bytes: p.bytes ?? 0, hash: p.hash, heightM: p.heightM, ...(positive(p.eyeM) ? { eyeM: p.eyeM } : {}), triangles: Array.isArray(p.triangles) ? p.triangles : [], gait: { walk: p.gait.walk, ...(positive(p.gait.jog) ? { jog: p.gait.jog } : {}), run: p.gait.run } };
   }
   const looks: Record<string, string> = {};
   for (const [look, id] of Object.entries(m.looks ?? {})) if (typeof id === 'string' && models[id] !== undefined) looks[look] = id;

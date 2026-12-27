@@ -709,8 +709,9 @@ export class FollowerPool {
 }
 
 /** A walker source over the character rigs and the followers (the world effects read both). */
-export function combinedWalkers(a: { forEachWalker(v: Parameters<FollowerPool['forEachWalker']>[0]): void }, b: FollowerPool): { forEachWalker(v: Parameters<FollowerPool['forEachWalker']>[0]): void } {
+export function combinedWalkers(a: { forEachWalker(v: Parameters<FollowerPool['forEachWalker']>[0]): void; footfalls?(slot: number): number }, b: FollowerPool): { forEachWalker(v: Parameters<FollowerPool['forEachWalker']>[0]): void; footfalls(slot: number): number } {
   return {
+    footfalls: (slot) => a.footfalls?.(slot) ?? -1,
     forEachWalker(v) {
       a.forEachWalker(v);
       b.forEachWalker(v);

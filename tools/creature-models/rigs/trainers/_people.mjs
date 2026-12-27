@@ -9,11 +9,12 @@
 // A thing held in the hand hangs on a joint of its own named `prop…` (parent handL / handR): the game shrinks it away while a pose of the
 // game's own (riding, surfing, a dance, a battle act) needs the hands.
 //
-// Clips: idle (4 s), idle_look, walk, run, wave, cheer, throw (an orb, right-handed), flinch (startled), use (the cool one: hand on the hip, a two-finger salute). Signs as in lib/anim.mjs.
+// Clips: idle (4 s), idle_look, walk, jog, run, wave, cheer, throw (an orb, right-handed), flinch (startled), use (the cool one: hand on the hip, a two-finger salute). Signs as in lib/anim.mjs.
 import { breathe, merge, osc, rigDef, smooth, win } from '../lib/anim.mjs';
 import { unit } from '../lib/limbs.mjs';
 import { armPoser, planted } from '../lib/pose.mjs';
 import { jointsOf } from '../../sculpt/trainers/_human.mjs';
+import { foot, gaitOf, hips, tipped, uneased } from './_gait.mjs';
 
 const SIDES = ['L', 'R'];
 const HANG = [[0.3, 0.05, -1], [0.18, -0.22, -1]];
@@ -26,8 +27,8 @@ export function people(P, { extra = [], arms = {}, stand = {}, hands = {}, gait 
   const HOLD = { restL: arms.L ?? HANG, restR: arms.R ?? HANG, hang: HANG };
   const POSES = {
     ...HOLD,
-    swingF: [[0.28, -0.42, -1], [0.05, -1, -0.55]], swingB: [[0.34, 0.55, -1], [0.25, 0.1, -1]],
-    runF: [[0.35, -0.5, -0.9], [-0.35, -1, 0.35]], runB: [[0.5, 0.95, -0.8], [0.15, -0.65, -0.75]],
+    swingF: [[0.26, -0.5, -1], [0.04, -1, -0.95]], swingB: [[0.32, 0.55, -1], [0.2, 0.05, -1]],
+    runF: [[0.34, -0.62, -0.8], [-0.35, -0.8, 0.75]], runB: [[0.45, 1, -0.55], [0.08, -0.85, -0.5]],
     up: [[0.75, -0.25, 0.75], [0.12, -0.25, 1]], hi: [[0.95, -0.3, 0.12], [0.3, -0.3, 1]],
     cock: [[0.75, 0.75, 0.35], [0.2, 0.3, 1]], cast: [[0.25, -1, 0.12], [-0.05, -1, 0.05]], down: [[-0.1, -0.7, -0.75], [-0.35, -0.8, -0.6]], guide: [[0.4, -0.9, -0.1], [0.05, -1, 0.15]],
     fist: [[0.55, -0.35, -0.75], [-0.25, -0.75, 0.75]], guard2: [[0.55, -0.55, -0.35], [-0.12, -0.35, 1]], hip: [[0.85, 0.3, -0.75], [-0.75, -0.45, -0.55]], salute: [[0.85, -0.45, -0.1], [-0.5, -0.12, 0.95]],
@@ -54,20 +55,20 @@ export function people(P, { extra = [], arms = {}, stand = {}, hands = {}, gait 
       head: { r: [head[0] - 0.5 * b, head[1] - tilt * 0.3 + 0.7 * s, head[2] + 0.9 * osc(t / 4, 1, 0.35)] },
     }, ...SIDES.map((q) => arm(q, 0, [[0, rest(q)]], [0, 0.02 * s, 0.03 * b])), ...SIDES.map((q) => ({ [`hand${q}`]: { r: hands[q] ?? [0, 0, 0] } })));
   };
-  const step = (u, { reach, lift, heel, air = 0.5 }) => {
-    // u 0..1: on the ground while it slides back, then swung forward
-    const on = 1 - air; if (u < on) { const k = u / on; const off = smooth((k - 0.62) / 0.38); return { p: [0, reach * (2 * k - 1), 0.55 * heel * off * 0.05], r: [(-13 * smooth(1 - k / 0.22)) + heel * off * 0.8, 0, 0] }; }
-    const k = (u - on) / air; const y = reach * (1 - 2 * smooth(k)); return { p: [0, y, lift * Math.sin(Math.PI * Math.min(1, k * 0.9 + 0.12)) + 0.02], r: [heel * (1 - smooth(k / 0.55)) - 16 * smooth((k - 0.55) / 0.45), 0, 0] };
-  };
-  const go = (t, u, { reach, lift, heel, drop, bob, lean: ln, poseF, poseB, air, twist, wind }) => {
-    const f = { L: step(u % 1, { reach, lift, heel, air }), R: step((u + 0.5) % 1, { reach, lift, heel, air }) };
-    const q = Math.cos(u * Math.PI * 2);   // 1: the left foot in front
-    const w = Math.sin(u * Math.PI * 2); const swing = (s) => { const k = (s === 'L' ? -q : q) * 0.5 + 0.5; return arm(s, k, [[0, poseB], [1, poseF]]); };
+  /** One moment of a gait (_gait.mjs has the feet and the numbers): the hips turn with the leading leg, the shoulders against it, the head stays level. */
+  const go = (t, u, g, poseF, poseB) => {
+    const f = { L: foot(u % 1, g), R: foot((u + 0.5) % 1, g) }; const flying = g.on < 0.5;
     for (const s of SIDES) f[s].p[0] = (s === 'L' ? -1 : 1) * (gait.narrow ?? 0.55);
-    return merge(stance([0.22 * w, 0, -drop + bob * Math.cos(u * Math.PI * 4 + Math.PI)], [ln, 0, -twist * q], f), {
-      chest: { r: [ln * 0.35, 1.2 * w, twist * 1.9 * q] }, neck: { r: [-ln * 0.5, 0, -twist * 0.5 * q] }, head: { r: [-ln * 0.7 + 0.8 * Math.cos(u * Math.PI * 4), 0, -twist * 0.4 * q] },
-    }, swing('L'), swing('R'), hang(t, { k: 1.2, wind, stride: u }));
+    // 1: the left leg leads. A run is timed by the thigh, which is furthest forward a little before the foot lands
+    const lead = flying ? 0.06 : 0; const q = Math.cos((u + lead) * Math.PI * 2); const w = Math.sin((u + lead) * Math.PI * 2); const ln = g.lean;
+    const swing = (s) => arm(s, uneased(0.5 + (s === 'L' ? -0.5 : 0.5) * q * g.arms), [[0, poseB], [1, poseF]]);
+    const over = tipped(J.hip.L[2], ln, 0.4); const fall = Math.cos(Math.PI * 4 * (u - g.on / 2));
+    return merge(stance([0.3 * w, over[1], hips(u, g)], [ln, -g.roll * w, -g.twist * q], f), {
+      chest: { r: [ln * 0.4 + (flying ? 1.6 * fall : 0), 1.7 * g.roll * w, g.twist * 1.9 * q] }, neck: { r: [-ln * 0.5, -0.4 * g.roll * w, -g.twist * 0.5 * q] },
+      head: { r: [-ln * 0.75 - (flying ? 1.2 * fall : 0), -0.3 * g.roll * w, -g.twist * 0.4 * q] },
+    }, swing('L'), swing('R'), hang(t, { k: 1.2, wind: g.wind, stride: u }));
   };
+  const GO = Object.fromEntries(['walk', 'jog', 'run'].map((n) => [n, gaitOf(n, J, gait)]));
   const keep = (s) => arm(s, 0, [[0, rest(s)]]);
   const without = (pose, names) => Object.fromEntries(Object.entries(pose).filter(([k]) => !names.includes(k)));
   const armsOf = (s) => [`arm${s}`, `fore${s}`, `hand${s}`];
@@ -76,8 +77,10 @@ export function people(P, { extra = [], arms = {}, stand = {}, hands = {}, gait 
     clips: {
       idle: { seconds: 4, pose: (t, u) => merge(base(t), hang(t), blink(u, [0.3, 0.82])) },
       idle_look: { seconds: 4, pose: (t, u) => { const a = win(u, 0.06, 0.46, 0.09); const b = win(u, 0.5, 0.94, 0.1); return merge(base(t), hang(t), blink(u, [0.07, 0.49, 0.93]), { head: { r: [-3 * b, 0, 24 * a - 26 * b] }, neck: { r: [0, 0, 7 * a - 8 * b] }, chest: { r: [0, 0, 5 * a - 6 * b] } }); } },
-      walk: { seconds: 1, pose: (t, u) => go(t, u, { reach: 3.1, lift: 1.7, heel: 34, drop: 0.75, bob: 0.22, lean: 2.5, poseF: 'swingF', poseB: 'swingB', air: 0.5, twist: 4.5, wind: 0.45, ...gait.walk }) },
-      run: { seconds: 0.64, pose: (t, u) => go(t, u, { reach: 6.4, lift: 4.4, heel: 62, drop: 1.7, bob: 0.6, lean: 10, poseF: 'runF', poseB: 'runB', air: 0.68, twist: 8, wind: 1, ...gait.run }) },
+      // sampled finely and played at whatever rate the ground asks for (people.mjs measures the planted toe): the length says nothing about the pace
+      walk: { seconds: 1.1, pose: (t, u) => go(t, u, GO.walk, 'swingF', 'swingB') },
+      jog: { seconds: 1.2, pose: (t, u) => go(t, u, GO.jog, 'runF', 'runB') },
+      run: { seconds: 1.2, pose: (t, u) => go(t, u, GO.run, 'runF', 'runB') },
       wave: { seconds: 2, pose: (t, u) => { const k = win(u, 0.02, 0.98, 0.16); const w = Math.sin(t * Math.PI * 4) * k; const q = arm(wave, k, [[0, rest(wave)], [1, 'hi']]); const o = wave === 'L' ? 1 : -1;
         return merge(without(base(t), armsOf(wave)), q, { [`fore${wave}`]: { r: [0, 16 * w, 0] }, [`hand${wave}`]: { r: [0, 12 * w, 0] }, head: { r: [-2 * k, -4 * o * k, 4 * o * k] }, chest: { r: [0, -2.5 * o * k, 0] }, mouth: { s: [1 + 0.15 * k, 1, 1 + 0.5 * k] }, browL: { p: [0, 0, 0.16 * k] }, browR: { p: [0, 0, 0.16 * k] } }, hang(t, { k: 1.4 }), blink(u, [0.5])); } },
       cheer: { seconds: 1.4, pose: (t, u) => { const dip = win(u, 0.0, 0.24, 0.1) + 0.8 * win(u, 0.6, 0.82, 0.09); const hop = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.22) / 0.4)))); const k = win(u, 0.08, 0.98, 0.2);

@@ -8,8 +8,8 @@
  "models": {
   "apprentice": {
    "url": "apprentice.glb",
-   "bytes": 212156,
-   "hash": "4122a86e9941a01f",
+   "bytes": 218544,
+   "hash": "daf4df4f81c14021",
    "heightM": 1.2616,
    "triangles": [
     24952,
@@ -17,15 +17,16 @@
     2198
    ],
    "gait": {
-    "walk": 0.615,
-    "run": 1.4164
+    "walk": 0.3579,
+    "jog": 1.2384,
+    "run": 1.6269
    },
    "eyeM": 0.9977
   },
   "apprentice-v1": {
    "url": "apprentice-v1.glb",
-   "bytes": 210204,
-   "hash": "c61e7bd0bdb32fa5",
+   "bytes": 216592,
+   "hash": "41699c9d832bd49c",
    "heightM": 1.2616,
    "triangles": [
     24950,
@@ -33,15 +34,16 @@
     2185
    ],
    "gait": {
-    "walk": 0.615,
-    "run": 1.4164
+    "walk": 0.3579,
+    "jog": 1.2384,
+    "run": 1.6269
    },
    "eyeM": 0.9977
   },
   "apprentice-v2": {
    "url": "apprentice-v2.glb",
-   "bytes": 211972,
-   "hash": "f5f1cf2120a8b328",
+   "bytes": 218360,
+   "hash": "5777245beb7b4f1d",
    "heightM": 1.2616,
    "triangles": [
     24989,
@@ -49,15 +51,16 @@
     2159
    ],
    "gait": {
-    "walk": 0.615,
-    "run": 1.4164
+    "walk": 0.3579,
+    "jog": 1.2384,
+    "run": 1.6269
    },
    "eyeM": 0.9977
   },
   "apprentice-v3": {
    "url": "apprentice-v3.glb",
-   "bytes": 211440,
-   "hash": "d26ee1c754e7345b",
+   "bytes": 217828,
+   "hash": "fae68b39cf48a269",
    "heightM": 1.2616,
    "triangles": [
     24936,
@@ -65,15 +68,16 @@
     2161
    ],
    "gait": {
-    "walk": 0.615,
-    "run": 1.4164
+    "walk": 0.3579,
+    "jog": 1.2384,
+    "run": 1.6269
    },
    "eyeM": 0.9977
   },
   "archivist": {
    "url": "archivist.glb",
-   "bytes": 211956,
-   "hash": "0cfd9316ed40afd9",
+   "bytes": 217288,
+   "hash": "7dd281f3006aeed7",
    "heightM": 1.4821,
    "triangles": [
     24611,
@@ -81,15 +85,16 @@
     2167
    ],
    "gait": {
-    "walk": 0.1788,
-    "run": 1.2713
+    "walk": 0.2873,
+    "jog": 1.0696,
+    "run": 1.3953
    },
    "eyeM": 1.1755
   },
   "archivist-v1": {
    "url": "archivist-v1.glb",
-   "bytes": 211788,
-   "hash": "81b70330f3e4897d",
+   "bytes": 217120,
+   "hash": "275580f09a731543",
    "heightM": 1.4821,
    "triangles": [
     24582,
@@ -97,15 +102,16 @@
     2188
    ],
    "gait": {
-    "walk": 0.1788,
-    "run": 1.2713
+    "walk": 0.2873,
+    "jog": 1.0696,
+    "run": 1.3953
    },
    "eyeM": 1.1755
   },
   "archivist-v2": {
    "url": "archivist-v2.glb",
-   "bytes": 212940,
-   "hash": "a50b9198f53d30d9",
+   "bytes": 218272,
+   "hash": "3b7f2f5952c764cd",
    "heightM": 1.4821,
    "triangles": [
     24608,
@@ -113,15 +119,16 @@
     2161
    ],
    "gait": {
-    "walk": 0.1788,
-    "run": 1.2713
+    "walk": 0.2873,
+    "jog": 1.0696,
+    "run": 1.3953
    },
    "eyeM": 1.1755
   },
   "archivist-v3": {
    "url": "archivist-v3.glb",
-   "bytes": 211320,
-   "hash": "77ad8515e9473016",
+   "bytes": 216652,
+   "hash": "f5032526d6e741bc",
    "heightM": 1.4821,
    "triangles": [
     24572,
@@ -129,15 +136,16 @@
     2034
    ],
    "gait": {
-    "walk": 0.1788,
-    "run": 1.2713
+    "walk": 0.2873,
+    "jog": 1.0696,
+    "run": 1.3953
    },
    "eyeM": 1.1755
   },
   "bastion": {
    "url": "bastion.glb",
-   "bytes": 209300,
-   "hash": "3bd1f4b70e9d94bd",
+   "bytes": 215460,
+   "hash": "327cf5464f0f201b",
    "heightM": 1.664,
    "triangles": [
     24968,
@@ -145,15 +153,16 @@
     2188
    ],
    "gait": {
-    "walk": 0.4291,
-    "run": 1.2378
+    "walk": 0.3339,
+    "jog": 1.1179,
+    "run": 1.4992
    },
    "eyeM": 1.3995
   },
   "bastion-v1": {
    "url": "bastion-v1.glb",
-   "bytes": 211516,
-   "hash": "eb172fbf5634fa56",
+   "bytes": 217676,
+   "hash": "3f635e1e4d4f014d",
    "heightM": 1.664,
    "triangles": [
     24971,
@@ -161,15 +170,16 @@
     2185
    ],
    "gait": {
-    "walk": 0.4291,
-    "run": 1.2378
+    "walk": 0.3339,
+    "jog": 1.1179,
+    "run": 1.4992
    },
    "eyeM": 1.3995
   },
   "bastion_forge": {
    "url": "bastion_forge.glb",
-   "bytes": 207616,
-   "hash": "90af562632847072",
+   "bytes": 213776,
+   "hash": "7b82d2f5d2658fa4",
    "heightM": 1.664,
    "triangles": [
     24960,
@@ -177,15 +187,16 @@
     2176
    ],
    "gait": {
-    "walk": 0.4291,
-    "run": 1.2378
+    "walk": 0.3339,
+    "jog": 1.1179,
+    "run": 1.4992
    },
    "eyeM": 1.3995
   },
   "champion": {
    "url": "champion.glb",
-   "bytes": 224656,
-   "hash": "32d25649716578f4",
+   "bytes": 231856,
+   "hash": "22681a896fd1af37",
    "heightM": 1.8412,
    "triangles": [
     24583,
@@ -193,15 +204,16 @@
     2178
    ],
    "gait": {
-    "walk": 0.29,
-    "run": 1.2152
+    "walk": 0.3236,
+    "jog": 1.0982,
+    "run": 1.4799
    },
    "eyeM": 1.5351
   },
   "champion-v1": {
    "url": "champion-v1.glb",
-   "bytes": 223772,
-   "hash": "dd3827b5e5a5789c",
+   "bytes": 230972,
+   "hash": "45c402b00f3e8124",
    "heightM": 1.8412,
    "triangles": [
     24588,
@@ -209,15 +221,16 @@
     2200
    ],
    "gait": {
-    "walk": 0.29,
-    "run": 1.2152
+    "walk": 0.3236,
+    "jog": 1.0982,
+    "run": 1.4799
    },
    "eyeM": 1.5351
   },
   "drifter": {
    "url": "drifter.glb",
-   "bytes": 219980,
-   "hash": "494d99a717d7bc3d",
+   "bytes": 227484,
+   "hash": "1550b284c52f1369",
    "heightM": 1.6562,
    "triangles": [
     24613,
@@ -225,15 +238,16 @@
     2189
    ],
    "gait": {
-    "walk": 0.5212,
-    "run": 1.7437
+    "walk": 0.3947,
+    "jog": 1.1431,
+    "run": 1.5143
    },
    "eyeM": 1.3969
   },
   "drifter-v1": {
    "url": "drifter-v1.glb",
-   "bytes": 219176,
-   "hash": "6820e97835757a7d",
+   "bytes": 226680,
+   "hash": "de4485414b8f9c6f",
    "heightM": 1.6562,
    "triangles": [
     24626,
@@ -241,15 +255,16 @@
     2191
    ],
    "gait": {
-    "walk": 0.5212,
-    "run": 1.7437
+    "walk": 0.3947,
+    "jog": 1.1431,
+    "run": 1.5143
    },
    "eyeM": 1.3969
   },
   "drifter-v2": {
    "url": "drifter-v2.glb",
-   "bytes": 220140,
-   "hash": "c366b31e844436d2",
+   "bytes": 227644,
+   "hash": "e591c9505be50dc0",
    "heightM": 1.6562,
    "triangles": [
     24628,
@@ -257,15 +272,16 @@
     2181
    ],
    "gait": {
-    "walk": 0.5212,
-    "run": 1.7437
+    "walk": 0.3947,
+    "jog": 1.1431,
+    "run": 1.5143
    },
    "eyeM": 1.3969
   },
   "drifter_dusk": {
    "url": "drifter_dusk.glb",
-   "bytes": 219604,
-   "hash": "bfb44c86284e735a",
+   "bytes": 227108,
+   "hash": "b4b6d1f05cf2d8c6",
    "heightM": 1.6562,
    "triangles": [
     24568,
@@ -273,15 +289,16 @@
     2192
    ],
    "gait": {
-    "walk": 0.5212,
-    "run": 1.7437
+    "walk": 0.3947,
+    "jog": 1.1431,
+    "run": 1.5143
    },
    "eyeM": 1.3969
   },
   "emberwright": {
    "url": "emberwright.glb",
-   "bytes": 244988,
-   "hash": "43aeb5f2644dab92",
+   "bytes": 253120,
+   "hash": "1b8821c78bd55abf",
    "heightM": 1.8253,
    "triangles": [
     26920,
@@ -289,15 +306,16 @@
     2162
    ],
    "gait": {
-    "walk": 0.4666,
-    "run": 1.5299
+    "walk": 0.3155,
+    "jog": 0.9754,
+    "run": 1.2885
    },
    "eyeM": 1.3155
   },
   "emberwright-v1": {
    "url": "emberwright-v1.glb",
-   "bytes": 246372,
-   "hash": "694c8cffdedb6785",
+   "bytes": 254504,
+   "hash": "3cb80ecb57881a61",
    "heightM": 1.8253,
    "triangles": [
     26896,
@@ -305,15 +323,16 @@
     2173
    ],
    "gait": {
-    "walk": 0.4666,
-    "run": 1.5299
+    "walk": 0.3155,
+    "jog": 0.9754,
+    "run": 1.2885
    },
    "eyeM": 1.3155
   },
   "forager": {
    "url": "forager.glb",
-   "bytes": 216352,
-   "hash": "c5d686fd32a9ba54",
+   "bytes": 222920,
+   "hash": "161892e2592a74c2",
    "heightM": 1.7254,
    "triangles": [
     24941,
@@ -321,15 +340,16 @@
     2040
    ],
    "gait": {
-    "walk": 0.4883,
-    "run": 1.6163
+    "walk": 0.3445,
+    "jog": 1.0477,
+    "run": 1.3845
    },
    "eyeM": 1.3416
   },
   "forager-v1": {
    "url": "forager-v1.glb",
-   "bytes": 217004,
-   "hash": "5e0b737546b404da",
+   "bytes": 223572,
+   "hash": "11b6fe692e1facfc",
    "heightM": 1.7254,
    "triangles": [
     24932,
@@ -337,15 +357,16 @@
     2167
    ],
    "gait": {
-    "walk": 0.4883,
-    "run": 1.6163
+    "walk": 0.3445,
+    "jog": 1.0477,
+    "run": 1.3845
    },
    "eyeM": 1.3416
   },
   "forager-v2": {
    "url": "forager-v2.glb",
-   "bytes": 216704,
-   "hash": "337ff57b7b84fa56",
+   "bytes": 223272,
+   "hash": "e70ef867cd7c1085",
    "heightM": 1.7254,
    "triangles": [
     24939,
@@ -353,15 +374,16 @@
     2200
    ],
    "gait": {
-    "walk": 0.4883,
-    "run": 1.6163
+    "walk": 0.3445,
+    "jog": 1.0477,
+    "run": 1.3845
    },
    "eyeM": 1.3416
   },
   "forager-v3": {
    "url": "forager-v3.glb",
-   "bytes": 217956,
-   "hash": "ea416831bb58a2f8",
+   "bytes": 224524,
+   "hash": "b75337fb327289aa",
    "heightM": 1.7254,
    "triangles": [
     24896,
@@ -369,15 +391,16 @@
     2180
    ],
    "gait": {
-    "walk": 0.4883,
-    "run": 1.6163
+    "walk": 0.3445,
+    "jog": 1.0477,
+    "run": 1.3845
    },
    "eyeM": 1.3416
   },
   "forager_tide": {
    "url": "forager_tide.glb",
-   "bytes": 218288,
-   "hash": "54b2cf8380af00fc",
+   "bytes": 224856,
+   "hash": "10abad6d2949028b",
    "heightM": 1.7254,
    "triangles": [
     24987,
@@ -385,15 +408,16 @@
     2177
    ],
    "gait": {
-    "walk": 0.4883,
-    "run": 1.6163
+    "walk": 0.3445,
+    "jog": 1.0477,
+    "run": 1.3845
    },
    "eyeM": 1.3416
   },
   "foreman": {
    "url": "foreman.glb",
-   "bytes": 220856,
-   "hash": "ba08d1976d9d653c",
+   "bytes": 228216,
+   "hash": "2fe403604217a457",
    "heightM": 1.7341,
    "triangles": [
     24899,
@@ -401,15 +425,16 @@
     2184
    ],
    "gait": {
-    "walk": 0.3408,
-    "run": 1.4679
+    "walk": 0.3646,
+    "jog": 1.1697,
+    "run": 1.552
    },
    "eyeM": 1.5162
   },
   "foreman-v1": {
    "url": "foreman-v1.glb",
-   "bytes": 219584,
-   "hash": "d628737eeac635b8",
+   "bytes": 226944,
+   "hash": "0cc90937755f96e9",
    "heightM": 1.7341,
    "triangles": [
     24922,
@@ -417,15 +442,16 @@
     2195
    ],
    "gait": {
-    "walk": 0.3408,
-    "run": 1.4679
+    "walk": 0.3646,
+    "jog": 1.1697,
+    "run": 1.552
    },
    "eyeM": 1.5162
   },
   "foreman-v2": {
    "url": "foreman-v2.glb",
-   "bytes": 222956,
-   "hash": "2182f6bdbc501cc0",
+   "bytes": 230320,
+   "hash": "fc3734c0c7e1639a",
    "heightM": 1.7345,
    "triangles": [
     24900,
@@ -433,15 +459,16 @@
     2184
    ],
    "gait": {
-    "walk": 0.3407,
-    "run": 1.4675
+    "walk": 0.3646,
+    "jog": 1.1694,
+    "run": 1.5516
    },
    "eyeM": 1.5162
   },
   "foreman-v3": {
    "url": "foreman-v3.glb",
-   "bytes": 220652,
-   "hash": "4e263ece977b42c3",
+   "bytes": 228016,
+   "hash": "a651085ce71e46a0",
    "heightM": 1.7345,
    "triangles": [
     24907,
@@ -449,15 +476,16 @@
     2192
    ],
    "gait": {
-    "walk": 0.3407,
-    "run": 1.4675
+    "walk": 0.3646,
+    "jog": 1.1694,
+    "run": 1.5516
    },
    "eyeM": 1.5162
   },
   "gatekeeper": {
    "url": "gatekeeper.glb",
-   "bytes": 204968,
-   "hash": "111f1b2b020a7706",
+   "bytes": 211072,
+   "hash": "c115683723208bb8",
    "heightM": 1.6764,
    "triangles": [
     24406,
@@ -465,15 +493,16 @@
     2189
    ],
    "gait": {
-    "walk": 0.4674,
-    "run": 1.4045
+    "walk": 0.3363,
+    "jog": 1.0856,
+    "run": 1.4434
    },
    "eyeM": 1.35
   },
   "gatekeeper-v1": {
    "url": "gatekeeper-v1.glb",
-   "bytes": 202396,
-   "hash": "6dfc3b262e7b013a",
+   "bytes": 208500,
+   "hash": "f12d82710f9bdfb1",
    "heightM": 1.6764,
    "triangles": [
     24343,
@@ -481,15 +510,16 @@
     2190
    ],
    "gait": {
-    "walk": 0.4674,
-    "run": 1.4045
+    "walk": 0.3363,
+    "jog": 1.0856,
+    "run": 1.4434
    },
    "eyeM": 1.35
   },
   "gatekeeper-v2": {
    "url": "gatekeeper-v2.glb",
-   "bytes": 204172,
-   "hash": "39117286eb09fcec",
+   "bytes": 210276,
+   "hash": "8c32e84e8be40ea5",
    "heightM": 1.6764,
    "triangles": [
     24403,
@@ -497,15 +527,16 @@
     2195
    ],
    "gait": {
-    "walk": 0.4674,
-    "run": 1.4045
+    "walk": 0.3363,
+    "jog": 1.0856,
+    "run": 1.4434
    },
    "eyeM": 1.35
   },
   "healer": {
    "url": "healer.glb",
-   "bytes": 207248,
-   "hash": "eaee446ca49635b3",
+   "bytes": 214116,
+   "hash": "20719a4966600318",
    "heightM": 1.6467,
    "triangles": [
     24718,
@@ -513,15 +544,16 @@
     2133
    ],
    "gait": {
-    "walk": 0.5639,
-    "run": 1.3208
+    "walk": 0.3319,
+    "jog": 1.0897,
+    "run": 1.4563
    },
    "eyeM": 1.3283
   },
   "healer-v1": {
    "url": "healer-v1.glb",
-   "bytes": 209028,
-   "hash": "9d938ee7a62a3be6",
+   "bytes": 215896,
+   "hash": "d29798bd6f93e24e",
    "heightM": 1.6467,
    "triangles": [
     24728,
@@ -529,15 +561,16 @@
     2149
    ],
    "gait": {
-    "walk": 0.5639,
-    "run": 1.3208
+    "walk": 0.3319,
+    "jog": 1.0897,
+    "run": 1.4563
    },
    "eyeM": 1.3283
   },
   "healer-v2": {
    "url": "healer-v2.glb",
-   "bytes": 207508,
-   "hash": "c5427d10f4f2ff54",
+   "bytes": 214376,
+   "hash": "b98b90d6b8049680",
    "heightM": 1.6467,
    "triangles": [
     24701,
@@ -545,15 +578,16 @@
     2159
    ],
    "gait": {
-    "walk": 0.5639,
-    "run": 1.3208
+    "walk": 0.3319,
+    "jog": 1.0897,
+    "run": 1.4563
    },
    "eyeM": 1.3283
   },
   "healer-v3": {
    "url": "healer-v3.glb",
-   "bytes": 210964,
-   "hash": "904f9836eb874407",
+   "bytes": 217832,
+   "hash": "221b29c58753a12a",
    "heightM": 1.6467,
    "triangles": [
     24740,
@@ -561,15 +595,16 @@
     2174
    ],
    "gait": {
-    "walk": 0.5639,
-    "run": 1.3208
+    "walk": 0.3319,
+    "jog": 1.0897,
+    "run": 1.4563
    },
    "eyeM": 1.3283
   },
   "lineman": {
    "url": "lineman.glb",
-   "bytes": 207176,
-   "hash": "8f8b63303a5fca75",
+   "bytes": 213532,
+   "hash": "890300f4be679ab1",
    "heightM": 1.6895,
    "triangles": [
     24989,
@@ -577,15 +612,16 @@
     2199
    ],
    "gait": {
-    "walk": 0.5191,
-    "run": 1.6536
+    "walk": 0.3942,
+    "jog": 1.1302,
+    "run": 1.4995
    },
    "eyeM": 1.3976
   },
   "lineman-v1": {
    "url": "lineman-v1.glb",
-   "bytes": 210420,
-   "hash": "d7e819d0af5b346b",
+   "bytes": 216776,
+   "hash": "de0fe94c1609fda1",
    "heightM": 1.6895,
    "triangles": [
     24963,
@@ -593,15 +629,16 @@
     2188
    ],
    "gait": {
-    "walk": 0.5191,
-    "run": 1.6536
+    "walk": 0.3942,
+    "jog": 1.1302,
+    "run": 1.4995
    },
    "eyeM": 1.3976
   },
   "lineman-v2": {
    "url": "lineman-v2.glb",
-   "bytes": 210096,
-   "hash": "2209c901d5ab9042",
+   "bytes": 216452,
+   "hash": "9d1e6f2ff5e7833b",
    "heightM": 1.6895,
    "triangles": [
     24960,
@@ -609,15 +646,16 @@
     2200
    ],
    "gait": {
-    "walk": 0.5191,
-    "run": 1.6536
+    "walk": 0.3942,
+    "jog": 1.1302,
+    "run": 1.4995
    },
    "eyeM": 1.3976
   },
   "nightwarden": {
    "url": "nightwarden.glb",
-   "bytes": 217992,
-   "hash": "de2337ebaa6caca3",
+   "bytes": 225416,
+   "hash": "d40b39cc3054c62e",
    "heightM": 1.7145,
    "triangles": [
     24408,
@@ -625,15 +663,16 @@
     2155
    ],
    "gait": {
-    "walk": 0.4956,
-    "run": 1.4304
+    "walk": 0.3818,
+    "jog": 1.1055,
+    "run": 1.463
    },
    "eyeM": 1.4092
   },
   "nightwarden-v1": {
    "url": "nightwarden-v1.glb",
-   "bytes": 215584,
-   "hash": "c243823cfba5e144",
+   "bytes": 223000,
+   "hash": "2ce9ac627ddaada0",
    "heightM": 1.7145,
    "triangles": [
     24397,
@@ -641,15 +680,16 @@
     2186
    ],
    "gait": {
-    "walk": 0.4956,
-    "run": 1.4305
+    "walk": 0.3818,
+    "jog": 1.1055,
+    "run": 1.463
    },
    "eyeM": 1.4092
   },
   "nightwarden-v2": {
    "url": "nightwarden-v2.glb",
-   "bytes": 216180,
-   "hash": "9e5c4c64cfd75e0b",
+   "bytes": 223596,
+   "hash": "25433fe9718c9d9e",
    "heightM": 1.7145,
    "triangles": [
     24401,
@@ -657,15 +697,16 @@
     2175
    ],
    "gait": {
-    "walk": 0.4956,
-    "run": 1.4305
+    "walk": 0.3818,
+    "jog": 1.1055,
+    "run": 1.463
    },
    "eyeM": 1.4092
   },
   "pilgrim": {
    "url": "pilgrim.glb",
-   "bytes": 217464,
-   "hash": "9e569f5995f532cd",
+   "bytes": 224864,
+   "hash": "6069cbf5f5dd7ff0",
    "heightM": 1.5487,
    "triangles": [
     23943,
@@ -673,15 +714,16 @@
     2184
    ],
    "gait": {
-    "walk": 0.3874,
-    "run": 1.3017
+    "walk": 0.3147,
+    "jog": 1.168,
+    "run": 1.5428
    },
    "eyeM": 1.3304
   },
   "pilgrim-v1": {
    "url": "pilgrim-v1.glb",
-   "bytes": 218596,
-   "hash": "71a06037856913cc",
+   "bytes": 225996,
+   "hash": "71dd7bfb029860d1",
    "heightM": 1.5487,
    "triangles": [
     23943,
@@ -689,15 +731,16 @@
     2192
    ],
    "gait": {
-    "walk": 0.3874,
-    "run": 1.3017
+    "walk": 0.3147,
+    "jog": 1.168,
+    "run": 1.5428
    },
    "eyeM": 1.3304
   },
   "pilgrim-v2": {
    "url": "pilgrim-v2.glb",
-   "bytes": 217804,
-   "hash": "8351a0b85b06bfcf",
+   "bytes": 225204,
+   "hash": "dedbcddef898a2d3",
    "heightM": 1.5487,
    "triangles": [
     23934,
@@ -705,15 +748,16 @@
     2182
    ],
    "gait": {
-    "walk": 0.3874,
-    "run": 1.3017
+    "walk": 0.3147,
+    "jog": 1.168,
+    "run": 1.5428
    },
    "eyeM": 1.3304
   },
   "pilgrim-v3": {
    "url": "pilgrim-v3.glb",
-   "bytes": 218440,
-   "hash": "df4caf3f9e2d142c",
+   "bytes": 225832,
+   "hash": "a3d6945aadab8835",
    "heightM": 1.548,
    "triangles": [
     23968,
@@ -721,15 +765,16 @@
     2184
    ],
    "gait": {
-    "walk": 0.3876,
-    "run": 1.3023
+    "walk": 0.3148,
+    "jog": 1.1686,
+    "run": 1.5436
    },
    "eyeM": 1.3304
   },
   "professor": {
    "url": "professor.glb",
-   "bytes": 206140,
-   "hash": "596e5e4755eb83a2",
+   "bytes": 212552,
+   "hash": "b0b9c4f55033fc55",
    "heightM": 1.6637,
    "triangles": [
     23280,
@@ -737,15 +782,16 @@
     2186
    ],
    "gait": {
-    "walk": 0.4586,
-    "run": 1.1648
+    "walk": 0.3093,
+    "jog": 1.1306,
+    "run": 1.4959
    },
    "eyeM": 1.39
   },
   "professor-v1": {
    "url": "professor-v1.glb",
-   "bytes": 209940,
-   "hash": "c0daf2086dca0b5c",
+   "bytes": 216352,
+   "hash": "bf0679c353be304a",
    "heightM": 1.6637,
    "triangles": [
     23277,
@@ -753,15 +799,16 @@
     2188
    ],
    "gait": {
-    "walk": 0.4586,
-    "run": 1.1648
+    "walk": 0.3093,
+    "jog": 1.1306,
+    "run": 1.4959
    },
    "eyeM": 1.39
   },
   "professor-v2": {
    "url": "professor-v2.glb",
-   "bytes": 206412,
-   "hash": "3b3e044bc525c029",
+   "bytes": 212824,
+   "hash": "55dd74933087cc86",
    "heightM": 1.6637,
    "triangles": [
     23277,
@@ -769,15 +816,16 @@
     2192
    ],
    "gait": {
-    "walk": 0.4586,
-    "run": 1.1648
+    "walk": 0.3093,
+    "jog": 1.1306,
+    "run": 1.4959
    },
    "eyeM": 1.39
   },
   "professor-v3": {
    "url": "professor-v3.glb",
-   "bytes": 206628,
-   "hash": "c53ef2290951f658",
+   "bytes": 213040,
+   "hash": "8be6c67c3b20b8b6",
    "heightM": 1.6637,
    "triangles": [
     23268,
@@ -785,15 +833,16 @@
     2196
    ],
    "gait": {
-    "walk": 0.4586,
-    "run": 1.1648
+    "walk": 0.3093,
+    "jog": 1.1306,
+    "run": 1.4959
    },
    "eyeM": 1.39
   },
   "professor-v4": {
    "url": "professor-v4.glb",
-   "bytes": 205640,
-   "hash": "947c17f3becbba9a",
+   "bytes": 212052,
+   "hash": "2689b3839d4812e0",
    "heightM": 1.6637,
    "triangles": [
     23278,
@@ -801,15 +850,16 @@
     2198
    ],
    "gait": {
-    "walk": 0.4586,
-    "run": 1.1648
+    "walk": 0.3093,
+    "jog": 1.1306,
+    "run": 1.4959
    },
    "eyeM": 1.39
   },
   "provisioner": {
    "url": "provisioner.glb",
-   "bytes": 208084,
-   "hash": "af878e6045e13cc5",
+   "bytes": 214644,
+   "hash": "e3a62f9d143f3746",
    "heightM": 1.6805,
    "triangles": [
     24955,
@@ -817,15 +867,16 @@
     2194
    ],
    "gait": {
-    "walk": 0.4724,
-    "run": 1.211
+    "walk": 0.3344,
+    "jog": 1.1157,
+    "run": 1.4967
    },
    "eyeM": 1.4112
   },
   "provisioner-v1": {
    "url": "provisioner-v1.glb",
-   "bytes": 206768,
-   "hash": "4e2fb764b3114e60",
+   "bytes": 213328,
+   "hash": "e2b514f7b9f885b7",
    "heightM": 1.6805,
    "triangles": [
     24925,
@@ -833,15 +884,16 @@
     2196
    ],
    "gait": {
-    "walk": 0.4724,
-    "run": 1.211
+    "walk": 0.3344,
+    "jog": 1.1157,
+    "run": 1.4967
    },
    "eyeM": 1.4112
   },
   "provisioner-v2": {
    "url": "provisioner-v2.glb",
-   "bytes": 210568,
-   "hash": "f7b87d43e7e97843",
+   "bytes": 217128,
+   "hash": "b56e728f21b73f78",
    "heightM": 1.6805,
    "triangles": [
     24930,
@@ -849,15 +901,16 @@
     2192
    ],
    "gait": {
-    "walk": 0.4724,
-    "run": 1.211
+    "walk": 0.3344,
+    "jog": 1.1157,
+    "run": 1.4967
    },
    "eyeM": 1.4112
   },
   "provisioner-v3": {
    "url": "provisioner-v3.glb",
-   "bytes": 206852,
-   "hash": "194e054ee676163c",
+   "bytes": 213412,
+   "hash": "a9b5d4e3a0b8584d",
    "heightM": 1.6805,
    "triangles": [
     24966,
@@ -865,15 +918,16 @@
     2194
    ],
    "gait": {
-    "walk": 0.4724,
-    "run": 1.211
+    "walk": 0.3344,
+    "jog": 1.1157,
+    "run": 1.4967
    },
    "eyeM": 1.4112
   },
   "provisioner-v4": {
    "url": "provisioner-v4.glb",
-   "bytes": 209156,
-   "hash": "ef1bf79fdbc09bd7",
+   "bytes": 215716,
+   "hash": "d82af4ecee84ed2e",
    "heightM": 1.6805,
    "triangles": [
     24937,
@@ -881,15 +935,16 @@
     2193
    ],
    "gait": {
-    "walk": 0.4724,
-    "run": 1.211
+    "walk": 0.3344,
+    "jog": 1.1157,
+    "run": 1.4967
    },
    "eyeM": 1.4112
   },
   "starcounter": {
    "url": "starcounter.glb",
-   "bytes": 250624,
-   "hash": "51169e64b7a78a04",
+   "bytes": 257488,
+   "hash": "c0bb812880c53e1b",
    "heightM": 1.8509,
    "triangles": [
     26880,
@@ -897,15 +952,16 @@
     2155
    ],
    "gait": {
-    "walk": 0.3139,
-    "run": 1.4257
+    "walk": 0.2891,
+    "jog": 0.9977,
+    "run": 1.342
    },
    "eyeM": 1.4076
   },
   "starcounter-v1": {
    "url": "starcounter-v1.glb",
-   "bytes": 249568,
-   "hash": "77037f0c21c62e81",
+   "bytes": 256432,
+   "hash": "d7e98b0987e8508d",
    "heightM": 1.8509,
    "triangles": [
     26851,
@@ -913,15 +969,16 @@
     2164
    ],
    "gait": {
-    "walk": 0.3139,
-    "run": 1.4257
+    "walk": 0.2891,
+    "jog": 0.9977,
+    "run": 1.342
    },
    "eyeM": 1.4076
   },
   "stonewright": {
    "url": "stonewright.glb",
-   "bytes": 210392,
-   "hash": "7d7b4177db97fdd7",
+   "bytes": 216728,
+   "hash": "512a636213df0a8d",
    "heightM": 1.5228,
    "triangles": [
     24023,
@@ -929,15 +986,16 @@
     2148
    ],
    "gait": {
-    "walk": 0.5661,
-    "run": 1.4126
+    "walk": 0.3229,
+    "jog": 1.0803,
+    "run": 1.4491
    },
    "eyeM": 1.2403
   },
   "stonewright-v1": {
    "url": "stonewright-v1.glb",
-   "bytes": 209964,
-   "hash": "de9a5e94661cf627",
+   "bytes": 216300,
+   "hash": "069dda5b4c740cad",
    "heightM": 1.5228,
    "triangles": [
     24022,
@@ -945,15 +1003,16 @@
     2154
    ],
    "gait": {
-    "walk": 0.5661,
-    "run": 1.4126
+    "walk": 0.3229,
+    "jog": 1.0803,
+    "run": 1.4491
    },
    "eyeM": 1.2403
   },
   "stonewright-v2": {
    "url": "stonewright-v2.glb",
-   "bytes": 212344,
-   "hash": "ee596ed7f2570b9a",
+   "bytes": 218680,
+   "hash": "66bd6b21902b17fe",
    "heightM": 1.5228,
    "triangles": [
     24038,
@@ -961,15 +1020,16 @@
     2153
    ],
    "gait": {
-    "walk": 0.5661,
-    "run": 1.4126
+    "walk": 0.3229,
+    "jog": 1.0803,
+    "run": 1.4491
    },
    "eyeM": 1.2403
   },
   "stonewright_tide": {
    "url": "stonewright_tide.glb",
-   "bytes": 211212,
-   "hash": "4fd3255affc36b1e",
+   "bytes": 217548,
+   "hash": "d46735eab8c6b30a",
    "heightM": 1.5228,
    "triangles": [
     24030,
@@ -977,15 +1037,16 @@
     2186
    ],
    "gait": {
-    "walk": 0.5661,
-    "run": 1.4126
+    "walk": 0.3229,
+    "jog": 1.0803,
+    "run": 1.4491
    },
    "eyeM": 1.2403
   },
   "stormrunner": {
    "url": "stormrunner.glb",
-   "bytes": 245496,
-   "hash": "ed93c9c3abf67a9b",
+   "bytes": 253516,
+   "hash": "78c9cd1acc9c2ec5",
    "heightM": 1.8272,
    "triangles": [
     26969,
@@ -993,15 +1054,16 @@
     2185
    ],
    "gait": {
-    "walk": 0.4691,
-    "run": 1.4688
+    "walk": 0.3443,
+    "jog": 1.0178,
+    "run": 1.3453
    },
    "eyeM": 1.3709
   },
   "stormrunner-v1": {
    "url": "stormrunner-v1.glb",
-   "bytes": 242976,
-   "hash": "18986154f49df27c",
+   "bytes": 250996,
+   "hash": "36d143db4c34d6f2",
    "heightM": 1.8272,
    "triangles": [
     26964,
@@ -1009,15 +1071,16 @@
     2200
    ],
    "gait": {
-    "walk": 0.4691,
-    "run": 1.4688
+    "walk": 0.3443,
+    "jog": 1.0178,
+    "run": 1.3453
    },
    "eyeM": 1.3709
   },
   "stormrunner-v2": {
    "url": "stormrunner-v2.glb",
-   "bytes": 244976,
-   "hash": "f7ba4324191c771f",
+   "bytes": 252996,
+   "hash": "d5e51e6e62b6e6dc",
    "heightM": 1.8272,
    "triangles": [
     26925,
@@ -1025,15 +1088,16 @@
     2195
    ],
    "gait": {
-    "walk": 0.4691,
-    "run": 1.4688
+    "walk": 0.3443,
+    "jog": 1.0178,
+    "run": 1.3453
    },
    "eyeM": 1.3709
   },
   "stormrunner_dusk": {
    "url": "stormrunner_dusk.glb",
-   "bytes": 244056,
-   "hash": "b1dc3546a2d33119",
+   "bytes": 252076,
+   "hash": "b30c803f70b73719",
    "heightM": 1.8272,
    "triangles": [
     26977,
@@ -1041,15 +1105,16 @@
     2165
    ],
    "gait": {
-    "walk": 0.4691,
-    "run": 1.4688
+    "walk": 0.3443,
+    "jog": 1.0178,
+    "run": 1.3453
    },
    "eyeM": 1.3709
   },
   "tidewarden": {
    "url": "tidewarden.glb",
-   "bytes": 240036,
-   "hash": "ccd2be1d831d7dda",
+   "bytes": 247416,
+   "hash": "1547e230318b7922",
    "heightM": 1.6908,
    "triangles": [
     26909,
@@ -1057,15 +1122,16 @@
     2135
    ],
    "gait": {
-    "walk": 0.3683,
-    "run": 1.4302
+    "walk": 0.2985,
+    "jog": 1.0636,
+    "run": 1.4162
    },
    "eyeM": 1.3767
   },
   "tidewarden-v1": {
    "url": "tidewarden-v1.glb",
-   "bytes": 241356,
-   "hash": "a641f2fa55df2cb7",
+   "bytes": 248736,
+   "hash": "30f5cc5c145b72c0",
    "heightM": 1.6908,
    "triangles": [
     26852,
@@ -1073,15 +1139,16 @@
     2125
    ],
    "gait": {
-    "walk": 0.3683,
-    "run": 1.4302
+    "walk": 0.2985,
+    "jog": 1.0636,
+    "run": 1.4162
    },
    "eyeM": 1.3767
   },
   "wayfinder": {
    "url": "wayfinder.glb",
-   "bytes": 209160,
-   "hash": "8d469c4c8f4b5c3c",
+   "bytes": 215256,
+   "hash": "05b7734a473e0034",
    "heightM": 1.6333,
    "triangles": [
     24945,
@@ -1089,15 +1156,16 @@
     2100
    ],
    "gait": {
-    "walk": 0.5435,
-    "run": 1.7142
+    "walk": 0.379,
+    "jog": 1.1311,
+    "run": 1.4893
    },
    "eyeM": 1.3586
   },
   "wayfinder-v1": {
    "url": "wayfinder-v1.glb",
-   "bytes": 210320,
-   "hash": "d914a047783e665b",
+   "bytes": 216416,
+   "hash": "fc1b7fd5718cdeae",
    "heightM": 1.6333,
    "triangles": [
     24934,
@@ -1105,15 +1173,16 @@
     2052
    ],
    "gait": {
-    "walk": 0.5435,
-    "run": 1.7142
+    "walk": 0.379,
+    "jog": 1.1311,
+    "run": 1.4893
    },
    "eyeM": 1.3586
   },
   "wayfinder-v2": {
    "url": "wayfinder-v2.glb",
-   "bytes": 207852,
-   "hash": "d1667ff7a5e362df",
+   "bytes": 213948,
+   "hash": "ae63db3d6c6cbd3d",
    "heightM": 1.6333,
    "triangles": [
     24916,
@@ -1121,15 +1190,16 @@
     2052
    ],
    "gait": {
-    "walk": 0.5435,
-    "run": 1.7142
+    "walk": 0.379,
+    "jog": 1.1311,
+    "run": 1.4893
    },
    "eyeM": 1.3586
   },
   "wayfinder-v3": {
    "url": "wayfinder-v3.glb",
-   "bytes": 213316,
-   "hash": "1ec6bdc43e242069",
+   "bytes": 219412,
+   "hash": "eefd6bfd02c0a997",
    "heightM": 1.6333,
    "triangles": [
     24924,
@@ -1137,15 +1207,16 @@
     2003
    ],
    "gait": {
-    "walk": 0.5435,
-    "run": 1.7142
+    "walk": 0.379,
+    "jog": 1.1311,
+    "run": 1.4893
    },
    "eyeM": 1.3586
   },
   "witness": {
    "url": "witness.glb",
-   "bytes": 234820,
-   "hash": "d7c2db04ccc9fed6",
+   "bytes": 242032,
+   "hash": "beb2def5752029c4",
    "heightM": 1.6908,
    "triangles": [
     27384,
@@ -1153,15 +1224,16 @@
     2200
    ],
    "gait": {
-    "walk": 0.5184,
-    "run": 1.6534
+    "walk": 0.351,
+    "jog": 1.0688,
+    "run": 1.4127
    },
    "eyeM": 1.3372
   },
   "witness-v1": {
    "url": "witness-v1.glb",
-   "bytes": 232164,
-   "hash": "8b93193eca34b34d",
+   "bytes": 239376,
+   "hash": "9859bfddb57dcaf6",
    "heightM": 1.6908,
    "triangles": [
     27343,
@@ -1169,15 +1241,16 @@
     2199
    ],
    "gait": {
-    "walk": 0.5184,
-    "run": 1.6534
+    "walk": 0.351,
+    "jog": 1.0688,
+    "run": 1.4127
    },
    "eyeM": 1.3372
   },
   "witness-v2": {
    "url": "witness-v2.glb",
-   "bytes": 235964,
-   "hash": "6e8fbd614b19157c",
+   "bytes": 243176,
+   "hash": "74e3ea1c4b779e46",
    "heightM": 1.6908,
    "triangles": [
     27423,
@@ -1185,15 +1258,16 @@
     2199
    ],
    "gait": {
-    "walk": 0.5184,
-    "run": 1.6534
+    "walk": 0.351,
+    "jog": 1.0688,
+    "run": 1.4127
    },
    "eyeM": 1.3372
   },
   "witness-v3": {
    "url": "witness-v3.glb",
-   "bytes": 232384,
-   "hash": "7cfc066c771e06f5",
+   "bytes": 239596,
+   "hash": "75cea7e7da98d133",
    "heightM": 1.6908,
    "triangles": [
     27400,
@@ -1201,8 +1275,9 @@
     2197
    ],
    "gait": {
-    "walk": 0.5184,
-    "run": 1.6534
+    "walk": 0.351,
+    "jog": 1.0688,
+    "run": 1.4127
    },
    "eyeM": 1.3372
   }

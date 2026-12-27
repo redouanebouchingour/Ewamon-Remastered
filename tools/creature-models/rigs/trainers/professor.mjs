@@ -14,6 +14,6 @@ const rig = people(P, {
   ],
   arms: { L: [[0.34, 0.08, -1], [0.16, -0.36, -1]], R: POINT },
   stand: { shift: 0.5, turn: 5, tilt: 2.0, head: [2, 3.5, -3] },
-  gait: { narrow: 0.6, walk: { reach: 2.7, lift: 1.4, heel: 30, drop: 0.55, bob: 0.2, lean: 2, twist: 4, wind: 0.45 }, run: { reach: 4.6, lift: 3.2, heel: 52, drop: 1.2, bob: 0.5, lean: 8, twist: 7, wind: 1 } },
+  gait: { narrow: 0.6, reach: 0.8, lift: 0.75, bob: 0.8, lean: -2, twist: 0.8 },
 });
 export default drapes(rig, merge, { n: 'coat', front: 0.85, back: 0.8, slack: [2, 1] });

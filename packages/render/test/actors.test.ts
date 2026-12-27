@@ -18,7 +18,7 @@ import { RIG } from '../src/sprites/creatureRig.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
 import { parseCharacterSet, resolveLook, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
 
-const person = (id: string, heightM: number) => ({ url: `${id}.glb`, bytes: 1, hash: 'abcdef0123456789', heightM, triangles: [27000, 7000, 2200], gait: { walk: 0.5, run: 1.5 } });
+const person = (id: string, heightM: number) => ({ url: `${id}.glb`, bytes: 1, hash: 'abcdef0123456789', heightM, triangles: [27000, 7000, 2200], gait: { walk: 0.5, jog: 1.4, run: 1.9 } });
 const MANIFEST = {
   version: 1,
   models: { witness: person('witness', 1.6), apprentice: person('apprentice', 1.3), bastion: person('bastion', 1.63), bastion_forge: person('bastion_forge', 1.63), flat: { ...person('flat', 0) } },
@@ -61,7 +61,7 @@ function shapeTemplate(id: string): ShapeTemplate {
 function clips(): AnimationClip[] {
   // the clips move the head only: the mixer never writes the spine, so a pose the pool puts on it must be taken off again
   const sway = Math.sin(0.01);
-  return ['idle', 'idle_look', 'walk', 'run', 'wave', 'cheer', 'flinch', 'use'].map((n) => new AnimationClip(n, 1, [
+  return ['idle', 'idle_look', 'walk', 'jog', 'run', 'wave', 'cheer', 'flinch', 'use'].map((n) => new AnimationClip(n, 1, [
     new NumberKeyframeTrack('head.position[y]', [0, 1], [0.25, 0.27]),
     new QuaternionKeyframeTrack('head.quaternion', [0, 0.5, 1], [0, 0, 0, 1, 0, sway, 0, Math.cos(0.01), 0, 0, 0, 1]),
   ]));
@@ -106,7 +106,7 @@ describe('people.json and look resolution', () => {
   it('parses the people; another version / missing parts → null; looks on an unknown or unusable model are skipped', () => {
     const s = parseCharacterSet(MANIFEST)!;
     expect(Object.keys(s.looks).sort()).toEqual(['casual3_male', 'casual_male', 'knight_male', 'knight_male:forge']);
-    expect(s.models.witness!.gait).toEqual({ walk: 0.5, run: 1.5 });
+    expect(s.models.witness!.gait).toEqual({ walk: 0.5, jog: 1.4, run: 1.9 });
     expect(parseCharacterSet({ ...MANIFEST, version: 2 })).toBeNull();
     expect(parseCharacterSet({ version: 1, looks: {} })).toBeNull();
     expect(parseCharacterSet(null)).toBeNull();
@@ -290,7 +290,7 @@ describe('CharacterPool: the people', () => {
     pool.dispose();
   });
 
-  it('gait follows the measured speed: walk at 1 m/s, run at the protocol speeds, each clip timed to the ground; idle when still', async () => {
+  it('gait follows the measured speed: walk at 1 m/s, jog and run at the protocol speeds, timed to the ground on one clock; idle when still', async () => {
     const { pool } = await readyPool();
     pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
     await flush();
@@ -302,15 +302,32 @@ describe('CharacterPool: the people', () => {
     expect(g.walk).toBeGreaterThan(0.9);
     walk(pool, 'a', 4.2, 60);
     g = pool.gaitOf('a')!;
-    expect(g.run).toBeGreaterThan(0.95);
-    // the run clip plays at speed / (the clip's toe speed × height): planted feet move with the ground
-    const inst = (pool as unknown as { rigs: { id: string | null; inst: { run: { getEffectiveTimeScale(): number } } | null }[] }).rigs.find((r) => r.id === 'a')!.inst!;
-    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(4.2 / (1.5 * 1.6), 1);
+    expect(g.jog).toBeGreaterThan(0.95);
+    // the clock turns once per (the clip's toe speed × height × its 1 s): planted feet move with the ground, and every gait stands at the same moment
+    type Clip = { time: number };
+    const rig = (pool as unknown as { rigs: { id: string | null; slot: number; inst: { walk: Clip; jog: Clip; run: Clip } | null }[] }).rigs.find((r) => r.id === 'a')!;
+    /** Turns of the clock and feet set down over one second at `v` m/s. */
+    const second = (v: number): { turns: number; feet: number } => {
+      let turns = 0; let feet = 0; let was = pool.gaitOf('a')!.stride; let fall = pool.footfalls(rig.slot);
+      const x0 = pool.feetOf('a', new Vector3())!.x;
+      for (let i = 1; i <= 100; i++) {
+        pool.setTransform('a', x0 + v * i * 0.01, 0, Math.PI / 2, true, v > 5); pool.update(10);
+        const now = pool.gaitOf('a')!.stride; turns += (now - was + 1) % 1; was = now;
+        const f = pool.footfalls(rig.slot); if (f !== fall) { feet++; expect(f % 2).toBe(now < 0.5 ? 0 : 1); fall = f; }
+        expect(rig.inst!.walk.time).toBeCloseTo(now, 6); expect(rig.inst!.jog.time).toBeCloseTo(now, 6); expect(rig.inst!.run.time).toBeCloseTo(now, 6);
+      }
+      return { turns, feet };
+    };
+    const jog = second(4.2);
+    expect(jog.turns).toBeCloseTo(4.2 / (1.4 * 1.6), 1);
+    expect(Math.abs(jog.feet - jog.turns * 2)).toBeLessThanOrEqual(1);
     walk(pool, 'a', 7.0, 60, true);
-    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(Math.min(CHARACTER.runScaleMax, 7 / (1.5 * 1.6)), 1);
+    expect(pool.gaitOf('a')!.run).toBeGreaterThan(0.95);
+    expect(second(7).turns).toBeCloseTo(7 / (1.9 * 1.6), 1);
     // the flags alone do not animate: a `moving` actor that does not move stands
     for (let i = 0; i < 60; i++) { pool.setTransform('a', 0, 0, 0, true, true); pool.update(16); }
     expect(pool.gaitOf('a')!.idle).toBeGreaterThan(0.95);
+    expect(pool.footfalls(rig.slot)).toBe(-1);
     pool.dispose();
   });
 
