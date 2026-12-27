@@ -5,11 +5,10 @@
  * One edition at a time: a release with something to tell gets a new `EDITION` and new rows, and the old rows go. It is told once, in this browser; an
  * account made after the edition came out never hears of it, since to them all of it was always there.
  */
-import { LINE_FLAGS, RING_FLAGS, ROUND_FLAGS, TALES, taleNext } from '@ewa/content';
+import { LINE_FLAGS, RECOLOUR_LAST, RING_FLAGS, ROUND_FLAGS, TALES, colourFlag, taleNext } from '@ewa/content';
 import type { IconName } from '../ui/Icon';
-import { PHOTO } from './unlocks';
 
-export const EDITION = { id: '2026-12-25', at: Date.parse('2026-12-25T15:00:00Z') } as const;
+export const EDITION = { id: '2026-12-27', at: Date.parse('2026-12-27T22:10:00Z') } as const;
 export const NEW_MAX = 5;
 
 export interface NewsFacts {
@@ -23,7 +22,7 @@ export interface NewsRow {
   readonly text: string;
   /** where it is, in words */
   readonly where: string;
-  /** a page, `PHOTO`, or null: it is out in the world */
+  /** a page, `PHOTO` (data/unlocks.ts), or null: it is out in the world */
   readonly to: string | null;
 }
 
@@ -40,17 +39,13 @@ const TELL: readonly string[] = ['tale_two_lunches', 'tale_over_here', 'tale_qui
 
 interface Row extends NewsRow { readonly when: (f: NewsFacts) => boolean }
 const ROWS: readonly Row[] = [
+  { id: 'colour', icon: 'map', text: 'Five places are still grey after the story. Now you can bring their colour back.', where: 'Talk to Quill in Solenne', to: '/play/map', when: (f) => f.flags.has('new_column') && !f.flags.has(colourFlag(RECOLOUR_LAST)) },
+  { id: 'voltaura', icon: 'star', text: 'Voltaura, a legendary Ewamon, is back. It is as quick as lightning.', where: 'The hill in the south-east of the Galvan Span', to: null, when: (f) => f.champion && !f.flags.has('leg_voltaura') },
+  { id: 'words', icon: 'play', text: 'Everybody says clearly what is going on now, so you can follow the whole story.', where: 'Watch the scenes you have seen again', to: '/play/memories', when: () => true },
   { id: 'bells', icon: 'star', text: 'Eight bells hang over Skyrend, and nobody has rung them all for forty years.', where: 'Rowan Vane, by the shrine in Skyrend', to: null, when: (f) => f.badges >= 7 && !f.flags.has(ROUND_FLAGS.lamps) },
   { id: 'ring', icon: 'orb', text: 'You can make your own ring for your orbs, on an anvil in Cinderhold.', where: 'Ask the smith in Cinderhold', to: null, when: (f) => f.badges >= 1 && !f.flags.has(RING_FLAGS.own) },
   { id: 'story', icon: 'quest', text: '', where: '', to: null, when: () => true },
-  { id: 'tower', icon: 'sword', text: 'The battle tower has five floors now, and new opponents every week.', where: 'The league hall in Solenne', to: '/play/champion', when: (f) => f.champion },
-  { id: 'roamer', icon: 'star', text: 'A legendary Ewamon walks the routes this season. Follow its tracks to find it.', where: 'The map shows on which road', to: '/play/map', when: (f) => f.badges >= 6 },
   { id: 'line', icon: 'moon', text: 'One street in Stormrook is dark every night. You can help to give it light again.', where: 'The child by the square, Stormrook', to: null, when: (f) => f.badges >= 3 && !f.flags.has(LINE_FLAGS.lit) },
-  { id: 'herds', icon: 'leaf', text: 'Herds of wild Ewamon live along the roads now. Sneak, and they let you come close.', where: 'Every route, from Mire Route on', to: null, when: () => true },
-  { id: 'camp', icon: 'heart', text: 'Sit down at a camp fire, and your whole team lies down round it.', where: "A travellers' camp, on any route", to: null, when: () => true },
-  { id: 'hall', icon: 'trophy', text: 'Every gym has its own special rule now. The leader explains it before the battle.', where: 'The next gym', to: null, when: (f) => f.badges < 8 },
-  { id: 'photo', icon: 'camera', text: 'Your whole team fits in the picture now.', where: 'Photo mode', to: PHOTO, when: () => true },
-  { id: 'phone', icon: 'user', text: 'You can play on your phone, held on its side.', where: 'The same address, the same account', to: null, when: () => true },
 ];
 
 export function whatsNew(f: NewsFacts): readonly NewsRow[] {
