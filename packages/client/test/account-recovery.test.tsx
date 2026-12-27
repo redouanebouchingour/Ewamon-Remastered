@@ -17,6 +17,9 @@ import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
 import { inOneHour, json, makeJwt, meFixture } from './fixtures';
 
+/** On a busy machine the first page takes longer to load than a test waits for it: load them all before the first test. */
+beforeAll(async () => { await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/app/loaders'), import('../src/app/actions'), import('../src/screens/ProfileScreen')]); }, 180_000);
+
 // jsdom's AbortSignal and FormData are not the ones Node's Request accepts; React Router builds a Request per
 // navigation and per <Form> submission. Strip the foreign signal and re-encode a jsdom FormData body as urlencoded.
 beforeAll(() => {

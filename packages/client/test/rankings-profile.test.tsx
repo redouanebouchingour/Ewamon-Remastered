@@ -20,6 +20,9 @@ import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
 import { PLAYER_ID, inOneHour, json, makeJwt, meFixture, publicProfileFixture } from './fixtures';
 
+/** On a busy machine the first page takes longer to load than a test waits for it: load them all before the first test. */
+beforeAll(async () => { await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/app/loaders'), import('../src/app/actions'), import('../src/screens/RankingsScreen'), import('../src/screens/PlayerScreen'), import('../src/screens/ProfileScreen')]); }, 180_000);
+
 beforeAll(() => {
   try {
     new Request('http://localhost/', { signal: new AbortController().signal });

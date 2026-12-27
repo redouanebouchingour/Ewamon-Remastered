@@ -27,6 +27,9 @@ import { drawBase, drawFrame, hallView, minimapIcons, project, viewAt, zoneView 
 import type { Ctx2D } from '../src/world/minimapDraw';
 import { inOneHour, json, makeJwt, meFixture } from './fixtures';
 
+/** On a busy machine the first page takes longer to load than a test waits for it: load them all before the first test. */
+beforeAll(async () => { await Promise.all([import('../src/app/CanvasHost'), import('../src/app/PlayShell'), import('../src/app/loaders'), import('../src/app/actions'), import('../src/screens/MapScreen')]); }, 180_000);
+
 beforeAll(() => {
   try {
     new Request('http://localhost/', { signal: new AbortController().signal });
