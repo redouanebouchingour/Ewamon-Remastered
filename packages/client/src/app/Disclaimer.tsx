@@ -44,7 +44,7 @@ export function Disclaimer({ onContinue }: { readonly onContinue: () => void }) 
 export function DisclaimerGate({ router, children }: { readonly router: GateRouter; readonly children: ReactNode }) {
   const [ok, setOk] = useState(acknowledged);
   const path = useSyncExternalStore((cb) => router.subscribe(cb), () => router.state.location.pathname);
-  if (ok || path === '/') return <>{children}</>;
+  if (ok || path === '/' || path === '/privacy') return <>{children}</>;
   return (
     <Disclaimer
       onContinue={() => {

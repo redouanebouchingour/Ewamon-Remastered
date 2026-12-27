@@ -1093,6 +1093,9 @@ export const LIMITS = {
   friendReq: { max: 20, windowMs: 3_600_000 },
   block:     { max: 100, windowMs: 3_600_000 },  // POST /social/block (added 2026-12-25)
   report:    { max: 10, windowMs: 3_600_000 },   // POST /social/report (added 2026-12-25)
+  deleteAccount: { max: 10, windowMs: 900_000 }, // POST /me/delete per player (added 2026-12-27)
+  feedback:  { max: 10, windowMs: 3_600_000 },   // POST /feedback per player (added 2026-12-27)
+  clientError: { max: 120, windowMs: 3_600_000 }, // POST /client-errors per IP (added 2026-12-27)
   openRun:   { max: 6,  windowMs: 60_000 },      // POST /dreamrift/open, /den/open (added 2026-12-25)
   guildOp:   { max: 10, windowMs: 60_000 },
   restRead:  { max: 240, windowMs: 60_000 },     // every GET, per player
@@ -1160,6 +1163,14 @@ Every user-supplied string that reaches SQL `LIKE`/`ILIKE` passes through `escap
 ### 30.6.7 Bans
 
 `banCache: Set<playerId>` per process, rebuilt from `players where banned_at is not null` every 30 s and on `presence.subscribe('ewa:ban')`. `beforeUpgrade` cannot know the player yet (no token parsed at upgrade), so the socket-level check is IP-count only; the player-level ban check runs in `onAuth`.
+
+### 30.6.8 An account deleted, a word to us, faults of the game <!-- added 2026-12-27: launch basics -->
+
+- **`POST /me/delete { password }`** → 204, for good and at once (10 tries a quarter of an hour). 403 `wrongPassword`, 409 `inBattle`. The player is banned in the cache and kicked first; the route waits up to 5 s until they are out of the world, then `AccountRepo.erase` runs in one transaction: bids on their listings and bounties on their ghost are paid back, a listing they led goes on without bids, their guild gets another leader, the camp is free, and `players` is deleted with everything that cascades. Where only their name was written (creature histories, ghost and camp fights, shared replays, companions' books, camp walls, journals, the audit log) stands "a trainer". A new column that keeps another player's name belongs in `takeNameDown`; `account.test` (persist) searches every text column for the name and the id.
+- **`POST /feedback { kind: 'bug' | 'idea' | 'other', text ≤ 1000, page, build, quality }`** → 204 (10 an hour): kept with the zone and the browser ("Chrome 140, Windows").
+- **`POST /client-errors { kind: 'error' | 'promise' | 'render' | 'gpu', message ≤ 300, stack ≤ 4000, page, build }`** → 204, without an account (120 an hour per address). One row per version, kind, message without its numbers and first lines of the stack, with a count. Addresses, tokens, ids and query strings are taken out; who it happened to is not stored. At most 500 different ones: the one that was quiet longest makes room.
+- **Admins.** `GET /admin/feedback` → `{ notes, faults }`, `POST /admin/feedback/close { what: 'note' | 'crash', id }`; a repaired fault that happens again is back on the list.
+- **How long.** The hourly purge (`jobs/tokenPurge.ts`) drops faults that were quiet for 90 days and closed notes older than a year. The privacy page (`20-client.md` §20.9.17) names both: change them together.
 
 ---
 
@@ -1316,6 +1327,8 @@ Rewards (content `data/dexRewards.ts`). One per zone with a wild roster (every n
 ### 30.10.1 Logs
 
 pino root `{ level: env.LOG_LEVEL, base: { pid, processId: matchMaker.processId } }`; `pino-pretty` transport only when `NODE_ENV === 'development'`. Every log line from a room carries `{ roomId, zoneId, shard }`; from REST `{ reqId, route, playerId? }`. Never logged: passwords, tokens, refresh tokens, emails (username only), chat text (only `length` and `censored: boolean`). Player-facing errors log at `info`; 5xx at `error` with a stack; kicks and adversarial rejections at `warn` with `{ playerId, reason, count }`.
+
+<!-- added 2026-12-27 --> Of a request the log keeps the method and the route (`/players/:username`): not the address it came from, not the URL (`log.ts` `requestLine`).
 
 ### 30.10.2 Metrics
 

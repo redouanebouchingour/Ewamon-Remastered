@@ -114,6 +114,13 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             {register ? 'Log in' : 'Create an account'}
           </Link>
         </p>
+        {register && (
+          <p className={s.switch}>
+            <Link to="/privacy" target="_blank">
+              What we keep about you
+            </Link>
+          </p>
+        )}
       </main>
       <NotificationHost />
     </div>

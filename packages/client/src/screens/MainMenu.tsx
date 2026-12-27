@@ -17,6 +17,7 @@ import { touchView, useTouchView } from '../touch/device';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { cx } from '../ui/cx';
+import { FeedbackDialog } from '../world/FeedbackDialog';
 import s from './MainMenu.module.css';
 import { useClosePanel } from './shared';
 
@@ -64,10 +65,10 @@ const WORLD_KEYS: readonly (readonly [InputAction, string])[] = [
 
 const NO_BADGES: readonly string[] = [];
 
-/** The entries that are no panels, last in their groups: photo mode, and Log out. */
+/** The entries that are no panels, last in their groups: photo mode, Write to us and Log out. */
 const PHOTO_GROUP = 'adventure';
 const LEAVE_GROUP = 'system';
-const extra = (group: string): number => (group === PHOTO_GROUP || group === LEAVE_GROUP ? 1 : 0);
+const extra = (group: string): number => (group === PHOTO_GROUP ? 1 : group === LEAVE_GROUP ? 2 : 0);
 
 /** Log out stands forgotten again after this long (ms). */
 const LEAVE_MS = 5000;
@@ -100,6 +101,7 @@ export function MainMenu() {
   const badges = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
   const shopAt = zoneId === null || hasShop(zoneId) ? undefined : nearestShop(zoneId, badges);
   const grid = useRef<HTMLDivElement>(null);
+  const [writing, setWriting] = useState(false);
   const locked = useLockedPanels();
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key && !locked.has(n.to)) })).filter((g) => g.items.length > 0);
   const soon = [...locked.values()][0];
@@ -172,9 +174,19 @@ export function MainMenu() {
                 </li>
               )}
               {g.key === LEAVE_GROUP && (
-                <li>
-                  <LogOut at={`${c},${g.items.length}`} />
-                </li>
+                <>
+                  <li>
+                    <button type="button" className={s.entry} data-at={`${c},${g.items.length}`} onClick={() => setWriting(true)}>
+                      <Icon name="send" />
+                      <span className={s.text}>
+                        <span className={s.label}>Write to us</span>
+                      </span>
+                    </button>
+                  </li>
+                  <li>
+                    <LogOut at={`${c},${g.items.length + 1}`} />
+                  </li>
+                </>
               )}
             </ul>
           </section>
@@ -193,6 +205,7 @@ export function MainMenu() {
           Emotes
         </li>
       </ul>
+      {writing && <FeedbackDialog onClose={() => setWriting(false)} />}
       {soon !== undefined && (
         <p className={s.soon}>
           {locked.size} more {locked.size === 1 ? 'opens' : 'open'} as you travel. Next: <b>{soon.label}</b>, {soon.how}.

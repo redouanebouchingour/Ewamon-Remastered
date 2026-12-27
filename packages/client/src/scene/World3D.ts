@@ -80,6 +80,7 @@ import { MOVE_ANIMS } from '../battle/moveAnims';
 import { bandModels, battleModelOrder, battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
 import { RaidCompanions } from './raidCompanions';
 import { apiFetch } from '../net/api';
+import { reportFault } from '../net/crashReports';
 import { getWorldSession } from '../net/WorldSession';
 import type { WorldSession, ZoneRoom } from '../net/WorldSession';
 import { onEffectiveSettings, getEffectiveSettings } from '../state/applySettings';
@@ -759,7 +760,7 @@ class World implements World3D {
       handheld: touchView().touch,
       // given up while it starts (worldHost `letGo`): it says nothing any more, and builds no zone
       onCompileProgress: (p) => { if (!this.disposed) this.onCompileProgress(p); },
-      onDeviceLost: (info) => { if (!this.disposed) void this.recovery.onLost(info); },
+      onDeviceLost: (info) => { if (this.disposed) return; reportFault('gpu', `GPU device lost (${info.reason ?? 'no reason'}): ${info.message}`); void this.recovery.onLost(info); },
       beforeWarmUp: (renderer) => { if (!this.disposed) this.prepareBootZone(renderer); },
       beside: () => worldHint() !== null,
       sketch: this.comesBack(),

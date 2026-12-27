@@ -30,7 +30,7 @@ const a11y = () => useSettingsStore.getState().accessibility;
 describe('settings', () => {
   it('opens on comfort; sizes, subtitles and flashes apply at once and show in the preview', () => {
     mount();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Comfort', 'Battle', 'Sound', 'Picture', 'Controls', 'Players', 'World']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Comfort', 'Battle', 'Sound', 'Picture', 'Controls', 'Players', 'World', 'Account']);
     choose('Interface size', 'Small');
     expect(document.documentElement.style.getPropertyValue('--interface-scale')).toBe('0.9');
     choose('Subtitle size', 'Huge');
@@ -63,7 +63,7 @@ describe('settings', () => {
     expect(BIND_GROUPS.flatMap((g) => g.actions).sort()).toEqual([...INPUT_ACTIONS].sort());
   });
 
-  it.each(['accessibility', 'battle', 'audio', 'graphics', 'controls', 'world'])('every control of %s has a name', (tab) => {
+  it.each(['accessibility', 'battle', 'audio', 'graphics', 'controls', 'world', 'account'])('every control of %s has a name', (tab) => {
     mount(tab);
     for (const el of screen.getByTestId('panel').querySelectorAll<HTMLElement>('button, input, select, a')) {
       const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';

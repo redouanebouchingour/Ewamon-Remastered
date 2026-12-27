@@ -522,6 +522,9 @@ export const adminAction = runner({
     await apiFetch('adminReportClose', { body: { id: num(p['id']), all: p['all'] === true } });
     toast('success', 'Report closed.');
   },
+  async closeFeedback(p) {
+    await apiFetch('adminFeedbackClose', { body: { what: p['what'] === 'crash' ? 'crash' : 'note', id: num(p['id']) } });
+  },
   async announce(p) {
     await apiFetch('adminAnnounce', { body: { text: str(p['text']).trim() } });
     toast('success', 'Announcement sent to every zone.');

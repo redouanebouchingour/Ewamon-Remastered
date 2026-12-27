@@ -2568,6 +2568,8 @@ Drizzle `pg-core` schema in `packages/persist/src/schema/*.ts` (one file per are
 
 ### 5.1 Tables
 
+<!-- added 2026-12-27: launch basics --> Migration 0048 adds `feedback` (what players write to us; goes with the account) and `client_errors` (faults of the game, one row per fault and version, nobody's name). `AccountRepo.erase` deletes an account (§30.6.8).
+
 ```ts
 export const slotKind = pgEnum('slot_kind', ['party', 'box', 'listing', 'trade_escrow', 'daycare']);   // 'daycare' added 2026-10-21 (migration 0016_breeding): left at the Daycare, out of play like a listing
 export const listingStatus = pgEnum('listing_status', ['active', 'sold', 'expired', 'cancelled']);
@@ -2770,7 +2772,7 @@ export const tradeHistory = pgTable('trade_history', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   tradeId: uuid('trade_id').notNull(),
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
-  partnerId: uuid('partner_id').notNull().references(() => players.id),
+  partnerId: uuid('partner_id').references(() => players.id, { onDelete: 'set null' }), // null once that account is gone (migration 0048, 2026-12-27)
   sent: jsonb('sent').$type<{ id: string; speciesId: string; level: number }[]>().notNull(),
   received: jsonb('received').$type<{ id: string; speciesId: string; level: number }[]>().notNull(),
   moneySent: integer('money_sent').notNull().default(0),

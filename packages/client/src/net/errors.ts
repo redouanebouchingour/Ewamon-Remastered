@@ -11,6 +11,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   badResponse: 'We got an answer we could not read. Reload the page and try again.',
   unauthorized: 'You are logged out. Log in again to go on.',
   badCredentials: 'Wrong username or password.',
+  wrongPassword: 'That is not your password.',
   banned: 'This account is banned.',
   taken: 'Already taken.',
   rateLimited: 'That was too often in a row. Wait a moment and try again.',

@@ -63,7 +63,7 @@ describe('the call to play', () => {
   it('in a window too narrow for it says where the game is played instead of leading into the "make it wider" message', () => {
     width(390);
     mount();
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/privacy']);
     expect(screen.getAllByTestId('landing-elsewhere')[0]!.textContent).toContain('1280 pixels');
     expect(screen.getAllByRole('button', { name: 'Send the link' })).toHaveLength(2);
   });

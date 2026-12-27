@@ -16,6 +16,11 @@ Why: the user: "fix the running and walking animation it looks super off". There
 Evidence: render `actors.test` (one clock, turns per metre, footfalls), `world-fx.test` (a foot lands when the clip's does); in the sandbox a foot that stands moves 0 to 0.11 m/s over the ground at 1.2, 4.2 and 7 m/s (five people measured).
 Affects: `tools/creature-models/{rigs/trainers/*.mjs,src/people.mjs,glb/trainers/}`, `packages/client/public/people/`, `packages/render/src/{stage/{actors,looks,followers}.ts,worldfx/footsteps.ts}`.
 
+## 2026-12-27 · `00-spine.md` §5.1; `20-client.md` §20.9.11, §20.9.17 (new); `30-server-netcode.md` §30.6.4, §30.6.8 (new), §30.10.1 · The launch basics
+Why: the user asked for them before the beta of 1 January: a privacy page, deleting an account, crash reports and a feedback button. The request log kept every player's address and names in URLs, which the page could not have said with a straight face, so that went too.
+Evidence: persist `account.test` (no text column of any table holds the id or the name afterwards), server `account.test` (deleted from inside the world over the wire; the log without address and name), client `account-basics.test`; all four tried in the real client against a local server.
+Affects: `packages/persist/{drizzle/0048_launch_basics.sql,src/repos/{account,feedback}.ts,src/schema/{feedback,history}.ts}`, `packages/protocol/src/rest.ts`, `packages/server/src/{log.ts,jobs/tokenPurge.ts,rest/routes/{account,admin}.ts}`, `packages/client/src/{net/crashReports.ts,data/operator.ts,screens/{PrivacyPage,AccountTab,AdminScreen,admin/FeedbackTab}.tsx,world/FeedbackDialog.tsx}`.
+
 ## 2026-12-27 · `20-client.md` §20.2.3a · Step by step to a bigger picture on a phone
 Why: the user asked for it: in Safari on a phone the browser's bars take a part of the screen, a page cannot put them away itself on an iPhone, and nothing told the player how.
 Evidence: client `screen-guide.test` (nine browsers told apart, the steps of each, the gate once, gone with the bars, never on a tablet or from the Home Screen) and `landing.test`; seen in emulated phones at 844 x 330, 800 x 310 and 667 x 290, and upright. Button names from Apple's and Google's help pages; not tried on a real phone.

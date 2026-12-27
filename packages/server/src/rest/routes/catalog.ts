@@ -299,7 +299,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
     const { rows, names } = await repos.db.transaction(async (tx) => {
       const rows = await repos.history.trades(tx, req.user.sub, page, HISTORY_PAGE);
       // the partner's username for the client's history list (one lookup per page, not per row)
-      const partners = rows.length === 0 ? [] : await repos.players.byIds(tx, [...new Set(rows.map((r) => r.partnerId))]);
+      const partners = rows.length === 0 ? [] : await repos.players.byIds(tx, [...new Set(rows.flatMap((r) => (r.partnerId === null ? [] : [r.partnerId])))]);
       return { rows, names: new Map(partners.map((p) => [p.id, p.username])) };
     });
     return out(deps, TradeHistoryRes, {
@@ -307,7 +307,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
         id: r.id,
         tradeId: r.tradeId,
         partnerId: r.partnerId,
-        partnerUsername: names.get(r.partnerId) ?? null,
+        partnerUsername: r.partnerId === null ? null : (names.get(r.partnerId) ?? null),
         sent: r.sent as never,
         received: r.received as never,
         moneySent: r.moneySent,

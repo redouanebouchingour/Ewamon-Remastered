@@ -58,7 +58,7 @@ export type Gate = 'open' | 'wider' | 'turn' | 'small' | 'bars' | 'cannot';
 const FORMS = /^\/(login|register|forgot|reset|verify)(\/|$)/;
 
 export function gateFor(path: string, wide: boolean, v: TouchView, draws: boolean, guided = true): Gate {
-  if (path === '/') return 'open';
+  if (path === '/' || path === '/privacy') return 'open';
   if (!draws && (path.startsWith('/play') || path.startsWith('/register'))) return 'cannot';
   if (!v.touch) return wide ? 'open' : 'wider';
   if (FORMS.test(path)) return 'open';

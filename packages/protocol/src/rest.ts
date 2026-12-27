@@ -284,7 +284,8 @@ const TradedCreature = z.object({ id: Uuid, speciesId: z.string(), level: z.numb
 export const TradeHistoryRowSchema = z.object({
   id: z.number().int(),
   tradeId: Uuid,
-  partnerId: Uuid,
+  /** null once that account is gone */
+  partnerId: Uuid.nullable(),
   /** Phase C4 (client history screen): the partner's current username; null once that account is gone */
   partnerUsername: Username.nullable().optional(),
   sent: z.array(TradedCreature),
@@ -636,6 +637,24 @@ export const REPORT_KINDS = ['chat', 'messages', 'name', 'cheating', 'other'] as
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export const REPORT_NOTE_MAX = 200;
 export const ReportReq = z.object({ username: Username, kind: z.enum(REPORT_KINDS), note: z.string().max(REPORT_NOTE_MAX).optional() });
+
+// ---- launch basics: deleting an account, a word to us, faults of the game (§30.6.8) --------------------------------------
+
+/** `POST /me/delete`: for good. The password once more, because whoever finds a screen open is not always its owner. */
+export const DeleteAccountReq = z.object({ password: z.string().min(1).max(128) });
+export const FEEDBACK_KINDS = ['bug', 'idea', 'other'] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export const FEEDBACK_MAX = 1000;
+/** A page of the game without what a link may carry: `/play/players/:name`, never the name. */
+const PagePath = z.string().max(64).regex(/^\/[\w/:-]*$/);
+const BuildName = z.string().max(64);
+export const FeedbackReq = z.object({ kind: z.enum(FEEDBACK_KINDS), text: z.string().trim().min(3).max(FEEDBACK_MAX), page: PagePath, build: BuildName, quality: z.string().max(16).nullable() });
+export const FAULT_KINDS = ['error', 'promise', 'render', 'gpu'] as const;
+export type FaultKind = (typeof FAULT_KINDS)[number];
+export const FAULT_MESSAGE_MAX = 300;
+export const FAULT_STACK_MAX = 4000;
+/** `POST /client-errors`: a fault of the game in somebody's browser. No account goes with it. */
+export const ClientErrorReq = z.object({ kind: z.enum(FAULT_KINDS), message: z.string().min(1).max(FAULT_MESSAGE_MAX), stack: z.string().max(FAULT_STACK_MAX), page: PagePath, build: BuildName });
 
 // ---- guilds -------------------------------------------------------------------------------------------------------------
 
@@ -1623,6 +1642,35 @@ export const AdminMuteReq = z.object({ username: Username, minutes: z.number().i
 export const CLEANABLE = ['motto', 'nicknames', 'camp', 'guildMessage'] as const;
 export const AdminCleanReq = z.object({ username: Username, what: z.array(z.enum(CLEANABLE)).min(1).max(CLEANABLE.length) });
 
+export const AdminFeedbackRes = z.object({
+  notes: z.array(
+    z.object({
+      id: z.number().int(),
+      username: Username,
+      kind: z.enum(FEEDBACK_KINDS),
+      text: z.string(),
+      at: IsoDate,
+      context: z.object({ page: z.string(), zoneId: z.string().nullable(), build: z.string(), browser: z.string(), quality: z.string().nullable() }),
+    }),
+  ),
+  faults: z.array(
+    z.object({
+      id: z.number().int(),
+      kind: z.enum(FAULT_KINDS),
+      message: z.string(),
+      stack: z.string(),
+      build: z.string(),
+      page: z.string(),
+      browser: z.string(),
+      count: z.number().int().min(1),
+      firstAt: IsoDate,
+      lastAt: IsoDate,
+    }),
+  ),
+});
+/** A note that was dealt with, or a fault that was repaired (it comes back when it happens again). */
+export const AdminFeedbackCloseReq = z.object({ what: z.enum(['note', 'crash']), id: z.number().int().min(1) });
+
 /** TODO(spec): `/admin/stats` has no listed body; these are the legacy counters carried over. */
 export const AdminStatsRes = z.looseObject({
   total: z.number().int().min(0),
@@ -1735,7 +1783,7 @@ export interface RouteDef {
   /** `null` = 204 No Content */
   readonly response: z.ZodType | null;
   /** 30-server-netcode.md §30.6.4 key, when the route has a dedicated limit (else restRead/restWrite). */
-  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'report' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
+  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'report' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start' | 'deleteAccount' | 'feedback' | 'clientError';
 }
 
 const route = <const R extends RouteDef>(r: R): R => r;
@@ -1750,6 +1798,9 @@ export const ROUTES = {
   authVerify: route({ method: 'POST', path: '/auth/verify', auth: 'none', request: VerifyReq, response: null, limit: 'emailToken' }),
   authResend: route({ method: 'POST', path: '/auth/resend', auth: 'bearer', request: Nothing, response: null, limit: 'resend' }),
   me: route({ method: 'GET', path: '/me', auth: 'bearer', response: MeRes }),
+  meDelete: route({ method: 'POST', path: '/me/delete', auth: 'bearer', request: DeleteAccountReq, response: null, limit: 'deleteAccount' }),
+  feedback: route({ method: 'POST', path: '/feedback', auth: 'bearer', request: FeedbackReq, response: null, limit: 'feedback' }),
+  clientErrors: route({ method: 'POST', path: '/client-errors', auth: 'none', request: ClientErrorReq, response: null, limit: 'clientError' }),
   // the opening: the first Ewamon, the look and the first story beat, once (409 alreadyStarted)
   start: route({ method: 'POST', path: '/start', auth: 'bearer', request: StartReq, response: MeRes, limit: 'start' }),
   // cutscenes: idempotent; 404 for a scene content does not know
@@ -1932,6 +1983,8 @@ export const ROUTES = {
   adminStory: route({ method: 'POST', path: '/admin/story', auth: 'admin', request: AdminStoryReq, response: AdminStoryRes }),
   adminReports: route({ method: 'GET', path: '/admin/reports', auth: 'admin', response: AdminReportsRes }),
   adminReportClose: route({ method: 'POST', path: '/admin/reports/close', auth: 'admin', request: AdminReportCloseReq, response: null }),
+  adminFeedback: route({ method: 'GET', path: '/admin/feedback', auth: 'admin', response: AdminFeedbackRes }),
+  adminFeedbackClose: route({ method: 'POST', path: '/admin/feedback/close', auth: 'admin', request: AdminFeedbackCloseReq, response: null }),
   adminMute: route({ method: 'POST', path: '/admin/mute', auth: 'admin', request: AdminMuteReq, response: null }),
   adminClean: route({ method: 'POST', path: '/admin/clean', auth: 'admin', request: AdminCleanReq, response: null }),
   adminKick: route({ method: 'POST', path: '/admin/kick', auth: 'admin', request: AdminKickReq, response: null }),

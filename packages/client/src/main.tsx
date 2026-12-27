@@ -16,6 +16,7 @@ import { DisclaimerGate } from './app/Disclaimer';
 import { createAppRouter } from './app/router';
 import { ViewportGate } from './app/UnsupportedViewport';
 import { installAudioUnlock } from './audio/unlock';
+import { reportFault, startCrashReports } from './net/crashReports';
 import { startSessionKeeper } from './net/sessionKeeper';
 import { startPads } from './pad/driver';
 import { PadLegend } from './pad/PadLegend';
@@ -23,6 +24,7 @@ import { startApplySettings } from './state/applySettings';
 import { startTouchDevice } from './touch/device';
 import { TooltipHost } from './ui/TooltipHost';
 
+startCrashReports();
 startTouchDevice();
 startApplySettings();
 installAudioUnlock();
@@ -34,7 +36,12 @@ startSessionKeeper({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: (e) => {
+    console.error(e);
+    reportFault('render', e);
+  },
+}).render(
   <StrictMode>
     <DisclaimerGate router={router}>
       <ViewportGate router={router}>

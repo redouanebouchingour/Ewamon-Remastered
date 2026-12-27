@@ -1,5 +1,5 @@
 /**
- * `/play/settings` (SPEC §20.9.11, §20.8). Seven tabs, the ones about comfort first; every control is bound to
+ * `/play/settings` (SPEC §20.9.11, §20.8). Eight tabs, the ones about comfort first; every control is bound to
  * useSettingsStore and applies at once: there is no Save button, and what a setting changes is on the screen beside it (the
  * interface and text sizes on the whole interface, subtitles on a sample line). One line of explanation each.
  *
@@ -37,6 +37,7 @@ import l from './layout.module.css';
 import s from './SettingsScreen.module.css';
 import { useClosePanel } from './shared';
 import { WeatherSection } from './WeatherSection';
+import { AccountTab } from './AccountTab';
 import { browserSpeech } from '../voice/speech';
 import { usableVoices } from '../voice/voices';
 import { speechInputSupported } from '../voice/listen';
@@ -44,7 +45,7 @@ import { keyGlyph } from '../ui/keyGlyph';
 import { ControllerSection } from '../pad/ControllerSection';
 import { keyWord } from '../pad/glyphs';
 
-type Tab = 'accessibility' | 'battle' | 'audio' | 'graphics' | 'controls' | 'social' | 'world';
+type Tab = 'accessibility' | 'battle' | 'audio' | 'graphics' | 'controls' | 'social' | 'world' | 'account';
 const TABS: readonly { readonly key: Tab; readonly label: string }[] = [
   { key: 'accessibility', label: 'Comfort' },
   { key: 'battle', label: 'Battle' },
@@ -53,6 +54,7 @@ const TABS: readonly { readonly key: Tab; readonly label: string }[] = [
   { key: 'controls', label: 'Controls' },
   { key: 'social', label: 'Players' },
   { key: 'world', label: 'World' },
+  { key: 'account', label: 'Account' },
 ];
 
 /** A setting: its name, one line about it, and its control on the right. */
@@ -800,6 +802,7 @@ export function SettingsScreen() {
         {tab === 'controls' && <ControllerSection />}
         {tab === 'social' && <SocialTab />}
         {tab === 'world' && <WorldTab />}
+        {tab === 'account' && <AccountTab />}
       </div>
     </Panel>
   );

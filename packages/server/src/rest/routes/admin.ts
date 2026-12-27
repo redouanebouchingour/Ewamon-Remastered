@@ -15,6 +15,8 @@ import {
   AdminAuditQuery,
   AdminAuditRes,
   AdminCleanReq,
+  AdminFeedbackCloseReq,
+  AdminFeedbackRes,
   AdminGrantCreatureReq,
   AdminGrantCreatureRes,
   AdminGrantItemReq,
@@ -34,7 +36,7 @@ import {
   HealthRes,
   UnbanReq,
 } from '@ewa/protocol';
-import type { ReportKind } from '@ewa/protocol';
+import type { FaultKind, FeedbackKind, ReportKind } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { GrantRefusal, checkCreatureGrant, grantCreature, grantItem, itemName } from '../../game/adminGrants';
 import { CAMP_TOPIC } from '../../game/camps';
@@ -287,6 +289,22 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
       if (n === 0) throw new HttpError(404, 'NotFound');
       await repos.audit.write(tx, { actorId: req.user.sub, action: 'admin.report.close', subject: String(body.id), detail: { closed: n } }, now);
     });
+    return reply.status(204).send();
+  });
+
+  /** What players wrote to us (the open notes, newest first) and the faults of the game in their browsers (the last to happen first). */
+  app.get('/admin/feedback', admin, async () => {
+    const [notes, faults] = await repos.db.transaction(async (tx) => [await repos.feedback.open(tx), await repos.feedback.faults(tx)] as const);
+    return out(deps, AdminFeedbackRes, {
+      notes: notes.map((n) => ({ id: n.id, username: n.username, kind: n.kind as FeedbackKind, text: n.text, at: iso(n.at), context: n.context })),
+      faults: faults.map((f) => ({ ...f, kind: f.kind as FaultKind, firstAt: iso(f.firstAt), lastAt: iso(f.lastAt) })),
+    });
+  });
+
+  app.post('/admin/feedback/close', admin, async (req, reply) => {
+    const body = AdminFeedbackCloseReq.parse(req.body);
+    const done = await repos.db.transaction((tx) => (body.what === 'note' ? repos.feedback.close(tx, body.id) : repos.feedback.forgetFault(tx, body.id)));
+    if (!done) throw new HttpError(404, 'NotFound');
     return reply.status(204).send();
   });
 

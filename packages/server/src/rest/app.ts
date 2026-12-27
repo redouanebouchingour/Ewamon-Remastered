@@ -33,6 +33,7 @@ import { registerBountyRoutes } from './routes/bounties';
 import { registerNpcRoutes } from './routes/npc';
 import { registerLlmGate } from './routes/llmGate';
 import { registerCampRoutes } from './routes/camps';
+import { registerAccountRoutes } from './routes/account';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCatalogRoutes } from './routes/catalog';
 import { registerMarketRoutes } from './routes/market';
@@ -71,7 +72,7 @@ export function buildRest(deps: RestDeps, opts: RestOptions = {}): FastifyInstan
   installErrorHandler(app);
   // 7. request id / player id on the request logger; onResponse → metrics.rest[route].count/ms
   app.addHook('onRequest', async (req) => {
-    req.log = req.log.child({ route: req.routeOptions.url ?? req.url });
+    req.log = req.log.child({ route: req.routeOptions.url ?? 'unknown' });
   });
   app.addHook('onResponse', async (req, reply) => {
     deps.metrics.recordRest(`${req.method} ${req.routeOptions.url ?? 'unknown'}`, reply.statusCode, reply.elapsedTime);
@@ -89,6 +90,7 @@ export function buildRest(deps: RestDeps, opts: RestOptions = {}): FastifyInstan
 export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestOptions): void {
   registerAuthRoutes(app, deps);
   registerMeRoutes(app, deps);
+  registerAccountRoutes(app, deps);
   registerSceneRoutes(app, deps);
   registerPartyRoutes(app, deps);
   registerCatalogRoutes(app, deps);

@@ -465,3 +465,9 @@ dropped `variants` column, so it is replaced by a test that 0033 strips the coun
 ## Walks home (2026-12-25)
 
 `home_walks` (migration 0045, `.design/vesperveil.md`): one row per trainer per UTC day, the primary key is the rule. `cord` gives each trainer once per door, newest first, without whoever is banned; the count beside it counts every walk.
+
+## Deleting an account (2026-12-27, SPEC §30.6.8)
+
+`AccountRepo.erase` (`account.ts`): listings are locked first, then the players in id order, as the market does. `listings`, `bids` and `guilds.leader_id` have no delete rule on purpose: money and a guild hang on them, so
+they are settled by hand and a forgotten one fails loudly. Names without an id beside them are replaced field by field, never by a search for the word: a trainer may be called `mirevale`. `battle_history.start` keeps the
+player's uuid inside a fight they took part in; it leads to nobody.

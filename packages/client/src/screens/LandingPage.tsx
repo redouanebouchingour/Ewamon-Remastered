@@ -274,7 +274,7 @@ export function LandingPage() {
       <footer className={s.foot}>
         <p>
           Ewamon Remastered is a school project and a non-commercial parody under fair use, made by fans. There are no purchases, ads or paid
-          features.
+          features. <Link to="/privacy">Privacy</Link>
         </p>
       </footer>
     </div>

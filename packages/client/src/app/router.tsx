@@ -83,6 +83,12 @@ export const routes: RouteObject[] = [
       return { Component: m.VerifyScreen, loader: m.verifyLoader };
     },
   },
+  // what we keep about a player: for anybody, on any screen
+  {
+    path: '/privacy',
+    hydrateFallbackElement: <Blank />,
+    lazy: async () => ({ Component: (await import('../screens/PrivacyPage')).PrivacyPage }),
+  },
   {
     id: 'canvas-host',
     // no loader, no errorElement (rule 1); the boot screen covers the moment its module is still loading

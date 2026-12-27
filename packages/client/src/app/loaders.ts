@@ -356,7 +356,7 @@ export async function playerLoader({ request, params }: LoaderFunctionArgs) {
 
 // ---- /admin -------------------------------------------------------------------------------------------------
 
-export const ADMIN_TABS = ['players', 'reports', 'audit', 'live'] as const;
+export const ADMIN_TABS = ['players', 'reports', 'feedback', 'audit', 'live'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** A player id the inspector cannot find (a stale link): the page shows the list without it. */
@@ -389,15 +389,16 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
     ...(audit.before !== null ? { before: audit.before } : {}),
   };
   try {
-    const [stats, players, metrics, player, log, reports] = await Promise.all([
+    const [stats, players, metrics, player, log, reports, feedback] = await Promise.all([
       loadOptional(request, 'adminStats'),
       tab === 'players' ? loadOptional(request, 'adminPlayers', { query: { q, page } }) : Promise.resolve({ available: false as const }),
       loadOptional(request, 'adminMetrics'),
       tab === 'players' && playerId !== null ? loadOptional(request, 'adminPlayer', { params: { id: playerId } }).catch(notFoundAsNull) : Promise.resolve(null),
       tab === 'audit' ? loadOptional(request, 'adminAudit', { query: auditQuery }) : Promise.resolve({ available: false as const }),
       tab === 'reports' ? loadOptional(request, 'adminReports') : Promise.resolve({ available: false as const }),
+      tab === 'feedback' ? loadOptional(request, 'adminFeedback') : Promise.resolve({ available: false as const }),
     ]);
-    return { tab, q, page, stats, players, metrics, playerId, player, audit, log, reports };
+    return { tab, q, page, stats, players, metrics, playerId, player, audit, log, reports, feedback };
   } catch (e) {
     if (e instanceof ApiFailure && e.error.status === 403) throw redirect('/play');
     throw e;

@@ -31,6 +31,9 @@ export const LIMITS = {
   friendReq: { max: 20, windowMs: 3_600_000 },
   block: { max: 100, windowMs: 3_600_000 }, // POST /social/block: whoever needs it often needs it most
   report: { max: 10, windowMs: 3_600_000 }, // POST /social/report per player
+  deleteAccount: { max: 10, windowMs: 900_000 }, // POST /me/delete per player: each one is a try at the password
+  feedback: { max: 10, windowMs: 3_600_000 }, // POST /feedback per player
+  clientError: { max: 120, windowMs: 3_600_000 }, // POST /client-errors per IP: a class of thirty behind one address with a few faults each
   guildOp: { max: 10, windowMs: 60_000 },
   restRead: { max: 240, windowMs: 60_000 }, // every GET, per player
   restWrite: { max: 60, windowMs: 60_000 }, // every other POST, per player

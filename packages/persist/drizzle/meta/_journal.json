@@ -330,6 +330,13 @@
       "when": 1798203069860,
       "tag": "0047_guild_work_player",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798410731055,
+      "tag": "0048_launch_basics",
+      "breakpoints": true
     }
   ]
 }

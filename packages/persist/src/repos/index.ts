@@ -25,6 +25,10 @@ import { healerGiftRepo } from './healerGifts';
 import type { HealerGiftRepo } from './healerGifts';
 import { moderationRepo } from './moderation';
 import type { ModerationRepo } from './moderation';
+import { accountRepo } from './account';
+import type { AccountRepo } from './account';
+import { feedbackRepo } from './feedback';
+import type { FeedbackRepo } from './feedback';
 import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
@@ -113,6 +117,10 @@ export interface Repos {
   readonly ghosts: GhostRepo;
   /** reports, mutes, a banned player's name (chat/speech.ts, rest/routes/admin.ts) */
   readonly moderation: ModerationRepo;
+  /** an account deleted for good, with what others keep left whole (migration 0048) */
+  readonly account: AccountRepo;
+  /** what players write to us, and the faults of the game in their browsers (migration 0048) */
+  readonly feedback: FeedbackRepo;
   /** the box for the Healers on every shop counter (content healersBox.ts) */
   readonly healerGifts: HealerGiftRepo;
   /** traces of other trainers: guests at a fire, flowers (migration 0035) */
@@ -186,6 +194,8 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     legends: legendRepo,
     ghosts: ghostRepo,
     moderation: moderationRepo,
+    account: accountRepo,
+    feedback: feedbackRepo,
     healerGifts: healerGiftRepo,
     traces: traceRepo,
     companions: companionRepo,
@@ -241,6 +251,9 @@ export type { RoamerTrail, TowerWeek } from './champion';
 export type { Ghost, GhostDeed, GhostFight } from './ghosts';
 export { NOBODY } from './moderation';
 export type { Report } from './moderation';
+export type { Erased } from './account';
+export { ERROR_KINDS_MAX } from './feedback';
+export type { ClientError, Feedback, NewClientError } from './feedback';
 export type { ReportContext } from '../schema/index';
 export type { Flower } from './traces';
 export type { CompanionFoe, CompanionGain, CompanionMemory, CompanionMemoryDetail } from './companions';

@@ -58,9 +58,8 @@ export const tradeHistory = pgTable(
     playerId: uuid('player_id')
       .notNull()
       .references(() => players.id, { onDelete: 'cascade' }),
-    partnerId: uuid('partner_id')
-      .notNull()
-      .references(() => players.id),
+    /** null once the other trainer's account was deleted: the trade stays in this one's history */
+    partnerId: uuid('partner_id').references(() => players.id, { onDelete: 'set null' }),
     sent: jsonb('sent').$type<TradedCreatureSummary[]>().notNull(),
     received: jsonb('received').$type<TradedCreatureSummary[]>().notNull(),
     moneySent: integer('money_sent').notNull().default(0),

@@ -40,3 +40,4 @@ export * from './nightLines';
 export * from './homeWalks';
 export * from './champion';
 export * from './moderation';
+export * from './feedback';

@@ -4,6 +4,9 @@
  * `REFRESH_TOKEN_GRACE_MS` ago. The grace keeps a just-spent link answering `used` / `expired` (not `unknown`) for a
  * day, and a revoked refresh token on file for a month. A plain DELETE: two processes running it at once delete the
  * same rows twice, which is harmless.
+ *
+ * With them go the faults of the game that were quiet for `FAULT_KEEP_MS`, and the notes of players that were closed and are
+ * older than `NOTE_KEEP_MS`: the privacy page names both.
  */
 import type { Db, Repos } from '@ewa/persist';
 import type { Logger } from '../log';
@@ -11,6 +14,8 @@ import type { Logger } from '../log';
 export const TOKEN_PURGE_MS = 3_600_000;
 export const EMAIL_TOKEN_GRACE_MS = 86_400_000;
 export const REFRESH_TOKEN_GRACE_MS = 30 * 86_400_000;
+export const FAULT_KEEP_MS = 90 * 86_400_000;
+export const NOTE_KEEP_MS = 365 * 86_400_000;
 
 export interface TokenPurgeDeps {
   readonly repos: Repos & { readonly db: Db };
@@ -19,11 +24,12 @@ export interface TokenPurgeDeps {
 }
 
 /** One run: the rows this worker deleted. */
-export async function runTokenPurge(deps: TokenPurgeDeps, now: number = deps.clock()): Promise<{ email: number; refresh: number }> {
+export async function runTokenPurge(deps: TokenPurgeDeps, now: number = deps.clock()): Promise<{ email: number; refresh: number; faults: number; notes: number }> {
   const { repos } = deps;
   const email = await repos.db.transaction((tx) => repos.auth.purgeEmailTokens(tx, new Date(now - EMAIL_TOKEN_GRACE_MS)));
   const refresh = await repos.db.transaction((tx) => repos.auth.purge(tx, new Date(now - REFRESH_TOKEN_GRACE_MS)));
-  return { email, refresh };
+  const told = await repos.db.transaction((tx) => repos.feedback.purge(tx, new Date(now - FAULT_KEEP_MS), new Date(now - NOTE_KEEP_MS)));
+  return { email, refresh, ...told };
 }
 
 /** The hourly loop started by `boot`; a run in flight is never overlapped by the next tick. */
@@ -34,7 +40,7 @@ export function startTokenPurge(deps: TokenPurgeDeps, intervalMs: number = TOKEN
     running = true;
     runTokenPurge(deps)
       .then((n) => {
-        if (n.email + n.refresh > 0) deps.log.info(n, 'tokens purged');
+        if (n.email + n.refresh + n.faults + n.notes > 0) deps.log.info(n, 'old rows purged');
       })
       .catch((e: unknown) => deps.log.warn({ err: e }, 'token purge failed'))
       .finally(() => {

@@ -338,6 +338,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.6.5 Chat filter — the legacy approach as data](#30.6.5-chat-filter-the-legacy-approach-as-data)
     - [30.6.6 String hygiene](#30.6.6-string-hygiene)
     - [30.6.7 Bans](#30.6.7-bans)
+    - [30.6.8 An account deleted, a word to us, faults of the game](#30.6.8-an-account-deleted-a-word-to-us-faults-of-the-game)
   - [§30.7 SOCIAL](#§30.7-social)
     - [30.7.1 Friends](#30.7.1-friends)
     - [30.7.2 DMs (persisted)](#30.7.2-dms-persisted)
@@ -3013,6 +3014,8 @@ Drizzle `pg-core` schema in `packages/persist/src/schema/*.ts` (one file per are
 
 ### 5.1 Tables
 
+<!-- added 2026-12-27: launch basics --> Migration 0048 adds `feedback` (what players write to us; goes with the account) and `client_errors` (faults of the game, one row per fault and version, nobody's name). `AccountRepo.erase` deletes an account (§30.6.8).
+
 ```ts
 export const slotKind = pgEnum('slot_kind', ['party', 'box', 'listing', 'trade_escrow', 'daycare']);   // 'daycare' added 2026-10-21 (migration 0016_breeding): left at the Daycare, out of play like a listing
 export const listingStatus = pgEnum('listing_status', ['active', 'sold', 'expired', 'cancelled']);
@@ -3215,7 +3218,7 @@ export const tradeHistory = pgTable('trade_history', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   tradeId: uuid('trade_id').notNull(),
   playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
-  partnerId: uuid('partner_id').notNull().references(() => players.id),
+  partnerId: uuid('partner_id').references(() => players.id, { onDelete: 'set null' }), // null once that account is gone (migration 0048, 2026-12-27)
   sent: jsonb('sent').$type<{ id: string; speciesId: string; level: number }[]>().notNull(),
   received: jsonb('received').$type<{ id: string; speciesId: string; level: number }[]>().notNull(),
   moneySent: integer('money_sent').notNull().default(0),
@@ -6712,11 +6715,13 @@ or an egg that is ready, is told once: a row on the welcome-back card, else one 
 
 **20.9.10 Battle Pass** (`/play/pass`). Header: trainer level (display face) and a progress bar to the next 1 000 exp with the exact `exp / 1000` in the display face, tabular (amended 2026-10-11). A horizontal track of 100 reward tiles (virtualised, 10 visible), each `claimable · claimed · locked`; claimable tiles pulse once (160 ms) on entry. Level 50 shows the mythical choice as two `CreatureCard variant="showcase"` (`lumyth / noxmyth`) with "Choose once" — `POST /battle-pass/mythical-choice`. Claim → `POST /battle-pass/claim` → `applyInventoryDelta`. Empty: never. Loading: skeleton track. Error: retry.
 
-**20.9.11 Settings** (`/play/settings`). Seven tabs since 2026-12-24, comfort first: Comfort, Battle, Sound, Picture, Controls, Players, World (`?tab=accessibility|battle|audio|graphics|controls|social|world`). One line of explanation per setting; what a player rarely needs (render scale, detail distance, single effects, the graphics API) is folded under Picture › Fine tuning. Every control is a `Toggle`/`Slider`/`Table` from §20.2.4 bound to `useSettingsStore`; changes apply immediately (no Save button) and the graphics tab shows the live `renderer.stats()` (draw calls, GPU ms) under the toggles. Comfort holds a preview under its reading settings (a subtitle line, effectiveness marks, condition chips, the type palette) and the reduced-motion tri-state with the current system value shown. Controls: the remap table (§20.8.5). Empty/loading: none. Error: none (local).
+**20.9.11 Settings** (`/play/settings`). Eight tabs, comfort first: Comfort, Battle, Sound, Picture, Controls, Players, World, Account (`?tab=accessibility|battle|audio|graphics|controls|social|world|account`; Account since 2026-12-27, §20.9.17). One line of explanation per setting; what a player rarely needs (render scale, detail distance, single effects, the graphics API) is folded under Picture › Fine tuning. Every control is a `Toggle`/`Slider`/`Table` from §20.2.4 bound to `useSettingsStore`; changes apply immediately (no Save button) and the graphics tab shows the live `renderer.stats()` (draw calls, GPU ms) under the toggles. Comfort holds a preview under its reading settings (a subtitle line, effectiveness marks, condition chips, the type palette) and the reduced-motion tri-state with the current system value shown. Controls: the remap table (§20.8.5). Empty/loading: none. Error: none (local).
 
 **20.9.12 Admin** (`/admin`). Not a `/play` child (no canvas; admins moderate from a plain page). Stats cards (total, banned, verified, online), a player search `Table` (`?q=&page=`) with `Ban`/`Unban` actions requiring a reason (1..200 chars). 403 → redirect to `/play`. Empty: "No players match." Loading: skeleton. Error: retry. <!-- amended 2026-12-19: the admin page's tools --> Three `Tabs` under the stats (`?tab=players|audit|live`). **Players**: the search table; a row opens the inspector (`?player=<id>`, `GET /admin/players/:id`) beside it: account, online state and zone, money, trainer level, badges, dex caught / seen, shiny, story flags, saved zone, the party as `CreatureCard` rows, the box as sprite cells, the bag with `ItemGlyph`s. Its actions, each a dialog naming the player and the change: Give creature (species search with sprites and type badges, level 1..100, shiny, straight to the box, up to four moves from the learnset, else the moves it knows at that level), Give items (item search, quantity, set exact count, the before / after count), Story jump (a story point and what it holds; replaces the progression and cannot be undone; refused in the dialog while the player is online), Kick (an optional reason the player sees), Ban / Unban. **Audit log**: `GET /admin/audit`, a table of when, action (`Pill`), by, player and the detail JSON folded; filters by action and player; Older / Newest pages. **Live ops**: an announcement (1..200, asks before sending) and the open rooms. Results arrive as toasts; the loader revalidates after each action.
 
 **20.9.16 Playing together** <!-- added 2026-12-25: playing together --> (§3.36; `state/together.ts`). `world/TogetherPrompt.tsx` over the lower edge: somebody waves (one button; the interact key too while they are the target), or a guild mate calls ("Go there", "Not now", the time left). Never over a battle, a dialogue or a film; both leave by themselves. The player card's Wave is meant for that player. The guild page (`GuildWeek.tsx`) shows the work, five stages with what they pay, what the reader added, Collect, the call, who built and what stands. Friends in another zone have "Go to <name>"; **People you met** stand under the friends.
+
+**20.9.17 The launch basics** <!-- added 2026-12-27: launch basics --> (§30.6.8). `/privacy` (`screens/PrivacyPage.tsx`) is open to everybody, logged in or not, on any screen, before the first-visit notice; the front page's foot, the sign-up page and Settings lead there. Every sentence on it is a fact about the code, so whoever changes what is stored, sent, logged or how long, changes the page and its date with it. Who runs the game stands in `data/operator.ts` and has to be filled in before a release. **Settings, Account** (`screens/AccountTab.tsx`): Write to us (`world/FeedbackDialog.tsx`, also in the menu under You), the privacy page, and Delete account, which says what goes and what others keep, asks for the password and ends on the log-in page. **Faults** (`net/crashReports.ts`, in the shell): errors and promises nobody caught, a page that would not draw, a lost graphics chip; each once a visit, ten at most, never a lost line or an add-on, and never from a development build. The admin page has a Feedback tab with both.
 
 **20.9.13 Empty, loading and error states — the shared vocabulary**
 
@@ -7927,6 +7932,9 @@ export const LIMITS = {
   friendReq: { max: 20, windowMs: 3_600_000 },
   block:     { max: 100, windowMs: 3_600_000 },  // POST /social/block (added 2026-12-25)
   report:    { max: 10, windowMs: 3_600_000 },   // POST /social/report (added 2026-12-25)
+  deleteAccount: { max: 10, windowMs: 900_000 }, // POST /me/delete per player (added 2026-12-27)
+  feedback:  { max: 10, windowMs: 3_600_000 },   // POST /feedback per player (added 2026-12-27)
+  clientError: { max: 120, windowMs: 3_600_000 }, // POST /client-errors per IP (added 2026-12-27)
   openRun:   { max: 6,  windowMs: 60_000 },      // POST /dreamrift/open, /den/open (added 2026-12-25)
   guildOp:   { max: 10, windowMs: 60_000 },
   restRead:  { max: 240, windowMs: 60_000 },     // every GET, per player
@@ -7994,6 +8002,14 @@ Every user-supplied string that reaches SQL `LIKE`/`ILIKE` passes through `escap
 ### 30.6.7 Bans
 
 `banCache: Set<playerId>` per process, rebuilt from `players where banned_at is not null` every 30 s and on `presence.subscribe('ewa:ban')`. `beforeUpgrade` cannot know the player yet (no token parsed at upgrade), so the socket-level check is IP-count only; the player-level ban check runs in `onAuth`.
+
+### 30.6.8 An account deleted, a word to us, faults of the game <!-- added 2026-12-27: launch basics -->
+
+- **`POST /me/delete { password }`** → 204, for good and at once (10 tries a quarter of an hour). 403 `wrongPassword`, 409 `inBattle`. The player is banned in the cache and kicked first; the route waits up to 5 s until they are out of the world, then `AccountRepo.erase` runs in one transaction: bids on their listings and bounties on their ghost are paid back, a listing they led goes on without bids, their guild gets another leader, the camp is free, and `players` is deleted with everything that cascades. Where only their name was written (creature histories, ghost and camp fights, shared replays, companions' books, camp walls, journals, the audit log) stands "a trainer". A new column that keeps another player's name belongs in `takeNameDown`; `account.test` (persist) searches every text column for the name and the id.
+- **`POST /feedback { kind: 'bug' | 'idea' | 'other', text ≤ 1000, page, build, quality }`** → 204 (10 an hour): kept with the zone and the browser ("Chrome 140, Windows").
+- **`POST /client-errors { kind: 'error' | 'promise' | 'render' | 'gpu', message ≤ 300, stack ≤ 4000, page, build }`** → 204, without an account (120 an hour per address). One row per version, kind, message without its numbers and first lines of the stack, with a count. Addresses, tokens, ids and query strings are taken out; who it happened to is not stored. At most 500 different ones: the one that was quiet longest makes room.
+- **Admins.** `GET /admin/feedback` → `{ notes, faults }`, `POST /admin/feedback/close { what: 'note' | 'crash', id }`; a repaired fault that happens again is back on the list.
+- **How long.** The hourly purge (`jobs/tokenPurge.ts`) drops faults that were quiet for 90 days and closed notes older than a year. The privacy page (`20-client.md` §20.9.17) names both: change them together.
 
 ---
 
@@ -8150,6 +8166,8 @@ Rewards (content `data/dexRewards.ts`). One per zone with a wild roster (every n
 ### 30.10.1 Logs
 
 pino root `{ level: env.LOG_LEVEL, base: { pid, processId: matchMaker.processId } }`; `pino-pretty` transport only when `NODE_ENV === 'development'`. Every log line from a room carries `{ roomId, zoneId, shard }`; from REST `{ reqId, route, playerId? }`. Never logged: passwords, tokens, refresh tokens, emails (username only), chat text (only `length` and `censored: boolean`). Player-facing errors log at `info`; 5xx at `error` with a stack; kicks and adversarial rejections at `warn` with `{ playerId, reason, count }`.
+
+<!-- added 2026-12-27 --> Of a request the log keeps the method and the route (`/players/:username`): not the address it came from, not the URL (`log.ts` `requestLine`).
 
 ### 30.10.2 Metrics
 

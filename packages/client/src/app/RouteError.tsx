@@ -5,6 +5,7 @@
  */
 import { isRouteErrorResponse, useNavigate, useRevalidator, useRouteError } from 'react-router';
 import { ApiFailure } from '../net/apiError';
+import { reportFault } from '../net/crashReports';
 import { describeError } from '../net/errors';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -21,7 +22,10 @@ export function errorCopy(err: unknown): { readonly title: string; readonly deta
   }
   if (err instanceof Error && MOVED.test(err.message)) return { title: 'The game was updated', detail: 'It got a new version while you had it open. Reload the page, and you go on where you were.' };
   // what the engine says about itself is for the console, not for the player
-  if (err !== undefined) console.error(err);
+  if (err !== undefined) {
+    console.error(err);
+    reportFault('render', err);
+  }
   return { title: 'Something broke', detail: 'That one is on us. Try again, or reload the page if it happens twice.' };
 }
 
