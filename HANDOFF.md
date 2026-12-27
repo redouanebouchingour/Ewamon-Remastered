@@ -15,6 +15,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
 
+**v0.8.31 (`483ba963`) is on ewamon.com since 28 December 2026, 00:11:** on a phone, step by step how to put the browser's bars away (SPEC §20.2.3a, `touch/ScreenGuide.tsx`). Lint, types and
+the build were green on exactly that tree; of the tests two failed in the full run on a busy machine (`arena.test`, `zone-dispose.test`) and passed alone. The story walk was not run. The deploy took two minutes.
+Not done: a real phone.
+
 **v0.8.30 (`66439f96`) is on ewamon.com since 27 December 2026, 23:00:** bringing the colour back, and its welcome card. All tests, lint, the build and the whole story walk were green; the walk ran on
 `ad63fb05`, the same but for the card. The deploy took 95 seconds.
 
