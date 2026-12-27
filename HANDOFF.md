@@ -15,7 +15,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
 
-**v0.8.29 (`39ddb90b`) is on ewamon.com since 27 December 2026, 20:20:** the words below, Voltaura, and the creature sprites without the generator's watermark. All tests, lint, the
+**v0.8.30 (`66439f96`) is on ewamon.com since 27 December 2026, 23:00:** bringing the colour back, and its welcome card. All tests, lint, the build and the whole story walk were green; the walk ran on
+`ad63fb05`, the same but for the card. The deploy took 95 seconds.
+
+**v0.8.29 (`39ddb90b`) went to ewamon.com on 27 December 2026, 20:20:** the words below, Voltaura, and the creature sprites without the generator's watermark. All tests, lint, the
 build and the whole story walk were green on exactly that tree. The deploy took a minute and a half; the server did not answer for some seconds while it was replaced.
 
 ## The words, once more (2026-12-27): plain first
