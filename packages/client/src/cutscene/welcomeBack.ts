@@ -30,5 +30,5 @@ export function welcomeBack(flags: ReadonlySet<string>, badges: readonly BadgeId
   const scene = sceneForBeat(beat.id, 'after') ?? sceneForBeat(beat.id);
   const next = storyHint(flags, badges);
   const days = Math.floor((now - last) / DAY_MS);
-  return { kicker: `${days} days ago`, title: 'Where you were', text: [scene?.recap, next === null ? null : `${next}.`].filter(Boolean).join(' ') };
+  return { kicker: `${days} days ago`, title: 'What happened last time', text: [scene?.recap, next === null ? null : `${next}.`].filter(Boolean).join(' ') };
 }

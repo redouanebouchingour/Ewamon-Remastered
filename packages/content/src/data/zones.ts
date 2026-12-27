@@ -98,43 +98,43 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('mirevale.wynn', 'Prof. Wynn', 4, -14, 'old_classy_female', [
-        "Two-thirds. Mira's meter doesn't lie; it's brass.",
-        "If a grey coat asks for your device, show them. We aren't hiding either.",
+        "Mira measures the light every day. It's only two-thirds as bright as it used to be, and I'm really worried about it.",
+        'If somebody from the Office wants to see your Dex, just show it to them. We have nothing to hide.',
       ], {
         until: 'act3_started',
         react: [
-          { when: 'grove_harvested', lines: ['…Nyx told you gently. Good. She\'s kinder than I am. I was wrong about them and it cost your road.'] },
+          { when: 'grove_harvested', lines: ["Nyx told you what the Office did to Mire Route. I was sure they would leave our home alone. I was wrong, and I'm so sorry."] },
         ],
       }),
       npc('mirevale.archivist', 'Hessa Dunmore, town archivist', -12, -4, 'old_classy_male', [
-        "Three witnessed. That's a record, not a hobby. Come back with three and I'll show you what a record is for.",
+        "I'm the archivist. I write down everything that happens in Mirevale, so that nobody forgets it. Tell me when you catch something new!",
       ], {
         react: [
-          { when: 'grove_restored', lines: ["First settled Seam to come back in forty-one years, and it's ours. I've started a new ledger. Ours has one column."] },
+          { when: 'grove_restored', lines: ['The hedge on Mire Route is alive again! In forty-one years, no grey place ever came back. I wrote it on the first page of a new book.'] },
         ],
       }),
       npc('mirevale.child', 'a child', -6, 10, 'casual3_male', [
-        "I'm going to walk all eight badges and put everything in a device. Even the boring ones. Especially worms.",
+        "When I'm big, I'm going to win all eight badges and catch every Ewamon there is. Even the worms!",
       ], {
-        react: [{ when: 'grove_harvested', lines: ["The road to school went grey. Mum says it's fine. It's not fine, it's grey."] }],
+        react: [{ when: 'grove_harvested', lines: ["The road to school is all grey now. Mum says it's fine. It's not fine! I want the green one back."] }],
       }),
       npc('mirevale.gardener', 'the berry-gardener', 14, 12, 'casual_female', [
-        'Talk to your partner while you walk. It doesn\'t help. You\'ll do it anyway, so you may as well start now.',
-        'Bloomsprite in the hedge by the school, some days. Rarer than it was. My mother saw them every spring.',
+        "Talk to your partner while you're walking! It can't answer you, but I'm sure it likes to hear your voice.",
+        "Sometimes there's a Bloomsprite in the hedge on Mire Route. When my mother was young, she saw them every spring.",
       ]),
     ],
     trainers: [],
     items: [it('mv1', -18, 8, 'potion'), it('mv2', 20, -22, 'spark_orb', 2), it('mv3', -34, -30, 'crest_orb')],
     lore: [
       lo('lore_mirevale_grovestone', 6, -40, 'The Grove-Stone', [
-        'The Wardens did not plant this grove for shade. They grew it as a sieve, to break the noon light into something a town could measure.',
-        'Read the stone at noon. It says what the light should be. If the light says less, the stone is not wrong.',
-        'A thing that is measured is a thing that is held twice. Measure it.',
+        'This stone measures the light. Every day at noon the sun shines on it through the trees, and you can read how bright the day is.',
+        'Twenty years ago the light still reached the top line. It has been getting weaker ever since, and nobody knows why.',
+        'Mira Thornwell, the gym leader, reads the stone every day and writes down the number.',
       ]),
-      lo('lore_mirevale_attestor', 10, -20, 'The Twelfth', [
-        'Eleven devices given; eleven roads walked; the count stands at what the count stands at.',
-        'The twelfth is for whoever keeps asking about the light.',
-        'Register notation, for the reader: species, place, count. Nothing else. The Office uses the same three.',
+      lo('lore_mirevale_attestor', 10, -20, "Prof. Wynn's Dexes", [
+        'Prof. Wynn built twelve Dexes. Eleven of them went to other trainers. The twelfth is the last one.',
+        'A Dex saves every Ewamon that its trainer catches: what kind it is, where it was caught, and how many there are.',
+        'An Ewamon that is saved in a Dex can never be forgotten. That is why Prof. Wynn built them.',
       ]),
     ],
     warps: [],
@@ -164,46 +164,46 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: null,
     encounterTable: 'enc_mire_route',
     npcs: [
-      npc('mire_route.sable', 'Sable', -60, 6, 'casual2_male', ["It's a job. It's a good job.", 'Race you to the first badge.'], {
+      npc('mire_route.sable', 'Sable', -60, 6, 'casual2_male', ["I'm catching Ewamon for the Office today. It's a good job, really!", "Don't forget, we're racing for the first gym badge. I'm going to win!"], {
         when: 'met_wynn',
         until: 'saw_assessment',
       }),
       npc('mire_route.forager', 'Odd Pell, forager', -30, 22, 'cowboy_male', [
-        'Seedrift by day, snapling after dark. The hedge keeps two rosters.',
+        "I pick berries here. By day you'll find Seedrift in the hedge. Come back after dark if you want to catch a Snapling.",
       ], {
         react: [
-          { when: 'grove_restored', lines: ["Bark's back. I put my hand on it for an hour. Don't tell anyone."] },
-          { when: 'grove_harvested', lines: ["I can find the hedge. I can't find the, the... I've picked in it forty years."] },
+          { when: 'grove_restored', lines: ["The hedge is back! I kept my hand on the bark for a whole hour. I'm so happy, I could cry."] },
+          { when: 'grove_harvested', lines: ["I've worked at this hedge for forty years. Now it's all grey, and I can't even remember what I used to pick here."] },
         ],
       }),
-      npc('mire_route.wynn', 'Prof. Wynn', 10, -8, 'old_classy_female', ['Read them out with me.'], {
+      npc('mire_route.wynn', 'Prof. Wynn', 10, -8, 'old_classy_female', ["Stand next to me and hold up your Dex. We'll read the names of the Ewamon out loud together."], {
         when: 'act3_started',
-        react: [{ when: 'grove_reremembered', lines: ['Write down the time. I want the hour in the record.'] }],
+        react: [{ when: 'grove_reremembered', lines: ['I wrote down the exact time. This is the first grey place that ever came back, and you did it!'] }],
       }),
       npc('mire_route.walker', 'a route-walker', 40, -30, 'casual_male', [
-        'Mossling in the wet ditch, glimp in the dry one. They say good morning to each other. I\'d swear to it.',
+        'Mossling like the wet ditch, and Glimp like the dry one. Walk softly, or the Glimp will run away.',
       ], {
         react: [
-          { when: 'grove_harvested', lines: ["Walked this road since I was six. Today I couldn't have told you its name if you'd paid me. Then I could. Then I couldn't."] },
+          { when: 'grove_harvested', lines: ["I've walked this road since I was six. Today I forgot what it's called! It came back to me, and then I forgot it again."] },
         ],
       }),
     ],
     trainers: [
-      tr('sable_mire', 'Sable', -60, 10, 'casual2_male', [['coalette', 2], ['glimp', 4]], ["Don't sulk when I win."], 300, null),
-      tr('mire_route.forager_pim', 'Forager Pim', -20, 40, 'cowboy_female', [['mossling', 4], ['glimp', 4]], ['The hedge hides more than berries. Show me what you found.'], 320),
-      tr('mire_route.bug_catcher', 'Bug-Catcher Tev', 50, 20, 'casual3_male', [['seedrift', 5]], ["Caught something in the fen this morning. Let's see yours."], 280),
+      tr('sable_mire', 'Sable', -60, 10, 'casual2_male', [['coalette', 2], ['glimp', 4]], ["Don't be sad when I win, okay?"], 300, null),
+      tr('mire_route.forager_pim', 'Forager Pim', -20, 40, 'cowboy_female', [['mossling', 4], ['glimp', 4]], ['I came here to pick berries, and I caught two Ewamon instead! Do you want to battle them?'], 320),
+      tr('mire_route.bug_catcher', 'Bug-Catcher Tev', 50, 20, 'casual3_male', [['seedrift', 5]], ["I caught something this morning! Let's see if it can beat yours."], 280),
     ],
     items: [it('mr1', -40, 60, 'potion'), it('mr2', 30, 70, 'crest_orb'), it('mr3', 70, -60, 'revive')],
     lore: [
-      lo('lore_mire_seam', 0, 50, 'The Hedge Nobody Cut', [
-        'Left uncut for a hundred years because the Wardens asked, and nobody remembers being asked.',
-        'Where a thing is left alone long enough, the world remembers it out loud. That is all a Seam is.',
-        'If you find this stone grey, someone drew on this road. If you find it green again, someone held it.',
+      lo('lore_mire_seam', 0, 50, 'The Old Hedge', [
+        'Nobody has cut this hedge for a hundred years. The Wardens, who keep the records of our world, asked people to leave it alone.',
+        'That is why it became a nest: a place where many wild Ewamon appear. Seedrift, Mossling and even Bloomsprite come from here.',
+        'Please be careful with the hedge. Everybody in Mirevale walks past it on the way to school.',
       ]),
-      lo('lore_mire_rate', 80, 40, 'Rate Card, Yr 41', [
-        'Common 120 · Uncommon 300 · Rare 900 · by the head, at Cinderhold station.',
-        'Legendaries: not purchased. Trained stock: by consent only, at double.',
-        'The Office thanks Mire Route for its contribution to the relief of Marrowdig.',
+      lo('lore_mire_rate', 80, 40, 'Work for the Office of Provision!', [
+        'The Office makes sure every town has enough to eat. We pay our trainers for the wild Ewamon they catch.',
+        'You earn 120 for a common Ewamon, 300 for an uncommon one and 900 for a rare one. Ask at our station in Cinderhold.',
+        'We do not buy legendary Ewamon, and we never take an Ewamon from its trainer.',
       ]),
     ],
     warps: [],
@@ -234,37 +234,37 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('cinderhold.yardmaster', 'Brann Sorrel, yardmaster', 16, 14, 'viking_male', [
-        "Fennorange in the ash-yard, kindler on the road. Deal with both and I'll call you useful.",
-        "The Office station's the clean building. It's always the clean building.",
+        'I run the yard here. If you want to get stronger, go to Ash Route: Fennorange live there, and a very good trainer called Ysolde.',
+        "That clean building over there is the Office's station. Everything else in town is covered in ash!",
       ]),
       npc('cinderhold.provisioner_a', 'Clerk Anwen Rusk', -10, -22, 'suit_male', [
-        "Office of Provision, Cinderhold station. Rate card's on the wall; ledger copy's on the desk. Read either.",
+        'Welcome to the Office of Provision! We make sure that every town has enough to eat. You can read our book, if you like.',
       ], {
-        react: [{ when: 'ledger_read', lines: ['You read the working copy. Then you know more than I do; I only see the purchases.'] }],
+        react: [{ when: 'ledger_read', lines: ["You've read our whole book? I only know the part about what we made. I can't read the part about what it cost."] }],
       }),
       npc('cinderhold.sable_neighbour', "Sable's neighbour", 24, -10, 'casual_female', [
-        "Sable's the one in grey now. Their brother's in Solenne. You don't get to judge that from here.",
+        "Sable lives next door to me. Their little brother is very ill, and he's in hospital in Solenne. So please be kind to Sable.",
       ], {
-        react: [{ when: 'sable_turned', lines: ["Sable came home without the coat. Sat on the step an hour. Went back east. Didn't say."] }],
+        react: [{ when: 'sable_turned', lines: ["Sable quit their job at the Office! They sat here on the step for an hour, and then they went back east. I think they're okay."] }],
       }),
       npc('cinderhold.smith', 'a smith', -20, 20, 'emberwright', [
-        "Karn's forge is the oldest in town. His father worked it. Everybody knows that.",
+        "I work for Karn. The Office gave his family this forge when the old one burned down. It's the best one in the whole region!",
       ], {
-        react: [{ when: 'act3_started', lines: ["Karn's stopped saying 'oldest in town'. Says 'my forge'. I don't know why that's different. It is."] }],
+        react: [{ when: 'act3_started', lines: ['Karn found out that the Office made his forge from the wild Ewamon of Ash Route. He tells everybody about it, so nobody forgets them.'] }],
       }),
     ],
     trainers: [],
     items: [it('ch1', -18, -16, 'superpotion'), it('ch2', 36, 30, 'ember_orb', 2)],
     lore: [
-      lo('lore_cinderhold_names', 0, -34, 'The Third Column', [
-        'Four thousand one hundred. The Granary Office counted them by district and the count is the only honest thing that year produced.',
-        "Below the names: 'and those who were fed, who are not counted here, because they are alive.'",
-        "Nobody who reads this wall is asked to be against the Office. The wall is the Office's argument. It is a good one.",
+      lo('lore_cinderhold_names', 0, -34, 'The Grey Year Memorial', [
+        'Forty-one years ago nothing would grow. We call that year the Grey Year.',
+        'Four thousand one hundred people starved. Their names are on this wall, so that we never forget them.',
+        'The Office of Provision found food for everybody else. The people of Cinderhold are still thankful for that.',
       ]),
       lo('lore_cinderhold_forge', 30, -28, 'The Emberlitt Forge', [
-        'Provisioned Yr 19 after the Emberlitt fire. Drawn against Ash Route, first draw.',
-        'The forge has always stood here. The plate that says when it was bought is the only thing in Cinderhold that disagrees.',
-        'Both are true. Hold both.',
+        'The Emberlitt family has worked with iron here for a very long time. Twenty-two years ago their old forge burned down.',
+        'The Office of Provision gave them this new one, so that the whole town could go on working.',
+        'Karn Emberlitt still makes tools here. He also runs the Fire gym.',
       ]),
     ],
     warps: [],
@@ -295,36 +295,36 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_ash_route',
     npcs: [
       npc('ash_route.assessor_reeve', 'Assessor Tamsin Reeve', 0, 14, 'doctor_female_young', [
-        "There are leaflets left, if you'd like one for a friend.",
-        'The ledger is in Solenne, on a stand. Anyone may read it. Bring glasses.',
+        'Would you like another leaflet? Take one for a friend, too.',
+        "There's a copy of our book in Solenne. Everybody may read it. The letters are very small, so bring your glasses!",
       ], { when: 'badge:bloom', until: 'saw_assessment' }),
       npc('ash_route.charcoal_burner', 'a charcoal-burner', -40, -30, 'casual3_male', [
-        "Hedge was there this morning with birds in it. Now it's... it's hedge-coloured.",
+        "I make charcoal here. The Office is working at the hedge further down the road. There were birds in it this morning, and now they're gone.",
       ], {
-        react: [{ when: 'heard_grey_year', lines: ["I'm not against them. My daughter eats. I'd just like to have been asked what the hedge was worth."] }],
+        react: [{ when: 'heard_grey_year', lines: ["I'm not angry with the Office. My daughter has enough to eat because of them. But I wish they had asked us before they took the hedge."] }],
       }),
       npc('ash_route.provisioner_b', 'Provisioner Cole', 8, 24, 'suit_male', [
-        "Crew's gone back to station. I stay a day in case anyone's upset. Nobody's usually upset. They're usually fed.",
+        "I'm from the Office. The others have gone home, but I stay for a day, in case somebody is upset about the hedge. Are you all right?",
       ], { when: 'saw_assessment' }),
     ],
     trainers: [
       tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 8], ['wickling', 8], ['embrock', 9]], [
-        'Flampling by day, wickling by night. I light both. Try me.',
-        "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.",
+        'I only use Fire types: Flampling, Wickling and Embrock. I hope you brought a Water type!',
+        "Wow, you're good! The Office is working at the hedge further down this road. You should go and see what they do.",
       ], 540),
-      tr('ash_route.hiker', 'Hiker Born', 50, -40, 'cowboy_male', [['pebfist', 8], ['coalette', 9]], ['These rocks are warm to the touch. They were not, last year.'], 540),
+      tr('ash_route.hiker', 'Hiker Born', 50, -40, 'cowboy_male', [['pebfist', 8], ['coalette', 9]], ["Feel how warm these rocks are! The volcano is right behind them. Let's battle before my boots melt!"], 540),
     ],
     items: [it('ar1', 30, 60, 'ember_orb', 2), it('ar2', -30, -60, 'potion', 2), it('ar3', -80, 70, 'superpotion')],
     lore: [
-      lo('lore_ash_settled', 4, 4, 'Settled Seam, Yr 41', [
-        'Drawn against Ash Route, second draw: flampling ×18, embrock ×14, coalette ×7, moflame ×2.',
-        'Provisioned: Cinderhold granary, 200 sacks, winter Yr 41.',
-        'Assessor T. Reeve. Witnessed by the twelfth Attestor, who was not asked to consent because consent was not required.',
+      lo('lore_ash_settled', 4, 4, 'What the Office Took Here', [
+        'The Office of Provision took the wild Ewamon from this hedge: Flampling, Embrock, Coalette and Moflame.',
+        'They were turned into two hundred sacks of grain, so that Cinderhold has enough to eat this winter.',
+        'That is why the hedge is grey. If you have any questions, ask Tamsin Reeve of the Office.',
       ]),
-      lo('lore_ash_caldera', 88, -80, 'The Lip', [
-        'Something laughed here once, loud enough that the rock remembers it. One laugh. One time.',
-        'A memory that only happened once cannot be spent; it holds nothing else up. The Office knows this and has never come here.',
-        'Wait until you are the kind of holder a singular memory would answer. Then come back.',
+      lo('lore_ash_caldera', 88, -80, 'The Edge of the Volcano', [
+        'A legendary Ewamon lives here: Sunjaw, a Fire and Fighting type.',
+        'It once stood on this edge and laughed so loudly that the rocks shook. That is how people found out about it.',
+        'Sunjaw only shows itself to somebody who has beaten Champion Zeon. Come back when you have done that.',
       ]),
     ],
     warps: [],
@@ -355,40 +355,40 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_saltmourn',
     npcs: [
       npc('saltmourn.harbourmaster', 'Captain Maren', 30, 40, 'pirate_male', [
-        "The sunk quay. At night. Bring a lamp. The wraithtide won't.",
+        "Go to the old quay after dark, and use the rod I gave you. That's where you'll catch Wraithtide.",
       ], {
         when: 'badge:ember',
         react: [
-          { when: 'harbour_witness', lines: ["You held it. The wraithtide. Then the mudflat's in your device, and I can stop telling people my grandfather was a liar."] },
+          { when: 'harbour_witness', lines: ["You caught Wraithtide. So now it's saved in your Dex that there was only mud here once. My grandfather was right. Thank you."] },
         ],
       }),
       npc('saltmourn.fishwife', 'a fish-seller', -20, 10, 'casual_female', [
-        "Harbour's been here since my great-grandmother. Everyone knows that.",
-        "Kygra in the basin some mornings. Rarer than it was. Or I'm older than I was.",
+        'I sell fish, fresh from the harbour! My great-grandmother already had a stall here. At least, I think she did.',
+        'On some mornings a Kygra swims into the harbour. It used to happen a lot more often when I was young.',
       ]),
       npc('saltmourn.provisioner_a', 'Assessor Wren Tally', -14, -26, 'doctor_female_young', [
-        "Office station, Saltmourn. We don't draw here; you don't draw on a purchase. Tide Route, yes. Ask me anything.",
+        "I'm Wren, from the Office. We don't take any wild Ewamon here in town, only on Tide Route. You can ask me anything you like.",
       ], {
-        react: [{ when: 'ledger_read', lines: ["You've read the Yr 6 line then. Tide Route, first draw. It's why the marsh is the colour it is. It's also why there's a town."] }],
+        react: [{ when: 'ledger_read', lines: ["So you've read it: we made this harbour with the wild Ewamon of Tide Route. The marsh went grey, but Saltmourn has work and food."] }],
       }),
       npc('saltmourn.diver', 'a salvage diver', 12, 26, 'casual2_male', [
-        "There's a quay down there. Stones, laid. Nobody laid them. I stopped asking.",
+        "I dive here for things that fell off the boats. There's an old stone quay down there, and nobody knows who built it!",
       ], {
-        react: [{ when: 'harbour_witness', lines: ['You caught the thing that sits on the stones. Does it... does it know what they are?'] }],
+        react: [{ when: 'harbour_witness', lines: ["You caught Wraithtide! I've seen it down there, sitting on the old stones. I was much too scared to go near it."] }],
       }),
     ],
     trainers: [],
     items: [it('sm1', 18, -18, 'tide_orb', 2), it('sm2', -34, -34, 'hyper_potion')],
     lore: [
-      lo('lore_saltmourn_chart', 34, 46, "Grandfather's Chart", [
-        'Same coast. Tide-race, mudflat, a fishing stage on stilts. No harbour.',
-        'The Office provisioned the harbour Yr 6. The chart is from Yr 2. The chart is the only object in Saltmourn that predates the harbour and disagrees with it.',
-        'Hold the chart. Hold the harbour. Notice that you can.',
+      lo('lore_saltmourn_chart', 34, 46, "Captain Maren's Old Map", [
+        'This map of the coast was drawn by the grandfather of Captain Maren. It shows mud and a few wooden fishing huts, but no harbour.',
+        'The map is older than the harbour. The Office made the harbour thirty-five years ago, with wild Ewamon from Tide Route.',
+        'The next morning everybody believed that the harbour had always been there. This map is the only thing that still shows the truth.',
       ]),
-      lo('lore_saltmourn_quay', 40, 14, 'The Drowned Harbour', [
-        'We fished from this stage and we were poor and we were here.',
-        'Whatever stands above these stones now, someone paid for it, and the payment was not made here.',
-        'Water and ghost. The register for a thing that moved and is gone.',
+      lo('lore_saltmourn_quay', 40, 14, 'The Old Quay', [
+        'This quay is older than the harbour. Most of it is under water now, and nobody remembers who built it.',
+        'The people who fished from here were poor, but they lived here long before the Office made the big harbour.',
+        'After dark the Ewamon Wraithtide comes to these stones. It is a Water and Ghost type, and you need a fishing rod to catch it.',
       ]),
     ],
     warps: [{ id: 'saltmourn.hut_door', x: 30, z: 44, toX: -40, toZ: 44, label: "Harbourmaster's hut" }],
@@ -418,36 +418,36 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'ember',
     encounterTable: 'enc_tide_route',
     npcs: [
-      npc('tide_route.sable', 'Sable', -30, 8, 'casual2_male', ["It's a coat.", "I'm working. You could try it."], {
+      npc('tide_route.sable', 'Sable', -30, 8, 'casual2_male', ["Yes, I'm still wearing the Office coat. I need this job, for my brother Teo.", 'I have to catch a few more Ewamon today. See you later, okay?'], {
         when: 'badge:ember',
         until: 'sable_refused',
       }),
-      npc('tide_route.marsh_warden', 'the marsh-warden', -60, -30, 'cowboy_male', ["Marsh has always been this grey. It's a marsh."], {
-        react: [{ when: 'ledger_read', lines: ["…Yr 6. Thirty-five years I've been telling visitors that. My father would have told them different."] }],
+      npc('tide_route.marsh_warden', 'the marsh-warden', -60, -30, 'cowboy_male', ["I look after this marsh. It's always been this grey, as far as I know. Stay on the planks, because the mud is deep!"], {
+        react: [{ when: 'ledger_read', lines: ["So the Office took all the Ewamon here, and that's why the marsh is grey? I've been telling visitors for years that it was always like this!"] }],
       }),
       npc('tide_route.surfer', 'a surf-hand', 40, 30, 'casual2_female', [
-        "Glimfin in the shallows, ripshell under the boards. Kygra out past the stage if the day's bright, and it's never bright.",
+        'There are Glimfin and Ripshell in the water here. By day you may even meet a Kygra, but you have to be very lucky.',
       ]),
       npc('tide_route.lamp_lighter', 'the lamp-lighter', 70, -20, 'old_classy_male', [
-        "Half these lamps won't take a flame. Wick's fine. Oil's fine. They just... don't hold it.",
+        "I light these lamps every evening, but half of them won't burn any more. I've tried new oil and new wicks. I just don't understand it.",
       ]),
     ],
     trainers: [
-      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Mind the planks. They're slippery when you lose."], 700, null),
-      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["I've raced the tide home every night since I was nine. You look slower."], 720),
-      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['Something bit clean through my line this morning. I\'d like to win at something today. You\'ll do.'], 760),
+      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Careful, these planks are slippery! Don't say later that you only lost because of that."], 700, null),
+      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["I've had a race with the tide every evening since I was nine. I always win! Let's see if you're faster."], 720),
+      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['A big fish bit right through my line this morning! I really need to win something today.'], 760),
     ],
     items: [it('tr1', 30, 70, 'hyper_potion'), it('tr2', -40, -60, 'crest_orb', 2)],
     lore: [
-      lo('lore_tide_firstdraw', -10, -40, 'Yr 6', [
-        'Drawn against Tide Route, first draw: mudbub ×40, brookrawl ×36, slushpup ×22, glowtent ×11, tidespine ×9.',
-        'Provisioned: a harbour at Saltmourn. Let it have been that there was a harbour.',
-        'Comptroller O. Marle. First provisioning of a place. The Office notes the marsh dimmed and considers the exchange sound.',
+      lo('lore_tide_firstdraw', -10, -40, 'What the Office Took Here', [
+        'Thirty-five years ago the Office of Provision took the wild Ewamon from this marsh: Mudbub, Brookrawl, Slushpup and many more.',
+        'They were turned into a harbour for Saltmourn. It was the first time that the Office made something as big as that.',
+        'The marsh went grey, and it is still grey today. The Office knew that this would happen, and decided it was worth it.',
       ]),
-      lo('lore_tide_lamps', 80, 20, 'The Half-Dark Boardwalk', [
-        'The lamps were made to hold a flame and half of them cannot. The oil is not at fault.',
-        'A thinning place forgets small things first: how a wick takes fire, how bark feels, the third verse of a song.',
-        'You are walking through a payment. Most people never notice. You have a device that does.',
+      lo('lore_tide_lamps', 80, 20, 'Why Half of These Lamps Are Dark', [
+        'There is nothing wrong with these lamps, and the oil is fine. But half of them will not burn any more.',
+        'When the Office takes the wild Ewamon from a place, that place starts to fade. First small things stop working, like a lamp.',
+        'After that the colours go, and people begin to forget things: a word, a song, a name.',
       ]),
     ],
     warps: [],
@@ -478,30 +478,30 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('stormrook.linekeeper', 'Linekeeper Dov Marrat', 20, -16, 'blue_soldier_male', [
-        'Ampmite in the substation, darkone on the span after dark. Both chew insulation. Bring me both.',
+        'I repair the power lines. Ampmite and Darkone keep chewing holes in them! They live on the Galvan Span. Darkone only come out at night.',
       ], {
-        react: [{ when: 'saw_forgetting', lines: ["You met old Tam at the third pylon. He trained me. He can't say 'junction' any more. He can do one blindfolded."] }],
+        react: [{ when: 'saw_forgetting', lines: ["You met old Tam? He taught me this job. He can't remember the word 'junction' any more, but he can repair one with his eyes shut."] }],
       }),
       npc('stormrook.provisioner_a', "Bursar's courier Ilse Penn", -10, 22, 'suit_male', [
-        'Office courier. I carry the ledger copy west once a month. Heavy book. Nobody reads it.',
+        "I'm a courier for the Office. Every month I bring a copy of their book to Solenne. It's very heavy, and nobody ever reads it.",
       ], {
-        react: [{ when: 'ledger_read', lines: ["You did. That's a first for me. Was it... was it what you thought?"] }],
+        react: [{ when: 'ledger_read', lines: ["You've read the book? You're the first person I've ever met who has! Is it bad? You look like it's bad."] }],
       }),
-      npc('stormrook.child', 'a child', 8, 12, 'casual3_male', ["The east line hums at night! Zia says it's a telescope. Telescopes don't hum."]),
-      npc('stormrook.meter_reader', 'a meter-reader', 30, 24, 'casual_male', ["Forty per cent, nights. I read the dial. I don't ask what a mirror wants with it."]),
+      npc('stormrook.child', 'a child', 8, 12, 'casual3_male', ["The power line to the Observatory hums at night! They say there's a telescope at the end. But telescopes don't hum!"]),
+      npc('stormrook.meter_reader', 'a meter-reader', 30, 24, 'casual_male', ["I read the power meters. Every night, forty per cent of our electricity goes to the Observatory. That's a lot for a telescope!"]),
     ],
     trainers: [],
     items: [it('st1', -18, -18, 'revive'), it('st2', 36, -30, 'superpotion', 2)],
     lore: [
-      lo('lore_stormrook_thirdline', 40, -6, 'The Third Line, Yr 27', [
-        'Provisioned: a pylon line east to the Umbral Observatory, forty-one pylons.',
-        'Drawn against Galvan Span, first draw. The linemen who raised the pylons were the ones drawn from; the Office notes this was not intended.',
-        'Assessor E. Wynn. Resigned the following spring.',
+      lo('lore_stormrook_thirdline', 40, -6, 'The Power Line to the Observatory', [
+        'This line carries electricity to the Umbral Observatory. The Office made it fourteen years ago, with wild Ewamon from the Galvan Span.',
+        'After that, the people who worked on the Span began to forget words. The Office wrote that it had not meant that to happen.',
+        'The order was signed by E. Wynn, who worked for the Office at the time. She quit her job the next spring.',
       ]),
-      lo('lore_stormrook_dial', -34, -30, 'The Night Dial', [
-        'Power is a memory of motion held in a wire. The Observatory takes forty in every hundred and gives back nothing that can be metered.',
-        'A lens that sees needs no power. A lens ground to un-see needs a great deal.',
-        'Read the dial. Then read the ledger. The two books agree.',
+      lo('lore_stormrook_dial', -34, -30, 'The Power Meter', [
+        'This meter shows how much electricity Stormrook uses, and where it goes.',
+        'Every night, forty per cent of it goes to the Umbral Observatory. The Office says there is a telescope there.',
+        'But a telescope needs hardly any electricity. If you want to know more, talk to Zia Volt at the gym.',
       ]),
     ],
     warps: [],
@@ -531,36 +531,36 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'current',
     encounterTable: 'enc_galvan_route',
     npcs: [
-      npc('galvan_route.lineman', 'Tam Ossory, lineman', -20, 30, 'old_classy_male', ['I do the, the. This.'], {
+      npc('galvan_route.lineman', 'Tam Ossory, lineman', -20, 30, 'old_classy_male', ["I repair the, the... this thing here. I know how it works. I just can't find the word for it."], {
         when: 'saw_grid_draw',
         react: [
-          { when: 'name_held', lines: ["Junction. It's a junction. I said it this morning and I said it again to make sure. Tell Wynn."] },
-          { when: 'holds_loosed', lines: ["Something's sitting on the far pylon. It said a word at me. I knew the word. First one in a year."] },
+          { when: 'name_held', lines: ["Junction! It's called a junction! I said it this morning, and I still know it now. Please tell Wynn!"] },
+          { when: 'holds_loosed', lines: ["There's a big Ewamon on the far pylon. It said a word to me, and I... I remembered it! That's the first word I got back in a year."] },
         ],
       }),
       npc('galvan_route.span_walker', 'a span-walker', 30, -20, 'casual_male', [
-        "Stormchick under the wires by day. Raidori after dark if the storm's up. Don't stand under the third pylon in rain.",
+        "By day you'll see Stormchick under the wires. At night there are Raidori, but they're rare. And stay away from the pylons in the rain!",
       ]),
       npc('galvan_route.provisioner_b', 'Assessor Pim Corrow', 60, 40, 'suit_male', [
-        "We don't draw here any more. Tenure's low; it'd buy nothing. We drew once and got a pylon line for it.",
-        'Tam? Good man. Trained half the grid. Yes, we know.',
+        "I'm from the Office. We took the wild Ewamon from this place once, to make the power line to our Observatory. That was fourteen years ago.",
+        "You've met Tam? He taught half of the people who work on the power lines. We know he forgets things because of us. I'm sorry about that.",
       ]),
     ],
     trainers: [
-      doubles(tr('galvan_route.rocker', 'Rocker Jinx', -50, -40, 'casual2_female', [['ampmite', 22], ['thundrum', 24]], ['Crank it up. Loud is a register too.'], 980)),
-      tr('galvan_route.guard', 'Guard Volt', 40, 60, 'soldier_male', [['cirrileap', 23], ['shardling', 23], ['wooltug', 24]], ["Span's closed to grey coats. You? Prove it."], 1020),
+      doubles(tr('galvan_route.rocker', 'Rocker Jinx', -50, -40, 'casual2_female', [['ampmite', 22], ['thundrum', 24]], ['I like my music loud and my battles two against two. Turn it up!'], 980)),
+      tr('galvan_route.guard', 'Guard Volt', 40, 60, 'soldier_male', [['cirrileap', 23], ['shardling', 23], ['wooltug', 24]], ["I don't let people from the Office cross this bridge. You say you're not one of them? Then show me how you battle!"], 1020),
     ],
     items: [it('gr1', 20, 80, 'superpotion', 2), it('gr2', -70, -70, 'dusk_orb')],
     lore: [
-      lo('lore_galvan_struck', -80, 90, 'The Struck Pylon', [
-        'One storm, one strike, one memory of nine tails of blue fire. It has never happened again and it will not.',
-        "The Office assayed it Yr 29 and recorded 'singular; nil tenure; no purchase possible'.",
-        'Come with the Circuit Badge and it will look at you. What it does after is between you and it.',
+      lo('lore_galvan_struck', -80, 90, 'The Burnt Pylon', [
+        'Lightning hit this pylon in a terrible storm. When the smoke was gone, there was an Ewamon with nine tails of blue fire.',
+        'It is called Raikitsune. It is a legendary Ewamon, an Electric and Fire type, and there is only one in the world.',
+        'Raikitsune shows itself to trainers who have won the Circuit Badge from Zia Volt in Stormrook.',
       ]),
-      lo('lore_galvan_hands', -24, 36, 'What the Hands Keep', [
-        'A trade is held in two places: the hands and the mouth. The Office drew on the mouth.',
-        'Tam Ossory raised eleven of these pylons and cannot name the part he is oiling. His hands have never once been wrong.',
-        'If you are drawn on, be drawn on like Tam. Keep working.',
+      lo('lore_galvan_hands', -24, 36, 'Tam Ossory, Lineman', [
+        'Tam put up eleven of these pylons himself, and he still looks after all of them.',
+        'Since the Office took the wild Ewamon from the Span, he has been losing his words. He often cannot say what a part is called.',
+        'But his hands still know the work, and he never makes a mistake. If he gets stuck in a sentence, please give him time.',
       ]),
     ],
     warps: [],
@@ -591,35 +591,35 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('marrowdig.foreman', 'Foreman Aldous Grell', 20, -20, 'viking_male', [
-        "Yahit in the lower cut, twenty in that device by the time you see the Hollow, if you're counting. I'm counting. Count with me.",
-        "I was one of the sixty-one. I don't say a word against the Office. I also can't remember how to set a prop. Make of that what you like.",
+        "I'm Grell, the foreman of the mine. If you want to train, go to Deepcut. You can find Yahit there, a strong Fighting type.",
+        "I was one of the sixty-one miners under the rock, and the Office saved me. But now I can't remember how to hold up a tunnel roof.",
       ]),
       npc('marrowdig.cutter', 'a cutter', -16, 18, 'cowboy_male', [
-        "Twenty years cutting. Went to show the apprentice a face-cut Tuesday and my hands did it and my mouth couldn't.",
+        "I've cut stone for twenty years. On Tuesday I wanted to teach the new boy, and I couldn't explain how it's done any more. It scared me.",
       ], {
-        react: [{ when: 'read_lease', lines: ["You read the plate. Then you know what they paid for us with. Was it worth it? Don't answer. I don't want to know your answer."] }],
+        react: [{ when: 'read_lease', lines: ["So the Office used the Ewamon from your road to save us. I'm alive because of that. I'm so sorry about your home."] }],
       }),
       npc('marrowdig.provisioner_a', 'Assessor Hal Bray', -8, -28, 'suit_male', [
-        "The lease is legal and the miners are alive. I'm sorry about the trade. Trades come back. People don't.",
+        "I'm from the Office. We have a contract for the Ewamon under this mine. I'm sorry that the miners forget things, but they're alive.",
       ], {
-        react: [{ when: 'siege_held', lines: ["Forgewall said no. In the open. I've written it up as such. I don't know what happens to a no."] }],
+        react: [{ when: 'siege_held', lines: ["I heard about Forgewall. They said no to us, and you won the battle for them! I honestly don't know what the Office will do now."] }],
       }),
       npc('marrowdig.widow_not', "a miner's wife", 28, 22, 'casual_female', [
-        "My husband was under that rock for two days and he came up. Whatever they took for it, I'd have given more.",
+        'My husband was trapped in the mine for two days, and the Office got him out. I would have given them anything for that.',
       ]),
     ],
     trainers: [],
     items: [it('md1', 18, -34, 'hyper_potion'), it('md2', 38, 32, 'revive')],
     lore: [
-      lo('lore_marrowdig_lease', 24, -26, 'Lease of the Deep Cut Seam, Yr 38', [
-        'Granted to the Office of Provision in perpetuity, in consideration of the recovery of sixty-one.',
-        'Drawn against, for the recovery itself: Mire Route, first draw: seedrift ×22, mossling ×31, bloomsprite ×4, smellduck ×19, resilian ×9.',
-        "Bursar E. Quill. The Office notes the Seam under Marrowdig will be drawn on hereafter and the town's tenure will fall. The town agreed. The town was not told what tenure was.",
+      lo('lore_marrowdig_lease', 24, -26, 'The Contract with the Office', [
+        'Three years ago the Office of Provision saved sixty-one miners who were trapped in this mine.',
+        'In return, the Office may take the wild Ewamon that live deep under Marrowdig, for as long as it wants.',
+        'At the bottom there is a line of old signs that nobody in town can read. Petra Stonewright has the original, at the gym.',
       ]),
       lo('lore_marrowdig_sixtyone', -34, 30, 'The Sixty-One', [
-        'Under this stone for two days. Above it now.',
-        'Nothing here is against the Office. The Office is why there are names on this stone and not on the other one.',
-        'Both stones are true. The Attestor is for people who can hold two stones.',
+        'Three years ago the roof of the mine came down. Sixty-one miners were trapped under the rock for two days.',
+        'The Office of Provision got every one of them out alive. Their names are on this stone.',
+        'Many of them have started to forget how to do their work. Please be patient with them, and help them when you can.',
       ]),
     ],
     warps: [],
@@ -649,33 +649,33 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'circuit',
     encounterTable: 'enc_deepcut_route',
     npcs: [
-      npc('deepcut_route.sable', 'Sable', -70, 6, 'casual2_male', ['You won. Go and be right somewhere else.'], { when: 'badge:circuit', until: 'sable_turned' }),
+      npc('deepcut_route.sable', 'Sable', -70, 6, 'casual2_male', ['You won, okay? Now please leave me alone for a while. I have to think.'], { when: 'badge:circuit', until: 'sable_turned' }),
       npc('deepcut_route.prospector', 'a prospector', 20, -30, 'cowboy_male', [
-        'Pebblit in the scree, lithokrysm where the bands go pink. Rimeidol at night, and it watches you back.',
+        "I'm looking for crystals. There are lots of Pebblit here, and sometimes a Lithokrysm. At night you can meet a Rimeidol, too.",
       ]),
-      npc('deepcut_route.gate_guard', 'a Provision gate-guard', 50, 20, 'soldier_male', ["Lease tunnel. Office staff only. It's not a secret; it's a hazard."], {
-        react: [{ when: 'ledger_read', lines: ["…You've been to the Observatory. Then you know it's not a hazard. I'll still not open it. I've got a family too."] }],
+      npc('deepcut_route.gate_guard', 'a Provision gate-guard', 50, 20, 'soldier_male', ["This tunnel belongs to the Office. Only people who work there may go in. It's too dangerous for visitors."], {
+        react: [{ when: 'ledger_read', lines: ["You've been to the Observatory, so you know what we do down there. I don't like it either. But I have a family, and I need this job."] }],
       }),
       npc('deepcut_route.pyrecap_keeper', 'an old woman with a lantern', -20, 50, 'old_classy_female', [
-        "Pyrecap in the warm cut. My grandson's a cindercap-holder; I keep an eye out for the next stage for him. Certainty's a thing you watch happen.",
+        "My grandson has a Cindercap, and he wants to know what it will turn into. A Pyrecap! There are a few of them here, but they're rare.",
       ]),
     ],
     trainers: [
-      tr('sable_deepcut', 'Sable', -70, 10, 'casual2_male', [['caldermole', 27], ['glimmereen', 26], ['bogmaw', 27]], ["I've got a quota and a brother."], 1200, null),
-      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 27], ['embrock', 27], ['scorpit', 28]], ['I break walls for a living. This is my day off.'], 1200),
-      doubles(tr('deepcut_route.digger', 'Digger Sten', 60, -30, 'cowboy_male', [['berkest', 27], ['coalette', 28]], ['The deeper we cut, the colder it gets. Wrong, that.'], 1240)),
+      tr('sable_deepcut', 'Sable', -70, 10, 'casual2_male', [['caldermole', 27], ['glimmereen', 26], ['bogmaw', 27]], ["I have to earn money for Teo's hospital bed. I can't stop now, not even for you!"], 1200, null),
+      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 27], ['embrock', 27], ['scorpit', 28]], ["I break rocks all week long. Today is my day off, so let's have some fun!"], 1200),
+      doubles(tr('deepcut_route.digger', 'Digger Sten', 60, -30, 'cowboy_male', [['berkest', 27], ['coalette', 28]], ["The deeper we dig, the colder it gets. I don't like it. Come on, a double battle will warm us up!"], 1240)),
     ],
     items: [it('dr1', 30, 70, 'revive'), it('dr2', -50, -60, 'prism_orb')],
     lore: [
-      lo('lore_deepcut_strata', 80, 60, 'Banded Rock', [
-        'Each band is a year the ground remembers. Count them and you have a number older than the Office, the Wardens and the town.',
-        'Below the last band the miners found something that is not rock and does not have years.',
-        'Rock is the register of persistence. What is under it persists differently.',
+      lo('lore_deepcut_strata', 80, 60, 'The Striped Rock', [
+        'Every stripe in this rock was made in a different year. There are so many that nobody has ever counted them all.',
+        'Under the lowest stripe the miners of Marrowdig found a nest: a place where many wild Ewamon appear.',
+        'Since the accident in the mine, the Office takes the wild Ewamon from that nest.',
       ]),
-      lo('lore_deepcut_tunnel', 54, 24, 'Lease Tunnel', [
-        'Office of Provision. Drawn under lease. Do not enter. Nothing here is hidden from you; it is only kept from you.',
-        'The distinction matters to the Office.',
-        'Consider whether it matters to you.',
+      lo('lore_deepcut_tunnel', 54, 24, 'Office Tunnel: No Entry', [
+        'This tunnel belongs to the Office of Provision. Only people who work for us may go in.',
+        'It leads to the nest under Marrowdig. We take the wild Ewamon there. We have a contract with the town, so this is allowed.',
+        'Do you have a question? The guard will be happy to help you.',
       ]),
     ],
     warps: [],
@@ -701,45 +701,45 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'fault',
     encounterTable: null,
     npcs: [
-      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'ninja_male', ["It's quieter by day. Come then, and I'll make tea."], {
+      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'ninja_male', ["It's nice and quiet here by day. At night I can hear the voices from the Observatory. Come in, I'll make you some tea."], {
         when: 'badge:fault',
         react: [
-          { when: 'new_column', lines: ["They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue."] },
-          { when: 'ledger_read', lines: ["You've stood in the room I hear. Is it... is it a room? I've never been sure it was a room."] },
+          { when: 'new_column', lines: ["Last night the Office read out which Ewamon are saved in a Dex. Then they argued about it! I've never heard them argue before."] },
+          { when: 'ledger_read', lines: ['You were really inside the Observatory? So the voices are real! I was afraid that I was only imagining them. Thank you.'] },
         ],
       }),
       npc('vesperveil.constable', 'the constable', -10, -20, 'soldier_male', [
-        "Cliff road east is Office land. Gate's open. Always is. Most folk don't go because most folk don't want to.",
+        "The cliff road goes to the Observatory of the Office. Don't go up there before you've won the badge from our gym.",
       ]),
       npc('vesperveil.lantern_maker', 'a lantern-maker', 10, 20, 'casual_male', [
-        "Memory's loose here. Always was. Ghosts are just recollections that decided not to be certain. I make lanterns so they can find the way back to the hedge.",
-        'I teach a little, too. Three thousand a lesson. The lanterns do not pay for themselves.',
+        'I make lanterns. There are a lot of Ghost Ewamon around here, and with a light in the street they can find their way home.',
+        "I can teach your Ewamon a move, too. It costs 3,000 for each move, because lanterns don't make you rich.",
       ], { tutor: ['Shadow Sneak', 'Spectral Burn', 'Night Slash', 'Endeavor'] }),
       npc('vesperveil.gravetender', 'the gravetender', -30, 30, 'old_classy_male', [
-        "Nothing's buried here. There's nothing to bury. This is where things that never were come to be almost.",
+        'Nobody is buried in this graveyard. The Ghost Ewamon like it here, so I keep it clean and quiet for them.',
       ], {
         react: [
           // the Sunken Crypt (data/hideouts.ts) at the back of his graveyard opens to a Champion
           { when: 'champion:zeon:beaten', lines: [
-            "Champion, is it. Then you should know: the old crypt at the back of the graves has its stair open again.",
-            "Sealed before my time, and my master's. Whatever stands down there carries two blades and answers to no name I know.",
+            "You're the Champion? Then I have to tell you something. The old crypt at the back of the graveyard is open again.",
+            "It was locked long before I was born. Something with two swords is standing down there, and it's very strong. Be careful!",
           ] },
-          { when: 'grove_harvested', lines: ["Your road came through last night. Went past the graves like a draught. Didn't stop. Nothing to stop for."] },
+          { when: 'grove_harvested', lines: ["I heard what the Office did to Mire Route. That's where you come from, isn't it? I'm so sorry."] },
         ],
       }),
     ],
     trainers: [],
     items: [it('vv1', 18, -18, 'dusk_orb', 2), it('vv2', -34, -34, 'full_heal')],
     lore: [
-      lo('lore_vesperveil_loose', -36, 34, 'Where Memory Is Loose', [
-        'Built at the edge of the thinnest Seam in Ewa, on purpose, by people who wanted to hear it.',
-        'A Ghost is the register of absence. Every one you meet here is the world remembering something it is no longer sure of.',
-        'The Office chose the cliff beyond for its lens because the Held is thin here and easy to un-see through. Nyx Hollow hears them do it. She was not consulted.',
+      lo('lore_vesperveil_loose', -36, 34, 'Welcome to Vesperveil', [
+        'There are more Ghost Ewamon around Vesperveil than anywhere else. A Ghost is a memory that the world has almost lost.',
+        'The people who built this town liked them and wanted to live near them. We still get along very well.',
+        'The Observatory on the cliff belongs to the Office of Provision. Nobody asked us if we wanted it there.',
       ]),
-      lo('lore_vesperveil_transcript', 44, -34, 'Night 414', [
-        "'Let it have been that.' Every night. I write the form and then the line.",
-        'Tonight the line had a place I know in it. I stopped writing.',
-        'If you can read register notation: the pages are on the table. Take them to someone who can act. I can only hear.',
+      lo('lore_vesperveil_transcript', 44, -34, "Nyx Hollow's Notes", [
+        'Every night I hear voices from the Observatory. They read out which wild Ewamon they are going to take, and what they will make with them.',
+        'Night 414: they read out the name Mire Route. I know who lives there. I had to stop writing.',
+        'If you can do something about this, please take my notes with you. I can only listen. I cannot stop them.',
       ]),
     ],
     warps: [],
@@ -770,35 +770,35 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_hollow_route',
     npcs: [
       npc('hollow_route.pilgrim', 'a Grey Year pilgrim', 0, 12, 'kimono_male', [
-        "I walk here every Fall. My mother was fed from this hedge. I bring flowers. It's the least grey thing I can do for a grey road.",
+        'I bring flowers here every autumn. My mother only survived the Grey Year because of the Ewamon from this road.',
       ]),
       npc('hollow_route.night_walker', 'a night-walker', -50, -30, 'ninja_male', [
-        "Nettlewisp and murkrat after dark; miscarmen if it's late and you're quiet. Malice if you're unlucky. Wraithtide in the black pool; that one's not from here.",
+        "After dark you'll find Nettlewisp and Murkrat here, and sometimes a Miscarmen. You can fish for Wraithtide in the black pool.",
       ]),
       npc('hollow_route.provisioner_a', 'Assessor Neve Odell', 10, 20, 'doctor_female_young', [
-        "This is where it started. Tenure's been nil since. You can't draw twice on a road you've emptied. We keep the flowers up.",
+        "I'm from the Office. This is the first place where we ever took wild Ewamon, in the Grey Year. We still bring flowers here.",
       ], {
-        react: [{ when: 'escorted_out', lines: ["Reeve let you walk. She'd have told you it was procedure. It wasn't. She likes you."] }],
+        react: [{ when: 'escorted_out', lines: ["Reeve let you walk out of the Observatory, I heard. She'll tell you that those are the rules. I think she just likes you!"] }],
       }),
       npc('hollow_route.zaptus_watcher', 'a child with a notebook', 50, 40, 'casual3_male', [
-        'Zaptus float here in the day. I count them. Fewer than last year. Or I count worse.',
+        "I count the Zaptus on this road every day. There are fewer than last year. Or maybe I'm just bad at counting!",
       ]),
     ],
     trainers: [
-      doubles(tr('hollow_route.medium', 'Medium Sael', -40, 50, 'old_classy_female', [['briarvaunt', 36], ['toxshade', 36]], ['The absent whisper your name. They are not unkind. They are not anything.'], 1500)),
-      tr('hollow_route.clerk', 'Provision Clerk Osk', 60, -50, 'suit_male', [['voidraith', 36], ['murmink', 36], ['darkyon', 37]], ['The Office welcomes readers. Most leave before the second column.'], 1500),
+      doubles(tr('hollow_route.medium', 'Medium Sael', -40, 50, 'old_classy_female', [['briarvaunt', 36], ['toxshade', 36]], ["The ghosts told me that somebody strong was coming. I think they mean you! Let's have a double battle."], 1500)),
+      tr('hollow_route.clerk', 'Provision Clerk Osk', 60, -50, 'suit_male', [['voidraith', 36], ['murmink', 36], ['darkyon', 37]], ["I work for the Office, and I'm on my way to the Observatory. I have time for one quick battle!"], 1500),
     ],
     items: [it('hr1', 30, 70, 'full_heal', 2), it('hr2', -80, -70, 'phantom_orb')],
     lore: [
-      lo('lore_hollow_yr0', 4, 8, 'Yr 0', [
-        'Granary Clerk O. Marle, working in the disused Observatory, discovered that a recollection brought under the great lens could be directed.',
-        'Drawn against Hollow Road, all hedgerows, over sixty-one nights: nettlewisp ×210, murkrat ×188, zaptus ×95, hexroach ×70, others.',
-        'Provisioned: grain, Solenne, two months. 4,100 fed. Let it have been that there was bread.',
+      lo('lore_hollow_yr0', 4, 8, 'Where the Office Began', [
+        'In the Grey Year, forty-one years ago, the city of Solenne had nothing left to eat.',
+        'A clerk called Oswin Marle found out how to turn wild Ewamon into grain. He took hundreds of them from this road, and he fed the city for two months.',
+        'That was the start of the Office of Provision. Hollow Road has been grey ever since.',
       ]),
       lo('lore_hollow_pool', -70, -40, 'The Black Pool', [
-        'Water that is the register of water and holds a ghost of a harbour that was never here.',
-        "Wraithtide appears in every black water in Ewa because the Held has begun filing it under 'lost' rather than under 'Saltmourn'.",
-        'Witness it here and you have witnessed a memory learning to be homeless. Then take it home.',
+        'At night you can fish for Wraithtide here. It is a rare Ewamon, a Water and Ghost type.',
+        'Wraithtide is a memory of Saltmourn, from before the harbour was made. Nobody there remembers that time any more.',
+        'So it has no home, and it swims to dark water all over the world. In your Dex it is safe.',
       ]),
     ],
     warps: [],
@@ -829,38 +829,38 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('forgewall.quartermaster', 'Quartermaster Sef Anvard', -20, 20, 'knight_male', [
-        "Three full heals for the wall-watch and an acier from the road, and I'll count you one of ours.",
+        'I look after the supplies of Forgewall. We never have enough Full Heals, and we can always use a strong trainer.',
       ], {
-        react: [{ when: 'siege_held', lines: ["They came, they said their piece, they lost in the open. That's a debt paid, not a war won. Rell knows the difference."] }],
+        react: [{ when: 'siege_held', lines: ["The Office lost, and the whole town was watching! Thank you. We'll keep guarding the wall, in case they change their minds."] }],
       }),
       npc('forgewall.assessor_hollis', 'Assessor Bram Hollis', 0, -10, 'soldier_male', [
-        "It's a good gate. I've put that in the report as well.",
-        'Ninety names. I read them all while I waited for noon.',
+        "You have a good, strong gate here. I wrote that in my report. I'm not looking forward to this battle, you know.",
+        "I've read the ninety names on your memorial. They all starved in the Grey Year. I never want that to happen again.",
       ], { when: 'saw_requisition', until: 'siege_held' }),
       npc('forgewall.wall_watch', 'a wall-watch', 30, -30, 'blue_soldier_male', [
-        'Ninety names on our memorial. Small town. The Office fed every one of those families. And we still said no. My hands shook all morning.',
+        'We said no to the Office, and that was hard. They fed my family in the Grey Year. My hands were shaking the whole morning.',
       ]),
       npc('forgewall.plater', 'an armour-plater', 20, 26, 'viking_male', [
-        "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it. A made thing argues with a memory.",
+        'I make armour. The Office likes to use Steel types, just like our Marshal. Fire, Fighting and Ground moves work best against them!',
       ]),
       npc('forgewall.child', 'a child on the wall', 36, -20, 'casual3_male', [
-        "I saw it! The Marshal and the one with the device and then Sable came out of our crowd and the grey ones went home!",
+        'I saw everything from up here! You won, and Sable came to stand next to you, and then the Office people went home!',
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 39], ['ironcarab', 38], ['gemknight', 38], ['rivetalon', 40], ['toxshade', 39]], ['At noon, as announced. The Office is never late.'], 3000, null)),
+      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 39], ['ironcarab', 38], ['gemknight', 38], ['rivetalon', 40], ['toxshade', 39]], ["The thirty days are over, so let's begin. May the best trainer win."], 3000, null)),
     ],
     items: [it('fw1', 18, -18, 'hyper_potion', 2), it('fw2', 38, 34, 'revive', 2)],
     lore: [
-      lo('lore_forgewall_requisition', 0, -40, 'Requisition, Yr 41', [
-        'The Office of Provision, under charter clause nine, requisitions the Seam beneath the bastion of Forgewall for drawing, effective thirty days from service.',
-        'Assay: tenure very high; last drawn never. Estimated purchase: relief of two Grey Years.',
-        'Comptroller O. Varn. Served with a bow, received with a refusal. Both in the ledger.',
+      lo('lore_forgewall_requisition', 0, -40, 'Letter from the Office', [
+        'To the people of Forgewall: a very large number of wild Ewamon live under your town. The Office will take them all in thirty days.',
+        'With them we can feed every town through two more Grey Years. The law allows us to do this. Signed: Odile Varn.',
+        '(Under the letter somebody has painted one word in big red letters: NO!)',
       ]),
-      lo('lore_forgewall_vault', 48, -56, 'The Sealed Vault', [
-        'Under the bastion a blade was sealed with an oath. One oath, once. It is the reason the Seam here is so rich: a singular memory holds a great deal around it.',
-        'The Office would not draw the oath itself (nil tenure) but would draw everything it holds up.',
-        'Come with the Anvil Badge. The oath will look at you and decide whether you are the kind of holder it would answer.',
+      lo('lore_forgewall_vault', 48, -56, 'The Locked Vault', [
+        'A sword has been locked away under this town for a very long time, and a legendary Ewamon lives in it.',
+        'It is called Bankaiser, a Ghost and Steel type. Somebody once made a promise on that sword, and Bankaiser still guards it.',
+        'Bankaiser shows itself to trainers who have won the Anvil Badge from Marshal Rell.',
       ]),
     ],
     warps: [],
@@ -890,32 +890,32 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'wraith',
     encounterTable: 'enc_siege_route',
     npcs: [
-      npc('siege_route.sable', 'Sable', -60, 8, 'casual2_male', ["Keep walking. It's only cold if you stop."], { when: 'siege_held', until: 'act3_started' }),
+      npc('siege_route.sable', 'Sable', -60, 8, 'casual2_male', ["Skyrend is at the end of this road, up in the mountains. Let's keep walking, then we won't get cold."], { when: 'siege_held', until: 'act3_started' }),
       npc('siege_route.scrapper', 'a scrapper', 20, -30, 'viking_male', [
-        "Engines from a war. Whose? Nobody knows. Not drawn on, just old enough to have thinned by itself. That happens too. The Office isn't wrong about that.",
+        'I collect old metal. These machines are from a war, but nobody remembers who was fighting. It was too long ago.',
       ]),
       npc('siege_route.acier_hunter', 'an acier-hunter', 60, 40, 'knight_male', [
-        "Acier in the engine-hulks. Steel and fighting. The rarest made thing on the road and it hits back. Twice I've seen one. Twice.",
+        "I'm looking for an Acier. It's a Steel and Fighting type, and it's very rare. I've only ever seen two!",
       ]),
       npc('siege_route.provisioner_b', 'a Provision courier, resting', -20, 50, 'suit_male', [
-        "Carrying Forgewall's no to the Comptroller. First no I've ever carried. It's not heavier. I thought it would be heavier.",
+        "I have to tell Comptroller Varn that Forgewall said no. Nobody has ever said no to her before. I'm a bit nervous.",
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['ironcarab', 45], ['glaciarm', 45], ['prismolith', 45]], ['Six years I\'ve stood here and nobody has tried to get past. Go on. Please.'], 2000),
-      doubles(tr('siege_route.engineer', 'Salvage Engineer Rue', 50, -60, 'cowboy_female', [['vysion', 45], ['flowbot', 46], ['trenchtusk', 46]], ['Every hulk here fought for something. Show me what yours fight for.'], 2000)),
+      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['ironcarab', 45], ['glaciarm', 45], ['prismolith', 45]], ["I've been guarding this road for six years, and nobody has ever tried to get past me. Finally, a battle!"], 2000),
+      doubles(tr('siege_route.engineer', 'Salvage Engineer Rue', 50, -60, 'cowboy_female', [['vysion', 45], ['flowbot', 46], ['trenchtusk', 46]], ["I repair these old machines, and my Ewamon help me with the heavy parts. Let's have a double battle!"], 2000)),
     ],
     items: [it('sr1', 30, 70, 'revive'), it('sr2', -80, -60, 'max_ether')],
     lore: [
-      lo('lore_siege_engines', 64, -66, 'The Nameless War', [
-        'These engines fought for something. No record says what. No one drew on it; it thinned by itself, the way the Office says everything does.',
-        'The Office is right that the world forgets on its own. It is wrong that this means it does not matter how fast.',
-        'A war that faded is a war nobody has to have again. A hedge that faded fed no one twice.',
+      lo('lore_siege_engines', 64, -66, 'The Old War Machines', [
+        'These machines were built for a war. Nobody remembers who fought in it, or why.',
+        'The Office has nothing to do with this one. The world has always forgotten things by itself, a little at a time.',
+        'But every time the Office takes the wild Ewamon from a place, the forgetting goes faster.',
       ]),
-      lo('lore_siege_alloylark', 0, 60, 'Rivet and Feather', [
-        'Alloylark nest in the engine-barrels by day; the Held remembers birds in the guns and finds nothing strange in it.',
-        "Steel is the register of the made; Flying, of the released. A made thing that lets go is the Wardens' oldest emblem.",
-        "It is on Sylvane's door at Skyrend. Climb and see.",
+      lo('lore_siege_alloylark', 0, 60, 'The Alloylark Nests', [
+        'By day you can see Alloylark here. They are Steel and Flying types, and they build their nests inside the old guns.',
+        'The Wardens, who keep the records of our world, love them. Their sign is a steel rivet with a feather.',
+        'You can see that sign in Skyrend, at the end of this road.',
       ]),
     ],
     warps: [],
@@ -942,54 +942,54 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_skyrend',
     npcs: [
       npc('skyrend.shrinekeeper', 'Under-keeper Rowan Vane', 20, -20, 'kimono_male', [
-        'Serpyre on the Ascent, thirty held in your device, and the Ascend Badge: then the shrine will show you the upper room.',
+        "I look after the shrine of the Wardens. A Serpyre keeps stealing our lamps! Could you catch one on the Ascent for me?",
       ], {
         react: [
-          { when: 'skyrend:lamps', lines: ["Your line is under Wynn's. I left room for what you do next.", "Sylvane read it. He never asks how fast. He asked me what you did when the wind was against you."] },
-          { when: 'skyrend:bells', lines: ["I was at breakfast. All eight! I've written it down twice, in case one gets wet.", 'The astronomer came out, too. In daylight. Go and see what she wants.'] },
-          { when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] },
+          { when: 'skyrend:lamps', lines: ["Your name is in the bell-book now, right under Wynn's. I've left some room for whatever you do next.", "Sylvane has read it, too. He didn't ask how fast you were. He asked me what you did when the wind was against you."] },
+          { when: 'skyrend:bells', lines: ["You rang all eight bells! I was having breakfast, and I nearly dropped my cup. I've written it in the book twice.", 'The astronomer heard the bells, too, and she came outside. Go and talk to her. She wants to ask you something.'] },
+          { when: 'saw_star_counts', lines: ["You've seen the star maps now. Every one of them has fewer stars than the one before. That's why the Wardens never stop counting."] },
         ],
       }),
       npc('skyrend.astronomer', 'an astronomer', -10, -30, 'starcounter', [
-        'I have charted the sky since I was a girl. Fewer stars each year. Slow, then faster. The Office says natural. I say: natural, and.',
+        "I've counted the stars since I was a girl. There are fewer every year, and it goes faster and faster. I'm worried.",
       ], {
         react: [
-          { when: 'skyrend:lamps', lines: ['Chart three hundred and one. Eight more points than chart three hundred. It has never gone that way before.', "I know perfectly well what they are. I've been up a ladder to one. I counted them anyway."] },
-          { when: 'skyrend:oil', lines: ["Seven, then the great one, before the first wick burns down. Two and a half minutes. I've timed it. I time everything."] },
+          { when: 'skyrend:lamps', lines: ['This is my new star map, number 301. It has eight more lights than the last one! That has never happened before.', "I know, I know, they're only the lamps you lit on the poles. I counted them anyway. It made me so happy!"] },
+          { when: 'skyrend:oil', lines: ['Light the seven lamps round the edge first, then the big one in the middle. You have two and a half minutes, so fly fast!'] },
         ],
       }),
       npc('skyrend.roost_keeper', 'a roost-keeper', 30, 20, 'cowboy_male', [
-        'Scalewisp on the cliffs, glacifang after dark. Dragons are the register of things that were certain from the start. Nothing up here was ever a cub.',
-        "I'll drill a move into anything that can fly or fight for it. Three thousand, paid up front.",
+        "I look after the Ewamon that sleep on these cliffs. You'll always find Scalewisp here, and Glacifang when it's dark.",
+        'I can teach a new move to any Ewamon that can fly or fight. It costs 3,000 for each move.',
       ], {
         tutor: ['Brave Bird', 'Sky Pierce', 'Dragon Rush', 'Double Edge'],
         react: [
-          { when: 'skyrend:downwind', lines: ["Faster than me. I've told everybody it was the bird. It was not the bird.", "Three thousand for a move, still. I've a reputation to buy back."] },
-          { when: 'skyrend:lamps', lines: ["Forty-one seconds, that's mine. I flew it with the socks on, so nobody heard. Go on, beat it.", 'And I still teach. Three thousand a move, to anything that can fly or fight for it.'] },
-          { when: 'skyrend:wool', lines: ["She's saddled. She's saddled every morning. The perch is right there.", "With the wind you're half as fast again. It swings round every seven seconds. When it's against you, go across it, or go up."] },
+          { when: 'skyrend:downwind', lines: ["You were faster than me! I've told everybody that it was because of the bird. That's not true. You're just really good.", 'I still teach moves, for 3,000 each.'] },
+          { when: 'skyrend:lamps', lines: ['My best time round the bells is forty-one seconds. Nobody heard me, because the bells still had socks on. Can you beat me?', 'I still teach moves, too. It costs 3,000 for each move, for any Ewamon that can fly or fight.'] },
+          { when: 'skyrend:wool', lines: ['The bird is ready for you! Go to the perch next to me when you want to fly up to the bells.', "You fly much faster with the wind behind you. It turns every seven seconds. If it's against you, fly across it, or go higher."] },
         ],
       }),
       npc('skyrend.pilgrim', 'a Warden pilgrim', -20, 20, 'kimono_male', [
-        "The Wardens hold no office and want none. They counted the sky for three hundred years and built twelve devices. That's their whole answer to the Provision. It's a slow answer.",
+        "I came here to visit the Wardens. They've counted the stars for three hundred years, and the Dexes were their idea. Wynn built them.",
       ], {
         react: [
-          { when: 'skyrend:lamps', lines: ['I walked up here for the silence. Now I know what time it is all night. I may stay another month.'] },
-          { when: 'skyrend:bells', lines: ["I've been here nine weeks and I thought those were hats."] },
+          { when: 'skyrend:lamps', lines: ["I came up here because it was so quiet. Now there are bells and lamps, and I love it! I'm staying another month."] },
+          { when: 'skyrend:bells', lines: ["I've been here for nine weeks. The bells had socks on, so I thought they were hats!"] },
         ],
       }),
     ],
     trainers: [],
     items: [it('sk1', 18, -18, 'hyper_potion', 2), it('sk2', -34, -34, 'full_heal', 2)],
     lore: [
-      lo('lore_skyrend_charts', 24, -26, 'Three Hundred Years', [
-        'Chart 1: the sky as it was. Chart 300: the sky as it is. Count the points if you doubt.',
-        'The loss is old, slow and natural. The Wardens have never said otherwise, and neither has the Office.',
-        'The loss steepens in Yr 0 of the Office. The Wardens have said this. The Office has not.',
+      lo('lore_skyrend_charts', 24, -26, 'Three Hundred Star Maps', [
+        'The Wardens have drawn a map of the night sky every year, for three hundred years. All those maps are kept here.',
+        'Every map has fewer stars than the one before it. That is how we know that the world is slowly fading.',
+        'Since the Office of Provision began, forty-one years ago, the stars have been disappearing much faster.',
       ]),
-      lo('lore_skyrend_emblem', 16, -24, 'Rivet and Feather', [
-        "A made thing that lets go. The Wardens' mark since before counting.",
-        'We hold records, not power. A record is a made thing. It must let go of the thing it records or it becomes a cage.',
-        'The Attestor is a record. It holds without owning. That is the difference between it and a ledger.',
+      lo('lore_skyrend_emblem', 16, -24, 'The Sign of the Wardens', [
+        'The Wardens keep the records of this world. They write things down, so that nobody can forget them.',
+        'Their sign is a rivet and a feather. The rivet stands for something that stays. The feather stands for something that is free.',
+        'A Dex is made in the same way: it remembers an Ewamon for ever, and it does not hurt it.',
       ]),
     ],
     warps: [],
@@ -1016,34 +1016,34 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_ascent_route',
     npcs: [
       npc('ascent_route.guide', 'a mountain guide', -60, 10, 'cowboy_male', [
-        "Serpyre high up, budwing in the meadows, blizzhowl after dark. Don't fight a serpyre tired.",
+        "Budwing live in the meadows here, and Blizzhowl come out at night. Heal your team before you battle a Serpyre: they're strong!",
       ]),
       npc('ascent_route.hermit', 'a hermit', 30, -50, 'old_classy_male', [
-        'Came up here to be forgotten. Turns out the Held remembers hermits very clearly. Something about the silence.',
+        "I came to live up here because I wanted everybody to forget me. It didn't work. People climb the whole mountain just to look at me!",
       ], {
-        react: [{ when: 'act3_started', lines: ["Thirty days, the Comptroller says. To make the world not need remembering. I came up here for that and it's the loneliest thing there is."] }],
+        react: [{ when: 'act3_started', lines: ["Varn wants a world where nobody has to remember anybody. I tried that up here, all alone. Believe me, it's awful."] }],
       }),
       npc('ascent_route.cirque_watcher', 'a cirque-watcher', -70, -70, 'kimono_male', [
-        'Every step on this climb was cut by hand. Nobody wrote down whose. The cirque is where the cutting started.',
+        'People cut every step of this path by hand, long ago. They started right here. Nobody knows their names any more.',
       ], {
-        react: [{ when: 'holds_loosed', lines: ['Something big sits in the cirque now. When a climber drops a stone, it puts it back where it was cut from.'] }],
+        react: [{ when: 'holds_loosed', lines: ["There's something huge up here now! When a climber knocks a stone loose, it picks it up and puts it back in its place."] }],
       }),
     ],
     trainers: [
-      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['rexaloft', 48], ['florasage', 49], ['abyssrake', 49]], ['Few climb this high. Most of them ask to sit down first. Do you?'], 2600)),
-      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Signe', 50, 30, 'kimono_male', [['dunescale', 49], ['blizzraak', 49], ['galeforth', 49]], ['The shrine above is older than counting. Prove you can count.'], 2600),
+      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['rexaloft', 48], ['florasage', 49], ['abyssrake', 49]], ['You climbed all the way up here? Well done! Do you still have the energy for a double battle?'], 2600)),
+      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Signe', 50, 30, 'kimono_male', [['dunescale', 49], ['blizzraak', 49], ['galeforth', 49]], ["I'm walking to the Eclipse Shrine, just like you. Let's battle on the way, that keeps us warm!"], 2600),
     ],
     items: [it('ac1', 30, 70, 'full_heal', 3), it('ac2', -60, 80, 'revive', 2)],
     lore: [
-      lo('lore_ascent_thin_air', 70, -30, 'Thin Air', [
-        'The Held is thin up here not because it was drawn but because it was never thick. Few people; few memories; a sky and a mountain.',
-        'This is what a place looks like when it has always been nearly forgotten and is at peace with it.',
-        'It is not the same as a settled Seam. Learn the difference by standing in both.',
+      lo('lore_ascent_thin_air', 70, -30, 'Why It Is So Quiet Up Here', [
+        'Hardly anybody has ever lived on this mountain. There is not much here to remember, so it has always been a quiet place.',
+        'The Office has never taken any Ewamon from the Ascent. This is simply what the mountain is like.',
+        'A place that the Office has emptied looks very different. There everything is grey, even the leaves.',
       ]),
-      lo('lore_ascent_cirque', -86, -86, 'What the Hands Cut', [
-        'The steps of the Ascent were cut by hand before anyone had a word for cutting. The hands are remembered. The names are not.',
-        'Singular. Nil tenure. The Office has never drawn on a deed; there is no column for one.',
-        'It answers whoever saw the name held. Be there when it is.',
+      lo('lore_ascent_cirque', -86, -86, 'The Oldest Steps', [
+        'People cut these steps into the rock by hand. That was so long ago that they did not even have a word for it yet.',
+        'The legendary Ewamon Titanox is the memory of that work: the very first thing that anybody ever did.',
+        'Nobody alive has ever seen Titanox. If it ever comes back, it will be here.',
       ]),
     ],
     warps: [],
@@ -1070,37 +1070,37 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_solenne',
     npcs: [
       npc('solenne.comptroller_varn', 'Comptroller Odile Varn', -3.5, -22.5, 'old_classy_female', [
-        'I have never asked you to trust me. I have asked you to read.',
-        'Thirty days.',
+        'I do not ask you to trust me. I only ask you to read our book, and then to think about it.',
+        'I have something important to tell the whole city today. Please stay and listen.',
       ], { when: 'badge:ascend', until: 'act3_started' }),
-      npc('solenne.clerk_of_hall', 'the Clerk of the Hall', -8, -22, 'suit_male', ["The ledger's here. Anyone may read it. Nobody does."], {
+      npc('solenne.clerk_of_hall', 'the Clerk of the Hall', -8, -22, 'suit_male', ["The Office's book is in this hall. Everybody may read it, but nobody ever does. I've stood next to it for years, and I'm quite bored."], {
         react: [
-          { when: 'name_held', lines: ['Solenne. Solenne! I said it to the doorman four times. He said it back four times.'] },
-          { when: 'saw_capital_thinning', lines: ["The, the... I've lived here fifty years."] },
+          { when: 'name_held', lines: ['Solenne! This city is called Solenne! I said it to the doorman four times, and he said it back to me four times!'] },
+          { when: 'saw_capital_thinning', lines: ["I still can't remember what this city is called. I've lived here for fifty years! Please go to Warden Kirei, in the League Hall."] },
         ],
       }),
-      npc('solenne.bursar_quill', 'Bursar Elias Quill', 3.5, -22.5, 'suit_male', ["I've added a column.", 'Costs that appear on paper get argued about.'], { when: 'name_held' }),
+      npc('solenne.bursar_quill', 'Bursar Elias Quill', 3.5, -22.5, 'suit_male', ["I've added a new column to our book. It shows which Ewamon are saved in a Dex, and who saved them.", "When people can read what something costs, they talk about it first. They have already argued about it twice today. I'm so glad!"], { when: 'name_held' }),
       npc('solenne.hospital_nurse', 'a nurse at the Provision Hospital', 34, 20, 'doctor_female_young', [
-        "Dispensary's stocked. Always has been. I've worked here twenty years.",
+        "This is the hospital of the Office. In twenty years, we've never run out of medicine. I never asked where it comes from.",
       ], {
-        react: [{ when: 'sable_turned', lines: ["Teo's bed is paid a different way now. Some Warden. He doesn't know and I'm not telling him; he's twelve."] }],
+        react: [{ when: 'sable_turned', lines: ["The Wardens pay for Teo's bed now, not the Office. I haven't told him yet. He's only twelve, and he has enough to worry about."] }],
       }),
       npc('solenne.granary_clerk', 'a granary clerk', -30, 20, 'casual_male', [
-        "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm... I'd like to know what it cost. That's all. I'd like the number.",
+        "I work with the grain. We've had eleven bad harvests since the Grey Year, and nobody went hungry. I just wish I knew what it cost.",
       ]),
     ],
     trainers: [],
     items: [it('so1', 40, -40, 'max_revive'), it('so2', -40, 40, 'star_piece')],
     lore: [
-      lo('lore_solenne_greyyear', -14, -36, 'District Rolls, Grey Year', [
-        "'Mirevale district: 612 marked likely. Saltmourn: 890. Solenne inner: 1,400 …' The clerk who kept this roll was O. Marle.",
-        "'Twelfth of Winter. The lens. I have done a thing and the sacks are full. I will do it again tomorrow and write both down.'",
-        'He wrote both down. Every Comptroller since has. Read the second column.',
+      lo('lore_solenne_greyyear', -14, -36, 'The Grey Year', [
+        'Forty-one years ago nothing would grow, and four thousand one hundred people starved. All their names are on this wall.',
+        "A clerk, Oswin Marle, wrote: 'I put a wild Ewamon under the great lens, and the next morning my grain sacks were full. I will do it again.'",
+        'That is how he saved this city, and how the Office of Provision began. He also wrote down every Ewamon he took. The Office still does.',
       ]),
-      lo('lore_solenne_lectern', -7, -20, 'The Public Ledger', [
-        'Working copy at the Observatory; this copy monthly by courier. 1,400 pages. Two columns.',
-        'Anyone may read. Register notation on the draw side: species, place, count.',
-        'Hardly anyone can read it. Twelve carry devices; the rest are Wardens, or they wrote it.',
+      lo('lore_solenne_lectern', -7, -20, "The Office's Book", [
+        'In this book the Office writes down everything it has made for the towns, and which wild Ewamon it used for that.',
+        'Everybody may read it. But the costs are written in old signs, and almost nobody can read those.',
+        'A Dex uses the same signs. If you have one, you can read the whole book.',
       ]),
     ],
     warps: [],
@@ -1130,29 +1130,29 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'ascend',
     encounterTable: 'enc_eclipse_shrine',
     npcs: [
-      npc('eclipse_shrine.shrinekeeper', 'the Shrinekeeper', 0, -60, 'kimono_male', ['Come back when you have a hundred.'], {
+      npc('eclipse_shrine.shrinekeeper', 'the Shrinekeeper', 0, -60, 'kimono_male', ["Come back when you're the Champion and have caught a hundred Ewamon. Then Noxmyth may show itself to you."], {
         when: 'badge:ascend',
-        react: [{ when: 'mythical_night', lines: ['It came to be counted. Three hundred years. You were the one it counted for.'] }],
+        react: [{ when: 'mythical_night', lines: ["Noxmyth came! For the first time in three hundred years, and it came to you! I'll never forget that night."] }],
       }),
       npc('eclipse_shrine.night_warden', 'a night-warden', -30, -20, 'ninja_male', [
-        "Look up. That's the sky as it was. The Wardens keep it here so someone remembers what the count started at.",
+        'Look up! Above this shrine you can still see all the stars from three hundred years ago. Everywhere else, many of them are gone.',
       ]),
       npc('eclipse_shrine.pilgrim', 'a pilgrim', 30, 20, 'kimono_male', [
-        'Malice and devourest after dark. They sit on the steps and wait for somebody to be sad. I tell them jokes.',
+        'After dark there are malice and Devourest here. They like it when people are sad, so I tell them jokes. It really helps!',
       ]),
     ],
     trainers: [],
     items: [it('es1', -40, 40, 'hyper_potion', 2), it('es2', 50, -30, 'revive')],
     lore: [
-      lo('lore_eclipse_firstnight', 6, -66, 'The First Night', [
-        'Before there was a morning there was a dark to have it against. The Held remembers that dark as a single thing and calls it nothing; the Wardens called it Noxmyth.',
-        'The register of the refused is Dark, and yet the first night refused nothing. It simply came first.',
-        'It is counted here. It comes to be counted by whoever has counted most.',
+      lo('lore_eclipse_firstnight', 6, -66, 'The Shrine of the First Night', [
+        'This shrine was built for Noxmyth, the memory of the very first night. It is one of the oldest Ewamon in the world.',
+        'Noxmyth is a Cosmic and Dark type. Nobody has seen it for three hundred years.',
+        'It only comes to a Champion who has caught at least a hundred Ewamon.',
       ]),
-      lo('lore_eclipse_oldsky', -50, 50, 'Chart One', [
-        'The sky above this altar is drawn as it was on the first chart. Stand here and look up and you are seeing three hundred years ago.',
-        'Then walk to Skyrend and look up again.',
-        'That difference is the whole argument, and both sides agree on it.',
+      lo('lore_eclipse_oldsky', -50, 50, 'The Sky of Three Hundred Years Ago', [
+        'Look up. Above this shrine you can still see every star that was there three hundred years ago.',
+        'Then go to Skyrend and look up again. Many of those stars are gone there.',
+        'The world is slowly being forgotten. Here you can see how much is already missing.',
       ]),
     ],
     warps: [],
@@ -1182,43 +1182,43 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'wraith',
     encounterTable: 'enc_umbral_observatory',
     npcs: [
-      npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ['Mind the ink, please. In a ledger a blot counts as a number.'], {
+      npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ['Please be careful with the ink. One drop in the wrong place, and people will read a wrong number in our book.'], {
         when: 'observatory_open',
         until: 'name_held',
         react: [
-          { when: 'holds_loosed', lines: ["There's something at the great lens. It isn't in any column. I've checked every column twice."] },
-          { when: 'spire_confronted', lines: ["She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'."] },
+          { when: 'holds_loosed', lines: ["There is an enormous Ewamon at the great lens. We didn't bring it here. I have checked our book twice."] },
+          { when: 'spire_confronted', lines: ["The Comptroller could not take the world's true name. She asked me who else knows it. I keep the book, and even I don't know."] },
         ],
       }),
-      npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Do read on. Almost nobody gets past page twelve.'], {
+      npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Please, go on reading. Hardly anybody ever opens this book, and I would like to know what you think of it.'], {
         when: 'saw_holding',
         until: 'act3_started',
-        react: [{ when: 'sable_turned', lines: ["The Junior Assessor has resigned. On the ledger. I've left the token where it lies; it's a record."] }],
+        react: [{ when: 'sable_turned', lines: ['Sable has quit. They left their badge on our book. I will let it lie there, because this should not be forgotten.'] }],
       }),
-      npc('umbral_observatory.sable', 'Sable', 10, -44, 'casual2_male', ["Don't wait for me. I'm still reading."], { when: 'ledger_read', until: 'escorted_out' }),
-      npc('umbral_observatory.assessor_reeve', 'Assessor Tamsin Reeve', -10, 0, 'doctor_female_young', ["You know the way out. I'd walk you, but I lost."], {
+      npc('umbral_observatory.sable', 'Sable', 10, -44, 'casual2_male', ['You go on without me. I want to read what else I helped them do.'], { when: 'ledger_read', until: 'escorted_out' }),
+      npc('umbral_observatory.assessor_reeve', 'Assessor Tamsin Reeve', -10, 0, 'doctor_female_young', ['The door is over there! I was supposed to throw you out, but you beat me. So take your time.'], {
         when: 'sable_turned',
-        react: [{ when: 'new_column', lines: ["Attested. It's a good word. Quill's. I've started asking, at the Seams. Nobody's ever asked before."] }],
+        react: [{ when: 'new_column', lines: ['We have a new rule: before we take any wild Ewamon, I go and ask the people who live there. Nobody ever did that before. I like it!'] }],
       }),
       npc('umbral_observatory.aonred_keeper', 'a lens-technician', 40, -20, 'casual2_female', [
-        "Darkone under the lens comes out certain. Aonred or darkyon, depending what it was watched doing. We let a few go. Quill says a memory we made certain isn't ours to spend.",
+        'Sometimes a Darkone turns into an Aonred or a Darkyon under our lens. We let those go. You can meet them outside at night.',
       ]),
     ],
     trainers: [
-      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["Don't go easy on me. I'd know."], 2500, null),
-      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 35], ['fedoraith', 36], ['toxshade', 36], ['glaciarm', 35], ['aonred', 39]], ['The way out is behind me. Do try.'], 2500, null)),
+      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["Please don't hold back. I don't deserve it."], 2500, null),
+      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 35], ['fedoraith', 36], ['toxshade', 36], ['glaciarm', 35], ['aonred', 39]], ['The door is right behind me. So come on, show me what you can do!'], 2500, null)),
     ],
     items: [it('uo1', -40, 40, 'dusk_orb', 2), it('uo2', 50, 50, 'phantom_orb', 2)],
     lore: [
-      lo('lore_observatory_form', -6, -56, 'The Form', [
-        "'Let it have been that...' The Bursar names the purchase in the charter's words and the substrate re-remembers.",
-        "The draw is stated first, aloud, so that the room hears what it costs. Marle's rule. No Bursar has ever skipped it.",
-        'A mile west a woman hears every word through her window. The Office has known this since Yr 12 and has never drawn on her.',
+      lo('lore_observatory_form', -6, -56, 'How the Great Lens Works', [
+        'We put a wild Ewamon under this lens, and it comes apart. Then we say out loud what the world should remember instead.',
+        'That can be a harbour, or two hundred sacks of grain. The next morning it is there, and people think it was always there.',
+        'First we read out which Ewamon we have taken. That is a rule of Oswin Marle, who started the Office, and we always follow it.',
       ]),
-      lo('lore_observatory_ledger_line', 6, -56, 'Yr 38, 14th of Fall', [
-        'PROVISIONED: Marrowdig: relief of the Deep Cut cave-in; 61 recovered; shaft restored.',
-        'DRAWN AGAINST: mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9 (tenure high; Seam never drawn before).',
-        'Below, in a different hand, a brass token pressed into the paper hard enough to dent it.',
+      lo('lore_observatory_ledger_line', 6, -56, "A Page from the Office's Book", [
+        'What we made, three years ago: we saved sixty-one miners in Marrowdig and repaired their mine.',
+        'What it cost: wild Ewamon from Mire Route. 22 Seedrift, 31 Mossling, 4 Bloomsprite, 19 Smellduck and 9 Resilian.',
+        '(The second part is written in old signs. You can only read it because your Dex uses them, too.)',
       ]),
     ],
     warps: [{ id: 'umbral_observatory.stair', x: 0, z: 30, toX: 0, toZ: -40, label: 'The stair to the lens room' }],
@@ -1248,35 +1248,35 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'ascend',
     encounterTable: 'enc_celestial_spire',
     npcs: [
-      npc('celestial_spire.comptroller_varn', 'Comptroller Odile Varn', 0, -60, 'old_classy_female', ["I'd rather nobody stood there.", 'Who has the name.'], {
+      npc('celestial_spire.comptroller_varn', 'Comptroller Odile Varn', 0, -60, 'old_classy_female', ['Please go back down. I would rather do this alone.', "I'm doing this so that nobody ever has to go hungry again."], {
         when: 'act3_started',
         until: 'spire_confronted',
       }),
-      npc('celestial_spire.wynn', 'Prof. Wynn', -10, -50, 'old_classy_female', ["She left the lens. Dark. I'll not touch it; I've touched enough of them."], {
+      npc('celestial_spire.wynn', 'Prof. Wynn', -10, -50, 'old_classy_female', ["Varn left her lens behind, and it doesn't work any more. I'm not touching it. I used to work with lenses like that, and I'm ashamed of it."], {
         when: 'spire_confronted',
-        react: [{ when: 'mythical_morning', lines: ['The first morning. In your device. I sent a child up a road with one partner and a meter reading. Look what you held.'] }],
+        react: [{ when: 'mythical_morning', lines: ["You have Lumyth, the memory of the first morning! When I gave you that Dex, you had one single Ewamon. I'm so proud of you."] }],
       }),
       npc('celestial_spire.sable', 'Sable', 10, -50, 'casual2_male', [
-        "Teo's coming out in the spring. Not cured. Better. The Warden pays and doesn't ask for anything and I keep waiting for her to.",
+        "Teo can leave the hospital in the spring! He isn't cured, but he's much better. The Wardens pay for it, and they want nothing back.",
       ], { when: 'spire_confronted' }),
       npc('celestial_spire.keeper', 'the Spire-keeper', -30, 30, 'kimono_male', [
-        'The first morning was counted here, once, three hundred years ago. It comes to whoever has counted most. Not to be owned. To be counted again.',
+        'Lumyth was seen here once, three hundred years ago. Catch 120 Ewamon and get Noxmyth first, and then it may come to you.',
       ]),
     ],
     trainers: [
-      majinBand(tr('varn_spire', 'Comptroller Odile Varn', 0, -56, 'old_classy_female', [['velvetomb', 47], ['necrogeist', 50], ['glaciarm', 46], ['rivetalon', 48], ['aonred', 50]], ["Stand there anyway, if you must; I've never once asked anyone to leave a room they'd read their way into."], 6000, null)),
+      majinBand(tr('varn_spire', 'Comptroller Odile Varn', 0, -56, 'old_classy_female', [['velvetomb', 47], ['necrogeist', 50], ['glaciarm', 46], ['rivetalon', 48], ['aonred', 50]], ["I'm sorry that it has to be a battle. But I won't hold back."], 6000, null)),
     ],
     items: [it('cs1', 40, 30, 'max_revive'), it('cs2', -50, 40, 'full_restore')],
     lore: [
-      lo('lore_spire_firstmorning', 6, -66, 'The First Morning', [
-        'Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth.',
-        'The register of wonder is Fairy, and yet the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it.',
-        'It comes to be counted last of all. A holder with everything else is the only one it trusts.',
+      lo('lore_spire_firstmorning', 6, -66, 'The Place of the First Morning', [
+        'Lumyth is the memory of the very first morning, when there was light for the first time. It is a Cosmic and Psychic type.',
+        'The Wardens saw it here once, three hundred years ago. Nobody has seen it since.',
+        'It only comes to a trainer who already has Noxmyth and who has caught at least 120 Ewamon.',
       ]),
-      lo('lore_spire_vigil', 30, 50, 'The Vigil', [
-        'We do not worship the light; worship asks only for your knees. We keep a record, which asks for your whole life and gives you a number.',
-        'If you climbed to kneel, climb down. If you climbed to count: sit. The count is long.',
-        'The Comptroller climbed to end the counting. That was the one thing this stair was never for.',
+      lo('lore_spire_vigil', 30, 50, 'The Watch on the Spire', [
+        'The Wardens come up here to count the stars. From this high up you can see all of them.',
+        'They do not pray here. They write down what they see, so that it cannot be forgotten.',
+        'You are welcome to sit down and count with them. It takes all night, so bring a warm coat.',
       ]),
     ],
     warps: [],
@@ -1306,30 +1306,30 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'ascend',
     encounterTable: 'enc_the_rift',
     npcs: [
-      npc('the_rift.wynn', 'Prof. Wynn', -8, 50, 'old_classy_female', ['This is what she was buying.'], {
+      npc('the_rift.wynn', 'Prof. Wynn', -8, 50, 'old_classy_female', ["If Varn had taken the world's true name, everything would have looked like this one day. I'm so glad you stopped her."], {
         when: 'name_held',
-        react: [{ when: 'leg_voidraxis', lines: ["You looked at it and remembered its face. Your device has an entry for a thing that was here before entries. I don't know what that means. I'd like to find out with you."] }],
+        react: [{ when: 'leg_voidraxis', lines: ["That was Voidraxis! It's older than the world, and everybody who saw it forgot its face. But your Dex remembers it. That's incredible!"] }],
       }),
       npc('the_rift.sable', 'Sable', 8, 50, 'casual2_male', [
-        "Your device can't file it under anything.",
-        "Don't go down to the edge. …Or do. You're the one who held a city's name. Maybe the before is afraid of you.",
+        "There's something huge down there. Your Dex has no idea what it is, and neither do I!",
+        "Be careful at the edge, okay? But if anybody can handle that thing, it's you.",
       ], { when: 'name_held' }),
       npc('the_rift.rift_watch', 'a Warden rift-watch', -30, -30, 'ninja_male', [
-        "We post a watch here in shifts. Nothing to do but count. The count here is always nought. That's the job: to notice when it isn't.",
+        "I'm a Warden. One of us always stands guard here and looks into the dark. If anything comes out of it, we warn everybody.",
       ], { when: 'name_held' }),
     ],
     trainers: [],
     items: [it('rf1', -40, 20, 'aether_orb'), it('rf2', 50, -20, 'big_nugget')],
     lore: [
-      lo('lore_rift_floor', 0, 60, 'The Floor', [
-        'Before the first morning and the first night there was this: nothing to remember and nothing remembering.',
-        'It means no harm. It is older than meaning anything. The Held is the latecomer; this is what it is held against.',
-        'Everything the Office ever settled was a step toward here. Everything the Attestors ever held was a step back from it. Neither side had seen the floor. Now one has.',
+      lo('lore_rift_floor', 0, 60, 'The Edge of the World', [
+        'The world ends here. There is no colour and no sound, because there is nothing here that anybody remembers.',
+        'Before the very first morning, everything looked like this.',
+        'Every time a place is forgotten, the world becomes a little more like the Rift. Every Ewamon in a Dex helps to stop that.',
       ]),
       lo('lore_rift_before', 0, 74, 'Voidraxis', [
-        'The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start.',
-        'No trainer who has seen its face has remembered it, until an Attestor, which remembers for them.',
-        'It waits at the edge for the kind of holder who has held everything else. It does not want anything. It has never wanted. Wanting came with the morning.',
+        'Voidraxis is older than the world itself. It is a legendary Ewamon, a Cosmic and Dragon type.',
+        'Everybody who has seen it forgot straight away what it looks like. Only a Dex can remember its face.',
+        'It waits here, at the edge of the world, and it shows itself to the Champion.',
       ]),
     ],
     warps: [],
@@ -1359,41 +1359,41 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('ewa_utopia.warden', 'Reserve Warden Halvard', -12, 334, 'cowboy_female', [
-        "Welcome to Ewa Utopia. Professor Wynn's reserve: nothing here has ever been drawn, so everything here is whole.",
-        "They roam free. Some will run, some will come and look at you, and some will charge. Keep your eyes up.",
-        "The deeper you go, the stronger they get. North is the Thunderhead; past it, the Skywell. Mind the bridges.",
+        "Welcome to Ewa Utopia, Professor Wynn's nature reserve! The Office has never taken any Ewamon here, so nothing has gone grey.",
+        'The Ewamon walk around freely. Some run away, some come to look at you, and some attack. So keep your eyes open!',
+        'The further you go in, the stronger they get. The strongest ones live in the far north. And be careful on the bridges!',
       ]),
       npc('ewa_utopia.researcher', 'a reserve researcher', -34, 150, 'suit_male', [
-        "I count herds for the professor. Yesterday a whole family of them walked the causeway like they owned it. They do.",
-        "Things evolve out here on their own. Nobody watches it happen. It happens anyway.",
+        'I count the herds here for Professor Wynn. Yesterday a whole family walked over the causeway, right past me. It was wonderful!',
+        "Ewamon evolve here all by themselves, out in the wild. So you can meet kinds here that you won't see on the roads.",
       ]),
       npc('ewa_utopia.camper', 'a camper at the ash camp', 240, 52, 'viking_male', [
-        "Don't stand downwind of the river. It's lava. I know it looks like a river. It's lava.",
+        "Don't put your feet in that river. It's lava! I tried it with one boot, and now I only have one boot.",
       ]),
       npc('ewa_utopia.frost_guide', 'a frost guide', -198, -118, 'old_classy_male', [
-        "The melt runs from the glacier through the gorge to the lake. Follow the water and you never get lost. Follow the hail and you do.",
+        'The water runs from the glacier through the gorge, all the way to the lake. If you get lost, just follow it down.',
       ]),
       // the fan campers: each camps by the landmark of the legend they grew up on (data/utopia.ts UTOPIA_LANDMARKS)
       npc('ewa_utopia.hermit', 'Hermit Goro', 136, 270, 'kimono_male', [
-        "I train in that pod at ten times my weight. Some days I lift the pod. Most days the pod lifts me.",
-        "There are seven stones out here, little amber suns with stars inside. Find them all and the reserve owes you a wish.",
-        "One of them sits on the Heart Isle. One in the Grove's shadow. Where the rest are, ask your feet.",
+        'I train inside that pod. It makes me ten times as heavy, so even standing up is hard work. I love it!',
+        'There are seven star stones hidden in this reserve. They look like little orange suns. If you find all seven, you may make a wish!',
+        "One of them is on the Heart Isle, in the lake. Another one is far up north, near the Starlit Grove. You'll have to find the others yourself.",
       ]),
       npc('ewa_utopia.sailor', 'Sailor Rubio', 28, 136, 'pirate_male', [
-        "That figurehead? A sun-lion. Smiling, like the captain who wore that hat. I'll be king of this lake one day. Or at least of the causeway.",
-        "Meat on the fire, a hat on the lion, and the whole lake to the north. What more does a crew want?",
+        "That lion was on the front of a famous ship. One day I'll have a ship like that, and then I'll be king of this whole lake!",
+        "I've got meat on the fire and a lake full of Water types right in front of me. What more do you need?",
       ]),
       npc('ewa_utopia.noodle_chef', 'Noodle-maker Jiro', -240, -108, 'old_classy_male', [
-        "Nine tails round one seal, and a bowl of noodles for whoever sits a while. The fox in the stone likes the smell, I'm sure of it.",
-        'Everybody pays. The strong ones pay twice, because they always eat twice.',
+        'I make noodles here, next to the big stone with the fox on it. Sit down and have a bowl. You look hungry!',
+        'Everybody pays for one bowl. Strong trainers always pay for two, because they always eat two!',
       ]),
       npc('ewa_utopia.blade_keeper', 'Blade-keeper Shiro', 286, 96, 'ninja_male', [
-        "Nobody pulls that cleaver out. Something with a white mask comes for it at night, and it fights like it has two souls.",
-        "By day a sword-collector of a creature prowls round it. It wants the blade. So does everyone.",
+        "Nobody can pull that giant sword out of the hill. At night a Hollowmane comes here to try. It wears a white mask, and it's very strong!",
+        'By day you can sometimes see an Acier here. It wants the sword, too. Everybody wants that sword!',
       ]),
       npc('ewa_utopia.android_scholar', 'Dr. Vey', -80, 300, 'suit_male', [
-        "A synthetic mind, buried to the brow, and a gem that still hums. It chose a side once. Look across the lake: the other choice built a throne.",
-        "Raise yours honest and it might answer you here by day. Raise it ruthless and it waits on the throne by night.",
+        'I study machines that can think. This big one was good to people until it broke down. By day you may see a Vysion near it.',
+        'If you treat a Cryptorb well, it becomes a Vysion. If not, it becomes an Ultraze. Those come at night, to the throne beyond the lake.',
       ]),
     ],
     trainers: [],
@@ -1402,15 +1402,15 @@ const BASE_ZONES: readonly ZoneDef[] = [
       it('eu4', -208, -176, 'prism_orb'), it('eu5', 70, -270, 'aether_orb'),
     ],
     lore: [
-      lo('lore_utopia_charter', 8, 352, 'The Reserve', [
-        'Ewa Utopia. Held by the Wardens on behalf of no one. Professor Wynn, keeper.',
-        'Nothing within these walls has been drawn, leased, counted for sale or settled. Everything here is remembered whole.',
-        'Walk softly. Catch fairly. Leave the land as you found it: certain of itself.',
+      lo('lore_utopia_charter', 8, 352, 'Ewa Utopia, Nature Reserve', [
+        'Prof. Wynn and the Wardens look after this land together. All Ewamon live free here.',
+        'The Office of Provision has never taken any Ewamon from here, so nothing has faded. All the colours are still as they should be.',
+        'You may catch Ewamon here. Please be careful with the land, and take your rubbish home.',
       ]),
-      lo('lore_utopia_wynn', -5, 30, 'The Heart Isle', [
-        'I came here to find out what a creature is when nobody has taken anything from it. (W.)',
-        'The answer, so far: more. It takes up more room, and it looks back at you for longer.',
-        'If you are reading this, you found the isle. Sit down a while. I usually bring sandwiches.',
+      lo('lore_utopia_wynn', -5, 30, 'A Note from Prof. Wynn', [
+        'I come to this island to find out how Ewamon live when nobody takes them away.',
+        'They are braver here than anywhere else. They walk right up to you and look at you for a long time.',
+        'You have found my favourite spot! Sit down for a while. I usually bring sandwiches.',
       ]),
     ],
     warps: [],

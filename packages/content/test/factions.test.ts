@@ -14,10 +14,10 @@ describe('Majin vs Tenjin seasons', () => {
   });
 
   it('the Chronicle names the winner and the score, or a level or empty season', () => {
-    expect(chronicleLine(2, 'tenjin', { majin: 40, tenjin: 52 })).toMatch(/^Season 2: the Tenjin held the sky, 52 to 40\. .*gold sky/);
-    expect(chronicleLine(3, 'majin', { majin: 61, tenjin: 12 })).toMatch(/^Season 3: the Majin held the sky, 61 to 12\. .*red sky/);
-    expect(chronicleLine(4, null, { majin: 0, tenjin: 0 })).toBe('Season 4: no side took the field. The sky over Solenne stayed its own.');
-    expect(chronicleLine(5, null, { majin: 7, tenjin: 7 })).toMatch(/ended level at 7/);
+    expect(chronicleLine(2, 'tenjin', { majin: 40, tenjin: 52 })).toMatch(/^Season 2: the Tenjin won, 52 to 40\. .*sky over Solenne turned gold/);
+    expect(chronicleLine(3, 'majin', { majin: 61, tenjin: 12 })).toMatch(/^Season 3: the Majin won, 61 to 12\. .*sky over Solenne turned red/);
+    expect(chronicleLine(4, null, { majin: 0, tenjin: 0 })).toBe('Season 4: nobody earned any points, so the sky over Solenne did not change.');
+    expect(chronicleLine(5, null, { majin: 7, tenjin: 7 })).toMatch(/both ended with 7 points/);
   });
 
   it('two sides, each with a name, a motto and a creed; deeds are worth points', () => {

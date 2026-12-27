@@ -26,7 +26,7 @@ describe('the arguments', () => {
     const voices = loadVoices();
     const script = collectScript(voices);
     expect(selectLines(script, voices, ['tam']).every((l) => l.voice === 'tam')).toBe(true);
-    expect(selectLines(script, voices, ['won_verdant_gym']).map((l) => l.text)).toContain('The Bloom Badge. Your roots held longer than mine.');
+    expect(selectLines(script, voices, ['won_verdant_gym']).map((l) => l.text)).toContain("Congratulations! This is the Bloom Badge, and it's yours now. Your very first one!");
     expect(() => selectLines(script, voices, ['nobody'])).toThrow(/--only nobody/);
   });
 });

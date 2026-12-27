@@ -256,7 +256,7 @@ export function DreamGathering({ view }: { readonly view: DreamStateView }) {
         )}
       </header>
       <p className={s.caption}>
-        Bring up to {DREAMRIFT_PICKS}. They fight at Lv 50 and carry their wounds. A beaten echo, a cache, a relic or the stair gives back what was lost.
+        Bring up to {DREAMRIFT_PICKS}. They fight at Lv 50 and do not heal by themselves. Beat an echo, open a cache, take a relic or reach the stair to heal them.
       </p>
       <ul className={s.party} aria-label="Your party" data-testid="dreamparty">
         {party.map((c) => {
@@ -432,8 +432,8 @@ function TitleCard() {
 // ---- the results --------------------------------------------------------------------------------------------------
 
 const REASON_TEXT: Readonly<Record<string, string>> = {
-  cleared: 'The memory let go. You woke with it.',
-  woken: 'Everyone woke. The dream went on without you.',
+  cleared: 'You beat the last boss, and you woke up.',
+  woken: 'Your whole crew was beaten, so you all woke up.',
   faded: 'The dream faded before you reached the bottom.',
   abandoned: 'Everyone left. The dream closed behind you.',
 };
@@ -483,7 +483,7 @@ export function DreamResults({ view }: { readonly view: DreamStateView }) {
             ))}
           </ul>
         ) : (
-          <p className={s.caption}>{r.depth > 0 || r.cleared ? 'You already took home what this depth pays today.' : 'Nothing comes back from the first stratum. Go one deeper.'}</p>
+          <p className={s.caption}>{r.depth > 0 || r.cleared ? 'You already took home what this depth pays today.' : 'The first floor pays nothing. Go one floor deeper next time.'}</p>
         )}
         <div className={s.actionsEnd}>
           <Button variant="primary" busy={leaving} onClick={goBack}>

@@ -8,6 +8,19 @@ import { publicDir } from './publicUrl';
 
 export { TITLES };
 
+/** Titles whose saved word means nothing to a player: what is shown instead. The saved value stays, players may already wear it. */
+const TITLE_TEXT: Readonly<Record<string, string>> = {
+  Witness: 'Ewamon Catcher',
+  'Hedge Reader': 'Hedge Explorer',
+  Attestor: 'Dex Keeper',
+  Holder: 'Friend of Ewamon',
+  'Ledger Reader': 'Reader of the Book',
+  'Holder of the Name': 'Keeper of the True Name',
+};
+
+/** A trainer's title as the game shows it. */
+export const titleText = (title: string): string => TITLE_TEXT[title] ?? title;
+
 export function tierLabel(key: string): string {
   return RANK_TIERS.find((t) => t.key === key)?.label ?? key;
 }

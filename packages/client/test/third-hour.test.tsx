@@ -56,7 +56,7 @@ describe('the Champion\'s road', () => {
     expect(o.why).toContain('Lv 30');
     const some = [...CHAMPION, 'leg_raikitsune', 'leg_bankaiser'];
     expect(ask(some, 58)).toMatchObject({ id: 'road:legend:sunjaw', place: { zoneId: 'ash_route' }, count: { value: 2 } });
-    expect(ask(some, 58, 'ash_route')!.place).toMatchObject({ x: expect.any(Number), label: 'Something old' });
+    expect(ask(some, 58, 'ash_route')!.place).toMatchObject({ x: expect.any(Number), label: 'A legendary Ewamon' });
     expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag)], 80)).toBeNull();
     // where the credits end lies an orb that never misses
     expect(ask(CHAMPION, 58, 'the_rift')).toMatchObject({ id: 'road:orb', place: { zoneId: 'the_rift', label: 'Aether Orb' } });

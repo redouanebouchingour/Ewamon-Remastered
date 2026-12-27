@@ -28,8 +28,11 @@
  * module keeps the NPC's prompts, the tidying and the guard. Both prompts say "Never use em-dashes" and every reply
  * shown goes through `noDashes`. What the NPC remembers of the traveller (talk/npcMemory.ts) rides on the player's
  * first line (`chatMessages`' `memory`).
+ *
+ * Since 2026-12-27 the talk pass is also asked for plain words (`PLAIN`) and a villager is told what is going on in the world
+ * (`NpcPersona.world`, talk/world.ts). The figures above are from before that: it has not been run against the model yet.
  */
-import { NO_DASHES, chatOnce, noDashes, streamChat, stripThink, TALK_REASONING, TOOL_BASE, TOOL_MODEL, TOOL_REASONING } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes, streamChat, stripThink, TALK_REASONING, TOOL_BASE, TOOL_MODEL, TOOL_REASONING } from './llm';
 import type { LlmMessage } from './llm';
 import { OFFER_QUEST, guardOffer, offerRule, offerTool } from './npcQuest';
 import { GIVE_DISCOUNT, RAISE_PRICES, guardHaggle, haggleRule, haggleTools, percentOf, shopSystemPrompt } from './haggle';
@@ -50,6 +53,8 @@ export interface NpcPersona {
    * Ewamon): replaces "a villager" and the hashed temperament. Kept to a few lines: a heavy persona makes gemma think aloud.
    */
   readonly persona?: string;
+  /** what everybody in the world knows at this point of the player's story (talk/world.ts); not for `persona` or `shop` */
+  readonly world?: readonly string[];
 }
 
 export interface ChatTurn {
@@ -164,13 +169,13 @@ export function systemPrompt(p: NpcPersona): string {
   const where = p.place !== null ? ` in ${p.place}` : '';
   const self = p.persona !== undefined
     ? `You are ${p.persona.replace(/\.$/, '')}. You are sitting at your desk${where}, inside Ewamon, a game like Pokémon. `
-    : `You are ${who}${where}, a villager in Ewamon, a game like Pokémon. You are ${temperamentOf(p.name)}. `;
+    : `You are ${who}${where}, a villager in Ewamon, a game like Pokémon. You are ${temperamentOf(p.name)}. ${(p.world ?? []).length > 0 ? `This is true in your world: ${p.world!.join(' ')} ` : ''}`;
   return (
     self +
     'You can slap or kick the traveller, give them money or take theirs, give them an Ewamon or take one of theirs, and battle them with your Ewamon: to do it, just say it. ' +
     'If the traveller slaps, kicks, threatens, or insults you, you are furious: yell, curse and swear at them with foul words, insult them back and threaten them. ' +
     'Otherwise chat and answer any question, whatever the subject, with only the words you say out loud. ' +
-    NO_DASHES
+    `${PLAIN} ${NO_DASHES}`
   );
 }
 
@@ -179,14 +184,14 @@ export function systemPrompt(p: NpcPersona): string {
  * a friendly traveller (a single "hot-headed, takes no nonsense" for everyone made every villager curt and rude).
  */
 export const TEMPERAMENTS = [
-  'warm and chatty, you love a bit of gossip and want to hear all about the traveller\'s journey',
-  'gruff on the outside but soft-hearted: you grumble a little, then help anyway',
+  'warm and chatty, you like to talk about the town and want to hear how the traveller is doing',
+  'a bit grumpy but kind: you grumble a little, then help anyway',
   'cheerful and easily excited, and everything about Ewamon delights you',
-  'dry-witted, you tease the traveller kindly and love a good joke',
-  'dreamy and curious, full of odd little stories about this place',
+  'funny: you tease the traveller kindly and love a good joke',
+  'curious and friendly, and you like to tell people about this place',
   'proud of your work and your town, and happy to boast about both',
-  'a little nervous and fussy, but eager to help',
-  'old and wise, you give advice with a twinkle in your eye',
+  'a little nervous, but eager to help',
+  'old and patient, and you give clear, useful advice',
 ] as const;
 
 export function temperamentOf(name: string): string {

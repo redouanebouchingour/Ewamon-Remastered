@@ -96,8 +96,8 @@ export function breedRefusal(a: SpeciesDef, b: SpeciesDef): BreedRefusal | null 
 
 /** What the keeper says about a pair that cannot breed. */
 export const BREED_REFUSAL_TEXT: Readonly<Record<BreedRefusal, string>> = Object.freeze({
-  legendary: 'Legends do not lay eggs. Not here, not anywhere.',
-  unrelated: 'These two do not get along. Two of one family, or two that share a type, might.',
+  legendary: 'Legendary Ewamon never lay eggs.',
+  unrelated: "These two won't have an egg together. Bring me two of the same family, or two that share a type.",
 });
 
 /** The species an egg hatches into: the first stage of the first parent's family. */
@@ -158,9 +158,9 @@ export function eggSteps(hatch: SpeciesDef): number {
 
 /** The keeper's lines (the interior NPC's dialogue before the Daycare screen opens). */
 export const DAYCARE_LINES: readonly string[] = Object.freeze([
-  "I'm Nan Hob. I mind other people's Ewamon, and some of them mind each other.",
-  'Leave one and it learns a level every half hour, eight at most. You pay when you fetch it.',
-  'Leave two of one family, or two that share a type, and now and then I find an egg.',
+  "Hello, dear! I'm Nan Hob, and this is the Daycare. I look after Ewamon for trainers who are on the road.",
+  'Leave one with me and it gains a level every half hour, up to eight levels. You pay me when you pick it up.',
+  'Leave two from the same family, or two that share a type, and sometimes they have an egg!',
 ]);
 
 /** The interiors layer: Mirevale's house 1 becomes the Daycare (same hall, same footprint; its resident is the keeper). */

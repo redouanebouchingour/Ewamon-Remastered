@@ -70,12 +70,12 @@ const ring = (k: number, r = 6.4): { readonly x: number; readonly z: number; rea
 };
 
 export const GUILD_WORK: Readonly<Record<GuildWorkId, GuildWork>> = Object.freeze({
-  table: { id: 'table', name: 'the long benches', line: 'Somewhere to sit that is not the grass.', double: 'trainerWin', ask: 'Battles against trainers count double.', ...ring(0) },
-  well: { id: 'well', name: 'the well', line: 'The river is forty steps away, and forty back with the bucket full.', double: 'raid', ask: 'Raid giants count double.', ...ring(1) },
-  garden: { id: 'garden', name: 'the turnip bed', line: 'Six rows. The Dustcubs will have the first one.', double: 'catch', ask: 'Catches count double.', ...ring(2) },
-  stall: { id: 'stall', name: 'the soup stall', line: 'One pot, a ladle and an awning against the rain.', double: 'find', ask: 'Finds count double: dig, dive and burn brambles.', ...ring(3) },
-  cart: { id: 'cart', name: 'the cart', line: 'Two wheels are here already. The other two are in Cinderhold.', double: 'evolve', ask: 'Evolutions count double.', ...ring(4) },
-  tents: { id: 'tents', name: 'the tents', line: 'So that whoever comes late can stay.', double: 'dream', ask: 'Floors of the Dreamrift and the Giant Den count double.', ...ring(5) },
+  table: { id: 'table', name: 'the long benches', line: 'Benches and a table, so that nobody has to sit in the wet grass.', double: 'trainerWin', ask: 'Battles you win against trainers count double this week.', ...ring(0) },
+  well: { id: 'well', name: 'the well', line: 'With a well, nobody has to walk to the river for water any more.', double: 'raid', ask: 'Raids you win count double this week.', ...ring(1) },
+  garden: { id: 'garden', name: 'the turnip bed', line: 'Six rows of turnips. The wild Ewamon will probably eat the first one.', double: 'catch', ask: 'Every Ewamon you catch counts double this week.', ...ring(2) },
+  stall: { id: 'stall', name: 'the soup stall', line: 'Hot soup for everybody, with a roof over it against the rain.', double: 'find', ask: 'Finds count double this week: dig, dive and burn brambles.', ...ring(3) },
+  cart: { id: 'cart', name: 'the cart', line: 'The cart still needs two more wheels, and those are coming from Cinderhold.', double: 'evolve', ask: 'Every evolution counts double this week.', ...ring(4) },
+  tents: { id: 'tents', name: 'the tents', line: 'Tents, so that friends who come late can stay the night.', double: 'dream', ask: 'Every floor of the Dreamrift or the Giant Den counts double this week.', ...ring(5) },
 });
 
 /** Mondays (UTC) since 1970: the week a deed falls in. 1970 began on a Thursday. */
@@ -97,15 +97,15 @@ export function guildStageText(stage: number, w: GuildWork): string {
   const many = w.id === 'table' || w.id === 'tents';
   switch (stage) {
     case 1:
-      return `Your guild has begun on ${w.name}. The crates are on the meadow.`;
+      return `Your guild has started to build ${w.name}! The crates are on your meadow in Mirevale.`;
     case 2:
-      return `${name} ${many ? 'stand' : 'stands'} on the meadow, and ${many ? 'stay' : 'stays'} there.`;
+      return `${name} ${many ? 'are' : 'is'} finished! You can see ${many ? 'them' : 'it'} on your meadow in Mirevale, and ${many ? 'they stay' : 'it stays'} there.`;
     case 3:
-      return 'Four lanterns hang round your guild\'s fire now.';
+      return "Well done! Four lanterns now hang round your guild's fire.";
     case 4:
-      return "Your guild's banner is up. You can read it from the east road.";
+      return "Great work! Your guild's banner is up, and people can see it from the east road.";
     default:
-      return "Your guild's fire is higher than the hedge. There is nothing left to build this week.";
+      return 'Fantastic! Your guild has finished everything there is to build this week, and the fire burns higher than ever.';
   }
 }
 

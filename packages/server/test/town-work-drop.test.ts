@@ -48,7 +48,7 @@ describe('gone for a moment', () => {
     const ends = () => ofType(j2.msgs, 'nightLine').filter((m) => m.event === 'end').length;
     await line(t, { action: 'leave' }, j2); await waitFor(() => ends() === 2, SLOW);
     await line(t, { action: 'untie' }, j2); await waitFor(() => ends() === 3 && ofType(j2.msgs, 'error').some((m) => m.detail === 'lineNone'), SLOW);
-    expect(ofType(j2.msgs, 'toast').some((m) => m.text.includes('no wire in your hand'))).toBe(true);
+    expect(ofType(j2.msgs, 'toast').some((m) => m.text.includes('You have no wire any more'))).toBe(true);
     await j2.room.leave();
   }, 240_000);
 

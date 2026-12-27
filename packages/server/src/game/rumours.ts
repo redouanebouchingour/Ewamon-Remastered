@@ -133,8 +133,8 @@ function championFacts(w: RumourWorld): Candidate[] {
 
 function raidFacts(near: ReadonlySet<string>): Candidate[] {
   return RAID_HOTSPOTS.filter((h) => near.has(h.zoneId)).map((h) => {
-    const who = h.minBadges > 0 ? ` Bring ${h.minBadges} badge${h.minBadges === 1 ? '' : 's'} or they send you home.` : '';
-    const text = `A giant ${spName(h.boss.species)}, level ${h.boss.level}, comes out on ${placeName(h.zoneId)} every ${h.window.everyHours ?? 24} hours and stays for ${h.window.minutes} minutes.${who}`;
+    const who = h.minBadges > 0 ? ` You need ${h.minBadges} badge${h.minBadges === 1 ? '' : 's'} to join.` : '';
+    const text = `A giant ${spName(h.boss.species)}, level ${h.boss.level}, appears on ${placeName(h.zoneId)} every ${h.window.everyHours ?? 24} hours and stays for ${h.window.minutes} minutes.${who}`;
     return { fact: fact('raid', h.id, text, { zoneId: h.zoneId, speciesId: h.boss.species }), local: true };
   });
 }
@@ -150,7 +150,7 @@ function eventFacts(events: readonly SeasonalEvent[], near: ReadonlySet<string>)
   return events.map((e) => {
     const end = new Date(Date.parse(e.endsAt) - 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
     const where = e.featuredZones.filter((z) => near.has(z));
-    const text = `${e.name} runs until ${end}${where.length > 0 ? `, and ${placeName(where[0]!)} is one of its places` : ''}.`;
+    const text = `${e.name} runs until ${end}${where.length > 0 ? `, and ${placeName(where[0]!)} is part of it` : ''}.`;
     return { fact: fact('event', e.id, text, { zoneId: where[0] ?? e.featuredZones[0] ?? null, speciesId: e.featuredSpecies[0] ?? null }), local: where.length > 0 };
   });
 }
@@ -162,7 +162,7 @@ function ecoFacts(w: RumourWorld): Candidate[] {
     const hunted = scarce(e).find((s) => s.cause === 'hunted');
     if (hunted !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${hunted.speciesId}:scarce`, `${spName(hunted.speciesId)} is getting scarce on ${where}: trainers have been overhunting it.`, { zoneId: e.zoneId, speciesId: hunted.speciesId }), local: true });
     const surge = surging(e).find((s) => s.cause === 'feeding');
-    if (surge !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${surge.speciesId}:surging`, `${spName(surge.speciesId)} is everywhere on ${where}, feeding well while its prey is hunted.`, { zoneId: e.zoneId, speciesId: surge.speciesId }), local: true });
+    if (surge !== undefined) out.push({ fact: fact('ecosystem', `${e.zoneId}:${surge.speciesId}:surging`, `${spName(surge.speciesId)} is everywhere on ${where}, because it finds plenty to eat.`, { zoneId: e.zoneId, speciesId: surge.speciesId }), local: true });
     for (const m of e.migrantsIn.slice(0, 1)) out.push({ fact: fact('migrant', `${e.zoneId}:${m.species}`, `${spName(m.species)} has come to ${where} from ${placeName(m.from)} for the season.`, { zoneId: e.zoneId, speciesId: m.species }), local: true });
   }
   return out;
@@ -196,17 +196,17 @@ function campFacts(w: RumourWorld, near: ReadonlySet<string>): Candidate[] {
 
 function nemesisFacts(w: RumourWorld): Candidate[] {
   return w.nemeses.map((n) => ({
-    fact: fact('nemesis', `${n.zoneId}:${n.name}`, `${nemesisFullName(n)}, a level ${n.level} ${spName(n.speciesId)}, has fought its way up to rank ${n.rank} on ${placeName(n.zoneId)}. Go around it, or go prepared.`, { zoneId: n.zoneId, speciesId: n.speciesId }),
+    fact: fact('nemesis', `${n.zoneId}:${n.name}`, `${nemesisFullName(n)}, a level ${n.level} ${spName(n.speciesId)}, is on ${placeName(n.zoneId)} and has reached rank ${n.rank}. Be careful there, and heal your team first.`, { zoneId: n.zoneId, speciesId: n.speciesId }),
     local: true,
   }));
 }
 
 /** What people say about a place where this weather is the usual kind (no figure: nobody counts the rain). */
 const WEATHER_SAYS: Readonly<Record<string, (place: string) => string>> = {
-  sun: (p) => `Carry water on ${p}. The sun gets fierce out there.`,
-  rain: (p) => `Take a coat on ${p}. It rains there a good deal.`,
-  sand: (p) => `Keep your mouth shut on ${p} when the wind gets up. It is mostly sand.`,
-  hail: (p) => `Wear a hat on ${p}. It hails there, and it means it.`,
+  sun: (p) => `The sun is very hot on ${p}. Take some water with you.`,
+  rain: (p) => `It often rains on ${p}. Take a coat with you.`,
+  sand: (p) => `There are often sandstorms on ${p}. Cover your face when the wind starts.`,
+  hail: (p) => `It often hails on ${p}. Wear a hat.`,
 };
 
 function weatherFacts(near: readonly ZoneId[]): Candidate[] {
@@ -266,7 +266,7 @@ function dreamriftFacts(dayStart: number, near: ReadonlySet<string>): Candidate[
   const places = day.floors.flatMap((f) => (f.source === null ? [] : [f.source as string]));
   if (places.length === 0) return [];
   const boss = day.boss.species;
-  const text = `Last night the one who's asleep dreamt of ${list(places.map(placeName))}. ${spName(boss)} waits at the bottom.`;
+  const text = `There is a new dream in the Dreamrift, about ${list(places.map(placeName))}. ${spName(boss)} waits at the bottom.`;
   const where = places.find((z) => near.has(z)) ?? null;
   return [{ fact: fact('event', `dreamrift:${key}`, text, { zoneId: where ?? places[0]!, speciesId: boss, type: spType(boss) }), local: where !== null }];
 }

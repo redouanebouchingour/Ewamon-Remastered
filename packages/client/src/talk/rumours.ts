@@ -33,7 +33,7 @@
  * - Live (the alt pair, a fresh board of 6 facts in Mirevale): the facts showed at once, the six words came back one
  *   by one in 12.8 s in all, and the crier's board read again showed them at once from the day's cache.
  */
-import { NO_DASHES, chatOnce, noDashes } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes } from './llm';
 import type { LlmMessage } from './llm';
 import { ungrounded, wrongTypeClaims } from './professorFacts';
 
@@ -50,7 +50,7 @@ const MAX_TOKENS = 80;
 /** a rumour longer than this is cut at a sentence, or dropped */
 export const RUMOUR_MAX = 220;
 
-export const RUMOUR_SYSTEM = `You retell one true piece of news from a monster-catching game in a few words. ${NO_DASHES}`;
+export const RUMOUR_SYSTEM = `You retell one true piece of news from a creature-catching game in a few words. ${PLAIN} ${NO_DASHES}`;
 
 /** The call's messages: a neutral system prompt; the fact, the town and the crier in the user turn. */
 export function rumourMessages(f: RumourFactLike, town: string): LlmMessage[] {
@@ -60,7 +60,7 @@ export function rumourMessages(f: RumourFactLike, town: string): LlmMessage[] {
       role: 'user',
       content:
         `The news, all true: "${f.text}"\n\n` +
-        `You are the town crier of ${town}. Call this news out to the square as lively gossip, in one or two short sentences with a little colour. ` +
+        `You are the town crier of ${town}. Tell the people on the square this news, cheerfully and clearly, in one or two short sentences. ` +
         'Keep every name and number exactly as written, and add no other names, numbers, places or Ewamon. Do not change what happened or when. ' +
         NO_DASHES,
     },
@@ -138,6 +138,9 @@ const CRIER_WORDS = new Set([
   'their',
   'his',
   'her',
+  'hello',
+  'morning',
+  'everybody',
   'he',
   'she',
 ]);
@@ -279,7 +282,7 @@ export function checkRumour(raw: string, f: RumourFactLike, town: string): strin
 
 // ---- templates ------------------------------------------------------------------------------------------------------
 
-const LEADS: readonly string[] = ['Hear ye, hear ye!', 'Word around {town}:', 'Fresh from the road:', 'Overheard in {town}:', 'News for {town}:'];
+const LEADS: readonly string[] = ['Good morning, {town}!', 'People in {town} are talking about this:', 'Here is some news from the road:', 'Did you hear the news?', 'News for {town}:'];
 
 function hash(s: string): number {
   let h = 2166136261;

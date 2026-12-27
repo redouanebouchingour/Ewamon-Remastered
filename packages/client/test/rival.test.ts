@@ -67,7 +67,7 @@ afterEach(() => {
 describe('the facts (talk/rival.ts)', () => {
   it("say whose creature is whose, the last battle from the right side and the record", () => {
     const f = rivalFacts(scene({}, won()), null);
-    expect(f).toContain('My name is Corin. I am your rival, loud and brash.');
+    expect(f).toContain('My name is Corin. I am your rival, loud and very confident.');
     expect(f).toContain('Your name is Mira. You have 1 badge.');
     expect(f).toContain('Your team: your Bramblecub (Grass, level 13), your Moss (a Mossling, Water and Grass, level 9).');
     expect(f.find((x) => x.startsWith('My team:'))).toBe('My team: my Cindercap (Fire, level 14), my Glimp (Fairy, level 12).');
@@ -159,12 +159,12 @@ describe('the checks', () => {
 
 describe('the templates', () => {
   it('per arc stage, filled with true facts and no em-dash', () => {
-    expect(templateTaunt(scene())).toBe(TAUNTS.first[0]!.replace('{player}', 'Mira'));
+    expect(templateTaunt(scene())).toBe(TAUNTS.first[0]!.replace('{player}', 'Mira').replace('{name}', 'Corin'));
     expect(templateTaunt(scene({}, won()))).toContain('Mira');
     expect(TAUNTS.frustrated.map((t) => t.replace(/\{\w+\}/g, 'x'))).toContain(templateTaunt(scene({}, won())).replace(/Mira|Bramblecub|Cindercap|2 times|Mire Route/g, 'x'));
     expect(templateParting(scene(), 'won')).toBe(PARTINGS.cocky.won[0]!.replace('{sig}', 'Cindercap'));
     expect(templateParting(scene({}, won()), 'won')).toMatch(/Again|keep doing/);
-    expect(templateParting(scene({ badges: 7 }, won()), 'lost')).toMatch(/good fight|close/i);
+    expect(templateParting(scene({ badges: 7 }, won()), 'lost')).toMatch(/good battle|close/i);
     const all = [...Object.values(TAUNTS).flat(), ...Object.values(PARTINGS).flatMap((p) => Object.values(p).flat()), ...Object.values(RIVAL_START).flat()];
     for (const t of all) expect(t.includes(D)).toBe(false);
   });
@@ -216,7 +216,7 @@ describe('the rival in battle', () => {
     const foe = foeIdentity('rival:Corin');
     expect(foe).toMatchObject({ name: 'Corin', title: 'Rival', look: 'cowboy_male' });
     const p = personaOf(foe, null);
-    expect(p.who).toBe("Corin, the traveller's rival, loud and brash");
+    expect(p.who).toBe("Corin, the traveller's rival, loud and very confident");
     expect(p.memory).toContain('The traveller has beaten you 2 times, you have beaten them 1 time.');
     expect(rivalPersona(view(), 1).memory).toContain('never battled');
   });

@@ -80,7 +80,7 @@ export function placeName(id: ZoneId | string | null): string {
 
 /** The line under a floor's label: "the dream of Saltmourn"; the Deep's own words. */
 export function floorSubtitle(f: Pick<DreamFloor, 'deep' | 'source'>): string {
-  return f.deep || f.source === null ? 'where it holds on tightest' : `the dream of ${placeName(f.source)}`;
+  return f.deep || f.source === null ? 'the last floor, with the boss' : `the dream of ${placeName(f.source)}`;
 }
 
 /** "Stratum II · the dream of Saltmourn" / "The Deep" (the top bar, the minimap strip, the floor's banner). */
@@ -142,13 +142,13 @@ export interface RelicInfo {
 export function relicInfo(id: string): RelicInfo {
   const r = DREAM_RELICS.find((x) => x.id === id);
   if (r !== undefined) return { id, name: r.name, kind: r.kind, text: r.description };
-  return { id, name: id.replace(/^dream_/, '').replace(/_/g, ' '), kind: 'run', text: 'Something the dream left you.' };
+  return { id, name: id.replace(/^dream_/, '').replace(/_/g, ' '), kind: 'run', text: 'You found something in the dream.' };
 }
 
 /** A cache's name and line, by its cache id (a floor's ground item `item`). */
 export function cacheInfo(cacheId: string): { readonly name: string; readonly text: string } {
   const c = DREAM_CACHES.find((x) => x.id === cacheId);
-  return c === undefined ? { name: 'A cache', text: 'Something left out for the crew.' } : { name: c.name, text: c.description };
+  return c === undefined ? { name: 'A cache', text: 'A present for the whole crew.' } : { name: c.name, text: c.description };
 }
 
 /** The cache a floor's ground item holds (its `item`, a `DREAM_CACHES` id), when the floor names one. */

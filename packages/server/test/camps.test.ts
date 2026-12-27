@@ -175,7 +175,7 @@ describe('camp bases', () => {
     const lead = (await tx((t) => s.repos.creatures.party(t, raider.id)))[0]!;
     expect(lead.honor).toBe(-1);
     expect(await shadowOf(ZONE)).toBeGreaterThanOrEqual(shadow0 + CAMP_RAID_SHADOW);
-    expect(msgs.find((m) => m.type === 'toast')).toMatchObject({ text: expect.stringContaining(`took ${cut} from ${owner.username}`) });
+    expect(msgs.find((m) => m.type === 'toast')).toMatchObject({ text: expect.stringContaining(`took ${cut} of ${owner.username}'s money`) });
     const audit = await rawQuery(s.db, "select detail from audit_log where actor_id = $1 and action = 'camp.raid'", [raider.id]);
     expect(audit).toHaveLength(1);
     expect(audit[0]!['detail']).toMatchObject({ cut, ownerId: owner.id, tookOver: false });

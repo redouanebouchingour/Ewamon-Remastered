@@ -80,7 +80,7 @@ describe('the story', () => {
   it('says the numbers the server uses', () => {
     const said = JSON.stringify(lineTalk('stormrook.linekeeper', new Set([F.dark])));
     expect(said).toContain('Three hundred metres'); expect(LINE.reelM).toBe(300);
-    expect(said).toContain('carries two posts');
+    expect(said).toContain('gets past two posts');
   });
 
   it('is told by a quest that gates nothing, by a title, and in the street', () => {

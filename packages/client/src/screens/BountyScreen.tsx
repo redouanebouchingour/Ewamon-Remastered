@@ -30,7 +30,7 @@ const money = (n: number): string => n.toLocaleString('en-US');
 export function recordLine(p: Pick<BountyPosterView, 'kind' | 'wins' | 'rank'>): string {
   if (p.kind === 'nemesis') return `Rank ${p.rank ?? 1} nemesis. It beat or escaped you ${p.rank ?? 1} times.`;
   const w = p.wins ?? 0;
-  if (w === 0) return 'No wins on record this week.';
+  if (w === 0) return 'It has not won a battle this week.';
   return `Beat ${w} trainer${w === 1 ? '' : 's'} this week.`;
 }
 
@@ -128,7 +128,7 @@ export function BountyScreen() {
       {view === null ? (
         <Skeleton shape="rows" count={3} label="Loading the board" />
       ) : !view.enabled ? (
-        <p className={l.body}>The board is bare today. The Marshal is out.</p>
+        <p className={l.body}>The bounty board is closed today. Look again later.</p>
       ) : (
         <div className={s.screen} data-testid="bounty-board">
           <p className={s.strip} data-on={view.you.lawlander || undefined}>

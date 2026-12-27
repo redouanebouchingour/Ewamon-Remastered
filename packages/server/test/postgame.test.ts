@@ -605,7 +605,7 @@ describe('D14 through the room and REST', () => {
     const j0 = await inZone('mirevale', mira.x, mira.z + 2, before);
     j0.room.send('interact', { kind: 'gym', targetId: 'verdant_gym' });
     await waitFor(() => ofType(j0.msgs, 'error').length > 0, 5000);
-    expect(ofType(j0.msgs, 'toast').map((t) => t.text)).toContain('You already hold this badge.');
+    expect(ofType(j0.msgs, 'toast').map((t) => t.text)).toContain('You already have this badge.');
     expect(ofType(j0.msgs, 'battleStart')).toEqual([]);
     await j0.room.leave(true);
 

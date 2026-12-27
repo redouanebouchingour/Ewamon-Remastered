@@ -54,6 +54,6 @@ describe('D14 post-game content', () => {
     const npc = interiorNpcs('solenne').find((n) => n.id === TOWER.attendantId);
     expect(npc?.role).toBe('tower');
     expect(npc?.interior).toBe('solenne.league');
-    expect(npc?.lines.join(' ')).toContain('five floors of four fights');
+    expect(npc?.lines.join(' ')).toContain('five floors with four battles each');
   });
 });

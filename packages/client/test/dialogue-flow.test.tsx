@@ -46,9 +46,9 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
     const say = (quests: Record<string, Record<string, { count: number; done: boolean }>>, questsClaimed: string[]) => npcPlan('mire_route', pell, f, { quests, questsClaimed }).dialogue!.lines;
     expect(say({}, [])).toEqual(pell.lines);
     const open = say({ q02_thin_hedgerow: { seedrift: { count: 1, done: true } } }, ['q01_first_witness']);
-    expect(open[1]).toBe('(Still to do: Witness a Snapling (night).)');
+    expect(open[1]).toBe('(Still to do: Catch a Snapling (after dark).)');
     const thanks = say({}, ['q01_first_witness', 'q02_thin_hedgerow']);
-    expect(thanks[0]).toContain('Both rosters');
+    expect(thanks[0]).toContain('my list is complete');
     const wynn = npc('mirevale', 'mirevale.wynn');
     expect(npcPlan('mirevale', wynn, flags([]), { quests: {}, questsClaimed: [] }).dialogue?.beatId).toBe('first_witness');
   });
@@ -74,7 +74,7 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
     // the fight: her pre lines, the interact after the last page
     const fight = gymPlan('mirevale', 'verdant_gym', flags(done('first_witness', 'mire_rival', 'grove_stone')), []);
     expect(fight).toEqual({ dialogue: { speaker: 'Mira Thornwell, Grove-Keeper of Mirevale', lines: [...mira.pre, leagueHall('verdant_gym')!.say], beatId: null }, sendOnFinish: true });
-    // badge held: her badge talk (bloom_after) first, then the server's "already hold this badge"
+    // badge held: her badge talk (bloom_after) first, then the server's "already have this badge"
     const f4 = done('first_witness', 'mire_rival', 'grove_stone');
     expect(gymPlan('mirevale', 'verdant_gym', flags(f4, ['bloom']), ['bloom']).dialogue?.beatId).toBe('bloom_after');
     expect(gymPlan('mirevale', 'verdant_gym', flags([...f4, ...done('bloom_after')], ['bloom']), ['bloom'])).toEqual({ dialogue: null, sendOnFinish: false });
@@ -123,7 +123,7 @@ describe('DialogueBox paging', () => {
     expect(screen.getByTestId('dialoguebox').textContent).toContain('1 more');
     act(() => void fireEvent.keyDown(window, { code: 'Enter' }));
     expect(onFinish).not.toHaveBeenCalled();
-    expect(screen.getByTestId('dialoguebox').textContent).toContain('Race you to the first badge');
+    expect(screen.getByTestId('dialoguebox').textContent).toContain('race you to the first gym badge');
     act(() => void fireEvent.keyDown(window, { code: 'Enter' }));
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(useUiStore.getState().dialogue).toBeNull();

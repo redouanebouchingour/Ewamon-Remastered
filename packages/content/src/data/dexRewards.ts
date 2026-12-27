@@ -56,8 +56,8 @@ function habitatSets(): { readonly zoneId: ZoneId; readonly species: string[] }[
 const ZONE_REWARDS: DexRewardDef[] = habitatSets().map((h, i): DexRewardDef => ({
   id: `dex_zone_${h.zoneId}`,
   kind: 'zone',
-  title: `${zoneShort(h.zoneId)} Survey`,
-  summary: `Record every species living wild in ${zoneName(h.zoneId)}.`,
+  title: `Every Ewamon of ${zoneShort(h.zoneId)}`,
+  summary: `Save every wild Ewamon of ${zoneName(h.zoneId)} in your Dex.`,
   need: { kind: 'zone', zoneId: h.zoneId, species: h.species },
   money: 1000 + 500 * i,
   items: i < 5 ? { prism_orb: 3 } : ({ hyper_potion: 2, rarecandy: 1 } as Readonly<Record<string, number>>),
@@ -69,8 +69,8 @@ const TYPE_REWARDS: DexRewardDef[] = TYPE_NAMES.map((t) => ({ t, species: SPECIE
   .map(({ t, species }) => ({
     id: `dex_type_${t.toLowerCase()}`,
     kind: 'type' as const,
-    title: `The ${t} Pages`,
-    summary: `Record every ${t}-type species.`,
+    title: `Every ${t} Type`,
+    summary: `Save every ${t}-type Ewamon in your Dex.`,
     need: { kind: 'type' as const, type: t, species },
     money: 2000 + 100 * species.length,
     items: { rarecandy: 1 },
@@ -78,15 +78,15 @@ const TYPE_REWARDS: DexRewardDef[] = TYPE_NAMES.map((t) => ({ t, species: SPECIE
   }));
 
 const RESEARCH_REWARDS: DexRewardDef[] = [
-  { id: 'dex_research_5', kind: 'research', title: 'First Field Notes', summary: 'Fully research 5 species.', need: { kind: 'research', count: 5 }, money: 2000, items: { prism_orb: 5 }, stamp: 'bronze' },
-  { id: 'dex_research_15', kind: 'research', title: 'A Careful Eye', summary: 'Fully research 15 species.', need: { kind: 'research', count: 15 }, money: 5000, items: { rarecandy: 2 }, trainerTitle: 'Field Researcher', stamp: 'silver' },
-  { id: 'dex_research_40', kind: 'research', title: 'Senior Fellow', summary: 'Fully research 40 species.', need: { kind: 'research', count: 40 }, money: 10000, items: { rarecandy: 3, max_revive: 1 }, trainerTitle: 'Senior Researcher', stamp: 'gold' },
-  { id: 'dex_research_80', kind: 'research', title: 'The Professor’s Peer', summary: 'Fully research 80 species.', need: { kind: 'research', count: 80 }, money: 20000, items: { rarecandy: 5, max_revive: 2 }, trainerTitle: 'Dex Professor' },
-  { id: 'dex_research_all', kind: 'research', title: 'Every Page Read', summary: `Fully research all ${SPECIES.length} species.`, need: { kind: 'research', count: SPECIES.length }, money: 50000, items: { big_nugget: 3, rarecandy: 10 }, trainerTitle: 'Keeper of the Record', stamp: 'holo' },
+  { id: 'dex_research_5', kind: 'research', title: 'First Research', summary: 'Fully research 5 different Ewamon.', need: { kind: 'research', count: 5 }, money: 2000, items: { prism_orb: 5 }, stamp: 'bronze' },
+  { id: 'dex_research_15', kind: 'research', title: 'Good Research', summary: 'Fully research 15 different Ewamon.', need: { kind: 'research', count: 15 }, money: 5000, items: { rarecandy: 2 }, trainerTitle: 'Field Researcher', stamp: 'silver' },
+  { id: 'dex_research_40', kind: 'research', title: 'Great Research', summary: 'Fully research 40 different Ewamon.', need: { kind: 'research', count: 40 }, money: 10000, items: { rarecandy: 3, max_revive: 1 }, trainerTitle: 'Senior Researcher', stamp: 'gold' },
+  { id: 'dex_research_80', kind: 'research', title: 'As Good as a Professor', summary: 'Fully research 80 different Ewamon.', need: { kind: 'research', count: 80 }, money: 20000, items: { rarecandy: 5, max_revive: 2 }, trainerTitle: 'Dex Professor' },
+  { id: 'dex_research_all', kind: 'research', title: 'Everything Researched', summary: `Fully research all ${SPECIES.length} Ewamon.`, need: { kind: 'research', count: SPECIES.length }, money: 50000, items: { big_nugget: 3, rarecandy: 10 }, trainerTitle: 'Keeper of the Record', stamp: 'holo' },
 ];
 
 const RECORD_REWARDS: DexRewardDef[] = [
-  { id: 'dex_complete', kind: 'recorded', title: 'The Living Record', summary: `Record all ${SPECIES.length} species.`, need: { kind: 'recorded', count: SPECIES.length }, money: 0, items: { star_piece: 3 }, trainerTitle: 'Living Record' },
+  { id: 'dex_complete', kind: 'recorded', title: 'The Complete Dex', summary: `Save all ${SPECIES.length} Ewamon in your Dex.`, need: { kind: 'recorded', count: SPECIES.length }, money: 0, items: { star_piece: 3 }, trainerTitle: 'Living Record' },
 ];
 
 export const DEX_REWARDS: readonly DexRewardDef[] = [...ZONE_REWARDS, ...TYPE_REWARDS, ...RESEARCH_REWARDS, ...RECORD_REWARDS];

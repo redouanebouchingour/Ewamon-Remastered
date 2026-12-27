@@ -8,8 +8,8 @@ export const PURSE_BADGES = 1;
 export const purseOpen = (badges: number): boolean => badges >= PURSE_BADGES;
 
 /** What the interface says about it, wherever money would go to somebody else. */
-export const PURSE_TEXT = 'Money can change hands once you wear a badge.';
+export const PURSE_TEXT = 'You can give money to other trainers after you win your first badge.';
 /** The same in a trade, where both have to. */
-export const PURSE_TRADE_TEXT = 'Money can change hands once you both wear a badge. Until then you can swap Ewamon.';
+export const PURSE_TRADE_TEXT = 'You can trade money after you both have at least one badge. Until then you can only trade Ewamon.';
 /** An offered Ewamon that holds something. */
-export const PURSE_HELD_TEXT = 'It can go over without its item only, until you both wear a badge. Take the item off first.';
+export const PURSE_HELD_TEXT = "You can't trade held items until you both have a badge. Take the item off this Ewamon first.";

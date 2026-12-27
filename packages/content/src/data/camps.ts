@@ -177,24 +177,24 @@ export interface CampLogEntry {
 
 /** One line of the owner's camp log. */
 export function campLogLine(e: CampLogEntry): string {
-  if (!e.won) return `Your guard held against ${e.raider}.`;
-  if (e.tookOver) return `${e.raider} beat your guard and took your camp${e.cut > 0 ? `, and ${e.cut.toLocaleString('en-US')} with it` : ''}.`;
-  if (e.cut <= 0) return `${e.raider} raided your camp but found nothing to take.`;
-  return `${e.raider} raided your camp and took ${e.cut.toLocaleString('en-US')}.`;
+  if (!e.won) return `${e.raider} attacked your camp, but your guard won.`;
+  if (e.tookOver) return `${e.raider} beat your guard and took over your camp${e.cut > 0 ? `, together with ${e.cut.toLocaleString('en-US')} of your money` : ''}.`;
+  if (e.cut <= 0) return `${e.raider} beat your guard, but there was no money to take.`;
+  return `${e.raider} beat your guard and took ${e.cut.toLocaleString('en-US')} of your money.`;
 }
 
 /** What the owner hears on coming back: the first entries as lines, then how many more (oldest first). */
 export function campWelcome(entries: readonly CampLogEntry[], max = 3): string[] {
   const lines = entries.slice(0, max).map(campLogLine);
   const more = entries.length - lines.length;
-  if (more > 0) lines.push(`Your camp saw ${more} more raid${more === 1 ? '' : 's'} while you were away. Read the camp log.`);
+  if (more > 0) lines.push(`Your camp was attacked ${more} more time${more === 1 ? '' : 's'} while you were away. You can read about it in the camp log.`);
   return lines;
 }
 
 /** The raider's toast after a won raid. */
 export function raidWonText(owner: string, cut: number, tookOver: boolean): string {
-  const took = cut > 0 ? `took ${cut.toLocaleString('en-US')} from ${owner}` : `found nothing to take from ${owner}`;
-  return `You raided the camp and ${took}.${tookOver ? ' Its owner is long gone: the camp is yours now.' : ''} Your lead's honor suffers.`;
+  const took = cut > 0 ? `took ${cut.toLocaleString('en-US')} of ${owner}'s money` : `but ${owner} had no money to take`;
+  return `You beat the guard${cut > 0 ? ' and' : ','} ${took}.${tookOver ? ' The owner has been away for a long time, so the camp is yours now.' : ''} The first Ewamon in your party loses some Honor.`;
 }
 
 // ─── where the camps stand ───────────────────────────────────────────────────

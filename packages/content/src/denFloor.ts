@@ -14,12 +14,12 @@ import type { ZoneSurface } from './heightfield';
 import { DREAM_FLOOR_ATTEMPTS, dreamFloorProblems, sunkenArenaGround } from './dreamFloor';
 import { mustParseDenZoneId } from './giantDen';
 
-export const DEN_LORE_TITLE = 'Scratched into the den wall';
+export const DEN_LORE_TITLE = 'A message on the den wall';
 const DEN_LORE: readonly (readonly string[])[] = [
-  ['Something here grew past the stone that held it.', 'Walk softly. It hears the ground.'],
-  ['The deeper the den, the larger what sleeps in it.', 'Trainers who came this far left their names. Most of them.'],
-  ['Two tunnels, one giant. We chose the other one.', 'It found us anyway.'],
-  ['At the bottom it waits, and it is old.', 'It was a legend before it was this large.'],
+  ['Every giant in this den is an Ewamon that never stopped growing.', 'Choose a tunnel together. Each tunnel shows you the type of the giant behind it.'],
+  ['The giants get stronger the deeper you go.', 'After every giant you beat, your team gets half of its HP back.'],
+  ['This is the last choice between two tunnels. Look at the types before you pick one.', 'Behind it waits the strongest giant before the end.'],
+  ['This is the bottom of the den. A giant legendary Ewamon lives here.', 'Every Monday a different one moves in.'],
 ];
 export const DEN_CHAMBER_NAMES: readonly string[] = ['The Outer Den', 'The Middle Den', 'The Deep Den', 'The Legend’s Hollow'];
 

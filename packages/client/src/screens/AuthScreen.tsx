@@ -46,10 +46,10 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       </Link>
       <aside className={s.story}>
         <p className={s.eyebrow}>{register ? 'New trainer' : farewell.length > 0 ? 'Rest well' : 'Welcome back'}</p>
-        <h1 className={s.headline}>{register ? 'Someone has to remember it.' : 'The grove kept your place.'}</h1>
+        <h1 className={s.headline}>{register ? 'Start your adventure.' : 'Good to see you again.'}</h1>
         <p className={cx(s.lede, farewell.length === 0 && s.aside)}>
           {register
-            ? 'An account first. The rest begins inside: who you are, and who walks beside you.'
+            ? 'Make an account first. In the game you choose how you look and who your first partner is.'
             : farewell.length > 0
               ? farewell.join(' ')
               : 'Log in to return to the world exactly where you left it, party, badges and all.'}

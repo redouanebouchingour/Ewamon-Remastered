@@ -93,7 +93,7 @@ export function FactionsScreen() {
         <section className={l.section} aria-label="The Chronicle" data-testid="factions-chronicle">
           <h4 className={l.sectionTitle}>The Chronicle</h4>
           {view.chronicle.length === 0 ? (
-            <p className={l.caption}>No season has ended yet. The first one writes the first line.</p>
+            <p className={l.caption}>No season has ended yet. When one does, you can read here who won.</p>
           ) : (
             <ol className={s.chronicle}>
               {view.chronicle.map((c) => (

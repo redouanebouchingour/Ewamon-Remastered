@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLoaderData } from 'react-router';
 import type { profileLoader } from '../app/loaders';
 import { achievementProgress, achievementQuests, questStatus } from '../data/quests';
-import { BODY_CHOICES, TITLES, bodyPortrait } from '../data/trainer';
+import { BODY_CHOICES, TITLES, bodyPortrait, titleText } from '../data/trainer';
 import { flagTitlesOf } from '@ewa/content';
 import { useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
@@ -146,7 +146,7 @@ export function ProfileScreen() {
             >
               <CharacterPicker value={body} onChange={setBody} />
               <div className={s.formRow}>
-                <Select label="Title" value={title} options={titles.map((t) => ({ value: t, label: t }))} onChange={setTitle} />
+                <Select label="Title" value={title} options={titles.map((t) => ({ value: t, label: titleText(t) }))} onChange={setTitle} />
               </div>
               <TextField label="Motto" value={motto} onChange={setMotto} maxLength={MOTTO_MAX} counterFrom={90} placeholder="A line other trainers see on your card" />
               <div className={s.formFoot}>

@@ -59,7 +59,7 @@ function signed(n: number | null): string {
 }
 
 const SHARE_REFUSED: Readonly<Record<string, string>> = {
-  notReplayable: 'This battle was recorded before replays existed.',
+  notReplayable: 'This battle is from before we had replays.',
   stale: 'This battle no longer plays out the same in this version of the game.',
 };
 

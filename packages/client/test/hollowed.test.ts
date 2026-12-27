@@ -10,7 +10,7 @@ import { npcDialogue } from '../src/scene/dialogue';
 import { shadowTitle } from '../src/screens/MapScreen';
 
 describe('the hollowed town', () => {
-  it("its people speak of the Hollowing at the highest shadow, and their own lines otherwise", () => {
+  it("its people speak of the dark at the highest shadow, and their own lines otherwise", () => {
     const town = zone(HOLLOWED_TOWN as ZoneId);
     const keeper = town.npcs.find((n) => n.id === 'vesperveil.gravetender')!;
     expect(npcDialogue(town.id, keeper, new Set([HOLLOWED_FLAG])).lines).toEqual(HOLLOWED_LINES[keeper.id]);

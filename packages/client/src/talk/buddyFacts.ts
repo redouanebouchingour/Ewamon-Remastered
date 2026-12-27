@@ -273,7 +273,7 @@ export function historyFacts(history: CreatureHistory | null): string[] {
   if (badges > 0) out.push(badges === 1 ? 'You were in the party that won a gym badge.' : `You were in the party that won ${badges} gym badges.`);
   if (evs.some((e) => e.kind === 'champion')) out.push('You were in the party that beat the Champion.');
   const nem = evs.find((e): e is Extract<CreatureEvent, { kind: 'nemesis' }> => e.kind === 'nemesis' && e.how === 'beaten');
-  if (nem !== undefined) out.push(`You struck down a nemesis named ${nem.name}.`);
+  if (nem !== undefined) out.push(`You beat a nemesis named ${nem.name}.`);
   return out;
 }
 
@@ -290,7 +290,7 @@ export function natureFacts(c: Pick<CreatureInstance, 'speciesId' | 'isShiny' | 
   if (c.bandborn === true) out.push('You were born from a Majin parent and a Tenjin parent.');
   if (sp !== undefined && tracksHonor(sp)) {
     const h = c.honor ?? 0;
-    out.push(h >= 3 ? 'You fight with honor, fair and clean.' : h <= -3 ? 'You fight dirty and ruthless.' : 'Your heart is torn between fair and dirty fighting.');
+    out.push(h >= 3 ? 'You fight with honor, fair and clean.' : h <= -3 ? 'You fight dirty and ruthless.' : 'Sometimes you fight fair and sometimes you fight dirty.');
   }
   return out;
 }
@@ -369,11 +369,11 @@ export function buddyProfile(c: BuddyCreature, ctx: BuddyContext): BuddyProfile 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MOOD_LINES: Readonly<Record<BuddyMood, readonly string[]>> = {
-  happy: ['We did it! Happy happy.', 'Good day with you!', 'More adventure? Yes yes!'],
-  proud: ['Did you see me? Strong!', 'I am getting stronger for you.', 'Look at me now!'],
-  sad: ['Sorry... I try harder next time.', 'That one hurt. Stay with me?', 'Next time we win. Promise.'],
-  tired: ['So tired... rest soon?', 'Ow. I need a healer.', 'Sleepy... carry on slow?'],
-  calm: ['I like walking with you.', 'Where we go next?', 'Here with you. Good.'],
+  happy: ['We did it! I am so happy!', 'I had a good day with you!', 'Can we go on? I am ready!'],
+  proud: ['Did you see me? I am strong!', 'I am getting stronger for you.', 'Look what I can do now!'],
+  sad: ['Sorry... I will try harder next time.', 'That one hurt. Stay with me?', 'Next time we will win. I promise.'],
+  tired: ['I am so tired... Can we rest soon?', 'Ow. I need a healer.', 'Can we walk a bit slower?'],
+  calm: ['I like walking with you.', 'Where are we going next?', 'I am happy here with you.'],
 };
 
 const STYLE_TAGS: Readonly<Record<VoiceStyle, string>> = {

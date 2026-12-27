@@ -2,7 +2,7 @@
 /** Playing together in the client (.design/together.md): the guild's ground follows what the room says, a wave is one press, a call one more. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GUILD_GROUND } from '@ewa/content';
+import { GUILD_GROUND, GUILD_WORK, guildStageText } from '@ewa/content';
 import { installMessageRouter } from '../src/net/messageRouter';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
@@ -78,7 +78,7 @@ describe("the guild's ground", () => {
     heardTogether(WORK);
     expect(useNotificationsStore.getState().toasts).toEqual([]);
     heardTogether({ ...WORK, up: true });
-    expect(useNotificationsStore.getState().toasts.map((t) => t.text)).toEqual(['The well stands on the meadow, and stays there.']);
+    expect(useNotificationsStore.getState().toasts.map((t) => t.text)).toEqual([guildStageText(WORK.stage, GUILD_WORK[WORK.work])]);
   });
 });
 

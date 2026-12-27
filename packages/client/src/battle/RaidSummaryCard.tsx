@@ -34,7 +34,7 @@ function catchLine(r: RaidSummary, boss: string, dream = false, den = false): st
     return 'Throw the den’s orb: it never misses.';
   }
   // the Dreamrift: the Deep's memory is never caught; the run's own card follows
-  if (dream) return r.cleared ? `${boss} comes apart like a dream does.` : r.fainted ? 'The crew fights on without you.' : null;
+  if (dream) return r.cleared ? `You beat ${boss}! You cannot catch it, because it was only a dream.` : r.fainted ? 'The crew fights on without you.' : null;
   const others = r.board.some((x) => !x.self && !isRaidCompanion(x.playerId));
   if (!r.cleared && r.fainted && !others) return 'Heal your team and try again: while the raid is open, the giant is back in half a minute.';
   if (!r.cleared) return r.fainted ? 'The fight goes on without you. If the boss falls and you did your share, you still get one throw at it.' : null;
@@ -58,7 +58,7 @@ export function RaidSummaryCard() {
   return (
     <Modal
       open
-      title={inDream && r.cleared ? 'The memory let go' : raidSummaryTitle(r)}
+      title={inDream && r.cleared ? 'You beat the boss!' : raidSummaryTitle(r)}
       size="sm"
       onClose={done}
       description={`${boss} · Lv ${r.bossLevel}`}

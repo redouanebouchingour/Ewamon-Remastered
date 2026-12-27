@@ -53,17 +53,17 @@ const BIOME: ReadonlyMap<ZoneId, Biome> = new Map(allZones().map((z) => [z.id, z
 
 /** One line of what the land is like, by biome (the wild area has its own). */
 const BIOME_BLURB: Readonly<Record<Biome, string>> = {
-  grove: 'Mossy woods and slow green water.',
-  cinder: 'Ash fields under a smoking cone.',
-  salt: 'Salt flats and a working harbour.',
-  storm: 'Slate cliffs where the weather breaks first.',
-  marrow: 'Quarried badlands, dug deep for ore and bone.',
-  vesper: 'Dusk woods that never quite reach morning.',
-  forge: 'Iron country of walls and furnaces.',
-  sky: 'Thin air and snow on the high peaks.',
-  capital: 'Gold fields round the Sun-City.',
-  shrine: 'Old stone and older vows.',
-  rift: 'A wound in the ground, and something below it.',
+  grove: 'Green woods with moss and slow rivers.',
+  cinder: 'Ash fields below a smoking volcano.',
+  salt: 'Salt flats and a busy harbour.',
+  storm: 'High cliffs with a lot of storms.',
+  marrow: 'Dry hills with deep mines.',
+  vesper: 'Dark woods where it is always nearly evening.',
+  forge: 'A land of iron, with high walls and hot furnaces.',
+  sky: 'High mountains with snow and thin air.',
+  capital: 'Golden fields around the capital.',
+  shrine: 'A very old shrine in the mountains.',
+  rift: 'A deep hole at the edge of the world. Nothing grows there.',
 };
 const WILD_BLURB = 'Open wild country: snowfields, ash, a mesa and a lake, with camps and dens to find.';
 
@@ -82,8 +82,8 @@ function services(n: MapNode): string {
 /** What the shadow tag says on hover. */
 export function shadowTitle(level: number): string {
   return level >= SHADOW_MAX
-    ? 'Hollowed: the cruellest fights of the season were fought here. Catch, spare and win fair to bring the light back.'
-    : `A shadow (level ${level} of ${SHADOW_MAX}): too many fights here were won the cruel way. Catches and fair wins lift it.`;
+    ? 'Hollowed: the most cruel battles of the season happened here. Catch Ewamon, spare them and win fairly to bring the light back.'
+    : `A shadow (level ${level} of ${SHADOW_MAX}): too many battles here were won in a cruel way. Catches and fair wins make it lighter again.`;
 }
 
 function shadowText(level: number): string {
@@ -150,7 +150,7 @@ export function MapScreen() {
   if (inDream) {
     return (
       <Panel title="World map" eyebrow="Dreamrift" onClose={close}>
-        <EmptyState icon="moon" tone="unavailable" title="No map reaches the dream" hint="The waking world is still there. Wake, or reach the bottom, to walk it again." />
+        <EmptyState icon="moon" tone="unavailable" title="There is no map of the dream" hint="You are in the Dreamrift. Leave it, or reach the bottom, and you are back in the world." />
       </Panel>
     );
   }
@@ -428,7 +428,7 @@ function PlaceCard({
             </span>
           )}
           {roamer !== null && (
-            <span className={s.roamer} title={`Three tracks, and ${roamer} at the end of them. They wait for you.`}>
+            <span className={s.roamer} title={`Find three tracks, and you find ${roamer}. They stay there until you come.`}>
               Tracks of {roamer}
             </span>
           )}

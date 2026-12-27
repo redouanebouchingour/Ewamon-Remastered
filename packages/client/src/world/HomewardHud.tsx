@@ -15,16 +15,16 @@ import s from './HomewardHud.module.css';
 
 /** What the candle says now. */
 export function candleWord(st: Pick<HomewardState, 'lit' | 'looking' | 'wrong' | 'behind' | 'help' | 'partner'>): string {
-  if (st.lit) return st.looking ? "Don't look round." : st.behind ? 'Its steps have stopped, a good way back. Wait for it.' : 'It comes along behind you. Look where you are going.';
-  if (st.wrong) return 'Not this door. The candle has gone out.';
-  return st.help === 'dark' ? `The candle has gone out. ${st.partner} can see in this, and it follows ${st.partner}.` : 'The candle has gone out. Stand still.';
+  if (st.lit) return st.looking ? "Don't look round." : st.behind ? 'The ghost has fallen behind. Stop and wait for it.' : 'The ghost is walking behind you. Keep going, and do not look round.';
+  if (st.wrong) return 'This is the wrong house. The candle has gone out.';
+  return st.help === 'dark' ? `The candle has gone out. ${st.partner} can see in the dark, and the ghost follows ${st.partner}.` : 'The candle has gone out. Stand still and wait.';
 }
 
 const ENDED: Readonly<Record<Extract<HomeCard, { event: 'end' }>['why'], string>> = {
-  looked: 'There is nobody there. Over by the graves a lantern hangs on its hook, burning, as if it had never been anywhere.',
-  lost: 'You were too quick for it. When you listen there is nothing behind you. It has gone back to its hook.',
-  left: 'You say good night to nobody. After a moment the light turns round and goes back by itself.',
-  time: 'The candle is down to nothing. It has gone back to its hook to wait for another night.',
+  looked: 'You looked round, and the ghost is gone. The lantern is back on its hook by the graves. You can try again.',
+  lost: 'You walked too fast, and the ghost lost you. The lantern is back on its hook. You can try again.',
+  left: 'You stopped. The ghost turned round, and the lantern went back to its hook by itself.',
+  time: 'It took too long, and the candle has burned down. The lantern is back on its hook.',
 };
 
 function Candle({ lit, part }: { readonly lit: boolean; readonly part: number }) {
@@ -54,7 +54,7 @@ function Result({ card }: { readonly card: HomeCard }) {
         <header className={n.head}><span className={n.label}>Home</span></header>
         <p className={cx(n.line, s.who)}>{homeLight(card.light)?.name}</p>
         <p className={n.line}>{homeLight(card.light)?.bye}</p>
-        <p className={n.note}>{card.front ? 'You never looked round, and you went to one door.' : 'Your name is on the cord, under theirs.'}</p>
+        <p className={n.note}>{card.front ? 'You never looked round, and you found the right door at once. Well done!' : 'You brought the ghost home. Your name now hangs on the cord by the door.'}</p>
         {close}
       </section>
     );

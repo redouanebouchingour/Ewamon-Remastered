@@ -132,7 +132,7 @@ describe('Phase A interiors (client)', () => {
     // two root-stones with the content label as the prompt
     const sw = all.filter((e) => e.kind === 'switch');
     expect(sw.map((e) => e.id).sort()).toEqual(['mirevale.gym.stone_a', 'mirevale.gym.stone_b']);
-    expect(sw[0]!.prompt).toMatchObject({ verb: 'Wake', target: 'the root-stone' });
+    expect(sw[0]!.prompt).toMatchObject({ verb: 'Touch', target: 'the root-stone' });
     for (const s of interiorSwitches('mirevale')) expect(byId(s.id)).toMatchObject({ x: s.x, z: s.z });
     expect(gym.def.switches).toHaveLength(2);
     // the shop / healer moved from the building door to the keeper / nurse inside; the PC beside the healer's counter

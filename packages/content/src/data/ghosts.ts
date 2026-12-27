@@ -42,5 +42,5 @@ export function ghostReport(wins: number, losses: number): string | null {
   if (fights === 0) return null;
   const trainers = fights === 1 ? 'a trainer' : `${fights} trainers`;
   const how = wins === fights ? (fights === 1 ? 'and won' : 'and won every time') : losses === fights ? (fights === 1 ? 'and lost' : 'and lost every time') : `: ${wins} won, ${losses} lost`;
-  return `While you were away, your ghost fought ${trainers}${how.startsWith(':') ? how : ` ${how}`}.`;
+  return `While you were away, a ghost copy of your team fought ${trainers}${how.startsWith(':') ? how : ` ${how}`}.`;
 }

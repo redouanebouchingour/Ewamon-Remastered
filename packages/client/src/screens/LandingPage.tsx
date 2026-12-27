@@ -248,8 +248,8 @@ export function LandingPage() {
         <section aria-labelledby="landing-people">
           <Words id="landing-people" title="Say hello to people" className={s.intro}>
             <p>
-              In Marrowdig a man sits with his back to a mole that waits for somebody every day. One man in a tent has besieged Forgewall all his
-              life, except on Tuesdays, when they do the washing. In Vesperveil you are asked to tea, and to do nothing at all.
+              Everybody has something to tell you, and some of them need your help. In Marrowdig a Caldermole waits by the mine for somebody
+              every day. In Stormrook all the clocks are slow. And in Vesperveil an old woman would like you to come to tea.
             </p>
           </Words>
         </section>

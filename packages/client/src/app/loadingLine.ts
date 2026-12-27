@@ -3,13 +3,13 @@
  * boot screen to the first frame; every later load (a road to another zone, the arena) takes the next one.
  */
 export const LOADING_LINES: readonly string[] = [
-  'The world is remembering where it put the road.',
-  'One tree at a time. The world is remembering.',
-  'Somebody is counting the stars again. There were more.',
-  'The kettle is on in Mirevale. The soup is turnip.',
-  'Nearly there. The road was here this morning.',
-  'The noon light is a little greyer than last year. Mira wrote it down.',
-  'The lamps are being lit, one by one. They start with the crooked one.',
+  'The world is made of memories. Give it a moment to remember.',
+  'Every Ewamon in your Dex is safe. It can never be forgotten.',
+  'In Skyrend somebody is counting the stars again.',
+  'There is soup on the fire in Mirevale. It is turnip soup again.',
+  'Nearly there. The road is just around the corner.',
+  'The light at noon is a little greyer than last year. Mira wrote it down.',
+  'Somebody is lighting the lamps in town, one by one.',
   'Something in the tall grass has already heard you.',
 ];
 

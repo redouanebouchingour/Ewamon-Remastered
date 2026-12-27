@@ -43,7 +43,7 @@ describe('the guide card', () => {
     render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
     tick();
     expect(screen.getByRole('heading').textContent).toBe('Talk to Sable');
-    expect(screen.getByText(/Your rival waits on the road/)).toBeTruthy();
+    expect(screen.getByText(/Sable wants to battle you/)).toBeTruthy();
     expect(screen.getByTestId('guide-where').textContent).toContain('Mire Route');
     const far = useGuideStore.getState().metres!;
     Object.assign(me, { x: 40, z: 0 });

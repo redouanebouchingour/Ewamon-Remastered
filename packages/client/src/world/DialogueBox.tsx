@@ -37,6 +37,7 @@ import { STANDING_LABEL } from '@ewa/protocol';
 import { acceptQuest, declineQuest, endTalk, handInQuest, hitNpc, leaveTalk, openTalk, sendText, useNpcTalkStore } from '../state/npcTalk';
 import { watchNpcQuests } from '../state/npcQuests';
 import type { NpcPersona } from '../talk/npcChat';
+import { worldFacts } from '../talk/world';
 import { NpcQuestCard } from './NpcQuestCard';
 import { MicButton } from './MicButton';
 import { KeyCap } from '../pad/KeyCap';
@@ -72,7 +73,7 @@ function placeOf(zoneId: ZoneId | null): string | null {
 function personaOf(d: DialogueUi): NpcPersona {
   const [name, ...role] = d.speaker.split(',');
   const title = role.join(',').trim();
-  const p: NpcPersona = { name: name!.trim(), role: title === '' ? null : title, place: placeOf(useSessionStore.getState().zoneId), lines: d.lines, ...(d.persona !== undefined ? { persona: d.persona } : {}) };
+  const p: NpcPersona = { name: name!.trim(), role: title === '' ? null : title, place: placeOf(useSessionStore.getState().zoneId), lines: d.lines, ...(d.persona !== undefined ? { persona: d.persona } : { world: worldFacts(new Set(useSessionStore.getState().progression?.flags ?? [])) }) };
   return d.haggle === true ? { ...p, shop: haggleShop() } : p;
 }
 

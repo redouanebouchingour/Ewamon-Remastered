@@ -52,7 +52,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Choice Specs',
     name: 'Choice Specs',
-    description: 'A Choice Band for the short-sighted: +25% Attack, one move only.',
+    description: '+25% Attack, but the holder sticks to the first move it picks. Good glasses, too.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }],
@@ -61,7 +61,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Eviolite',
     name: 'Eviolite',
-    description: '+50% Defense for an Ewamon that still has some growing to do.',
+    description: '+50% Defense for an Ewamon that can still evolve.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'def', mul: 1.5, unevolvedOnly: true }],
@@ -97,7 +97,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Heavy Duty Boots',
     name: 'Heavy Duty Boots',
-    description: 'Good thick soles. Nothing in Ewa needs them yet.',
+    description: 'Thick, sturdy boots. They don\'t do anything in battle at the moment.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'hazardImmunity' }],
@@ -106,7 +106,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Mirrorcoat',
     name: 'Mirrorcoat',
-    description: '+20% power for Psychic moves. It shows you a moment late.',
+    description: '+20% power for Psychic moves. Your reflection in it is always a little late.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'typeBoost', type: 'Psychic', mul: 1.2 }],
@@ -124,7 +124,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Oran Berry',
     name: 'Oran Berry',
-    description: 'Below a quarter of its HP, the holder eats it and gets 10 HP back.',
+    description: 'Gives the holder 10 HP back when it has less than a quarter of its HP left. It works once.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'berry', belowFraction: 0.25, heal: { kind: 'flat', value: 10 } }],
@@ -133,7 +133,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Sitrus Berry',
     name: 'Sitrus Berry',
-    description: 'Below half its HP, the holder eats it and gets a quarter back.',
+    description: 'Gives the holder a quarter of its HP back when it has less than half left. It works once.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'berry', belowFraction: 0.5, heal: { kind: 'fraction', value: 0.25 } }],
@@ -142,7 +142,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Speed Scarf',
     name: 'Speed Scarf',
-    description: '+10% Speed. Red, so that you can see it leave.',
+    description: '+10% Speed. A warm red scarf.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'spd', mul: 1.1 }],
@@ -151,7 +151,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Weakness Policy',
     name: 'Weakness Policy',
-    description: 'A super-effective hit raises the holder\'s Attack two stages. Pays out once.',
+    description: 'When a super-effective move hits the holder, its Attack goes up two stages. It works once.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'onSuperEffectiveHit', raise: { stat: 'atk', stages: 2 }, consume: true }],

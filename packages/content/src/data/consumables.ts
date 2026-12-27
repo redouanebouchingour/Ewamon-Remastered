@@ -7,7 +7,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'antidote',
     name: 'Antidote',
-    description: 'Cures poison. Tastes like the reason you avoid poison.',
+    description: 'Cures poison. It tastes awful.',
     effect: { kind: 'cureStatus', statuses: ['poison'] },
     usableInBattle: true,
     price: 100,
@@ -17,7 +17,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'awakening',
     name: 'Awakening',
-    description: 'Wakes a sleeping Ewamon. Stand back a little.',
+    description: 'Wakes a sleeping Ewamon.',
     effect: { kind: 'cureStatus', statuses: ['sleep'] },
     usableInBattle: true,
     price: 100,
@@ -27,7 +27,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'big_nugget',
     name: 'Big Nugget',
-    description: 'A lump of gold you need two hands for. Worth a fortune in any shop.',
+    description: 'Sell it in a shop for a lot of money. It\'s a lump of gold that you need two hands for.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 40000,
@@ -67,7 +67,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'full_heal',
     name: 'Full Heal',
-    description: 'Cures anything: poison, burns, sleep, frost, the lot.',
+    description: 'Cures poison, burns, paralysis, sleep and freezing.',
     effect: { kind: 'cureStatus', statuses: 'all' },
     usableInBattle: true,
     price: 300,
@@ -77,7 +77,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'full_restore',
     name: 'Full Restore',
-    description: 'Fills up the HP of one Ewamon and cures whatever ails it.',
+    description: 'Gives one Ewamon all its HP back and cures poison, burns, paralysis, sleep and freezing.',
     effect: { kind: 'fullRestore' },
     usableInBattle: true,
     price: 1800,
@@ -117,7 +117,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'max_ether',
     name: 'Max Ether',
-    description: 'Fills up the PP of every move of one Ewamon.',
+    description: 'Gives every move of one Ewamon all its PP back.',
     effect: { kind: 'restorePp', amount: 'full' },
     usableInBattle: false,
     price: 1500,
@@ -127,7 +127,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'max_potion',
     name: 'Max Potion',
-    description: 'Fills up the HP of one Ewamon.',
+    description: 'Gives one Ewamon all its HP back.',
     effect: { kind: 'healHp', amount: 'full' },
     usableInBattle: true,
     price: 800,
@@ -147,7 +147,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'nugget',
     name: 'Nugget',
-    description: 'Gold, and no other use at all. Sell it.',
+    description: 'Sell it in a shop for good money. It\'s a piece of real gold.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 10000,
@@ -177,7 +177,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'rarecandy',
     name: 'Rare Candy',
-    description: 'One sweet, one level.',
+    description: 'Raises one Ewamon by one level.',
     effect: { kind: 'rareCandy' },
     usableInBattle: false,
     price: 2500,
@@ -207,7 +207,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'star_piece',
     name: 'Star Piece',
-    description: 'A splinter of something that fell. Collectors pay well for it.',
+    description: 'Sell it in a shop for a good price. It\'s a piece of a fallen star.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 4000,
@@ -217,7 +217,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'stardust',
     name: 'Stardust',
-    description: 'Fine red sand that glitters. Shops will buy it.',
+    description: 'Sell it in a shop. It\'s fine red sand that glitters.',
     effect: { kind: 'sellOnly' },
     usableInBattle: false,
     price: 1000,

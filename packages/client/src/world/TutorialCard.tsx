@@ -99,7 +99,7 @@ export function TutorialCard() {
     if (running) wasRunning.current = true;
     else if (wasRunning.current && account.done && account.seen.length >= TUTORIAL_STEPS.length) {
       wasRunning.current = false;
-      toast('success', "Prof. Wynn: That's the basics. The rest you learn by walking.");
+      toast('success', "Prof. Wynn: Now you know the basics. You will learn the rest on the way. Good luck!");
     }
   }, [running, account.done, account.seen.length]);
 

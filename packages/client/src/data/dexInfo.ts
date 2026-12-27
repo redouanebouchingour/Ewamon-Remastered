@@ -428,8 +428,8 @@ export function dexAccess(state: DexState, research?: number): DexAccess {
   };
 }
 
-/** What opens a locked part: "Record it to read this." or "Reach research level 3 to read this." */
+/** What opens a locked part: "Catch it to read this." or "Reach research level 3 to read this." */
 export function unlockHint(state: DexState, gate: number | null): string {
-  if (state !== 'caught' || gate === null) return 'Record it to read this.';
+  if (state !== 'caught' || gate === null) return 'Catch it to read this.';
   return `Reach research level ${gate} to read this.`;
 }

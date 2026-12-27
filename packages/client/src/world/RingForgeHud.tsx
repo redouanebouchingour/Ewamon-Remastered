@@ -96,7 +96,7 @@ function Work({ w, species }: { readonly w: RingWork; readonly species: string }
         <RingIcon metal={w.metal} marks={o === null ? w.marks : o.marks} temper={tint} size={96} label={o === null ? 'Your ring so far' : 'The ring they want'} />
         <div>
           <span className={s.who}>{o === null ? 'A ring of your own' : o.who}</span>
-          <span className={s.note}>{o === null ? `${nameOf(species)} is at the bellows. The colour is theirs.` : o.note}</span>
+          <span className={s.note}>{o === null ? `${nameOf(species)} is at the bellows. It gives the ring its colour.` : o.note}</span>
         </div>
       </div>
       <div className={s.iron}>

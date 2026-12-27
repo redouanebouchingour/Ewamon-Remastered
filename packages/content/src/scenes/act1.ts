@@ -21,9 +21,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     // an account that already has its partner (made before the opening, or by a script) hears Wynn out in the square
     id: 'first_witness',
     beatId: 'first_witness',
-    title: 'The twelfth Attestor',
+    title: 'Your Dex',
     size: 'talk',
-    recap: 'Prof. Wynn gave you the Attestor: a second place for the world to be remembered in. Walk the eight badges and record what you meet.',
+    recap: "The world is fading. Prof. Wynn gave you a Dex: every Ewamon you catch is saved in it and can't be forgotten. Win the eight badges and catch all you can.",
     parts: [{
       zoneId: 'mirevale',
       anchor: { kind: 'npc', id: 'mirevale.wynn' },
@@ -47,7 +47,7 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     beatId: 'mire_rival',
     title: 'The rival',
     size: 'scene',
-    recap: 'Sable from Cinderhold catches Ewamon for the Office of Provision and is paid by the head. They want to race you to the first badge.',
+    recap: 'You met Sable from Cinderhold. They catch wild Ewamon for the Office of Provision and get paid for each one. They want to race you to the first badge.',
     parts: [{
       zoneId: 'mire_route',
       anchor: { kind: 'npc', id: 'mire_route.sable' },
@@ -85,9 +85,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
   {
     id: 'grove_stone',
     beatId: 'grove_stone',
-    title: 'Two-thirds',
+    title: 'The fading light',
     size: 'talk',
-    recap: 'Mira measures the noon light against an old stone. It is two-thirds of what it was twenty years ago, and nobody knows why.',
+    recap: 'Mira showed you that the light at noon has become much weaker in twenty years. Nobody knows why. Battle her in the Mirevale gym.',
     parts: [{
       zoneId: 'mirevale',
       anchor: { kind: 'hall', leagueId: 'verdant_gym' },
@@ -115,7 +115,7 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     beatId: 'bloom_after',
     title: 'The Bloom Badge',
     size: 'talk',
-    recap: 'You hold the Bloom Badge. Mira sends you east to the Office station at Cinderhold to ask about the light.',
+    recap: 'You won the Bloom Badge. Mira wants you to go east to Cinderhold and ask the Office why the light is fading.',
     parts: [{
       zoneId: 'mirevale',
       anchor: { kind: 'hall', leagueId: 'verdant_gym' },
@@ -131,9 +131,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     // Reeve chats while the colour drains from everything behind her. She never turns round.
     id: 'first_harvest',
     beatId: 'first_harvest',
-    title: 'A settled Seam',
+    title: 'The grey hedge',
     size: 'film',
-    recap: 'Assessor Reeve closed a Seam in front of you. Cinderhold has its grain for the winter, and the hedge on Ash Route has lost its bark, its leaves and its shadow.',
+    recap: 'The Office turns wild Ewamon into food for the towns. You saw what happens after that: the hedge on Ash Route went grey. Go on to Cinderhold.',
     parts: [{
       zoneId: 'ash_route',
       anchor: { kind: 'npc', id: 'ash_route.assessor_reeve' },
@@ -197,9 +197,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
   {
     id: 'forge_gratitude',
     beatId: 'forge_gratitude',
-    title: 'Read the names',
+    title: 'The Grey Year',
     size: 'talk',
-    recap: 'Karn owes his forge to the Office, and his town its lives: four thousand one hundred names from the Grey Year. The ledger is public. Go and read it first.',
+    recap: 'Forty-one years ago 4,100 people starved. The Office saved everybody else, and Karn is still grateful. Battle him in the Cinderhold gym.',
     parts: [{
       zoneId: 'cinderhold',
       anchor: { kind: 'hall', leagueId: 'blaze_gym' },
@@ -220,9 +220,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
   {
     id: 'sable_livery',
     beatId: 'sable_livery',
-    title: "It's a coat",
+    title: 'The Office coat',
     size: 'scene',
-    recap: "Sable wears the grey coat now. It keeps their brother Teo's bed in the hospital in Solenne.",
+    recap: "Sable is a real member of the Office now. It's the only way to keep a hospital bed for their sick brother Teo.",
     parts: [{
       zoneId: 'tide_route',
       anchor: { kind: 'npc', id: 'tide_route.sable' },
@@ -251,9 +251,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
   {
     id: 'drowned_harbour',
     beatId: 'drowned_harbour',
-    title: 'The chart',
+    title: 'The old map',
     size: 'scene',
-    recap: "Captain Maren's old chart shows no harbour, only a mudflat. The wraithtide at the sunk quay is the last thing that remembers it. Witness it at night.",
+    recap: "The Office made Saltmourn's harbour, and everybody forgot there was only mud before. Wraithtide still remembers. Catch it at the old quay, at night.",
     parts: [{
       zoneId: 'saltmourn',
       anchor: { kind: 'npc', id: 'saltmourn.harbourmaster' },
@@ -282,7 +282,7 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     beatId: 'current_after',
     title: 'The Current Badge',
     size: 'talk',
-    recap: "You hold the Current Badge. Zia Volt in Stormrook knows how much power the Office buys, and where it goes.",
+    recap: "You won the Current Badge. The Office buys a huge amount of electricity. Go to Stormrook and ask Zia Volt what it's for.",
     parts: [{
       zoneId: 'saltmourn',
       anchor: { kind: 'hall', leagueId: 'tidal_gym' },
@@ -304,7 +304,7 @@ export const ACT1_AFTER: readonly SceneDef[] = [
     phase: 'after',
     title: 'The rival',
     size: 'talk',
-    recap: 'Sable wants to show you the Office station in Cinderhold.',
+    recap: 'Sable wants to show you the Office in Cinderhold, once you have your first badge.',
     parts: [{
       zoneId: 'mire_route',
       anchor: { kind: 'player' },
@@ -321,9 +321,9 @@ export const ACT1_AFTER: readonly SceneDef[] = [
     id: 'sable_livery_after',
     beatId: 'sable_livery',
     phase: 'after',
-    title: "It's a coat",
+    title: 'The Office coat',
     size: 'talk',
-    recap: "Sable: ask the Captain in Saltmourn how the town ate before its harbour was provisioned.",
+    recap: 'Sable says Saltmourn would go hungry without the Office. Go there and talk to Captain Maren.',
     parts: [{
       zoneId: 'tide_route',
       anchor: { kind: 'player' },

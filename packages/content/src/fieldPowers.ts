@@ -40,7 +40,7 @@ export const FIELD_POWER_TYPE: Readonly<Record<FieldPower, TypeName>> = Object.f
 /** Short label and what it does (the party card and the hint chip). No em-dashes in player copy. */
 export const FIELD_POWER_TEXT: Readonly<Record<FieldPower, { readonly label: string; readonly does: string }>> = Object.freeze({
   glide: { label: 'Glide', does: 'Step off a cliff edge to glide down' },
-  light: { label: 'Light', does: 'Lights the dark and burns brambles' },
+  light: { label: 'Light', does: 'Lights up the dark and burns brambles' },
   dig: { label: 'Dig', does: 'Digs up buried items at the camps' },
   sense: { label: 'Sense', does: 'Shows where ghost trainers walk' },
   dive: { label: 'Dive', does: 'Dives at dark water for items' },

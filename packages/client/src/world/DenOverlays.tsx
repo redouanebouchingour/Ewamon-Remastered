@@ -241,7 +241,7 @@ export function DenGathering({ view }: { readonly view: DenStateView }) {
           </span>
         )}
       </header>
-      <p className={s.caption}>Bring up to {DEN_PICKS}. They fight at Lv 55 and carry their wounds; every giant beaten heals them by half.</p>
+      <p className={s.caption}>Bring up to {DEN_PICKS}. They fight at Lv 55 and do not heal by themselves. Every giant you beat heals them by half.</p>
       <ul className={s.party} aria-label="Your party" data-testid="denparty">
         {party.map((c) => {
           const on = picks.includes(c.id);

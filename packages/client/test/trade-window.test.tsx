@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { PURSE_TRADE_TEXT } from '@ewa/content';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { TradeModal } from '../src/world/TradeModal';
@@ -62,6 +63,6 @@ describe('the trade window', () => {
     const router = createMemoryRouter([{ path: '/', element: <TradeModal /> }]);
     render(<RouterProvider router={router} />);
     expect(screen.queryByLabelText('Money to offer')).toBeNull();
-    expect(screen.getByText(/once you both wear a badge/)).toBeTruthy();
+    expect(screen.getByText((t) => t.startsWith(PURSE_TRADE_TEXT))).toBeTruthy();
   });
 });

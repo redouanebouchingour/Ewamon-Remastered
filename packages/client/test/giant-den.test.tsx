@@ -317,7 +317,7 @@ describe('/play/den', () => {
     cleanup();
     useDenStore.getState().setInfo(null, 'unavailable');
     mountScreen();
-    expect((await screen.findByTestId('emptystate')).textContent).toContain('The way down is shut');
+    expect((await screen.findByTestId('emptystate')).textContent).toContain('The Giant Den is closed');
   });
 });
 

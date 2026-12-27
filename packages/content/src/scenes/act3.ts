@@ -11,9 +11,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
   {
     id: 'star_counts',
     beatId: 'star_counts',
-    title: 'Counting the sky',
+    title: 'The fading stars',
     size: 'talk',
-    recap: 'Three hundred years of star charts, each with fewer stars. The Wardens\' answer to the Office was a record: the Attestors. You are one of them.',
+    recap: "Sylvane showed you that there are fewer stars every year. The Office makes the world fade faster. What is saved in your Dex can't be forgotten. Battle Sylvane.",
     parts: [{
       zoneId: 'skyrend',
       anchor: { kind: 'hall', leagueId: 'draco_gym' },
@@ -32,7 +32,7 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     beatId: 'shrine_of_first_night',
     title: 'The first night',
     size: 'talk',
-    recap: 'At the oldest shrine the Wardens recorded the first dark there ever was, Noxmyth. When a holder has witnessed enough, it comes to be counted.',
+    recap: 'The Eclipse Shrine was built for Noxmyth, a very old Ewamon. Come back as the Champion, when you have caught a hundred.',
     parts: [{
       zoneId: 'eclipse_shrine',
       anchor: { kind: 'npc', id: 'eclipse_shrine.shrinekeeper' },
@@ -51,9 +51,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     // a public notice, read to a public
     id: 'permanence_notice',
     beatId: 'permanence_notice',
-    title: 'Thirty days',
+    title: "Varn's plan",
     size: 'scene',
-    recap: 'Varn gives thirty days\' notice of the Permanence Provision: she will spend the name the world is held by, so that Ewa never needs a holder again.',
+    recap: "In thirty days Varn will use up the world's true name. Then the world can never fade again, but people will forget everything, even each other. You have to stop her.",
     parts: [{
       zoneId: 'solenne',
       anchor: { kind: 'npc', id: 'solenne.comptroller_varn' },
@@ -92,9 +92,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     // the drained hedge again, and every shot of it runs the other way
     id: 'restore_the_grove',
     beatId: 'restore_the_grove',
-    title: 'Let it have been that',
+    title: 'The hedge comes back',
     size: 'film',
-    recap: 'Wynn used the Office\'s own form to remember the hedge from your record. It is the first settled Seam in forty-one years to come back.',
+    recap: 'With the Ewamon in your Dex, you and Wynn brought the hedge on Mire Route back. Now hurry to the Celestial Spire and stop Varn.',
     parts: [{
       zoneId: 'mire_route',
       anchor: { kind: 'npc', id: 'mire_route.wynn' },
@@ -149,9 +149,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
   {
     id: 'spire_withdrawal',
     beatId: 'spire_withdrawal',
-    title: 'The withdrawal',
+    title: 'Varn at the Spire',
     size: 'scene',
-    recap: 'Varn stands under her lens at the Spire, eight days early. She will not send you away. She has never asked anyone to leave a room they had read their way into.',
+    recap: "Varn wants to take the world's true name today. Beat her in battle.",
     parts: [{
       zoneId: 'celestial_spire',
       anchor: { kind: 'npc', id: 'celestial_spire.comptroller_varn' },
@@ -174,9 +174,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
   {
     id: 'three_holds',
     beatId: 'three_holds',
-    title: 'Hands, word, name',
+    title: 'Three old Ewamon',
     size: 'scene',
-    recap: 'Three old holds came loose at the Spire: the hands went up the Ascent, the word to the Galvan Span, the name to the great lens. Witness them if you can.',
+    recap: "Varn's lens has woken up Titanox, Vespera and Necrion. Catch them if you can. But first go to Solenne: the people there need help.",
     parts: [{
       zoneId: 'celestial_spire',
       anchor: { kind: 'npc', id: 'celestial_spire.wynn' },
@@ -212,9 +212,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     // the first walk into a city that cannot say what it is called
     id: 'capital_thinning',
     beatId: 'capital_thinning',
-    title: 'The, the',
+    title: 'The city without a name',
     size: 'scene',
-    recap: 'Solenne has lost its own name. The Wardens in the league hall know who still holds it, and you have to earn being told.',
+    recap: 'Everybody in Solenne has forgotten the name of their own city. Go to the League Hall: Warden Kirei wants to see you.',
     parts: [{
       zoneId: 'solenne',
       anchor: { kind: 'npc', id: 'solenne.clerk_of_hall' },
@@ -241,9 +241,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
   {
     id: 'wardens_charge',
     beatId: 'wardens_charge',
-    title: 'Out-hold the Champion',
+    title: 'The Champion knows',
     size: 'talk',
-    recap: 'The Champion has held the name of the world for nineteen years, and tells it to whoever wins. Go through Veil, Aurelia, Kirei, and then Zeon.',
+    recap: "Champion Zeon knows the world's true name. Beat Veil, Aurelia, Kirei and then Zeon, so that your Dex can save it.",
     parts: [{
       zoneId: 'solenne',
       anchor: { kind: 'hall', leagueId: 'kirei' },
@@ -260,9 +260,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     // the name is never heard; what it does is
     id: 'name_restored',
     beatId: 'name_restored',
-    title: 'The name',
+    title: 'The true name',
     size: 'film',
-    recap: 'Zeon told you the name, and your Attestor heard it. The city has remembered itself, all at once. It is held in three places now, and nobody can draw on that.',
+    recap: "Zeon told you the world's true name, and your Dex saved it. The city remembers again. Tell Varn and Quill in the Office's hall.",
     parts: [
       {
         zoneId: 'solenne',
@@ -333,9 +333,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
   {
     id: 'the_new_column',
     beatId: 'the_new_column',
-    title: 'Attested',
+    title: 'A new column',
     size: 'scene',
-    recap: 'Quill added a column to the ledger: ATTESTED. The Office stays. Varn said her own name without the card.',
+    recap: 'The Office goes on, but from now on everybody can read what its work costs. And Varn said her own name without her card.',
     parts: [{
       zoneId: 'solenne',
       anchor: { kind: 'npc', id: 'solenne.bursar_quill' },
@@ -378,9 +378,9 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     // small, against nothing; then home, at noon
     id: 'rift_edge',
     beatId: 'rift_edge',
-    title: 'What\'s left',
+    title: 'The edge of the world',
     size: 'film',
-    recap: 'At the edge of the Rift you saw what Varn was buying: a world that needs nobody to hold it. Mira wants a noon reading with your name on it.',
+    recap: 'At the Rift you saw what the whole world could have looked like. You stopped that. Go home: Mira wants to measure the light with you.',
     parts: [
       {
         zoneId: 'the_rift',
@@ -431,7 +431,7 @@ export const ACT3_SCENES: readonly SceneDef[] = [
           {
             ms: 6800, close: 'fade', fadeMs: 1800,
             cam: { from: { pos: [0.1, 1.35, 2.3], look: { on: 'stone', off: [0, 1.02, 0] }, fov: 34 }, to: { pos: [0.0, 1.3, 1.9], look: { on: 'stone', off: [0, 1.02, 0] }, fov: 32 }, ease: 'out' },
-            do: [{ a: 'show', who: 'mira', on: false }, { a: 'show', who: 'you', on: false }, { a: 'title', text: 'Noon', sub: 'Two-thirds, and a little more. Witnessed by {you}.', t: 900, ms: 5000 }, { a: 'fx', fx: 'motes', at: { on: 'stone' }, color: '#fff2cf', t: 300 }],
+            do: [{ a: 'show', who: 'mira', on: false }, { a: 'show', who: 'you', on: false }, { a: 'title', text: 'Noon', sub: 'The light is getting stronger again. Thank you, {you}.', t: 900, ms: 5000 }, { a: 'fx', fx: 'motes', at: { on: 'stone' }, color: '#fff2cf', t: 300 }],
           },
         ],
       },
@@ -445,9 +445,9 @@ export const ACT3_AFTER: readonly SceneDef[] = [
     id: 'spire_withdrawal_after',
     beatId: 'spire_withdrawal',
     phase: 'after',
-    title: 'Who has the name',
+    title: 'Somebody else knows',
     size: 'film',
-    recap: 'Varn\'s lens turned, and Solenne lost the word for itself. But the name under it held: somebody keeps it in a second place. Varn does not know who.',
+    recap: "Varn couldn't take the world's true name, because somebody else still remembers it. But Solenne has forgotten its own name, and three old Ewamon woke up.",
     parts: [
       {
         zoneId: 'celestial_spire',

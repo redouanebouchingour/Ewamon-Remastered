@@ -104,8 +104,8 @@ function Evolve({ p: queued, c }: { readonly p: Extract<QueuedPrompt, { kind: 'e
       <p className={s.text} data-testid="evolveprompt">
         <strong className={s.name}>{displayName(c)}</strong> is ready to evolve into <strong className={s.name}>{speciesName(p.into)}</strong>.
         {p.item !== undefined ? ` Evolving uses one ${itemInfo(p.item).name}.` : ''}
-        {p.trade === true ? ' The trade woke something in it.' : ''}
-        {honor !== null ? ` Its honor stands at ${honor > 0 ? `+${honor}` : honor}: ${honor >= 0 ? 'it walks the lawman\'s road.' : 'it rides with the outlaws.'}` : ''}
+        {p.trade === true ? ' The trade made it ready.' : ''}
+        {honor !== null ? ` Its honor stands at ${honor > 0 ? `+${honor}` : honor}: ${honor >= 0 ? 'it fights fairly.' : 'it fights dirty.'}` : ''}
       </p>
     </Modal>
   );

@@ -127,9 +127,9 @@ describe('Phase D5 achievement model', () => {
   it('achievements never drive the guide untracked', () => {
     const p = progression({ quests: { ach_dex_30: { dex: { count: 12, done: false } } }, questsClaimed: [] });
     const guide = (tracked: string | null) => objectiveFor({ progression: p, inventory: null, tracked, zoneId: null, step: null });
-    expect(guide(null)?.title).not.toBe('Record 30 species');
+    expect(guide(null)?.title).not.toBe('Save 30 different Ewamon');
     // tracked explicitly, it does
-    expect(guide('ach_dex_30')).toMatchObject({ title: 'Record 30 species', count: { value: 12, target: 30 } });
+    expect(guide('ach_dex_30')).toMatchObject({ title: 'Save 30 different Ewamon', count: { value: 12, target: 30 } });
   });
 });
 
@@ -151,15 +151,15 @@ describe('/play/dex shiny marker + filter (Phase D4)', () => {
     const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
     await waitFor(() => expect(useSessionStore.getState().progression?.dexShiny).toEqual(['mossling', 'glimfin']));
     const moss = name('mossling');
-    const entry = await within(panel).findByRole('button', { name: `${moss.name}, recorded` });
-    expect(within(entry).getByRole('img', { name: 'Shiny recorded' })).toBeTruthy();
-    const bramble = within(panel).getByRole('button', { name: `${name('bramblecub').name}, recorded` });
-    expect(within(bramble).queryByRole('img', { name: 'Shiny recorded' })).toBeNull();
+    const entry = await within(panel).findByRole('button', { name: `${moss.name}, caught` });
+    expect(within(entry).getByRole('img', { name: 'Shiny caught' })).toBeTruthy();
+    const bramble = within(panel).getByRole('button', { name: `${name('bramblecub').name}, caught` });
+    expect(within(bramble).queryByRole('img', { name: 'Shiny caught' })).toBeNull();
     fireEvent.click(within(panel).getByRole('radio', { name: 'Shiny' }));
     await waitFor(() => expect(router.state.location.search).toBe('?state=shiny'));
     await waitFor(() => expect(within(screen.getByTestId('panel')).queryByRole('button', { name: /Bramblecub|bramblecub/ })).toBeNull());
-    const names = within(screen.getByTestId('panel')).getAllByRole('button', { name: /, recorded$/ }).map((b) => b.getAttribute('aria-label'));
-    expect(names.sort()).toEqual([`${name('glimfin').name}, recorded`, `${moss.name}, recorded`].sort());
+    const names = within(screen.getByTestId('panel')).getAllByRole('button', { name: /, caught$/ }).map((b) => b.getAttribute('aria-label'));
+    expect(names.sort()).toEqual([`${name('glimfin').name}, caught`, `${moss.name}, caught`].sort());
   });
 });
 
@@ -169,18 +169,18 @@ describe('/play/quests?tab=achievements (Phase D5)', () => {
     render(<RouterProvider router={router} />);
     const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
     // the story tab holds no achievement
-    expect(within(panel).queryByText('Fair Exchange')).toBeNull();
+    expect(within(panel).queryByText('First Trade')).toBeNull();
     fireEvent.click(within(panel).getByRole('tab', { name: /Achievements/ }));
     // the tab with something to claim is where the journal opens anyway: it needs no address
     await waitFor(() => expect(router.state.location.search).toBe(''));
     const ready = await within(screen.getByTestId('panel')).findByRole('region', { name: 'Ready to claim' });
-    const card = within(ready).getByRole('listitem', { name: 'Fair Exchange, ready to claim' });
+    const card = within(ready).getByRole('listitem', { name: 'First Trade, ready to claim' });
     const progress = within(screen.getByTestId('panel')).getByRole('region', { name: 'In progress' });
-    expect(within(progress).getByRole('listitem', { name: 'A Field Notebook, 12 of 30' })).toBeTruthy();
+    expect(within(progress).getByRole('listitem', { name: 'Thirty in the Dex, 12 of 30' })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'Claim' }));
     await waitFor(() => expect(useSessionStore.getState().progression?.questsClaimed).toContain('ach_trade_1'));
     expect(claims).toEqual([{ questId: 'ach_trade_1' }]);
     const earned = await within(screen.getByTestId('panel')).findByRole('region', { name: 'Earned' });
-    expect(within(earned).getByText('Fair Exchange')).toBeTruthy();
+    expect(within(earned).getByText('First Trade')).toBeTruthy();
   });
 });

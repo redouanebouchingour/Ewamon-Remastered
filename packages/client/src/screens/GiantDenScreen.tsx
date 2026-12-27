@@ -55,7 +55,7 @@ export function GiantDenScreen() {
   if (infoState === 'unavailable') {
     return (
       <Panel title={TITLE} eyebrow={EYEBROW} onClose={close}>
-        <EmptyState icon="orb" tone="unavailable" title="The way down is shut" hint="The Giant Den is not open here yet." />
+        <EmptyState icon="orb" tone="unavailable" title="The Giant Den is closed" hint="The Giant Den is not open here yet." />
       </Panel>
     );
   }
@@ -66,7 +66,7 @@ export function GiantDenScreen() {
           <EmptyState
             icon="orb"
             tone="error"
-            title="The den would not show itself"
+            title="We could not load the Giant Den"
             hint="We got no answer. Try again in a moment."
             action={
               <Button variant="secondary" icon="refresh" onClick={() => void loadDen().catch(() => undefined)}>
@@ -131,8 +131,8 @@ function DenBody() {
             </li>
           </ol>
           <p className={s.rules}>
-            Bring up to {DEN_PICKS}, at Lv {DEN_LEVEL}. They carry their wounds; each giant beaten heals them by half. Every giant you beat, you may catch: the
-            den gives the orb, and it never misses. A legend can be caught once a week.
+            Bring up to {DEN_PICKS}, at Lv {DEN_LEVEL}. They do not heal by themselves, but every giant you beat heals them by half. You can catch
+            every giant you beat: the den gives you an orb that never misses. You can catch one legendary a week.
           </p>
         </div>
         <LegendHero speciesId={info.legend.species} level={info.legend.level} caught={info.legendCaught} />

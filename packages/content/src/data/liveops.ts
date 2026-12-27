@@ -8,7 +8,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'verdant_bloom',
     name: 'Verdant Bloom',
-    description: 'The hedgerows flare green at the equinox, and the early routes are full of small new things.',
+    description: 'Spring is here! On Mire Route and around Solenne you have a better chance of meeting an alpha Ewamon.',
     startsAt: '2027-03-20T00:00:00Z',
     endsAt: '2027-04-03T00:00:00Z',
     alphaBonus: 0.008,
@@ -18,7 +18,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'tideglass_festival',
     name: 'Tideglass Festival',
-    description: 'Midsummer on the salt coast. The basin and the boardwalk glitter with ocean-born Ewamon.',
+    description: 'Summer on the coast! On Tide Route and in Saltmourn you have a better chance of meeting an alpha Ewamon.',
     startsAt: '2027-06-21T00:00:00Z',
     endsAt: '2027-07-05T00:00:00Z',
     alphaBonus: 0.012,
@@ -28,7 +28,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'starfall_surge',
     name: 'Starfall Surge',
-    description: 'There is static in the autumn sky, and rare things come out on the Galvan Span and at the Celestial Spire to look at it.',
+    description: 'Stars are falling! On the Galvan Span and at the Celestial Spire you have a better chance of meeting an alpha Ewamon.',
     startsAt: '2027-09-22T00:00:00Z',
     endsAt: '2027-10-06T00:00:00Z',
     alphaBonus: 0.018,
@@ -38,7 +38,7 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'long_night',
     name: 'The Long Night',
-    description: 'The solstice fortnight. Where memory is loose, the creatures of the night stay out well into the morning.',
+    description: 'The longest nights of the year! On Hollow Road, at the Umbral Observatory and in the Rift, you meet more alpha Ewamon.',
     startsAt: '2027-12-21T00:00:00Z',
     endsAt: '2028-01-04T00:00:00Z',
     alphaBonus: 0.015,

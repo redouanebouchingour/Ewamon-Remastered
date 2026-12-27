@@ -48,7 +48,7 @@ describe('the guide after losing', () => {
     const o = guide(2, [plain()]);
     expect(o.id).toBe('lesson:volt_gym:find');
     expect(o.title).toBe(`Bring a Ground move for ${zia.name}`);
-    expect(o.why).toMatch(/^Ground moves hit all 4 of their team hard\. .+ has one, in the tall grass of .+\. .*Or walk straight back in\.$/);
+    expect(o.why).toMatch(/^Ground moves are strong against all 4 of their team\. .+ knows one\. You find it in the tall grass of .+\. .*You can also try again right away\.$/);
     expect(o.place!.zoneId).not.toBe(zia.zoneId);
   });
 
@@ -56,14 +56,14 @@ describe('the guide after losing', () => {
     const digger = mon('mudbub', top, ['Mud Shot']);
     const ready = guide(2, [plain(), digger]);
     expect(ready).toMatchObject({ id: 'lesson:volt_gym:ready', title: `Challenge ${zia.name} again`, place: { zoneId: zia.zoneId } });
-    expect(ready.why).toContain('Mudbub has one: send it out first.');
-    expect(guide(2, [mon('glimfin', top, ['Tackle'])], [digger]).why).toContain('Mudbub in your Box has one');
+    expect(ready.why).toContain('Mudbub knows one: send it out first.');
+    expect(guide(2, [mon('glimfin', top, ['Tackle'])], [digger]).why).toContain('Mudbub in your Box knows one');
     const low = guide(2, [plain(), mon('mudbub', 22, ['Mud Shot'])]);
     expect(low).toMatchObject({ id: 'lesson:volt_gym:train', count: { value: 24, target: top } });
     // one that would only fall over grows first
     const pup = guide(2, [plain(), mon('mudbub', 14, ['Mud Shot'])]);
     expect(pup).toMatchObject({ id: 'lesson:volt_gym:train', count: { value: 14, target: top - 5 } });
-    expect(pup.why).toContain('Mudbub has one but is only Lv 14: it learns fast beside stronger ones.');
+    expect(pup.why).toContain('Mudbub knows one, but is only Lv 14. It learns fast beside stronger ones.');
   });
 
   it('has words without a long dash for every league and story trainer', () => {
@@ -111,7 +111,7 @@ describe('counting losses', () => {
     first.unmount();
     fight(ended(1));
     render(<LossTip />);
-    expect(screen.getByTestId('loss-tip').textContent).toMatch(/Ground moves hit all 4 of their team hard/);
+    expect(screen.getByTestId('loss-tip').textContent).toMatch(/Ground moves are strong against all 4 of their team/);
     expect(screen.getByTestId('typebadge').dataset['type']).toBe('Ground');
   });
 });

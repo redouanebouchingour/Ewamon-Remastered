@@ -22,9 +22,9 @@ const relic = (id: string, name: string, description: string): ItemDef => ({
 });
 
 export const RELICS: readonly ItemDef[] = [
-  relic(SPIRIT_KOI_SCALE, 'Spirit Koi Scale', 'A shimmering scale from the northern spirit oasis. Held by Ravatar, it takes the Water Form as it enters battle.'),
-  relic(BADGERMOLE_GEM, 'Badgermole Gem', 'A green crystal that hums with the slow pulse of the ground. Held by Ravatar, it takes the Ground/Rock Earth Form as it enters battle.'),
-  relic(SUN_DRAGON_EMBER, 'Sun Dragon Ember', 'An ember that has never once gone cold. Held by Ravatar, it takes the Fire Form as it enters battle.'),
-  relic(SKY_BISON_WHISTLE, 'Sky Bison Whistle', 'A carved wooden whistle that catches every passing draft. Held by Ravatar, it takes the Flying Air Form as it enters battle.'),
-  relic(SPIRIT_WATER_VIAL, 'Vial of Spirit Water', 'Water drawn where every element meets. Held by Ravatar, it wakes the Normal/Psychic Avatar State when its HP drops below 30%.'),
+  relic(SPIRIT_KOI_SCALE, 'Spirit Koi Scale', "Changes Ravatar into its Water Form when it enters battle. Let Ravatar hold it. It's a shiny scale from a koi in the far north."),
+  relic(BADGERMOLE_GEM, 'Badgermole Gem', 'Changes Ravatar into its Earth Form (Ground and Rock) when it enters battle. Let Ravatar hold it. The crystal hums softly.'),
+  relic(SUN_DRAGON_EMBER, 'Sun Dragon Ember', 'Changes Ravatar into its Fire Form when it enters battle. Let Ravatar hold it. This ember never goes out.'),
+  relic(SKY_BISON_WHISTLE, 'Sky Bison Whistle', 'Changes Ravatar into its Air Form (Flying) when it enters battle. Let Ravatar hold it. The wind makes this wooden whistle sing.'),
+  relic(SPIRIT_WATER_VIAL, 'Vial of Spirit Water', 'Wakes the Avatar State (Normal and Psychic) when Ravatar has less than 30% of its HP left. Let Ravatar hold it.'),
 ];

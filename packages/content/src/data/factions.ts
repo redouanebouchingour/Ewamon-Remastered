@@ -12,13 +12,13 @@ export type Faction = (typeof FACTIONS)[number];
 export const FACTION_LABELS: Readonly<Record<Faction, { readonly name: string; readonly motto: string; readonly creed: string }>> = Object.freeze({
   majin: {
     name: 'Majin',
-    motto: 'Unmade, and refusing.',
-    creed: "Sable's lens shows a thing being unmade. The Majin are the ones who look anyway and break open rather than go quietly.",
+    motto: 'We never give up!',
+    creed: 'An Ewamon takes its Majin Form when it is losing and refuses to give up. Join this side if you fight hardest when things go wrong.',
   },
   tenjin: {
     name: 'Tenjin',
-    motto: 'Held, and rising.',
-    creed: "Wynn's lens shows a thing that is held. The Tenjin are the ones who trust it and climb, because something keeps them.",
+    motto: "We're stronger together!",
+    creed: 'An Ewamon takes its Tenjin Form when it is still strong and trusts its trainer. Join this side if you and your team trust each other.',
   },
 });
 
@@ -38,13 +38,13 @@ export function factionWinner(points: Readonly<Record<Faction, number>>): Factio
 export function chronicleLine(season: number, winner: Faction | null, points: Readonly<Record<Faction, number>>): string {
   if (winner === null) {
     return points.majin === 0
-      ? `Season ${season}: no side took the field. The sky over Solenne stayed its own.`
-      : `Season ${season}: the Majin and the Tenjin ended level at ${points.majin}. The sky over Solenne stayed its own.`;
+      ? `Season ${season}: nobody earned any points, so the sky over Solenne did not change.`
+      : `Season ${season}: the Majin and the Tenjin both ended with ${points.majin} points, so the sky over Solenne did not change.`;
   }
   const loser: Faction = winner === 'majin' ? 'tenjin' : 'majin';
   const how =
     winner === 'majin'
-      ? 'The capital woke under a red sky that would not clear, and the cathedral bells rang the hours wrong.'
-      : 'The capital woke under a gold sky, and for a season nobody in Solenne was in a hurry.';
-  return `Season ${season}: the ${FACTION_LABELS[winner].name} held the sky, ${points[winner]} to ${points[loser]}. ${how}`;
+      ? 'The sky over Solenne turned red for the whole next season.'
+      : 'The sky over Solenne turned gold for the whole next season.';
+  return `Season ${season}: the ${FACTION_LABELS[winner].name} won, ${points[winner]} to ${points[loser]}. ${how}`;
 }

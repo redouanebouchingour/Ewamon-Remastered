@@ -103,8 +103,8 @@ export interface SightDef {
 export const SIGHTS: readonly SightDef[] = [
   {
     id: 'crossing', name: 'The long way over', hours: [5, 8.5],
-    note: 'A parent took its young across the road. It stood in the middle until the last one was over.',
-    hint: 'Early, before the day gets going, on a quiet stretch of road.',
+    note: 'A parent took its young across the road. It waited in the middle until the last one was safely over.',
+    hint: 'Walk along a quiet road early in the morning, from about five to half past eight.',
     cast: {
       mire_route: { species: 'mufflo', lead: 'wooltug' }, ash_route: { species: 'tuskling' }, tide_route: { species: 'shiveruff' }, galvan_route: { species: 'mufflo', lead: 'wooltug' },
       deepcut_route: { species: 'dustcub' }, hollow_route: { species: 'briarbear' }, siege_route: { species: 'scraphog' }, ascent_route: { species: 'marmug', lead: 'marmettle' },
@@ -112,8 +112,8 @@ export const SIGHTS: readonly SightDef[] = [
   },
   {
     id: 'duel', name: 'Old rivals', hours: [16.5, 18],
-    note: 'Two of a kind fought it out in the last light. The one who lost bowed, and they left together.',
-    hint: 'When the sun is low, out in the open.',
+    note: 'Two Ewamon of the same kind had a fight at sunset. The loser bowed, and then they walked off together.',
+    hint: 'Look around in open fields just before sunset.',
     cast: {
       mire_route: { species: 'bramblecub' }, ash_route: { species: 'pebfist' }, tide_route: { species: 'brookrawl' }, galvan_route: { species: 'wooltug' },
       deepcut_route: { species: 'yahit' }, hollow_route: { species: 'briarbear' }, siege_route: { species: 'yaschamp' }, ascent_route: { species: 'bloomdrake' },
@@ -121,16 +121,16 @@ export const SIGHTS: readonly SightDef[] = [
   },
   {
     id: 'raindance', name: 'Rain dance', hours: [0, 24], weather: 'rain',
-    note: 'Everything else had gone under the trees. These went round and round in it, for no reason at all.',
-    hint: 'Most run for cover when it rains. Some do the opposite.',
+    note: 'All the other Ewamon hid from the rain under the trees. These ones danced in it, round and round, just for fun.',
+    hint: 'Look around while it is raining. Not every Ewamon hides from the rain.',
     cast: {
       mire_route: { species: 'mossling' }, tide_route: { species: 'mudbub' }, galvan_route: { species: 'gampire' }, hollow_route: { species: 'zaptus' },
     },
   },
   {
     id: 'procession', name: 'The quiet procession', hours: [21.5, 3.5],
-    note: 'They came along the road in a row, each with its own small light, and nobody looked round.',
-    hint: 'Deep in the night, when only the lanterns are up.',
+    note: 'A row of Ewamon walked along the road at night, very quietly. Each of them carried its own small light.',
+    hint: 'Stay on the road late at night, from about half past nine.',
     cast: {
       mire_route: { species: 'dreambud' }, ash_route: { species: 'wickling' }, tide_route: { species: 'periwick', lead: 'glowhelk' }, deepcut_route: { species: 'rimeidol' },
       hollow_route: { species: 'nettlewisp' }, siege_route: { species: 'gravelwisp' }, ascent_route: { species: 'meteorb' },
@@ -138,8 +138,8 @@ export const SIGHTS: readonly SightDef[] = [
   },
   {
     id: 'serpent', name: 'Something overhead', hours: [6.5, 17.5], when: 'champion:zeon:beaten',
-    note: 'A shadow longer than the road went over the grass. Up in the light, a white serpent was going home.',
-    hint: 'For a Champion, by daylight. Watch the ground.',
+    note: 'A shadow longer than the road went over the grass. It was Hyoryu, a white dragon, flying home high above.',
+    hint: 'You have to be the Champion. Then look for a very large shadow on the ground during the day.',
     cast: {
       mire_route: { species: 'hyoryu' }, ash_route: { species: 'hyoryu' }, tide_route: { species: 'hyoryu' }, galvan_route: { species: 'hyoryu' },
       deepcut_route: { species: 'hyoryu' }, hollow_route: { species: 'hyoryu' }, siege_route: { species: 'hyoryu' }, ascent_route: { species: 'hyoryu' },

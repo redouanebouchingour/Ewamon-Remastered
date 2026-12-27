@@ -130,14 +130,14 @@ export function postRefusal(p: {
 /** What the Marshal says about a refused post. */
 export const BOUNTY_REFUSAL_TEXT: Readonly<Record<BountyRefusal, string>> = Object.freeze({
   firstBadge: PURSE_TEXT,
-  noBadlander: 'Only a trainer running with a Badlander can post a bounty. The outlaws know where the ghosts walk.',
-  ownGhost: 'A bounty on your own ghost? The board will not take it.',
-  noGhost: 'That ghost has faded. There is nobody to bring in.',
-  tooLow: `The board takes nothing under ${PLAYER_BOUNTY_MIN.toLocaleString('en-US')}.`,
-  tooHigh: `The board takes nothing over ${PLAYER_BOUNTY_MAX.toLocaleString('en-US')}.`,
-  tooMany: `You have ${BOUNTY_OPEN_MAX} posters up already. Wait for one to come down.`,
-  alreadyPosted: 'You already have a poster up on that ghost.',
-  notAtBoard: 'Post it at a bounty board, in any town Healer.',
+  noBadlander: 'You need a Badlander in your team to post a bounty. A Dustcub with low Honor evolves into one.',
+  ownGhost: "That's your own ghost. You can't post a bounty on yourself.",
+  noGhost: 'That ghost has already faded away. Choose another one.',
+  tooLow: `Offer at least ${PLAYER_BOUNTY_MIN.toLocaleString('en-US')}.`,
+  tooHigh: `Offer ${PLAYER_BOUNTY_MAX.toLocaleString('en-US')} at most.`,
+  tooMany: `You already have ${BOUNTY_OPEN_MAX} posters up. Wait until one of them comes down.`,
+  alreadyPosted: 'You already posted a bounty on that ghost.',
+  notAtBoard: 'You can only do that at a bounty board. Every town has one.',
 });
 
 // ─── the board (interiors layer) ─────────────────────────────────────────────
@@ -169,8 +169,8 @@ export function bountyMarshalId(building: string): string {
 
 /** The Marshal's lines (the interior NPC's dialogue before the Wanted board opens). */
 export const BOUNTY_MARSHAL_LINES: readonly string[] = Object.freeze([
-  "Marshal's office. Every ghost on that board has been beating honest trainers.",
-  'Bring one in and the bounty is yours. Run with a Lawlander and the board pays a quarter more.',
+  "I'm the Marshal. The posters show ghosts: teams that trainers left behind in the tall grass, and that keep beating people.",
+  'Beat one of them, and you get the money on the poster. With a Lawlander in your team, you get a quarter more.',
 ]);
 
 /** A house's back wall between the bed and the bookshelf (Skyrend's office). */

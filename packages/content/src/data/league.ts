@@ -1,10 +1,10 @@
 /**
- * §3.3 LEAGUE — 8 gyms, 3 Wardens (elite), Champion `zeon`. Ids, names, teams (with legacy nicknames) and
- * rewards are legacy league.js verbatim (but Mira's and Karn's teams, tuned 2026-12-24); titles, `pre`/`post` lines follow story-bible.md §4.4–§4.6
- * (each gym leader's concession line — the one with "recollection" — is post[1]). Team abilities/held items are
+ * §3.3 LEAGUE: 8 gyms, 3 Wardens (elite), Champion `zeon`. Ids, names, teams (with legacy nicknames) and
+ * rewards are legacy league.js verbatim (but Mira's and Karn's teams, tuned 2026-12-24); titles and the `pre`/`post` lines follow voice.md
+ * (a gym leader's post[1] also stands alone on the result card). Team abilities/held items are
  * null (the server projects species.abilities[0]); no legacy team carried an item.
  * `mid` (Phase B7, client banner only) is new writing in each character's voice: `halfHp` when the team's total HP
- * first falls to half, `lastStand` when the last creature enters — no creature is named, since the replacement order
+ * first falls to half, `lastStand` when the last creature enters, no creature is named, since the replacement order
  * is the battle AI's, not the team list's.
  */
 import type { BadgeDef, LeagueRematch, LeagueTeamMember, LeagueTrainer } from '../types';
@@ -29,17 +29,17 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     badge: 'bloom',
     zoneId: 'mirevale',
     pre: [
-      'Good, you came. Mind the roots on your way in. They were here first.',
-      'Roots first. Show me roots that held.',
+      'Welcome to my gym! Watch your step, the roots on the floor are old and easy to trip over.',
+      "If you win, I'll give you the Bloom Badge. It's the first of eight. Are you ready?",
     ],
     post: [
-      'The Bloom Badge. Your roots held longer than mine.',
-      "You held them like they were yours to keep. Maybe that's all a recollection needs.",
-      "Stay a moment. There's something I want to give you, and something I want to ask.",
+      "Congratulations! This is the Bloom Badge, and it's yours now. Your very first one!",
+      'You and your Ewamon really trust each other. I could see it in every turn.',
+      'Can you stay for a moment? I want to talk to you about the light.',
     ],
     mid: {
-      halfHp: "Half my grove's down and the roots still hold. Don't get comfortable.",
-      lastStand: 'Last root in the ground. Hold, like I taught you to.',
+      halfHp: "Half of my team's strength is gone already! You're really good at this.",
+      lastStand: "This is my last Ewamon. You're so close, don't give up now!",
     },
     // tuned 2026-12-24 (.design/first-hour.md): a newcomer won here within two tries in 25 % of the runs, now 91 %
     team: [m('sproutgrub', 8, 'Thornling'), m('leafcoon', 11, 'Rootwrap'), m('bramblecub', 11, 'Mossclaw')],
@@ -51,23 +51,23 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     stage: 'gym',
     order: 2,
     name: 'Karn Emberlitt',
-    title: 'Ash-Forge Master',
+    title: 'Master Smith of Cinderhold',
     look: 'viking_male',
     type: 'Fire',
     badge: 'ember',
     zoneId: 'cinderhold',
     pre: [
-      "You've read the names on our stone. Good. Then we can fight like friends.",
-      "This fire was my father's. Show me what yours can do.",
+      "There you are! You read the names on our stone, so you know why I love this town. Now let's battle!",
+      'I grew up next to a fire, and so did my team. Show me what yours can do!',
     ],
     post: [
-      'The Ember Badge. Hot enough.',
-      "The Office would call that a recollection. I'd call it a partner. Might be the same thing said twice.",
-      'Saltmourn next. Maren reads waves. He also reads charts, and one of them is wrong.',
+      "Ha! You beat me! Here, the Ember Badge is yours. You've earned it!",
+      'Your Ewamon gave everything they had for you. That only happens when they like their trainer.',
+      'The next gym is in Saltmourn, east of here, past Ash Route. Captain Maren runs it. Ask him about his harbour!',
     ],
     mid: {
-      halfHp: "Forge is running hot. Good. Means you're worth the coal.",
-      lastStand: 'Last ember in the forge. Burn honest, partner.',
+      halfHp: "Phew, you're making me sweat! Half of my team's strength is gone!",
+      lastStand: "Only one Ewamon left! But we're not done yet, I can tell you that!",
     },
     // tuned 2026-12-24 with Mira's: from 24 % within two tries to 94 %
     team: [m('cindercap', 14, 'Kindlecap'), m('moflame', 15, 'Embermane'), m('pyrecap', 18, 'Torchveil')],
@@ -84,15 +84,18 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Water',
     badge: 'current',
     zoneId: 'saltmourn',
-    pre: ['Maren. Harbourmaster, and gym when the tide allows.', "Read the wave, then own it. The Current Badge goes to those who don't drown."],
+    pre: [
+      "Good to see you. This is my gym. It gets a bit wet in here, so I hope you don't mind.",
+      "Beat me and the Current Badge is yours. Good luck. You'll need some.",
+    ],
     post: [
-      "The Current Badge. You didn't drown.",
-      "Read the wave and you'll know it isn't water. It's a recollection of water. Same rules. Wetter.",
-      "Don't run off. I want a word with you about Stormrook.",
+      "Well done. This is the Current Badge. It's yours.",
+      'You stayed calm, even with water up to your knees. I like that in a person.',
+      'Do you have a minute? I want to tell you something about the Office.',
     ],
     mid: {
-      halfHp: "Tide's turning. Half my crew's in the brine. Read the next wave carefully.",
-      lastStand: "Last wave I've got. It's the big one. Hold your breath.",
+      halfHp: "My team is getting tired. You're good at this.",
+      lastStand: "This is my last one. Let's see how this ends.",
     },
     team: [m('glimfin', 19, 'Ripplefin'), m('gnashfin', 20, 'Undertow'), m('tidespine', 21, 'Tidecrest'), m('voltide', 24, 'Breaker')],
     reward: 1500,
@@ -103,20 +106,23 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     stage: 'gym',
     order: 4,
     name: 'Zia Volt',
-    title: 'Storm-Grid Keeper',
+    title: 'Chief Engineer of Stormrook',
     look: 'casual2_female',
     type: 'Electric',
     badge: 'circuit',
     zoneId: 'stormrook',
-    pre: ['Zia. Fast hands, faster voltage. Keep up if you can.', "Circuit Badge's on the line. Don't blink."],
+    pre: [
+      "You came to battle me! Great, I've been looking forward to this all day!",
+      'If you win, you get the Circuit Badge. My team is very fast, so you have to be quick!',
+    ],
     post: [
-      'The Circuit Badge. Overclocked and outclassed. Me, this time.',
-      "A hundred and four per cent, that last hit. There is no hundred and four. That recollection was lightning once and never got over it.",
-      "Right. No more pretending it's a telescope. When you find out what I've been feeding, send me the number.",
+      "Wow! You beat my whole team! Here's the Circuit Badge. That was my best battle this year!",
+      'I measured your last hit, and it had more power than my biggest machine! How do you do that?',
+      'Your next gym is in Marrowdig, on the other side of the Galvan Span. If you find out what the Office does with my power, tell me!',
     ],
     mid: {
-      halfHp: "Fifty per cent capacity. I've run the grid on less. Keep up.",
-      lastStand: "One unit left on the grid. Redline it. Everything you've got!",
+      halfHp: "Fifty per cent of my team's strength is gone! Time to speed up!",
+      lastStand: 'One Ewamon left! It has to do everything now! Come on, come on!',
     },
     team: [m('raidori', 21, 'Ampclaw'), m('dondon', 22, 'Backbeat'), m('cryptorb', 22, 'Dead Line'), m('flowbot', 25, 'Overclock')],
     reward: 1900,
@@ -132,15 +138,15 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Rock',
     badge: 'fault',
     zoneId: 'marrowdig',
-    pre: ["You've seen my pit. Now see my wall.", 'Break yourself on the wall, or climb it. Your choice.'],
+    pre: ['You want to see that contract. Fine, but you have to beat me first.', "My Rock types don't fall over easily. Go on, hit them as hard as you can!"],
     post: [
-      "The Fault Badge. It's a while since anybody got over that wall.",
-      'A recollection of stone still breaks your hand. Ask mine.',
-      "Don't go. There's a paper in this tin I want read to me.",
+      'You broke right through my wall. Nobody has done that in years. Here, the Fault Badge.',
+      "You don't give up, do you? My miners would like you.",
+      'Wait here a moment. I have to get something out of my desk.',
     ],
     mid: {
-      halfHp: "Half the wall's down. The half that's left is the load-bearing half.",
-      lastStand: 'Last stone standing. Go on, then. Climb it.',
+      halfHp: "My team is getting tired. That doesn't happen often.",
+      lastStand: "This is my last Ewamon. It won't go down easily.",
     },
     team: [m('pebblit', 29, 'Pebblehorn'), m('lithokrysm', 30, 'Shardlord'), m('thornback', 32, 'Basaltusk'), m('prismolith', 33, 'Prismwall')],
     reward: 2300,
@@ -156,15 +162,18 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Ghost',
     badge: 'wraith',
     zoneId: 'vesperveil',
-    pre: ["Nyx Hollow. It's loud tonight. They're reading again, a mile east.", 'A clean mind still loses to a haunted field. Mind the whispers.'],
+    pre: [
+      "I'm glad you came. I know this is a hard day for you. Let's battle, it will clear your head.",
+      "It gets dark in my gym, but my Ghost types won't hurt you. Shall we start?",
+    ],
     post: [
-      'The Wraith Badge. You kept your head in there. Most people I have to walk home.',
-      "A recollection's only a ghost that decided to stay.",
-      'Sit a little longer. I know where you have to go next.',
+      "You weren't scared at all, not even in the dark! Here, this is the Wraith Badge.",
+      "You trusted your Ewamon, even when you couldn't see anything. I think that's why you won.",
+      'Sit down with me for a moment. We have to talk about the Observatory.',
     ],
     mid: {
-      halfHp: 'The whispers are getting louder. Half of them are mine. Listen.',
-      lastStand: 'The last voice in the field. It will not go quietly.',
+      halfHp: "You're doing so well. My Ghost types are getting nervous.",
+      lastStand: "This is my last one. Please don't be afraid of it, even if it looks scary.",
     },
     team: [m('nerohat', 31, 'Velvet Hex'), m('nettlewisp', 32, 'Phantom Nett'), m('fedoraith', 33, 'Last Bow'), m('mismagmen', 35, 'Mindveil')],
     reward: 2700,
@@ -175,20 +184,23 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     stage: 'gym',
     order: 7,
     name: 'Marshal Rell',
-    title: 'Warden of Forgewall',
+    title: 'Commander of Forgewall',
     look: 'knight_male',
     type: 'Steel',
     badge: 'anvil',
     zoneId: 'forgewall',
-    pre: ["Rell. Soft teams don't leave this room. Show me plating.", 'The Anvil Badge is forged, not given.'],
+    pre: [
+      'I want to see for myself how strong your Ewamon are. This is a serious battle. I will not go easy on you.',
+      'If you defeat me, you receive the Anvil Badge. Begin.',
+    ],
     post: [
-      'The Anvil Badge. Tempered.',
-      "Plating's a recollection of being hit and not moving. Yours has it.",
-      'Skyrend is next. It is uphill. Most things worth guarding are.',
+      'You have defeated me. This is the Anvil Badge. Wear it with pride.',
+      'You were hit hard, and you did not step back. I respect that.',
+      'Only one gym is left: Skyrend, high in the mountains. You will always be welcome in Forgewall.',
     ],
     mid: {
-      halfHp: "Dented. Not breached. Plating holds until it doesn't.",
-      lastStand: "Last plate on the anvil. Strike true or don't strike.",
+      halfHp: 'Half of our strength is gone. My team will not give up.',
+      lastStand: 'This is my last Ewamon. It will stand until the end.',
     },
     team: [m('alloylark', 40, 'Sky Rivet'), m('gemknight', 41, 'Facet Guard'), m('rivetalon', 42, 'Spike Wing'), m('trenchtusk', 43, 'Earthplate'), m('acier', 45, 'Zangrift')],
     reward: 3200,
@@ -206,15 +218,18 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Dragon',
     badge: 'ascend',
     zoneId: 'skyrend',
-    pre: ['You have seen the charts. Now let the sky have a look at you.', 'I do not judge how hard you strike. I judge who is still standing beside you afterwards.'],
+    pre: [
+      'Welcome. This is the last of the eight gyms. I battle with Dragons, and they are strong.',
+      'We both send out two Ewamon at the same time. Think about which two work well together.',
+    ],
     post: [
-      'The Ascend Badge. The sky answered you.',
-      'Every recollection up here is older than my shrine. You made them answer anyway.',
-      'Solenne is open to you now. So is the shrine above the Ascent. Count what you meet on the way.',
+      'You have won. This is the Ascend Badge, the last of the eight. Congratulations.',
+      'You looked after both of your Ewamon in every turn. That is what I wanted to see.',
+      'Now go to Solenne, the capital. The League is there. On the way you will pass the Eclipse Shrine. Do visit it.',
     ],
     mid: {
-      halfHp: "Half the sky has spoken for you. The judgement isn't finished.",
-      lastStand: "The shrine's last word. Hear it before you answer.",
+      halfHp: 'You battle with a clear head. My team has to try harder now.',
+      lastStand: 'This is the last of my Dragons. Give it your very best.',
     },
     team: [m('serpyre', 41, 'Drake Fang'), m('rexaloft', 42, 'Skyrender'), m('bloomdrake', 42, 'Canopymaw'), m('blizzraak', 44, 'Rimefang'), m('pyrothal', 46, 'Solwyrm')],
     reward: 4000,
@@ -230,11 +245,14 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Ghost',
     badge: null,
     zoneId: 'solenne',
-    pre: ["I have read every line the Provision ever wrote. Show me one it can't.", 'Fourteen hundred pages. Every settled place. Every Seam closed. Begin.'],
-    post: ['Recorded. You are a line the ledger does not have a column for.', 'Aurelia keeps the count of what is left. Go and add to it.'],
+    pre: [
+      "I am Warden Veil. I have read the Office's book, so I know every place that it has turned grey.",
+      'You tried to stop it. Now show me how well you battle.',
+    ],
+    post: ['You have won. I will write it down, and I am glad to do it.', 'Warden Aurelia is next. You will find her in the room behind this one.'],
     mid: {
-      halfHp: 'Half the ledger, struck through. The Provision has a column for that.',
-      lastStand: 'The final page. Write something it cannot.',
+      halfHp: 'My team has lost half of its strength. I did not expect that.',
+      lastStand: 'This is my last Ewamon. Now it all depends on this one.',
     },
     team: [m('fedoraith', 48, 'Final Bow'), m('voidraith', 49, 'Nullshade'), m('toxshade', 50, 'Blightveil'), m('bankaiser', 54, 'Bankaiser')],
     reward: 6000,
@@ -253,11 +271,17 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Fairy',
     badge: null,
     zoneId: 'solenne',
-    pre: ["I keep the count of what's left. You've been adding to it. Let's see how much.", 'The intact zones, the unspent Seams, the hospital\'s real stock. Show me you are worth keeping.'],
-    post: ['Counted. Whole. I will write you into the second book.', 'Kirei keeps the record of the records. Twelve devices. Go and be the loudest.'],
+    pre: [
+      'I am Warden Aurelia. I keep a list of every place that has not gone grey.',
+      'We both send out two Ewamon at the same time. Show me how well yours work together.',
+    ],
+    post: [
+      'You won, and you took good care of your team while you did it. Well done.',
+      'Warden Kirei is next, in the room behind this one. After that, only the Champion is left.',
+    ],
     mid: {
-      halfHp: 'Half my count, spent. I am recounting you instead.',
-      lastStand: 'The last of my count. Make it a number worth keeping.',
+      halfHp: 'My team is getting tired, but it is not over yet.',
+      lastStand: 'Only one left. I believe in it, just like you believe in yours.',
     },
     team: [m('cirrileap', 54, 'Skyleap'), m('velvetomb', 54, 'Duskpetal'), m('starwhim', 55, 'Wishfall'), m('gemknight', 56, 'Prismguard'), m('stellaria', 57, 'Starbloom')],
     reward: 7000,
@@ -274,11 +298,17 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Psychic',
     badge: null,
     zoneId: 'solenne',
-    pre: ["Twelve Attestors. Yours is the loudest. Let's find out if it's the truest.", 'I keep the count of the counts. Show me yours can stand being read.'],
-    post: ['True. Loud and true. That has not happened in nineteen years.', 'Zeon holds the name. Go through, and be told.'],
+    pre: [
+      'We meet again. I am Warden Kirei, and I keep the records of all twelve Dexes.',
+      'Yours has done the most of all. Now show me how well you battle.',
+    ],
+    post: [
+      'You beat me, even though I told you every move. That has never happened to me before.',
+      "Champion Zeon is in the last room. If you win, you will hear the world's true name. Good luck.",
+    ],
     mid: {
-      halfHp: 'Loud, yes. Half my record agrees. Now be true for the other half.',
-      lastStand: 'The last count. Read it, and let it read you.',
+      halfHp: "Half of my team's strength is gone, and I even told you my moves. Well done.",
+      lastStand: 'This is my last Ewamon. I will still tell you every move. That is a promise.',
     },
     team: [m('augurvane', 54, 'Omen'), m('auroracle', 55, 'Foreseer'), m('vysion', 55, 'Clear Eye'), m('archonosis', 56, 'Mindarch'), m('hollowolf', 57, 'Farsight')],
     reward: 8000,
@@ -295,13 +325,16 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     badge: null,
     zoneId: 'solenne',
     pre: [
-      "Zeon. Nineteen years I've held this room by out-holding everyone who came for it.",
-      "You've been to enough Seams to deserve what I hold and you haven't spent one. Show me the rest.",
+      "Hello, and welcome! I'm Zeon, the Champion. You beat all three Wardens, so you must be good.",
+      "If you win, I'll tell you the world's true name. Ready?",
     ],
-    post: ["…Held. Every one of them. You didn't spend a single one.", 'Lean in. There is something you have earned being told.'],
+    post: [
+      'Incredible! You beat every single one of my Ewamon. Nobody has ever done that before!',
+      "Give me a second to catch my breath. There's something I have to tell you.",
+    ],
     mid: {
-      halfHp: 'Half my room, gone. Nineteen years and I have never had to say that.',
-      lastStand: 'The last thing I hold. Take it, if you can.',
+      halfHp: "Half of my team's strength is gone! It's been a long time since I had to work this hard.",
+      lastStand: "This is my last Ewamon! Show me everything you've got!",
     },
     team: [m('florasage', 48, 'Verdant Sage'), m('blizzraak', 48, 'Rimecaller'), m('rexaloft', 48, 'Skytyrant'), m('abyssrake', 49, 'Deepfang'), m('pyrothal', 50, 'Solwyrm'), m('zenryu', 57, 'Zenryu')],
     reward: 20000,
@@ -312,18 +345,18 @@ export const LEAGUE: readonly LeagueTrainer[] = [
 
 /** What each of them says when you lost to them (client: read once you stand up again). */
 export const LEAGUE_LOSS: Readonly<Record<string, string>> = {
-  verdant_gym: "Roots don't grow while you're watching them. Rest. Come back with the same team, a bit older.",
-  blaze_gym: 'Cooled too fast, that is all. Bring it back and I will heat it again.',
-  tidal_gym: "You read the wave fine. You just stood where it was going. Tide's back in an hour.",
-  volt_gym: 'Tripped a breaker. Happens to the best of us, mostly to me. Reset and go again.',
-  stone_gym: "The wall's still there. So are you. That's a draw where I come from.",
-  phantom_gym: "It's quieter now, isn't it. They like you. Come back when you've slept.",
-  iron_gym: "You bent. You didn't break. There's a difference, and I'll be here to measure it.",
-  draco_gym: 'The judgement is not no. It is not yet. The sky keeps count in very small numbers.',
-  veil: 'A line, struck through. Not removed. Write it again.',
-  aurelia: 'I have counted what you have left. It is more than you think. Rest, and recount.',
-  kirei: 'Loud. Not yet true. I will know the difference when you come back.',
-  zeon: "Nineteen years of people going home from this room. Hardly any came back. I'd like it if you did.",
+  verdant_gym: "Don't worry, everybody loses sometimes. Fire and Flying moves work well against my team. Rest a bit and try again!",
+  blaze_gym: 'Good try! Fire is weak to Water, Rock and Ground, so bring one of those. Come back any time, the fire is always on!',
+  tidal_gym: 'You lost this one. Try Grass moves next time, Water is weak to them. I will be here.',
+  volt_gym: "That was fun! Electric types are weak to Ground moves, so try some of those. Come back soon, I'll be waiting!",
+  stone_gym: "You lost, but you didn't run away. Rock is weak to Fighting and Steel moves. Try those next time.",
+  phantom_gym: "Oh, I'm sorry. Take a rest first. Dark moves work very well against Ghost types, so come back with some of those.",
+  iron_gym: 'You lost, but you fought bravely. Steel is weak to Fire. Train your team and try again.',
+  draco_gym: 'This time I was stronger. Ice and Fairy moves are good against Dragons. Train, and come back when you are ready.',
+  veil: 'You lost, but there is no hurry. Remember to use a different move every turn. Come back when your team is rested.',
+  aurelia: 'It was a good battle, even though you lost. Fairy types are weak to Steel moves. Rest, and try again.',
+  kirei: 'Do not be sad. Listen well when I tell you my move, and use Dark moves. Most of my team is weak to them.',
+  zeon: "Don't be sad! Hardly anybody ever wins against me. Bring Ice and Fairy moves for my Dragons and come back, okay?",
 };
 
 export const BADGES: readonly BadgeDef[] = [
@@ -341,7 +374,7 @@ export const BADGES: readonly BadgeDef[] = [
  * A league interaction listed here is refused (server `leagueRefusal`, client `gymPlan`) until the player holds the
  * flag: the leader's pre-fight beat in the leader's town must have played first.
  *
- * - `verdant_gym` — story-bible §6.1 / §5.4 / §11.1 name it: "content gates the gym interaction on `saw_thinning`
+ * - `verdant_gym`, story-bible §6.1 / §5.4 / §11.1 name it: "content gates the gym interaction on `saw_thinning`
  *   so beat 3 precedes the fight".
  * - The other rows apply the same rule to every leader whose §5.3 beat is written as the fight's preamble (the beat
  *   ends by sending the player to the gym, or the leader's `pre` presupposes it) and which zone entry alone does not
@@ -350,9 +383,9 @@ export const BADGES: readonly BadgeDef[] = [
  *   which lies past Cinderhold, so the player returns), b8 `drowned_harbour` (Maren introduces himself as
  *   harbourmaster *and* gym; b9 needs its flag), b10 `grid_numbers` ("…then come back and beat me"), b13
  *   `the_seam` ("Beat me at the gym…"; already first by §30.4.8 step 1, gated for symmetry), b15 `grove_gone`
- *   (Nyx's `pre` — "They're reading again" — follows it; b16 needs its flag), b21 `the_requisition` (Rell's gate
+ *   (Nyx's `pre`, "I know this is a hard day for you", follows it; b16 needs its flag), b21 `the_requisition` (Rell's gate
  *   stand precedes the Anvil Badge in the bible's play order), b24 `star_counts` ("Come and be
- *   judged."), and b31 `wardens_charge` ("Go through Veil, Aurelia, me, and then Zeon — and be told.") for the three
+ *   judged."), and b31 `wardens_charge` ("Go through Veil, Aurelia, me, and then Zeon, and be told.") for the three
  *   Wardens and the Champion (§4.6.2: the Spire precedes the title).
  */
 export const LEAGUE_STORY_GATES: Readonly<Record<string, string>> = {
@@ -372,7 +405,7 @@ export const LEAGUE_STORY_GATES: Readonly<Record<string, string>> = {
 
 // ─── Phase D14: post-game rematches ──────────────────────────────────────────
 
-/** Rematches (and the battle tower) unlock with this flag — the champion's win; never a story gate. */
+/** Rematches (and the battle tower) unlock with this flag, the champion's win; never a story gate. */
 export const POSTGAME_FLAG = 'champion:zeon:beaten';
 /** A rematch pays the trainer's reward × this (rounded). */
 export const LEAGUE_REMATCH_REWARD_MULTIPLIER = 1.5;
@@ -383,7 +416,7 @@ export const LEAGUE_REMATCH_COOLDOWN_DAYS = 1;
 /** Rematch levels (inclusive). */
 export const LEAGUE_REMATCH_LEVELS = Object.freeze({ min: 58, max: 75 });
 
-/** `league:<id>:rematchAt` — written (cleared and re-set, so its set time moves) by every won rematch. */
+/** `league:<id>:rematchAt`, written (cleared and re-set, so its set time moves) by every won rematch. */
 export function leagueRematchFlag(leagueId: string): string {
   return `league:${leagueId}:rematchAt`;
 }
@@ -400,85 +433,85 @@ export const LEAGUE_REMATCH: readonly LeagueRematch[] = [
   {
     leagueId: 'verdant_gym',
     team: [m('bloomduck', 58, 'Petalquack'), m('briarvaunt', 58, 'Bramblewisp'), m('verdatide', 59, 'Mossbrook'), m('clementar', 59, 'Rootkeeper'), m('bloomsprite', 60, 'Grovelight'), m('thornback', 62, 'Mossclaw')],
-    pre: ["The Champion, back at my grove. The roots grew while you were away. Let's see if they hold you now."],
-    post: ['Still roots that held. Come back when the grove has grown again.'],
+    pre: ['The Champion is back in my gym! The trees have grown since last time, and so has my team.'],
+    post: ["You won again! I'm already looking forward to the next time."],
     reward: 1200,
   },
   {
     leagueId: 'blaze_gym',
     team: [m('caldermole', 59, 'Ashdigger'), m('magmolith', 60, 'Forgestone'), m('ignispectre', 60, 'Coalghost'), m('solpyre', 61, 'Skyforge'), m('infernomorel', 62, 'Torchveil'), m('moblaze', 64, 'Embermane')],
-    pre: ["I banked the forge for this. A Champion's fire against mine. Burn honest, partner."],
-    post: ["Hot enough, still. The forge stays lit for you. Tomorrow, if you're game."],
+    pre: ["There's my favourite Champion! I trained hard for this. Come on, let's battle!"],
+    post: ['Ha! You are still too strong for me! Come back tomorrow, I will be here!'],
     reward: 1650,
   },
   {
     leagueId: 'tidal_gym',
     team: [m('frofloe', 60, 'Rimewake'), m('ripshell', 61, 'Keelbreaker'), m('wraithtide', 61, 'Fogbell'), m('kygra', 62, 'Ripplefin'), m('tsunamite', 63, 'Tidecrest'), m('abysspark', 65, 'Breaker')],
-    pre: ['The tide came back in, and so did you. This time I brought the whole crew. Read the wave.'],
-    post: ['You rode it again. The harbour will be here tomorrow. So will I.'],
+    pre: ['Back for another battle. Good. I have six Ewamon this time, so it will take you a bit longer.'],
+    post: ["You win again. I'll be here tomorrow, if you want to do it once more."],
     reward: 2250,
   },
   {
     leagueId: 'volt_gym',
     team: [m('ironcarab', 61, 'Buzzscale'), m('luxtrik', 61, 'Neon Bolt'), m('thundrix', 62, 'Stormwire'), m('abysspark', 62, 'Gridtide'), m('raidori', 64, 'Ampclaw'), m('flowbot', 66, 'Overclock')],
-    pre: ["I re-ran the numbers on you. Every line says I lose. I've rewired the grid anyway. Keep up."],
-    post: ["Overclocked and outclassed, twice now. I'll have new numbers by tomorrow."],
+    pre: ["I calculated my chances of beating you: thirty per cent! That's enough for me, let's go!"],
+    post: ['You did it again! I have to change my whole plan. Come back tomorrow!'],
     reward: 2850,
   },
   {
     leagueId: 'stone_gym',
     team: [m('chrysotox', 62, 'Slagbiter'), m('resilithorn', 63, 'Quarrythorn'), m('magmolith', 63, 'Ironcore'), m('tsunamite', 63, 'Cliffbreaker'), m('thornback', 65, 'Basaltusk'), m('prismolith', 67, 'Prismwall')],
-    pre: ['The pit went deeper since you left. So did my team. Climb it again.'],
-    post: ['Solid. Still solid. Come back when the wall grows back.'],
+    pre: ["I built a stronger team after you beat me. Let's see if you can still win."],
+    post: ['Still too good for me. Come back when you want another real fight.'],
     reward: 3450,
   },
   {
     leagueId: 'phantom_gym',
     team: [m('briarvaunt', 63, 'Phantom Nett'), m('ignispectre', 64, 'Velvet Hex'), m('voidraith', 64, 'Haunted Veil'), m('necrogeist', 65, 'Graveveil'), m('fedoraith', 66, 'Last Bow'), m('mismagmen', 68, 'Mindveil')],
-    pre: ['The field is quieter since you held your name. Some of them followed you home. Mind them.'],
-    post: ['Head still clear in a haunted field. The whispers will be louder tomorrow.'],
+    pre: ["Hello again, Champion. It's been so quiet here. My Ghost types were bored, so I'm glad you came."],
+    post: ['You were wonderful again. Come back soon. We like having you here.'],
     reward: 4050,
   },
   {
     leagueId: 'iron_gym',
     team: [m('ironcarab', 64, 'Rivetshell'), m('glaciarm', 65, 'Frostplate'), m('gemknight', 65, 'Ward Plate'), m('trenchtusk', 66, 'Earthplate'), m('rivetalon', 67, 'Spike Wing'), m('acier', 69, 'Zangrift')],
-    pre: ['A Champion at my anvil. Good. Soft teams still do not leave this room. Show me plating.'],
-    post: ['Tempered, again. The anvil will be hot tomorrow.'],
+    pre: ['Welcome, Champion. My team has trained every day since you defeated us. We are ready for you.'],
+    post: ['You have won again. Well fought. We will train harder.'],
     reward: 4800,
   },
   {
     leagueId: 'draco_gym',
     team: [m('rexaloft', 66, 'Skybud'), m('abyssrake', 67, 'Deepcoil'), m('florasage', 68, 'Canopymaw'), m('blizzraak', 68, 'Frostmaw'), m('pyrothal', 70, 'Solwyrm'), m('mesadrake', 71, 'Rimefang')],
-    pre: ['The shrine judged you once and named you holder. Now the sky wants to judge a Champion. Come.'],
-    post: ['The sky answered you again. It does not tire of it. Neither do I.'],
+    pre: ['Welcome back, Champion. My Dragons are much stronger than last time. Let us see how you do.'],
+    post: ['Another win. You still take good care of your Ewamon, and I am glad to see it.'],
     reward: 6000,
   },
   {
     leagueId: 'veil',
     team: [m('mismagmen', 68, 'Veilwhisper'), m('fedoraith', 68, 'Final Bow'), m('voidraith', 69, 'Nullshade'), m('toxshade', 69, 'Blightveil'), m('necrogeist', 70, 'Gravepage'), m('bankaiser', 72, 'Bankaiser')],
-    pre: ['The ledger grew a column for you. I have been writing in it. Let us see if it reads true.'],
-    post: ['Recorded, again. The column grows longer. Come back and lengthen it.'],
+    pre: ['You came back. I enjoyed our last battle. This time I have brought six Ewamon.'],
+    post: ['You win again. I will write it down, right under the last one.'],
     reward: 9000,
   },
   {
     leagueId: 'aurelia',
     team: [m('glimmereen', 69, 'Lightmote'), m('cirrileap', 69, 'Skyleap'), m('starwhim', 70, 'Wishfall'), m('gemknight', 70, 'Prismguard'), m('velvetomb', 71, 'Duskbloom'), m('stellaria', 73, 'Starbloom')],
-    pre: ['I recounted. Your number went up. Mine did too. Let us add them together.'],
-    post: ['Counted, whole, again. The second book has room for tomorrow.'],
+    pre: ['Welcome back. My team has grown stronger, and I hope yours has too. Let us find out.'],
+    post: ['Well done. Your whole team can be proud of itself.'],
     reward: 10500,
   },
   {
     leagueId: 'kirei',
     team: [m('auroracle', 69, 'Foreseer'), m('starwhim', 69, 'Dreamcount'), m('mismagmen', 70, 'Echoeye'), m('archonosis', 71, 'Mindarch'), m('hollowolf', 74, 'Farsight')],
-    pre: ['Still the loudest of the twelve. Let us find out if it is still the truest.'],
-    post: ['True, again. Loud and true. I will be here to read it tomorrow.'],
+    pre: ['There you are. I was hoping that you would come back. I still tell you every move, so listen well.'],
+    post: ['You win again. Thank you for the battle. It is never boring with you.'],
     reward: 12000,
   },
   {
     leagueId: 'zeon',
     team: [m('florasage', 72, 'Verdant Sage'), m('blizzraak', 72, 'Rimecaller'), m('abyssrake', 73, 'Deepfang'), m('rexaloft', 73, 'Skytyrant'), m('pyrothal', 74, 'Solwyrm'), m('zenryu', 75, 'Zenryu')],
-    pre: ['You hold the room now. I trained a year in a day. Take it from me again, if you can.'],
-    post: ['Held, again. Every one of them. Come back tomorrow and I will hold harder.'],
+    pre: ["There you are! You're the Champion now, so I've had lots of time to train. Let's see if I can beat you this time!"],
+    post: ["You beat me again! I'll train some more. Come back tomorrow, okay?"],
     reward: 30000,
   },
 ];

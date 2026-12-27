@@ -89,7 +89,7 @@ describe('a trail of one\'s own', () => {
     expect(t).toMatchObject({ found: 0, caught: false });
     expect(t.hpPct).toBeGreaterThan(40); expect(t.hpPct).toBeLessThan(70);
     expect(t.zoneId).not.toBe(zoneId);
-    expect(ofType(j.msgs, 'toast').some((m) => m.text.includes('is off again, toward'))).toBe(true);
+    expect(ofType(j.msgs, 'toast').some((m) => m.text.includes('has run off to'))).toBe(true);
     await j.room.leave(true);
   }, 90_000);
 });

@@ -134,7 +134,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'flinch',
     effectChance: 30,
     target: 'foe',
-    description: 'Teeth, without further discussion. If the user is faster, 30% chance that the target flinches.',
+    description: 'A good, hard bite. If the user is faster, 30% chance that the target flinches.',
   },
   {
     id: 'Blaze Tackle',
@@ -423,7 +423,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'heal',
     effectChance: 100,
     target: 'foe',
-    description: 'Light older than the sun, on loan. The user gets half its HP back.',
+    description: 'Very old starlight, all of it at once. The user gets half its HP back.',
   },
   {
     id: 'Counter',
@@ -683,7 +683,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'The ground would like a word.',
+    description: 'Shakes the ground until it cracks.',
   },
   {
     id: 'Eclipse Void',
@@ -709,7 +709,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Fire that has stopped listening.',
+    description: 'Wild fire that nobody can control.',
   },
   {
     id: 'Ember',
@@ -944,7 +944,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'It happened tomorrow. It hurts now.',
+    description: 'Sees the right moment coming, and strikes.',
   },
   {
     id: 'Gem Storm',
@@ -983,7 +983,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'You walk in from the north and out to the north. 30% chance to confuse the target.',
+    description: 'A thick white mist. Everybody gets lost in it. 30% chance to confuse the target.',
   },
   {
     id: 'Giga Drain',
@@ -1100,7 +1100,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Says a name backwards.',
+    description: 'A curse, whispered very softly.',
   },
   {
     id: 'Hollow Crescent',
@@ -1139,7 +1139,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'confuse',
     effectChance: 30,
     target: 'foe',
-    description: 'Up is somewhere else now. 30% chance to confuse the target.',
+    description: 'A wind so strong that you forget which way is up. 30% chance to confuse the target.',
   },
   {
     id: 'Hydro Crush',
@@ -1217,7 +1217,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'A fire with somewhere to be.',
+    description: 'Races at you in a cloud of fire.',
   },
   {
     id: 'Inferno Shade',
@@ -1555,7 +1555,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Tap.',
+    description: 'A quick tap with a sharp beak.',
   },
   {
     id: 'Petal Blizzard',
@@ -1620,7 +1620,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Picks up the furniture.',
+    description: 'Invisible hands start throwing the furniture.',
   },
   {
     id: 'Powder Snow',
@@ -1646,7 +1646,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Light goes in. Something else comes out.',
+    description: 'Light goes into the gem and comes out sharp.',
   },
   {
     id: 'Power Jab',
@@ -1841,7 +1841,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Fresh from the kettle. 30% chance to burn the target.',
+    description: 'Boiling water, straight from the kettle. 30% chance to burn the target.',
   },
   {
     id: 'Scale Shot',
@@ -2075,7 +2075,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'A clear day, through a very small hole.',
+    description: 'All the light of a sunny day, in one beam.',
   },
   {
     id: 'Solar Flare',
@@ -2088,7 +2088,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: null,
     effectChance: 100,
     target: 'foe',
-    description: 'Noon, turned up.',
+    description: 'A flash as hot as the middle of summer.',
   },
   {
     id: 'Soul Burn',
@@ -2348,7 +2348,7 @@ export const MOVES: readonly MoveDef[] = [
     effect: 'burn',
     effectChance: 30,
     target: 'foe',
-    description: 'Frozen first, then the other thing. 30% chance to burn the target.',
+    description: 'Ice first, and fire right behind it. 30% chance to burn the target.',
   },
   {
     id: 'Thunder Claw',

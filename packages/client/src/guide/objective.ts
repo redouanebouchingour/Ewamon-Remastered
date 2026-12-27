@@ -183,7 +183,7 @@ function tiredObjective(g: GuideInput, p: Progression, here: ZoneId | null): Obj
   if (tired === null) return null;
   const name = displayName(tired.creature);
   const place = healerPlace(here, p.badges);
-  const free = `The healer ${place === null || place.zoneId === here ? 'here' : `in ${zoneName(place.zoneId)}`} sees to the whole team for nothing.`;
+  const free = `The healer ${place === null || place.zoneId === here ? 'here' : `in ${zoneName(place.zoneId)}`} heals your whole team for free.`;
   const n = tired.potion === null ? 0 : (g.inventory?.items?.[tired.potion] ?? 0);
   return {
     id: tired.creature.hp <= 0 ? 'heal:down' : 'heal:tired',
@@ -270,7 +270,7 @@ function challengePlace(c: Challenge, from: ZoneId | null, flags: ReadonlySet<st
   if (from !== c.zoneId) return wholeZone(c.zoneId);
   const s = staticsFor(c.zoneId).find((v) => v.species === c.who) ?? LEGENDARY_STATICS.find((v) => v.species === c.who)!;
   const at = staticSpot(s);
-  return spot(c.zoneId, at.x, at.z, 'Something old', interiorOf(c.zoneId, at.x, at.z));
+  return spot(c.zoneId, at.x, at.z, 'A legendary Ewamon', interiorOf(c.zoneId, at.x, at.z));
 }
 
 const bestLevel = (party: Inventory['party']): number => party.reduce((n, c) => Math.max(n, c.level), 0);
@@ -308,19 +308,19 @@ function stepObjective(step: string, from: ZoneId | null, flags: ReadonlySet<str
 
 /** What to expect of a leader besides their type (Sylvane has the wind, `skyWord`). */
 const GYM_WORD: Readonly<Record<string, string>> = {
-  verdant_gym: 'She measures everything. That will include you.',
-  blaze_gym: 'Whoever beats him gets soup.',
-  tidal_gym: 'Bring a towel.',
-  volt_gym: 'Keep your hands off the railing.',
-  stone_gym: 'She will not be the one who moves first.',
-  phantom_gym: 'She will ask you to sit down first. Do.',
-  iron_gym: 'He is proud of his door. Say something about the door.',
+  verdant_gym: 'In her hall the roots heal whoever stays on the field. Fire moves burn them away.',
+  blaze_gym: 'Fire moves heat up the forge in his hall, and Water moves cool it down.',
+  tidal_gym: 'Water comes into his hall every few turns, and makes Water moves stronger.',
+  volt_gym: 'Every third turn, the first hit in her hall is much stronger.',
+  stone_gym: 'Both sides stand behind a stone wall. Super effective hits break it faster.',
+  phantom_gym: 'The lights go out in her hall every few turns. A Fire or Electric hit brings them back.',
+  iron_gym: 'Whoever takes a hit in his hall and stays standing gets a better Defense.',
 };
 
 /** The next gym, and a word on whether the team is ready for it. */
 /** What Sylvane judges: the wind of his hall blows over the town too, and there is a bird to feel it on (.design/skyrend.md). */
 function skyWord(flags: ReadonlySet<string>): string {
-  return flags.has(ROUND_FLAGS.bells) ? 'The wind in his hall is the one you flew in: behind you first, then behind him.' : 'The wind in his hall is the one over the town. Ring the bells first, and you have felt it.';
+  return flags.has(ROUND_FLAGS.bells) ? 'The wind in his hall makes one side faster: yours first, then his. You know that wind from your flight.' : 'The wind in his hall makes one side faster: yours first, then his. Ring the eight bells over the town first, and you know how it feels.';
 }
 
 type Team = { readonly party: Inventory['party']; readonly box: NonNullable<Inventory['box']>; readonly money: number; readonly guests: number };
@@ -339,7 +339,7 @@ function gymObjective(p: Progression, team: Team, from: ZoneId | null, flags: Re
   return {
     id: `gym:${l.id}`,
     title: `Challenge ${l.name}`,
-    why: advice !== null && advice.wild !== null ? `${kind}, and none of yours has an answer. ${advice.wild}` : `${kind}. ${l.id === 'draco_gym' ? skyWord(flags) : `${GYM_WORD[l.id]!} Badge ${n} of 8.`}`,
+    why: advice !== null && advice.wild !== null ? `${kind}, and none of your Ewamon is strong against it. ${advice.wild}` : `${kind}. ${l.id === 'draco_gym' ? skyWord(flags) : `${GYM_WORD[l.id]!} Badge ${n} of 8.`}`,
     place: leaguePlace(l, from, flags),
     count: null,
   };
@@ -351,7 +351,7 @@ function trainObjective(id: string, name: string, top: number, best: number, adv
   return {
     id,
     title: `Train for ${name}`,
-    why: advice?.line ?? `Their strongest is Lv ${top}, yours is Lv ${best}. ${zoneId === null ? 'Wild battles and trainers on the road close the gap.' : `${zoneName(zoneId)} is the place to grow.`}`,
+    why: advice?.line ?? `Their strongest is Lv ${top}, yours is Lv ${best}. ${zoneId === null ? 'Battle wild Ewamon and trainers on the road to get stronger.' : `${zoneName(zoneId)} is a good place to train.`}`,
     place: advice?.daycare === true ? npcPlace(DAYCARE.keeperId, from) : grassPlace(from, zoneId === null ? GRASS_ZONES : [zoneId], badges),
     count: { value: best, target: top - TRAIN_GAP },
   };
@@ -372,8 +372,8 @@ function hallObjective(p: Progression, team: Team, from: ZoneId | null, flags: R
   const nth = last ? 'the last one' : `fight ${n} of ${HALL.length}`;
   // back from a fight the nurse comes first, and who goes in next once they are well
   const word = advice === null || hpShare(team.party) < WORN_SHARE
-    ? `${kind}. ${last ? 'The last one. Then you are told the name.' : `Fight ${n} of ${HALL.length}. The nurse stands by the door, and it is free to go back to her.`}`
-    : advice.wild !== null ? `${kind}, ${nth}, and none of yours has an answer. ${advice.wild}` : `${kind}, ${nth}. ${advice.line}`;
+    ? `${kind}. ${last ? "The last battle. If you win, you hear the world's true name." : `Fight ${n} of ${HALL.length}. The nurse stands by the door and heals your team for free between fights.`}`
+    : advice.wild !== null ? `${kind}, ${nth}, and none of your Ewamon is strong against it. ${advice.wild}` : `${kind}, ${nth}. ${advice.line}`;
   return {
     id: `league:${l.id}`,
     title: `Challenge ${l.name}`,
@@ -391,15 +391,15 @@ function championObjective(p: Progression, team: Team, from: ZoneId | null, flag
   const c = nextChallenge(from, flags, visited);
   if (c === null) return null;
   const orb = from === RIFT_ORB.zoneId && !flags.has(RIFT_ORB.flag) ? zoneDef(RIFT_ORB.zoneId).items.find((i) => i.id === RIFT_ORB.item) : undefined;
-  if (orb !== undefined) return { id: 'road:orb', title: 'Pick up what lies here', why: 'An Aether Orb. It never misses, so keep it for the old power you want most.', place: spot(RIFT_ORB.zoneId, orb.x, orb.z, 'Aether Orb'), count: championProgress(flags) };
+  if (orb !== undefined) return { id: 'road:orb', title: 'Pick up the Aether Orb here', why: 'It never misses, so keep it for the legendary Ewamon you want most.', place: spot(RIFT_ORB.zoneId, orb.x, orb.z, 'Aether Orb'), count: championProgress(flags) };
   const best = bestLevel(team.party);
   const need = Math.max(0, c.level - TRAIN_GAP - best);
   const foe = challengeFoe(c);
   const grow = (level: number): ZoneId | null => growZone(level, best, p.badges, (z) => (from === null ? 0 : travelHops(from, z, visited)), true);
   const advice = foe === null ? null : adviceFor({ foe, leagueId: c.kind === 'leader' ? c.who : null, ...team, badges: p.badges, best, missing: need, champion: true, grow });
   if (foe !== null && need > 0 && team.party.length > 0) return trainObjective(`road:train:${c.id}`, foe.name, c.level, best, advice, grow(best), from, p.badges);
-  const word = need > 0 ? ` Yours is Lv ${best}: the Rift Below and Ewa Utopia have the strongest wild ones.` : '';
-  const why = advice === null || c.short === undefined ? `Lv ${c.level}. ${c.line}${word}` : advice.wild !== null ? `${c.short}, and none of yours has an answer. ${advice.wild}` : `${c.short}. ${advice.line}`;
+  const word = need > 0 ? ` Your best is Lv ${best}. Train in the Rift Below or in Ewa Utopia, where the wild Ewamon are strongest.` : '';
+  const why = advice === null || c.short === undefined ? `Lv ${c.level}. ${c.line}${word}` : advice.wild !== null ? `${c.short}, and none of your Ewamon is strong against it. ${advice.wild}` : `${c.short}. ${advice.line}`;
   return { id: `road:${c.id}`, title: c.title, why, place: challengePlace(c, from, flags), count: championProgress(flags) };
 }
 
@@ -414,7 +414,7 @@ function lessonObjective(trainerId: string, g: GuideInput, p: Progression, back:
   if (foe === null || l === null) return null;
   const id = (what: string): string => `lesson:${foe.id}:${what}`;
   const level = levelLine(l);
-  const again = 'Or walk straight back in.';
+  const again = 'You can also try again right away.';
   if (l.wild !== null) {
     return { id: id('find'), title: `Bring a ${l.type} move for ${foe.name}`, why: [lessonLine(l), level, again].filter((x) => x !== null).join(' '), place: grassPlace(g.zoneId, [l.wild.zoneId], p.badges), count: null };
   }
@@ -425,47 +425,47 @@ function lessonObjective(trainerId: string, g: GuideInput, p: Progression, back:
 }
 
 const BEAT_WHY: Readonly<Record<string, string>> = {
-  first_witness: 'She has your partner, and the device that records the ones you meet.',
-  mire_rival: 'Your rival waits on the road. Beat them and the way to your first gym opens.',
-  grove_stone: 'The gym leader wants to show you what is wrong with the light. After that she will fight you.',
-  bloom_after: 'You hold her badge. She has something for the road east.',
-  first_harvest: 'Someone in a grey coat is at work on the road past Cinderhold. Something is about to happen to a hedge.',
-  forge_gratitude: 'Karn runs the second gym, in the forge. He will only fight you once you have heard his side.',
-  sable_livery: 'Sable is out on the marsh, in a grey coat now. They have been training: expect three at Lv 18.',
-  drowned_harbour: 'He runs the third gym and has a rod for you. With it you can fish anywhere there is water.',
-  current_after: 'You hold his badge. He has something that takes you across deep water.',
-  grid_numbers: 'She runs the fourth gym, and knows where forty per cent of the power goes at night.',
-  the_lineman: 'An old lineman on the span knows about the pylons. After him, the fourth gym.',
-  sable_refuses: 'Sable stands on the road past the mines. The road north of here leads to Ewa Utopia, too.',
-  the_seam: 'She runs the fifth gym, on top of something that is not rock.',
-  fault_after: 'You hold her badge. She has a paper only your device can read, and something that moves boulders.',
-  grove_gone: 'She hears the Observatory through her window, and last night she heard a road you know. She runs the sixth gym.',
-  wraith_after: 'You hold her badge. She knows how you get into the Observatory.',
-  the_holding: 'The Office keeps its book here, and everything it bought. The gate is open to you.',
-  the_ledger: 'She runs the Office. She says you may read all of it.',
-  sables_turn: 'Sable has read the line about Mire Route. Expect five at Lv 38.',
-  escorted_out: 'She has to see you out, and she does it properly. Expect five at Lv 39. Heal first.',
-  the_requisition: 'He runs the seventh gym, and the Office wants the ground under it. He has a parcel for you, too.',
-  siege_of_forgewall: 'He comes for the gate at noon. Five at Lv 40, with the whole town watching.',
-  sable_beside: 'Sable waits on the road to the last gym, without the coat.',
-  star_counts: 'He runs the eighth gym, and keeps three hundred years of star charts.',
-  shrine_of_first_night: 'The oldest shrine there is, on the way to the capital. Something is counted here.',
-  permanence_notice: 'The Comptroller has something to announce, in the capital, in public.',
-  restore_the_grove: 'She is on Mire Route, where the hedge went grey, and she thinks you can bring it back. With fast travel to Mirevale it is around the corner.',
-  spire_withdrawal: 'She is at the top, at the lens, and she is early. Six at Lv 50: come healed.',
-  three_holds: 'Something came loose when the lens turned. She saw where it went.',
-  capital_thinning: 'The city has forgotten its own name. He knows who has not.',
-  wardens_charge: 'She waits in the league hall. After her, four fights and a name.',
-  name_restored: 'You won. There is something you have earned being told.',
-  the_new_column: 'He has changed the book. It is worth hearing what he wrote.',
-  rift_edge: 'She is at the bottom, below Marrowdig, looking at what was for sale. The last page of the story.',
+  first_witness: 'She has your first partner for you, and a Dex that saves every Ewamon you catch.',
+  mire_rival: 'Sable wants to battle you. After that, you can go to your first gym.',
+  grove_stone: 'She runs the first gym. She wants to show you that the light is getting weaker, and then she will battle you.',
+  bloom_after: 'You won her badge. Now she has a favour to ask, and a present: HM Cut, for the small trees on the road.',
+  first_harvest: 'She works for the Office of Provision. Ask her what the Office is doing here on Ash Route.',
+  forge_gratitude: 'He runs the second gym. First he wants to tell you why he is so grateful to the Office.',
+  sable_livery: 'Sable really works for the Office now, and wants to battle you again. Expect three Ewamon at Lv 18.',
+  drowned_harbour: 'He runs the third gym, and he has a fishing rod for you. With it you can fish wherever there is water.',
+  current_after: 'You won his badge. He has a present for you: HM Surf, which takes you across deep water.',
+  grid_numbers: 'She runs the fourth gym and the power grid. She knows where all the electricity goes at night.',
+  the_lineman: 'He repairs the pylons on the Galvan Span, and he is losing his memory. After him, go back for the fourth gym.',
+  sable_refuses: 'Sable is angry and wants to battle. Expect three Ewamon, up to Lv 27. The road north of here also leads to Ewa Utopia.',
+  the_seam: 'She runs the mine and the fifth gym. She wants to tell you what the Office did for her miners.',
+  fault_after: 'You won her badge. She has a contract that only your Dex can read, and HM Strength, for moving boulders.',
+  grove_gone: 'She runs the sixth gym. She has bad news about the place you come from.',
+  wraith_after: "You won her badge. She can tell you how to get into the Office's Observatory.",
+  the_holding: "He keeps the Office's book. He can show you what the Office does with the Ewamon it takes.",
+  the_ledger: 'She runs the Office, and she says you may read the whole book.',
+  sables_turn: 'Sable has read what the Office did to Mire Route. Expect a battle against five Ewamon, up to Lv 38.',
+  escorted_out: 'She has to take you to the door, and she wants a battle first. Expect five Ewamon, up to Lv 39. Heal your team first.',
+  the_requisition: 'He runs the seventh gym. The Office wants to take all the Ewamon under his town, and he says no. He has a parcel for you, too.',
+  siege_of_forgewall: 'He has come to take the Ewamon under Forgewall. Beat him to stop it: five Ewamon, up to Lv 40.',
+  sable_beside: 'Sable has left the Office and is on your side now. The last gym is in Skyrend, up this road.',
+  star_counts: 'He runs the eighth gym, and he knows why the world is fading.',
+  shrine_of_first_night: 'This is the oldest shrine in the world. The keeper can tell you about a very old Ewamon.',
+  permanence_notice: 'She runs the Office. She is telling everybody in the capital about her new plan.',
+  restore_the_grove: 'She is on Mire Route, where the hedge turned grey, and she thinks you can bring it back. Fast travel to Mirevale gets you close.',
+  spire_withdrawal: "She is about to use up the world's true name, and you have to stop her. Expect five Ewamon, up to Lv 50. Heal your team first.",
+  three_holds: "Varn's lens has woken up three very old Ewamon. She saw where they went.",
+  capital_thinning: 'The people of Solenne have forgotten the name of their own city. He can tell you who can help.',
+  wardens_charge: "She is in the League Hall. She can tell you who still knows the world's true name.",
+  name_restored: "You won! Now you will hear the world's true name.",
+  the_new_column: "He has changed the Office's book because of you. Go and hear what is different now.",
+  rift_edge: 'She is at the edge of the world, below Marrowdig. This is the last scene of the story.',
 };
 
 function questObjective(id: string, p: Progression, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const q = questById(id);
   if (q === undefined) return null;
   const status = questStatus(q, p);
-  if (status === 'ready') return { id: `claim:${q.id}`, title: `Claim "${q.title}"`, why: 'It is done. Your reward waits in Quests.', place: null, count: null };
+  if (status === 'ready') return { id: `claim:${q.id}`, title: `Claim "${q.title}"`, why: 'You finished this quest. Your reward is waiting in Quests.', place: null, count: null };
   if (status !== 'active') return null;
   const views = objectivesOf(q, p);
   const i = views.findIndex((o) => !o.done);
@@ -492,7 +492,7 @@ export function objectiveFor(g: GuideInput): Objective | null {
     return { id: 'heal:out', title: 'Get your team healed', why: here !== null && healsFromParty(here) ? HEAL_IN_PARTY : 'Nobody can fight right now. The healer is free.', place: healerPlace(here, p.badges), count: null };
   }
   if (here !== null && zoneDef(here).healer && party.length > 0 && hpShare(party) < HURT_SHARE) {
-    return { id: 'heal:hurt', title: 'Heal your team first', why: healsFromParty(here) ? HEAL_IN_PARTY : 'They are worn out, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
+    return { id: 'heal:hurt', title: 'Heal your team first', why: healsFromParty(here) ? HEAL_IN_PARTY : 'Your team is badly hurt, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
   }
   if (g.tracked !== null) {
     const t = questObjective(g.tracked, p, here, flags);
@@ -510,7 +510,7 @@ export function objectiveFor(g: GuideInput): Objective | null {
     return {
       id: `beat:${b.id}`,
       title: `Talk to ${shortName(beatSpeaker(b))}`,
-      why: BEAT_WHY[b.id] ?? (b.battle !== null ? 'The story goes on here. Expect a fight.' : 'The story goes on here.'),
+      why: BEAT_WHY[b.id] ?? (b.battle !== null ? 'The story goes on here. Expect a battle.' : 'The story goes on here.'),
       place: beatPlace(b, here, flags),
       count: null,
     };

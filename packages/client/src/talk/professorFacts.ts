@@ -37,6 +37,7 @@ import { HONOR_DELTAS, TYPE_NAMES, typeMultiplier } from '@ewa/core';
 import type { CreatureInstance, MoveDef, SpeciesDef, TypeName } from '@ewa/core';
 import { immuneTo, resistedBy, strongAgainst, superEffectiveOn } from '../data/dexInfo';
 import { storyHint, storyFlagSet } from '../scene/dialogue';
+import { worldFacts } from './world';
 
 // ---- the save ------------------------------------------------------------------------------------------------------
 
@@ -118,7 +119,7 @@ export function saveOf(s: SaveSources): ProfSave {
 
 // ---- the answer's shape --------------------------------------------------------------------------------------------
 
-export type Topic = 'species' | 'find' | 'evolve' | 'types' | 'team' | 'next' | 'trainer' | 'matchup' | 'item' | 'zone' | 'help';
+export type Topic = 'species' | 'find' | 'evolve' | 'types' | 'team' | 'next' | 'trainer' | 'matchup' | 'item' | 'zone' | 'story' | 'help';
 
 export interface FactSheet {
   readonly topic: Topic;
@@ -261,17 +262,18 @@ function originFacts(speciesId: string, save: ProfSave, depth = 0): string[] {
 // ---- evolution ------------------------------------------------------------------------------------------------------
 
 const itemNameOf = (id: string): string => ITEM_NAMES.get(id) ?? id;
+const anItem = (id: string): string => `${/^[AEIOU]/.test(itemNameOf(id)) ? 'an' : 'a'} ${itemNameOf(id)}`;
 
 /** How `from` evolves into `into`, as a phrase ("at level 16", "with an Ember Stone", "when traded"). */
 function evolveHow(from: SpeciesDef, into: string): string {
   const e = from.evolution;
   if (e === null) return '';
   if (e.kind === 'level') return `at level ${e.atLevel}`;
-  if (e.kind === 'item') return `with a ${itemNameOf(e.item)}`;
+  if (e.kind === 'item') return `with ${anItem(e.item)}`;
   if (e.kind === 'trade') return 'when traded';
   const b = e.branches.find((x) => x.into === into);
   if (b === undefined) return `at level ${e.atLevel}`;
-  if (b.condition === null) return `at level ${e.atLevel}, when no other branch applies`;
+  if (b.condition === null) return `at level ${e.atLevel}, otherwise`;
   if (b.condition.kind === 'honor') return `at level ${e.atLevel} with honor ${b.condition.atLeast} or more`;
   return `at level ${e.atLevel} with the ability ${b.condition.ability}`;
 }
@@ -301,7 +303,7 @@ export function evolveFacts(speciesId: string, save: ProfSave): FactSheet {
     if (mine !== undefined) facts.push(mine.level >= e.atLevel ? `Your ${mine.name} is level ${mine.level}: it evolves on its next level up.` : `Your ${mine.name} is level ${mine.level}, ${e.atLevel - mine.level} levels to go.`);
   } else if (e.kind === 'item') {
     const shops = shopsSelling(e.item, save);
-    facts.push(`${sp.name} evolves into ${nameOf(e.into)} when you use a ${itemNameOf(e.item)} on it.`);
+    facts.push(`${sp.name} evolves into ${nameOf(e.into)} when you use ${anItem(e.item)} on it.`);
     species.push(e.into);
     const have = save.items[e.item] ?? 0;
     if (have > 0) facts.push(`You have ${have} ${itemNameOf(e.item)} in your bag.`);
@@ -311,7 +313,7 @@ export function evolveFacts(speciesId: string, save: ProfSave): FactSheet {
     species.push(e.into);
   } else {
     const parts = e.branches.map((b) => `${nameOf(b.into)} ${evolveHow(sp, b.into).replace(`at level ${e.atLevel}`, '').replace(/^, /, '').trim() || 'otherwise'}`);
-    facts.push(`${sp.name} evolves at level ${e.atLevel}, into ${listText(parts.map((p) => p.replace(/ when no other branch applies$/, ' otherwise')))}.`);
+    facts.push(`${sp.name} evolves at level ${e.atLevel}, into ${listText(parts.map((p) => p.replace(/,? otherwise$/, ' otherwise')))}.`);
     species.push(...e.branches.map((b) => b.into));
     if (honorSplit(sp)) {
       facts.push(`Honor goes up by ${HONOR_DELTAS.duelWon} when its side wins a trainer battle it fought in, and by ${HONOR_DELTAS.spared} when you catch a wild Ewamon while it is out. It goes down by ${-HONOR_DELTAS.dirtyTrick} when it lands a Dark move or knocks out a wild Ewamon.`);
@@ -339,7 +341,7 @@ export function speciesFacts(speciesId: string, save: ProfSave): FactSheet {
   const e = sp.evolution;
   if (e !== null) {
     const into = e.kind === 'split' ? e.branches.map((b) => b.into) : [e.into];
-    facts.push(`It evolves into ${listText(into.map((i) => `${nameOf(i)} ${evolveHow(sp, i)}`.replace(/, when no other branch applies$/, ' otherwise')))}.`);
+    facts.push(`It evolves into ${listText(into.map((i) => `${nameOf(i)} ${evolveHow(sp, i)}`.replace(/, otherwise$/, ' otherwise')))}.`);
   }
   if (mine.length === 0) facts.push(...originFacts(speciesId, save).slice(0, 2));
   return sheet('species', sp.name, facts, [speciesId], sp.types);
@@ -613,11 +615,21 @@ export function itemFacts(itemId: string, save: ProfSave): FactSheet {
   return sheet('item', row.name, facts, evolves.slice(0, 4).map((sp) => sp.id));
 }
 
+// ---- the story -------------------------------------------------------------------------------------------------------
+
+/** What is going on in the world, as far as the player has seen it, and where the story goes on. */
+export function storyFacts(save: ProfSave): FactSheet {
+  const flags = storyFlagSet(save.flags, save.badges);
+  const hint = storyHint(flags, save.badges);
+  const next = hint === null ? [] : [`Your next step: ${hint}.`];
+  return sheet('story', 'What is going on', [...worldFacts(flags).filter((_f, i) => i !== 1), 'An Ewamon that is saved in your Dex cannot be forgotten.', ...next]);
+}
+
 // ---- help -----------------------------------------------------------------------------------------------------------
 
 export function helpSheet(save: ProfSave): FactSheet {
   const next = nextFacts(save);
-  return sheet('help', 'Ask me about', ['Ask me about an Ewamon, a type, a gym leader, an item, a place, your team or what to do next.', ...next.facts.slice(0, 2)], [], next.types);
+  return sheet('help', 'Ask me about', ['Ask me about an Ewamon, a type, a gym leader, an item, a place, your team, the Office or what to do next.', ...next.facts.slice(0, 2)], [], next.types);
 }
 
 // ---- reading the question -------------------------------------------------------------------------------------------
@@ -690,6 +702,7 @@ const FIND = /\bwhere\b|\bfind\b|\bcatch\b|\bget (a|an|one)\b|\bencounter|\bspaw
 const BEAT = /\bbeat|\bagainst\b|\bcounter|\bweak|\bstrong(er)?\b|\beffective|\bvs\b|\bversus\b|\bready\b|\bgood enough\b|\bwin\b|\bfight|\bdefeat|\bchance/;
 const NEXT = /\bnext\b|\bwhat (should|do|can) i do\b|\bwhat now\b|\bstuck\b|\bwhere (should|do) i go\b|\bgoal\b|\blost\b/;
 const TEAM = /\bmy (team|party|ewamon)\b|\bteam (good|ok|okay|strong|balanced)\b/;
+const STORY_WORDS = /\b(office|provision|grey|gray|fading|fade|people forget|forgetting|forgotten|varn|memor(y|ies)|true name|what is (an ewamon|the dex|a dex|going on|happening)|the story)\b/;
 const BUY = /\bbuy\b|\bshop\b|\bsell|\bcost|\bprice|\bwhat does\b|\bwhat is\b|\bused for\b|\buse\b/;
 
 /** Whether a type question asks what beats the type or what the type beats. */
@@ -730,6 +743,7 @@ export function routeQuestion(question: string, save: ProfSave): Route {
   if (p.items[0] !== undefined) return { tool: 'item_info', args: { item: p.items[0] } };
   if (p.zones[0] !== undefined) return { tool: 'zone_info', args: { zone: p.zones[0] } };
   if (p.here && FIND.test(q)) return { tool: 'zone_info', args: { zone: 'here' } };
+  if (STORY_WORDS.test(q)) return { tool: 'story_so_far', args: {} };
   if (p.nextGym) return { tool: 'trainer_team', args: { trainer: 'next', direct: false } };
   if (TEAM.test(q)) return { tool: 'my_team', args: {} };
   if (NEXT.test(q)) return { tool: 'next_goal', args: {} };
@@ -739,7 +753,7 @@ export function routeQuestion(question: string, save: ProfSave): Route {
 
 // ---- the tools ------------------------------------------------------------------------------------------------------
 
-export type ToolName = 'species_info' | 'evolve_info' | 'where_to_find' | 'type_matchup' | 'my_team' | 'next_goal' | 'trainer_team' | 'team_vs_trainer' | 'item_info' | 'zone_info' | 'help';
+export type ToolName = 'species_info' | 'evolve_info' | 'where_to_find' | 'type_matchup' | 'my_team' | 'next_goal' | 'trainer_team' | 'team_vs_trainer' | 'item_info' | 'zone_info' | 'story_so_far' | 'help';
 
 export interface ToolArgs {
   readonly species?: string;
@@ -822,6 +836,8 @@ export function runTool(tool: ToolName, args: ToolArgs, save: ProfSave): FactShe
       const z = zoneOf(args.zone, save);
       return z === null ? helpSheet(save) : zoneFacts(z, save);
     }
+    case 'story_so_far':
+      return storyFacts(save);
     default:
       return helpSheet(save);
   }

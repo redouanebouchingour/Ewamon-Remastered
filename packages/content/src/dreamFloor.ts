@@ -60,7 +60,7 @@ const PATH_W = 2;
 const RAMP_W = 2.2;
 const SP_GAP = 6;
 export const DREAM_STAIR_LABEL = 'The Waking Stair';
-export const DREAM_LORE_TITLE = 'What the sleeper dreams';
+export const DREAM_LORE_TITLE = 'About this dream';
 
 /** 16 unit directions (cos, sin of k·22.5°) and 12 (k·30°): literals, no trigonometry. */
 const RING16: readonly P[] = [

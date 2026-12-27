@@ -74,7 +74,7 @@ function entryLabel(sp: SpeciesDef, st: DexState): string {
   if (st === 'unknown') return `Unknown entry ${sp.dexNumber}`;
   const kinds = formKinds(sp);
   const form = kinds.length > 0 ? `, ${formMarkLabel(kinds).toLowerCase()}` : '';
-  return `${sp.name}, ${st === 'caught' ? 'recorded' : 'seen'}${form}`;
+  return `${sp.name}, ${st === 'caught' ? 'caught' : 'seen'}${form}`;
 }
 
 type DexView = 'entries' | 'habitat' | 'notes' | 'rewards';
@@ -310,7 +310,7 @@ export function DexScreen() {
           />
           <span>{r.state === 'unknown' ? '???' : r.sp.name}</span>
           {shinySet.has(r.sp.id) && (
-            <Icon name="sparkle" size="sm" className={s.shinyInline} label="Shiny recorded" />
+            <Icon name="sparkle" size="sm" className={s.shinyInline} label="Shiny caught" />
           )}
         </span>
       ),
@@ -368,7 +368,7 @@ export function DexScreen() {
       width: 96,
       render: (r) => (
         <span className={cx(s.stateTag, s[`st_${r.state}`])}>
-          {r.state === 'caught' ? 'Recorded' : r.state === 'seen' ? 'Seen' : 'Unknown'}
+          {r.state === 'caught' ? 'Caught' : r.state === 'seen' ? 'Seen' : 'Unknown'}
         </span>
       ),
     },
@@ -380,7 +380,7 @@ export function DexScreen() {
   return (
     <Panel
       title="Dex"
-      eyebrow="The record"
+      eyebrow="Your Ewamon"
       onClose={close}
       actions={
         reading ? (
@@ -417,7 +417,7 @@ export function DexScreen() {
               value={qy.state}
               options={[
                 { value: 'all' as StateFilter, label: 'All' },
-                { value: 'caught' as StateFilter, label: 'Recorded' },
+                { value: 'caught' as StateFilter, label: 'Caught' },
                 { value: 'seen' as StateFilter, label: 'Seen' },
                 { value: 'unknown' as StateFilter, label: 'Unknown' },
                 { value: 'shiny' as StateFilter, label: 'Shiny' },
@@ -550,7 +550,7 @@ export function DexScreen() {
     >
       {!reading && <header className={cx(s.hero, selected !== null && s.heroCompact)}>
         <div className={s.count}>
-          <span className={s.countLabel}>Met</span>
+          <span className={s.countLabel}>Seen</span>
           <span className={s.countValue}>
             {witnessed}
             <span className={s.countTotal}> / {DEX_TOTAL}</span>
@@ -562,11 +562,11 @@ export function DexScreen() {
             secondary={witnessed / DEX_TOTAL}
             size="lg"
             label="Dex completion"
-            valueText={`${caught.length} recorded, ${witnessed - caughtSet.size} only seen, ${DEX_TOTAL - witnessed} unknown`}
+            valueText={`${caught.length} caught, ${witnessed - caughtSet.size} only seen, ${DEX_TOTAL - witnessed} unknown`}
           />
           <div className={s.legend}>
             <span className={s.legendItem}>
-              <span className={cx(s.swatch, s.swatchCaught)} /> {caughtSet.size} recorded
+              <span className={cx(s.swatch, s.swatchCaught)} /> {caughtSet.size} caught
             </span>
             <span className={s.legendItem}>
               <span className={cx(s.swatch, s.swatchSeen)} /> {witnessed - caughtSet.size} only seen
@@ -686,7 +686,7 @@ export function DexScreen() {
                                 name="alpha"
                                 size="sm"
                                 className={s.alphaMark}
-                                label="Alpha recorded"
+                                label="Alpha caught"
                               />
                             )}
                             {shinyIds.includes(sp.id) && (
@@ -697,7 +697,7 @@ export function DexScreen() {
                                   s.shinyMark,
                                   alphaIds.includes(sp.id) && s.shinyMarkShift,
                                 )}
-                                label="Shiny recorded"
+                                label="Shiny caught"
                               />
                             )}
                             {st !== 'unknown' &&
@@ -761,7 +761,7 @@ export function DexScreen() {
                         title={
                           dexAccess(stateOf(selected.id), researchOf(selected.id)).compare
                             ? 'Set it beside another species'
-                            : 'Record it to compare it'
+                            : 'Catch it to compare it'
                         }
                         onClick={() => setCompare([selected.id, ''])}
                       >

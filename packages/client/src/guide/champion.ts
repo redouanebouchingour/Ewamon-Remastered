@@ -30,18 +30,18 @@ export interface Challenge {
 
 /** What a beaten leader has been up to since: the guide's word before a rematch, one for each, so that no two halls sound alike. */
 const SINCE: Readonly<Record<string, string>> = {
-  verdant_gym: 'She has written down how you beat her, and she has questions.',
-  blaze_gym: 'He has kept the coals in, and a cup for you.',
-  tidal_gym: 'He says it was the tide. He would like to be sure.',
-  volt_gym: 'She has run your last fight again, eighty-four times.',
-  stone_gym: 'She has put the wall back up, one course higher.',
-  phantom_gym: 'Your chair is free. Nobody else is allowed to sit in it.',
-  iron_gym: 'He has oiled the door, and he wants you to hear how quiet it is.',
-  draco_gym: 'He has judged you once. He would like to look again.',
-  veil: 'She has your last win on file, and a pen ready.',
-  aurelia: 'She has counted, and she is one short.',
-  kirei: 'She has compared the two of you, and found something.',
-  zeon: 'He held that room for nineteen years, and he would like it back.',
+  verdant_gym: 'She has thought about how you beat her, and she has a stronger team now.',
+  blaze_gym: 'He has trained hard, and he is looking forward to battling you again.',
+  tidal_gym: 'He wants to know whether you can beat him a second time.',
+  volt_gym: 'She has watched your last battle again and again, and she has a new plan.',
+  stone_gym: 'Her team is tougher now, and she does not like to lose.',
+  phantom_gym: 'She is happy to see you, and her team is stronger now.',
+  iron_gym: 'He has trained his team every single day since you beat him.',
+  draco_gym: 'He wants to see how much you have learned since last time.',
+  veil: 'She has studied your last battle and she is ready for you.',
+  aurelia: 'She has worked out why she lost, and she has changed her plan.',
+  kirei: 'She knows how you battle now, and she has trained for it.',
+  zeon: 'Zeon would love to be Champion again, so bring your best team.',
 };
 
 const row = (id: string): LeagueTrainer => LEAGUE.find((l) => l.id === id)!;
@@ -49,23 +49,23 @@ const row = (id: string): LeagueTrainer => LEAGUE.find((l) => l.id === id)!;
 export const CHALLENGES: readonly Challenge[] = [
   ...LEGENDARY_STATICS.map((s): Challenge => ({
     id: `legend:${s.species}`, kind: 'legend', zoneId: s.zoneId, level: s.level, flag: s.flag, who: s.species,
-    title: `${zoneName(s.zoneId)}: something old has woken`,
-    line: 'Beaten, it is back tomorrow; caught, it is yours. An Aether Orb never misses.',
+    title: `${zoneName(s.zoneId)}: a legendary Ewamon has woken up`,
+    line: 'If you catch it, it is yours. If you beat it, it comes back tomorrow. An Aether Orb never misses.',
   })),
   ...LEAGUE_REMATCH.map((r): Challenge => {
     const l = row(r.leagueId);
     return {
       id: `leader:${l.id}`, kind: 'leader', zoneId: l.zoneId, level: Math.max(...r.team.map((m) => m.level)), flag: leagueRematchFlag(l.id), who: l.id,
       title: `${l.name} wants a rematch`,
-      line: `${l.type} type, six of them. ${SINCE[l.id]!}`,
+      line: `${l.type} type, ${r.team.length} Ewamon. ${SINCE[l.id]!}`,
       note: SINCE[l.id]!,
-      short: `${l.type} type, six up to Lv ${Math.max(...r.team.map((m) => m.level))}`,
+      short: `${l.type} type, ${r.team.length} Ewamon up to Lv ${Math.max(...r.team.map((m) => m.level))}`,
     };
   }),
   ...SHRINES.map((s): Challenge => ({
     id: `guardian:${s.relic}`, kind: 'guardian', zoneId: s.zoneId, level: Math.max(...s.guardian.team.map((m) => m.level)), flag: interiorTrainerFlag(shrineGuardianId(s)), who: shrineGuardianId(s),
-    title: `${s.guardian.name} keeps a relic`,
-    line: `In ${s.label}, a house in ${zoneName(s.zoneId)}. Hold all four and one more thing is yours.`,
+    title: `${s.guardian.name} guards a relic`,
+    line: `Go to ${s.label}, a house in ${zoneName(s.zoneId)}. Beat the guardian to get the relic. There are four in all.`,
   })),
 ].sort((a, b) => a.level - b.level);
 

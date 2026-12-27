@@ -76,11 +76,11 @@ describe('what now', () => {
     const say = (party: ReturnType<typeof fit>[], over: Partial<GuideInput> = {}, items: Record<string, number> = { potion: 5 }) =>
       objectiveFor(at({ progression: prog({ flags: WYNN }), inventory: { party, items }, zoneId: 'mire_route', step: 'catch', ...over }))!;
     const well = fit('mossling', 5);
-    expect(say([fit('glimfin', 5, 0.2), well])).toMatchObject({ id: 'heal:tired', title: 'Glimfin needs a rest', place: { zoneId: 'mirevale' }, why: 'You have 5 Potions. The healer in Mirevale sees to the whole team for nothing.' });
+    expect(say([fit('glimfin', 5, 0.2), well])).toMatchObject({ id: 'heal:tired', title: 'Glimfin needs a rest', place: { zoneId: 'mirevale' }, why: 'You have 5 Potions. The healer in Mirevale heals your whole team for free.' });
     expect(say([fit('glimfin', 5, 0.2)], {}, { potion: 1 }).why).toContain('You have 1 Potion. ');
-    expect(say([fit('glimfin', 5, 0.2)], {}, {}).why).toBe('The healer in Mirevale sees to the whole team for nothing.');
+    expect(say([fit('glimfin', 5, 0.2)], {}, {}).why).toBe('The healer in Mirevale heals your whole team for free.');
     // down: a potion does not help any more
-    expect(say([fit('glimfin', 5, 0), well])).toMatchObject({ id: 'heal:down', title: 'Glimfin is down', why: 'The healer in Mirevale sees to the whole team for nothing.' });
+    expect(say([fit('glimfin', 5, 0), well])).toMatchObject({ id: 'heal:down', title: 'Glimfin is down', why: 'The healer in Mirevale heals your whole team for free.' });
     expect(say([fit('glimfin', 5, 0.3), fit('mossling', 5, 0)]).id).toBe('step:catch');
     expect(say([fit('glimfin', 5, 0.2), well], { progression: prog({ flags: STONE, badges: ['bloom'] }), step: null }).id).not.toMatch(/^heal/);
   });
@@ -102,9 +102,9 @@ describe('what now', () => {
   it('follows the tracked quest, with its count, and says when it is ready to claim', () => {
     const quests = { q01_first_witness: { reach_mire: { count: 1, done: true }, witness_3: { count: 1, done: false } } };
     const o = objectiveFor(at({ progression: prog({ flags: STONE, quests }), tracked: 'q01_first_witness' }))!;
-    expect(o).toMatchObject({ title: 'Witness 3 Ewamon', count: { value: 1, target: 3 }, place: { zoneId: 'mire_route', label: 'Tall grass' } });
+    expect(o).toMatchObject({ title: 'Catch 3 Ewamon', count: { value: 1, target: 3 }, place: { zoneId: 'mire_route', label: 'Tall grass' } });
     const done = { q01_first_witness: { reach_mire: { count: 1, done: true }, witness_3: { count: 3, done: true } } };
-    expect(objectiveFor(at({ progression: prog({ flags: STONE, quests: done }), tracked: 'q01_first_witness' }))!.title).toBe('Claim "First Witness"');
+    expect(objectiveFor(at({ progression: prog({ flags: STONE, quests: done }), tracked: 'q01_first_witness' }))!.title).toBe('Claim "Catch Three Ewamon"');
   });
 
   it('never points at a place that does not exist: every beat, gym and quest objective', () => {

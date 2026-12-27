@@ -139,9 +139,9 @@ describe('quest model', () => {
   it('hint: the tracked quest first undone objective (with a count), then claim, else the default hint', () => {
     const p = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 1, done: false } } } });
     const guide = (progression: typeof p | null, tracked: string | null) => objectiveFor({ progression, inventory: null, tracked, zoneId: null, step: null });
-    expect(guide(p, Q01.id)).toMatchObject({ title: 'Witness 3 Ewamon', count: { value: 1, target: 3 } });
+    expect(guide(p, Q01.id)).toMatchObject({ title: 'Catch 3 Ewamon', count: { value: 1, target: 3 } });
     const ready = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 3, done: true } } } });
-    expect(guide(ready, Q01.id)?.title).toBe('Claim "First Witness"');
+    expect(guide(ready, Q01.id)?.title).toBe('Claim "Catch Three Ewamon"');
     // a locked / claimed / unknown tracked id falls back to the untracked hint
     expect(guide(p, Q02.id)).toEqual(guide(p, null));
     expect(guide(p, 'nope')).toEqual(guide(p, null));
@@ -185,11 +185,11 @@ describe('/play/quests', () => {
     expect(within(panel).getByText('Quests')).toBeTruthy();
     expect(within(panel).getByRole('region', { name: 'Act I' })).toBeTruthy();
     expect(within(panel).getByText('1 ready to claim')).toBeTruthy();
-    const card = within(panel).getByRole('listitem', { name: 'First Witness, ready to claim' });
-    expect(within(card).getByText('Reach Mire Route')).toBeTruthy();
+    const card = within(panel).getByRole('listitem', { name: 'Catch Three Ewamon, ready to claim' });
+    expect(within(card).getByText('Go to Mire Route')).toBeTruthy();
     expect(within(card).getByText('3 / 3')).toBeTruthy();
     // q02 waits for q01
-    expect(within(panel).getByRole('listitem', { name: 'The Thin Hedgerow, locked' })).toBeTruthy();
+    expect(within(panel).getByRole('listitem', { name: 'By Day and by Night, locked' })).toBeTruthy();
 
     fireEvent.click(within(card).getByRole('button', { name: 'Claim' }));
     await waitFor(() => expect(useSessionStore.getState().progression?.questsClaimed).toContain(Q01.id));
@@ -197,16 +197,16 @@ describe('/play/quests', () => {
     expect(useSessionStore.getState().inventory?.money).toBe(3600);
     expect(useSessionStore.getState().inventory?.items['crest_orb']).toBe(3);
     const claimedList = await within(panel).findByRole('region', { name: 'Claimed' });
-    expect(within(claimedList).getByText('First Witness')).toBeTruthy();
-    expect(useNotificationsStore.getState().toasts.some((t) => t.text === 'First Witness complete. Rewards claimed.')).toBe(true);
+    expect(within(claimedList).getByText('Catch Three Ewamon')).toBeTruthy();
+    expect(useNotificationsStore.getState().toasts.some((t) => t.text === 'Catch Three Ewamon complete. Rewards claimed.')).toBe(true);
 
     // q02 is now open: track it and the hint follows its first objective
-    const q02 = await within(panel).findByRole('listitem', { name: 'The Thin Hedgerow, in progress' });
+    const q02 = await within(panel).findByRole('listitem', { name: 'By Day and by Night, in progress' });
     await act(async () => {
-      fireEvent.click(within(q02).getByRole('button', { name: 'Track The Thin Hedgerow' }));
+      fireEvent.click(within(q02).getByRole('button', { name: 'Track By Day and by Night' }));
     });
     expect(useQuestTracking.getState().tracked).toBe(Q02.id);
-    expect(within(q02).getByRole('button', { name: 'Untrack The Thin Hedgerow' }).getAttribute('aria-pressed')).toBe('true');
-    expect(objectiveFor({ progression: useSessionStore.getState().progression, inventory: null, tracked: useQuestTracking.getState().tracked, zoneId: null, step: null })?.title).toBe('Witness a Seedrift (day)');
+    expect(within(q02).getByRole('button', { name: 'Untrack By Day and by Night' }).getAttribute('aria-pressed')).toBe('true');
+    expect(objectiveFor({ progression: useSessionStore.getState().progression, inventory: null, tracked: useQuestTracking.getState().tracked, zoneId: null, step: null })?.title).toBe('Catch a Seedrift (by day)');
   });
 });

@@ -120,7 +120,7 @@ describe('a creature’s facts (talk/buddyFacts.ts)', () => {
       'You evolved from a Cindercap.',
       'You were in the party that won 2 gym badges.',
       'You were in the party that beat the Champion.',
-      'You struck down a nemesis named Grimjaw the Cruel.',
+      'You beat a nemesis named Grimjaw the Cruel.',
     ]);
   });
 
@@ -128,7 +128,7 @@ describe('a creature’s facts (talk/buddyFacts.ts)', () => {
     expect(natureFacts(creature('mossling', 5, 'a', { isShiny: true, isAlpha: true }))).toEqual(['You are shiny: your colours are rare and special.', 'You are an alpha, bigger than others of your kind.']);
     expect(natureFacts(creature('dustcub', 5, 'h', { honor: 5 }))).toEqual(['You fight with honor, fair and clean.']);
     expect(natureFacts(creature('dustcub', 5, 'h', { honor: -4 }))).toEqual(['You fight dirty and ruthless.']);
-    expect(natureFacts(creature('dustcub', 5, 'h'))).toEqual(['Your heart is torn between fair and dirty fighting.']);
+    expect(natureFacts(creature('dustcub', 5, 'h'))).toEqual(['Sometimes you fight fair and sometimes you fight dirty.']);
     const majin = SPECIES.find((sp) => sp.battleForm?.kind === 'majin')!;
     const tenjin = SPECIES.find((sp) => sp.battleForm?.kind === 'tenjin')!;
     expect(natureFacts(creature(majin.id, 30, 'mj'))).toContain('In battle you can turn into your Majin form when you are hurt.');

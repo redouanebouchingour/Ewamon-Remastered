@@ -16,13 +16,13 @@ export interface HomeSign {
   readonly heard: string;
 }
 export const HOME_SIGNS: readonly HomeSign[] = Object.freeze([
-  { id: 'bell', name: 'Something that rings', heard: 'Something small rings behind you, once, as if a sleeve had brushed it. It sounds like a thing that always happens.' },
-  { id: 'step', name: 'A step too many', heard: 'Behind you a foot comes down harder than it meant to. There is one step more than you would think.' },
-  { id: 'broom', name: 'A broom, knocked over', heard: 'A clatter, close by. Then the small sounds of somebody standing a broom up again, hoping nobody woke.' },
-  { id: 'boots', name: 'Boots coming off', heard: 'Two soft thumps behind you, one and then the other. Boots, coming off, before the door.' },
-  { id: 'rosemary', name: 'Rosemary', heard: 'It smells of rosemary, all at once, the way it does when you brush past a pot of it in the dark.' },
-  { id: 'bowl', name: 'A tin bowl', heard: 'A tin bowl is being pushed along a stone, slowly, with a nose. Something has been waiting up for somebody.' },
-  { id: 'chime', name: 'Glass on a string', heard: 'There is no wind. Bits of glass are knocking together anyway, just over your head, where there is nothing.' },
+  { id: 'bell', name: 'A small bell', heard: 'You hear a small bell behind you. It rings once, as if somebody brushed past it.' },
+  { id: 'step', name: 'Stone steps', heard: 'Behind you, somebody walks up two stone steps. It sounds like the steps in front of a house.' },
+  { id: 'broom', name: 'A broom', heard: 'Something falls over behind you. It sounds like a wooden broom. Then somebody quietly puts it back against the wall.' },
+  { id: 'boots', name: 'A pair of boots', heard: 'You hear two soft thumps behind you. Somebody takes off their boots and puts them down next to a door.' },
+  { id: 'rosemary', name: 'A rosemary bush', heard: 'Suddenly you smell rosemary, as if somebody walked past a pot with the herb in it.' },
+  { id: 'bowl', name: 'A tin food bowl', heard: 'A tin bowl scrapes over the stones. A pet is eating from it, or pushing it along with its nose.' },
+  { id: 'chime', name: 'A glass wind chime', heard: "You hear bits of glass tinkling above your head, like a wind chime at somebody's door." },
 ]);
 
 export interface HomeDoor {
@@ -40,13 +40,13 @@ export interface HomeDoor {
   readonly cord: string;
 }
 export const HOME_DOORS: readonly HomeDoor[] = Object.freeze([
-  { id: 'well', name: 'the house by the well', x: -20.9, z: -6.7, yaw: 1.207, signs: ['bell', 'step', 'broom'], cord: "Three names in the same careful hand, and a fourth slip that only says 'him'." },
-  { id: 'thatch', name: 'the house with the thatch', x: 19.5, z: -12.4, yaw: -1.045, signs: ['step', 'boots', 'bowl'], cord: "Two names, and under them a very old slip that says LINNET. Somebody has drawn a bird on it." },
-  { id: 'east', name: 'the house on the east road', x: 21.8, z: 9.9, yaw: -1.935, signs: ['bell', 'boots', 'rosemary'], cord: 'Five names. One of them is crossed out, and written in again, and crossed out.' },
-  { id: 'graves', name: 'the house under the graves', x: -18.5, z: 8.1, yaw: 2.045, signs: ['bell', 'bowl', 'chime'], cord: 'One name, and a great deal of cord. Somebody lives in hope.' },
-  { id: 'shop', name: 'the shop', x: 5.3, z: 24.4, yaw: -2.868, signs: ['broom', 'boots', 'chime'], cord: "The shopkeeper's name, and a price." },
-  { id: 'healers', name: 'the Healers', x: -10.8, z: 20.7, yaw: 2.725, signs: ['step', 'rosemary', 'chime'], cord: 'Everybody who ever slept here, by the look of it. The cord goes round the post eleven times.' },
-  { id: 'medium', name: "the Medium's house", x: -2.4, z: 4.4, yaw: 0, signs: ['broom', 'rosemary', 'bowl'], cord: 'Nyx Hollow. And a slip with nothing on it, because somebody asked her to leave it up.' },
+  { id: 'well', name: 'the house by the well', x: -20.9, z: -6.7, yaw: 1.207, signs: ['bell', 'step', 'broom'], cord: "Four people live here. Three have their name on a slip. The fourth slip only says 'him'." },
+  { id: 'thatch', name: 'the house with the thatch', x: 19.5, z: -12.4, yaw: -1.045, signs: ['step', 'boots', 'bowl'], cord: 'Two people live here. Under their names hangs a very old slip that says LINNET, with a drawing of a bird on it.' },
+  { id: 'east', name: 'the house on the east road', x: 21.8, z: 9.9, yaw: -1.935, signs: ['bell', 'boots', 'rosemary'], cord: 'Five people live here. One name has been crossed out, written down again, and crossed out again.' },
+  { id: 'graves', name: 'the house under the graves', x: -18.5, z: 8.1, yaw: 2.045, signs: ['bell', 'bowl', 'chime'], cord: 'One person lives here. There is a lot of cord left over, in case more people want to move in.' },
+  { id: 'shop', name: 'the shop', x: 5.3, z: 24.4, yaw: -2.868, signs: ['broom', 'boots', 'chime'], cord: 'The shopkeeper lives here. There is a price tag under the name, probably by mistake.' },
+  { id: 'healers', name: 'the Healers', x: -10.8, z: 20.7, yaw: 2.725, signs: ['step', 'rosemary', 'chime'], cord: 'Everybody who has ever slept at the Healers put their name here. The cord goes round the post eleven times.' },
+  { id: 'medium', name: "the Medium's house", x: -2.4, z: 4.4, yaw: 0, signs: ['broom', 'rosemary', 'bowl'], cord: 'Nyx Hollow lives here. There is also an empty slip, because somebody without a name asked her to hang it up.' },
 ]);
 
 export const HOMEWARD = Object.freeze({
@@ -87,13 +87,13 @@ export interface HomeLight {
   readonly bye: string;
 }
 export const HOME_LIGHTS: readonly HomeLight[] = Object.freeze([
-  { id: 'linnet', name: 'Linnet', door: 'thatch', order: ['bowl', 'step', 'boots'], bye: 'The lantern goes past you and hangs itself up. It has had a long time to think about how.' },
-  { id: 'marten', name: 'Marten Hale', door: 'well', order: ['step', 'broom', 'bell'], bye: 'It goes round by the back. It has done that before, you can tell, so as not to wake anybody.' },
-  { id: 'josse', name: 'Josse Plum', door: 'east', order: ['boots', 'bell', 'rosemary'], bye: 'It stops at the door and will not go in. Then somebody laughs, indoors, and it does.' },
-  { id: 'ina', name: 'Ina Lark', door: 'shop', order: ['chime', 'broom', 'boots'], bye: 'It only wants to see whether the shutter is down. It is. It was down the last time too. Good.' },
-  { id: 'edric', name: 'Edric Ash', door: 'healers', order: ['rosemary', 'chime', 'step'], bye: 'Straight up the stairs, two at a time, and a light in a window that was dark a moment ago.' },
-  { id: 'ness', name: 'Ness Moor', door: 'graves', order: ['bowl', 'bell', 'chime'], bye: 'It stands on the step for a while and looks at the garden. You look at it too. It is a nice garden.' },
-  { id: 'somebody', name: 'Somebody', door: 'medium', order: ['broom', 'bowl', 'rosemary'], bye: "There is no name for this one. You write 'Somebody', and the light goes up as if you had guessed it." },
+  { id: 'linnet', name: 'Linnet', door: 'thatch', order: ['bowl', 'step', 'boots'], bye: 'The lantern floats past you and hangs itself up beside the door. Linnet is home.' },
+  { id: 'marten', name: 'Marten Hale', door: 'well', order: ['step', 'broom', 'bell'], bye: 'The lantern goes round to the back door, very quietly, so nobody wakes up. Marten Hale is home.' },
+  { id: 'josse', name: 'Josse Plum', door: 'east', order: ['boots', 'bell', 'rosemary'], bye: 'The lantern waits at the door for a moment. Then you hear laughing inside, and it goes in. Josse Plum is home.' },
+  { id: 'ina', name: 'Ina Lark', door: 'shop', order: ['chime', 'broom', 'boots'], bye: 'The lantern checks if the shop is locked for the night. It is, so it goes in happily. Ina Lark is home.' },
+  { id: 'edric', name: 'Edric Ash', door: 'healers', order: ['rosemary', 'chime', 'step'], bye: 'The lantern hurries up the stairs, and a light goes on behind a dark window. Edric Ash is home.' },
+  { id: 'ness', name: 'Ness Moor', door: 'graves', order: ['bowl', 'bell', 'chime'], bye: 'The lantern stops on the doorstep and looks at the garden for a while. Then it goes in. Ness Moor is home.' },
+  { id: 'somebody', name: 'Somebody', door: 'medium', order: ['broom', 'bowl', 'rosemary'], bye: "Nobody remembers this one's name, so you write 'Somebody' on the slip. The light burns brighter. They are home." },
 ]);
 
 /** How far the walk has come for a trainer. No gate, beat or league row reads any of these. */
@@ -117,37 +117,37 @@ export const HOMEWARD_TALK: readonly RoundTalk[] = Object.freeze([
   {
     npc: 'vesperveil.lantern_maker', need: ['badge:fault'], not: [F.asked], sets: F.asked,
     lines: [
-      "One of mine comes back every morning with its candle gone, and nobody took it out. It's on the hook by the graveyard gate.",
-      "They say it goes along behind people, after dark, as far as they go without looking round. Nobody's ever got far. You would look, wouldn't you?",
-      "If you feel like a walk: turn your back on it and go slowly. When the candle goes, stand still and listen. It comes back on by itself. Mostly.",
+      'One of my lanterns leaves its hook by itself at night! I think a ghost carries it. It hangs by the graveyard gate.',
+      "After dark it follows anybody who turns their back on it. I think it wants to go home. But if you look round, it's gone.",
+      "Walk slowly. When the candle goes out, stand still and listen: you'll hear what stands at its front door. Find that house!",
     ],
   },
   {
     npc: 'vesperveil.medium', need: [F.walked, 'grove_harvested'], not: [F.nyx], sets: F.nyx,
     lines: [
-      "Every night, when they've finished reading, there's one more line. 'All in.' Very quietly. I took it for the end of the form.",
-      "She said it to you? Out loud, at a door? ...The house with the thatch.",
-      "Then it was never theirs. Four hundred nights somebody's been telling me I'm home, and I wrote it down and filed it.",
-      '(She goes to the door, and says something into the dark. She does not say what.)',
+      "Every night, when the Office has finished reading its list, I hear one more voice. Very softly, it says 'All in'.",
+      "You heard it too? At the house with the thatched roof? Then it isn't the Office at all. It's Linnet!",
+      "She's telling me that everybody is safely home. I've heard her for four hundred nights, and I never knew who she was.",
+      '(Nyx opens her door, looks out into the dark street, and says: "Thank you, Linnet. Good night.")',
     ],
   },
   {
     npc: 'vesperveil.lantern_maker', need: [F.nyx], not: [F.maker], sets: F.maker,
-    lines: ["It still goes out at night, by itself. It's back by midnight now, though, and there's candle left. I think it only looks to see who's late."],
+    lines: ["Linnet's lantern still leaves by itself at night, but it's back by midnight now. I think she only checks if everybody is home."],
   },
   {
     npc: 'vesperveil.gravetender', need: [F.walked], not: [F.grave], sets: F.grave,
     lines: [
-      "Nothing's buried here, so nobody's ever late for it. But there's always been somebody waiting by my gate, and last night there wasn't.",
-      "There's another one there now. There's more than you'd think. They only want somebody to go in front.",
+      "There was always a ghost waiting at my gate. Last night it was gone! You walked it home, didn't you? That was kind.",
+      "There's another lantern on the hook now. More ghosts want to go home. One comes every night, if you'd like to help again.",
     ],
   },
 ]);
 
 /** Said at the hook to somebody who has not heard of it, by day, and when everybody is home. */
-export const HOMEWARD_NOT_YET = 'A lantern on a hook. The candle is burnt right down. The lantern-maker by the shop may know whose it is.';
-export const HOMEWARD_DAY = 'A lantern on a hook, in broad daylight. It looks like any other. Come back after dark.';
-export const HOMEWARD_ALL_IN = 'The hook is empty. Everybody who was out tonight is in. There will be somebody else tomorrow.';
+export const HOMEWARD_NOT_YET = 'A lantern hangs on this hook. Its candle has burnt right down. Ask the lantern-maker by the shop about it.';
+export const HOMEWARD_DAY = 'This lantern only moves at night. Come back after dark, then turn your back on it.';
+export const HOMEWARD_ALL_IN = 'The hook is empty. You have already walked this ghost home tonight. Another lantern will hang here tomorrow.';
 
 /** Titles the walk earns. */
 export const HOMEWARD_TITLES: readonly { readonly title: string; readonly flag: string }[] = Object.freeze([

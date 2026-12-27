@@ -10,7 +10,7 @@ import type { CreatureInstance } from '@ewa/core';
 import { bannerBackdrop, bannerForms, bannerFrame, bannerPin, bannerTracker } from '@ewa/content';
 import type { PublicProfile } from '@ewa/protocol';
 import { speciesName } from '../data/content';
-import { tierLabel } from '../data/trainer';
+import { tierLabel, titleText } from '../data/trainer';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { FormSigil } from '../ui/FormSigil';
 import { Icon } from '../ui/Icon';
@@ -139,7 +139,7 @@ export function TrainerBanner({ model, size = 'md', className }: TrainerBannerPr
         </div>
         <span className={s.sheen} aria-hidden />
         <header className={s.head}>
-          <p className={s.titleLine}>{model.title}</p>
+          <p className={s.titleLine}>{titleText(model.title)}</p>
           <h3 className={s.name}>{model.username}</h3>
           <div className={s.headRow}>
             {model.guildTag !== null && <span className={s.guild}>[{model.guildTag}]</span>}

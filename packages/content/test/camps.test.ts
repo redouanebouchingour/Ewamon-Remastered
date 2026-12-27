@@ -117,16 +117,16 @@ describe('raids and the log', () => {
   });
 
   it('the camp log says who came and what they took', () => {
-    expect(campLogLine({ raider: 'bh_outlaw', won: true, cut: 120, tookOver: false })).toBe('bh_outlaw raided your camp and took 120.');
-    expect(campLogLine({ raider: 'kestrel', won: false, cut: 0, tookOver: false })).toBe('Your guard held against kestrel.');
-    expect(campLogLine({ raider: 'kestrel', won: true, cut: 0, tookOver: false })).toMatch(/nothing to take/);
-    expect(campLogLine({ raider: 'kestrel', won: true, cut: 1000, tookOver: true })).toBe('kestrel beat your guard and took your camp, and 1,000 with it.');
+    expect(campLogLine({ raider: 'bh_outlaw', won: true, cut: 120, tookOver: false })).toBe('bh_outlaw beat your guard and took 120 of your money.');
+    expect(campLogLine({ raider: 'kestrel', won: false, cut: 0, tookOver: false })).toBe('kestrel attacked your camp, but your guard won.');
+    expect(campLogLine({ raider: 'kestrel', won: true, cut: 0, tookOver: false })).toMatch(/no money to take/);
+    expect(campLogLine({ raider: 'kestrel', won: true, cut: 1000, tookOver: true })).toBe('kestrel beat your guard and took over your camp, together with 1,000 of your money.');
     const many = Array.from({ length: 5 }, (_, i) => ({ raider: `r${i}`, won: i % 2 === 0, cut: 10, tookOver: false }));
     const lines = campWelcome(many);
     expect(lines).toHaveLength(4);
-    expect(lines[3]).toMatch(/2 more raids/);
+    expect(lines[3]).toMatch(/attacked 2 more times/);
     expect(campWelcome([])).toEqual([]);
-    expect(raidWonText('kestrel', 120, false)).toMatch(/took 120 from kestrel/);
+    expect(raidWonText('kestrel', 120, false)).toMatch(/took 120 of kestrel's money/);
   });
 
   it('trophy ids, names and words', () => {

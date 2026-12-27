@@ -138,7 +138,7 @@ export function towerHall(rule: TowerRule): HallOpts {
 /** The rule in plain words, as the league has them; the one that names a Warden is said without her. */
 export function towerRuleText(rule: TowerRule): { readonly name: string; readonly rule: string } {
   const t = HALL_RULE_TEXT[rule];
-  return rule === 'echo' ? { name: t.name, rule: 'A hit of the same type as the last hit in this room does 30% more damage. Up here they all read their next move aloud, and it is true.' } : t;
+  return rule === 'echo' ? { name: t.name, rule: 'A hit of the same type as the last hit in this battle does 30% more damage, whoever made it. Your opponent tells you their next move, and it is always true.' } : t;
 }
 
 // ─── the keepers ────────────────────────────────────────────────────────────
@@ -156,17 +156,17 @@ export interface TowerKeeper {
 
 const k = (rule: TowerRule, person: string, name: string, look: string, pre: string, post: string): TowerKeeper => ({ rule, person, name, look, pre, post });
 export const TOWER_KEEPERS: Readonly<Record<TowerRule, TowerKeeper>> = Object.freeze({
-  roots: k('roots', 'mirevale.gym.t1', 'Gardener Fen', 'casual3_male', 'Mind the seedlings. I carried four trays up here, and one has already got into the carpet.', 'Three trays flat, one still green. That\'s the one I\'ll carry down again.'),
-  forge: k('forge', 'cinderhold.gym.t2', 'Smelter Oda', 'cowboy_female', 'They let me bring the small furnace. So far it has only scorched two of the steps.', 'The fire\'s out. My hands haven\'t been this cold since Tuesday.'),
-  tide: k('tide', 'saltmourn.gym.t2', 'Diver Sel', 'cowboy_male', 'Mind the bucket. There\'s a tide in it: two turns out, two turns in, and your socks are on the wrong side.', 'I can hold my breath for four minutes. That took two, and now the stairs are wet.'),
-  coils: k('coils', 'stormrook.gym.t2', 'Engineer Tova', 'casual2_female', 'I ran ninety metres of wire up the stairwell. Count to three before you touch anything.', 'You counted. The lamps are out on four landings now, and I\'m the one with the ladder.'),
-  wall: k('wall', 'marrowdig.gym.t2', 'Quarrier Hesk', 'viking_male', 'Four courses for you, four for me. I laid them this morning and the mortar\'s still wet, so watch your sleeves.', 'Down to the bottom course. I\'ll need the barrow again.'),
-  dark: k('dark', 'vesperveil.gym.t1', 'Medium Orla', 'old_classy_female', 'I brought six candles, dear. They\'ve blown two out already, and they\'re very pleased with themselves.', 'Hold the rail going down. The nineteenth step is loose, and somebody sits on it.'),
-  anvil: k('anvil', 'forgewall.gym.t1', 'Apprentice Corr', 'knight_male', 'Still ten fingers. They\'ve given me the big hammer since, so let\'s both stand back a bit.', 'Nine. No, ten. One was still in the glove.'),
-  wind: k('wind', 'skyrend.gym.t1', 'Wingward Sora', 'kimono_male', 'I\'ve opened both windows. You have the wind first, then I do. Hold on to the rail.', 'My papers went out of the east window. One of them was the rent.'),
-  ledger: k('ledger', 'solenne.league.tower', 'Tower Attendant', 'suit_male', 'I write down everybody who goes up. I write a line once, so don\'t show me the same move twice running.', 'You\'re in the book. Page forty, under the man who fell asleep on the second landing.'),
-  count: k('count', 'solenne.league.nurse', 'League Nurse', 'doctor_female_young', 'I mend whoever has lost more. Today I\'m also the one you\'re fighting, so sit up straight.', 'All three of mine to bed, then. Yours are next. There\'s tea in the blue pot.'),
-  echo: k('echo', 'solenne.league.guide', 'Herald', 'suit_male', 'I read every name aloud at that door, twice. Listen what this room does with the second one.', 'Your name, then, for the whole hall to hear. How do you spell it?'),
+  roots: k('roots', 'mirevale.gym.t1', 'Gardener Fen', 'casual3_male', "I'm a gardener from Mirevale. If an Ewamon stays on the field up here, the roots heal it a little every turn. Mine too.", 'You beat all three of my Ewamon. Well done. I will go back to my plants now.'),
+  forge: k('forge', 'cinderhold.gym.t2', 'Smelter Oda', 'cowboy_female', 'I work with fire in Cinderhold. Three Fire hits make this room so hot that all Fire moves get stronger.', 'My furnace has gone out, so you win. Take a rest, and then go up to the next floor.'),
+  tide: k('tide', 'saltmourn.gym.t2', 'Diver Sel', 'cowboy_male', "I'm a diver from Saltmourn. After two turns this floor fills with water, and then Water moves hit harder. Your socks will get wet.", 'You win. I can hold my breath for four minutes, but you were faster than that.'),
+  coils: k('coils', 'stormrook.gym.t2', 'Engineer Tova', 'casual2_female', "I'm an engineer from Stormrook. Count to three with me. Every third turn, the first hit does much more damage.", 'You counted well, so you win. Now all the lamps are broken, but I can fix that.'),
+  wall: k('wall', 'marrowdig.gym.t2', 'Quarrier Hesk', 'viking_male', 'I cut stone in Marrowdig. I built two walls here, one for you and one for me. Try to break mine first.', "My wall is gone, and so is my team. You win. I'll build a stronger one tomorrow."),
+  dark: k('dark', 'vesperveil.gym.t1', 'Medium Orla', 'old_classy_female', "Hello, dear. After two turns the lights go out here, and it's hard to hit anything. Ghost and Dark types don't mind.", 'Well done, dear. Hold on to the rail when you go up. One of the steps is loose.'),
+  anvil: k('anvil', 'forgewall.gym.t1', 'Apprentice Corr', 'knight_male', "I'm learning to be a smith in Forgewall. Every hit that an Ewamon survives here makes its Defense higher. So hit hard.", "You hit too hard for us. You win. I'm going back to Forgewall to practise."),
+  wind: k('wind', 'skyrend.gym.t1', 'Wingward Sora', 'kimono_male', "I'm from Skyrend, and I opened all the windows here. The wind makes one side faster, and changes sides every two turns.", 'You used the wind better than I did. You win. All my papers have blown out of the window, too.'),
+  ledger: k('ledger', 'solenne.league.tower', 'Tower Attendant', 'suit_male', "I write down everybody who climbs this tower. A tip: don't use the same move twice in a row here. It gets weaker.", "You win. I've written your name in my book. You're doing very well."),
+  count: k('count', 'solenne.league.nurse', 'League Nurse', 'doctor_female_young', "I'm the nurse downstairs, but today I'm battling you. Whoever has lost more Ewamon is healed a little every turn.", "You win. I'll look after my three Ewamon first, and then I'll heal yours."),
+  echo: k('echo', 'solenne.league.guide', 'Herald', 'suit_male', 'Use a move of the same type as the last hit here, and it does more damage. I always tell you my next move.', "Well done, you win. I'll call out your name downstairs, so that everybody in the hall can hear it."),
 });
 export const towerKeeper = (week: number, floor: number): TowerKeeper => TOWER_KEEPERS[towerRule(week, floor)];
 

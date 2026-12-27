@@ -67,6 +67,7 @@ describe('the question / fact fixtures', () => {
     { q: 'what should I do next?', save: early, tool: 'next_goal', has: ['Mira Thornwell', 'Grass'] },
     { q: 'is my team good against the next gym?', save: mid, tool: 'team_vs_trainer', has: ['Zia Volt', 'Electric', "Your Pyrecap's Ember is super effective on their"] },
     { q: 'What is an Ember Stone for?', save: mid, tool: 'item_info', has: ['Ember Stone', 'Marrowdig', 'Circuit Badge'] },
+    { q: 'What is the Office?', save: early, tool: 'story_so_far', has: ['The Office of Provision makes sure every town has enough food.', 'cannot be forgotten'] },
     { q: 'What can I catch on Mire Route?', save: early, tool: 'zone_info', has: ['Wild Ewamon in Mire Route', 'Mossling'] },
     { q: 'What can I catch here?', save: mid, tool: 'zone_info', has: ['Stormrook'] },
     { q: 'What is strong against ghost types?', save: mid, tool: 'type_matchup', has: ['Ghost and Dark moves are super effective on Ghost'], not: ['Ghost moves are super effective on Psychic'] },

@@ -1339,7 +1339,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const t = client.userData?.trail ?? null;
     if (before === null || t === null || t.leg === before.leg || t.zoneId === null) return;
     const name = this.deps.content.species(t.species).name;
-    this.sendMsg(client, { type: 'toast', level: 'info', text: `${name} is off again, toward ${zoneById(t.zoneId).name}. ${t.hpPct < 100 ? 'It has not shaken off what you did to it.' : 'It will be itself again by the time you find it.'}` });
+    this.sendMsg(client, { type: 'toast', level: 'info', text: `${name} has run off to ${zoneById(t.zoneId).name}. ${t.hpPct < 100 ? 'It is still hurt from your battle.' : 'It will be healed again when you find it.'}` });
   }
 
   private async lookAtGuilds(force = false): Promise<void> {
@@ -2104,7 +2104,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (isStoryTrainer(t.id)) return;
         // a shrine guardian fights only once the player holds its flags (the interact range reaches past its gate)
         if (t.requires !== undefined && !t.requires.every((f) => ud.flags.has(f))) {
-          this.sendMsg(client, { type: 'toast', level: 'warn', text: `${t.name} waits. You have not done what they ask yet.` });
+          this.sendMsg(client, { type: 'toast', level: 'warn', text: `${t.name} only battles the Champion. Come back when you have beaten Zeon.` });
           return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'trainerLocked' });
         }
         const flag = trainerBeatenFlag(t.id);
@@ -2179,7 +2179,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         const sw = target.sw;
         const missing = sw.requires.find((f) => !ud.flags.has(f));
         if (missing !== undefined) {
-          this.sendMsg(client, { type: 'toast', level: 'warn', text: missing.startsWith('trainer:') ? 'Nothing happens. Somebody in here has to be beaten first.' : 'Nothing happens. Another one comes before this.' });
+          this.sendMsg(client, { type: 'toast', level: 'warn', text: missing.startsWith('trainer:') ? 'Nothing happens. Beat a trainer in here first.' : 'Nothing happens. You have to use another one first.' });
           return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'switchLocked' });
         }
         const flag = sw.sets;
@@ -2224,10 +2224,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // Phase D14 post-game: once the Champion has fallen, a beaten trainer is a rematch (the cooldown is the caller's)
     if (this.leagueBeaten(ud, leagueId)) return null;
     const gate = leagueStoryGate(lt.id);
-    if (lt.stage === 'gym' && lt.badge !== null && ud.badges.includes(lt.badge)) return 'You already hold this badge.';
+    if (lt.stage === 'gym' && lt.badge !== null && ud.badges.includes(lt.badge)) return 'You already have this badge.';
     if (gate !== null && !ud.flags.has(gate)) return `${lt.name} is not taking challengers yet.`;
     if (lt.stage === 'gym') {
-      if (lt.badge !== null && ud.badges.includes(lt.badge)) return 'You already hold this badge.';
+      if (lt.badge !== null && ud.badges.includes(lt.badge)) return 'You already have this badge.';
       if (lt.order > 1) {
         const prevGym = this.leagueByStageOrder('gym', lt.order - 1);
         if (prevGym?.badge != null && !ud.badges.includes(prevGym.badge)) return 'Win the badge before this one first.';
@@ -2237,17 +2237,17 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const beatenFlags = lt.setsFlags;
     if (beatenFlags.length > 0 && beatenFlags.every((f) => ud.flags.has(f))) return 'You have beaten them already.';
     if (lt.stage === 'elite') {
-      if (ud.badges.length < 8) return 'The Wardens receive only holders of all eight badges.';
+      if (ud.badges.length < 8) return 'You need all eight badges before you can battle the Wardens.';
       if (lt.order > 1) {
         const prev = this.leagueByStageOrder('elite', lt.order - 1);
-        if (prev !== null && !prev.setsFlags.every((f) => ud.flags.has(f))) return 'Face the previous Warden first.';
+        if (prev !== null && !prev.setsFlags.every((f) => ud.flags.has(f))) return 'Beat the Warden before this one first.';
       }
       return null;
     }
     // champion: the 3 elite flags
     for (const e of [1, 2, 3]) {
       const elite = this.leagueByStageOrder('elite', e);
-      if (elite !== null && !elite.setsFlags.every((f) => ud.flags.has(f))) return 'The Champion waits for those who passed the Wardens.';
+      if (elite !== null && !elite.setsFlags.every((f) => ud.flags.has(f))) return 'Beat all three Wardens before you battle the Champion.';
     }
     return null;
   }
@@ -4594,8 +4594,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (why === null) return;
     const text: Partial<Record<LineRefusalDetail, string>> = {
       noPosts: 'The night line is in Stormrook.', lineFar: 'Stand by the post first.', lineBusy: 'Not right now. Finish what you are doing first.', lineNotYet: LINE_NOT_YET,
-      lineCoil: 'Nothing comes out of it. Two posts, and then it has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
-      lineNone: 'There is no wire in your hand any more. The drum by the coil tower has plenty.',
+      lineCoil: 'There is no power here. After two posts, the next one has to be a coil.', lineSpan: 'Too far to hang. Find a post in between.', lineShort: 'The reel is out. Untie the last one, or start again.',
+      lineNone: 'You have no wire any more. Get a new reel from the drum by the coil tower.',
     };
     if (text[why] !== undefined) this.sendMsg(client, { type: 'toast', level: 'info', text: text[why] });
     this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: why });
@@ -4690,7 +4690,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     for (const name of said) this.sendMsg(client, { type: 'toast', level: 'success', text: `Discovered: ${name} (${found} of ${UTOPIA_LANDMARKS.length} landmarks).` });
     for (const name of camps) this.sendMsg(client, { type: 'toast', level: 'success', text: `${name} found: the world map's fast travel can bring you back here.` });
     if (fresh.some((f) => f.startsWith('utopia:star:'))) this.sendMsg(client, { type: 'toast', level: 'success', text: `A star stone, warm in your hand (${stars} of ${UTOPIA_STAR_STONES.length}).` });
-    if (fresh.includes(UTOPIA_CARTOGRAPHER_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Every landmark of Ewa Utopia, mapped. Far to the north, the Starlit Grove stirs.' });
+    if (fresh.includes(UTOPIA_CARTOGRAPHER_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'You have found every landmark of Ewa Utopia! Something has changed in the Starlit Grove, far to the north.' });
     if (fresh.includes(UTOPIA_WISH_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Seven stars together, and the air hums: your wish is granted. Claim it with your achievements.' });
   }
 

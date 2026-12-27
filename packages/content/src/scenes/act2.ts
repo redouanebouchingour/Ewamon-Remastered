@@ -38,9 +38,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'grid_numbers',
     beatId: 'grid_numbers',
-    title: 'Forty per cent',
+    title: 'Where the power goes',
     size: 'talk',
-    recap: 'Forty per cent of Stormrook\'s night power runs over Galvan to a telescope with a mirror ground flat. Zia has stopped asking what for. You have not.',
+    recap: "Almost half of Stormrook's power goes to the Umbral Observatory, which belongs to the Office. Zia wants to know why. Cross the Galvan Span and talk to the people there.",
     parts: [{
       zoneId: 'stormrook',
       anchor: { kind: 'hall', leagueId: 'volt_gym' },
@@ -57,9 +57,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // one long close-up: his hands know it, his mouth does not
     id: 'the_lineman',
     beatId: 'the_lineman',
-    title: 'The, the',
+    title: 'Tam is forgetting',
     size: 'scene',
-    recap: 'Tam has oiled the pylon every third day for thirty-one years. His hands still know it. The word for it is gone.',
+    recap: 'Tam repairs the pylons on the Galvan Span. Since the Office took the Ewamon there, he is losing his words. Go back to Zia and battle her in the gym.',
     parts: [{
       zoneId: 'galvan_route',
       anchor: { kind: 'npc', id: 'galvan_route.lineman' },
@@ -88,9 +88,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'sable_refuses',
     beatId: 'sable_refuses',
-    title: 'No',
+    title: 'Sable says no',
     size: 'talk',
-    recap: 'Sable will not hear about the pylons. They have a quota and a brother.',
+    recap: "Sable doesn't want to hear what the Office does to people. Teo needs that hospital bed.",
     parts: [{
       zoneId: 'deepcut_route',
       anchor: { kind: 'npc', id: 'deepcut_route.sable' },
@@ -107,9 +107,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'the_seam',
     beatId: 'the_seam',
-    title: 'Two pockets',
+    title: 'The accident in the mine',
     size: 'talk',
-    recap: 'The Office brought sixty-one miners back alive and leased the Seam under Marrowdig. Since then Petra\'s cutters are forgetting how to cut.',
+    recap: 'The Office saved sixty-one miners. In return it takes the Ewamon under Marrowdig, and now the miners are forgetting their work. Battle Petra to see the contract.',
     parts: [{
       zoneId: 'marrowdig',
       anchor: { kind: 'hall', leagueId: 'stone_gym' },
@@ -126,9 +126,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // the marks resolve into the name of your own road
     id: 'fault_after',
     beatId: 'fault_after',
-    title: 'Your road',
+    title: 'Your own road',
     size: 'scene',
-    recap: 'The lease under Petra\'s town was paid for with creatures drawn from Mire Route: the road you grew up on.',
+    recap: 'The Office paid for the rescue in Marrowdig with wild Ewamon from Mire Route, your home. Go to Vesperveil and find Nyx Hollow.',
     parts: [{
       zoneId: 'marrowdig',
       anchor: { kind: 'hall', leagueId: 'stone_gym' },
@@ -151,7 +151,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
             { a: 'clip', who: 'petra', clip: 'idle' },
             { a: 'look', who: 'you', at: [0, 0.9, 1.5] },
             { a: 'look', who: 'you', at: null, t: 2600 },
-            { a: 'title', text: 'Mire Route', sub: 'Drawn against, year 38', t: 1300, ms: 3000 },
+            { a: 'title', text: 'Mire Route', sub: 'Paid with your Ewamon', t: 1300, ms: 3000 },
             { a: 'stinger', id: 'ui_stinger_thinning', t: 1300 },
             { a: 'mood', who: 'you', mood: 'shocked', t: 1500 },
           ],
@@ -164,9 +164,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // Nyx tells it. Meanwhile, at four in the morning, nobody is on your road to see it go.
     id: 'grove_gone',
     beatId: 'grove_gone',
-    title: 'Four in the morning',
+    title: 'Mire Route goes grey',
     size: 'film',
-    recap: 'The Office drew on Mire Route again, though an Attestor-holder comes from there. The hedge you walked to school past is grey. Wynn was wrong.',
+    recap: 'The Office took the Ewamon from Mire Route again, and the hedge you know from your way to school is grey now. Nyx will help you after her gym battle.',
     parts: [
       {
         zoneId: 'vesperveil',
@@ -229,9 +229,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'wraith_after',
     beatId: 'wraith_after',
-    title: 'They will let anyone in',
+    title: 'The open gate',
     size: 'talk',
-    recap: 'The cliff road leads to the Umbral Observatory. Its gate is open to anyone. You are the only one outside it who can read the book.',
+    recap: "Nyx showed you the way to the Umbral Observatory. The Office's book is there, and only your Dex can read what everything cost.",
     parts: [{
       zoneId: 'vesperveil',
       anchor: { kind: 'hall', leagueId: 'phantom_gym' },
@@ -246,9 +246,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'the_holding',
     beatId: 'the_holding',
-    title: 'The holding',
+    title: 'The wall of orbs',
     size: 'scene',
-    recap: 'Bursar Quill shows you the holding: a wall of orbs, each with its line in the ledger already written. The Comptroller waits upstairs, under the lens.',
+    recap: 'The Office keeps wild Ewamon in the Observatory until it turns them into grain and medicine. Varn, who runs the Office, is waiting for you upstairs.',
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.bursar_quill' },
@@ -285,9 +285,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // Varn makes her case, and it is a good one
     id: 'the_ledger',
     beatId: 'the_ledger',
-    title: 'The ledger',
+    title: "Varn's book",
     size: 'film',
-    recap: 'Comptroller Varn reads her own name off a card, then opens the ledger. Forty-one years of purchases, every one public. Mire Route bought sixty-one miners out of the dark.',
+    recap: "Varn showed you everything the Office made and what it cost. She believes it's the only way to stop people from starving again.",
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.comptroller_varn' },
@@ -349,9 +349,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'sables_turn',
     beatId: 'sables_turn',
-    title: 'Times four',
+    title: 'Four Bloomsprite',
     size: 'scene',
-    recap: 'Sable reads the ledger over your shoulder. The four bloomsprite drawn from Mire Route were their catch. They fight you, because it is the only thing in the room they know how to do.',
+    recap: "Sable found out that they helped to take the Ewamon from your home. They don't know what to say, so they want to battle.",
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.sable' },
@@ -379,9 +379,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'escorted_out',
     beatId: 'escorted_out',
-    title: 'The procedure',
+    title: 'Time to leave',
     size: 'scene',
-    recap: 'You have read the ledger, so Assessor Reeve has to escort you out. By the procedure, which is a fight.',
+    recap: 'You have read the book, so Reeve has to send you away. You have to battle her.',
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.assessor_reeve' },
@@ -404,9 +404,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // a warden, his gate, and paper
     id: 'the_requisition',
     beatId: 'the_requisition',
-    title: 'My own gate',
+    title: 'Rell says no',
     size: 'scene',
-    recap: 'The Office requisitions Forgewall\'s bastion, legally. Marshal Rell refuses, legally: whoever wants the Seam under his gate comes through him. He asks you to stand there with him.',
+    recap: 'The Office wants to take all the Ewamon that live under Forgewall, and then the town would turn grey. Marshal Rell refuses. He asks you to stand with him.',
     parts: [{
       zoneId: 'forgewall',
       anchor: { kind: 'hall', leagueId: 'iron_gym' },
@@ -423,9 +423,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     // Rell alone in the gate, the town watching, a man with paper
     id: 'siege_of_forgewall',
     beatId: 'siege_of_forgewall',
-    title: 'The old way',
+    title: 'The battle for the gate',
     size: 'film',
-    recap: 'Assessor Hollis comes to take the bastion, in the open, with the whole town watching. The Marshal declines. Whoever is standing at the end holds the gate.',
+    recap: 'Hollis has come to take the Ewamon under Forgewall. If you win this battle, the Office leaves.',
     parts: [{
       zoneId: 'forgewall',
       anchor: { kind: 'npc', id: 'forgewall.assessor_hollis' },
@@ -464,9 +464,9 @@ export const ACT2_SCENES: readonly SceneDef[] = [
   {
     id: 'sable_beside',
     beatId: 'sable_beside',
-    title: 'Beside you',
+    title: 'On your side',
     size: 'talk',
-    recap: 'Sable walks with you now. Next is Skyrend: the Wardens have waited forty years for someone to get this far.',
+    recap: 'Sable is on your side now. Go to Skyrend in the mountains: Sylvane, the gym leader there, knows why the world is fading.',
     parts: [{
       zoneId: 'siege_route',
       anchor: { kind: 'npc', id: 'siege_route.sable' },
@@ -487,9 +487,9 @@ export const ACT2_AFTER: readonly SceneDef[] = [
     id: 'sable_refuses_after',
     beatId: 'sable_refuses',
     phase: 'after',
-    title: 'No',
+    title: 'Sable says no',
     size: 'talk',
-    recap: 'Sable sends you to Marrowdig: go and tell sixty-one rescued miners about the pylons.',
+    recap: 'Sable told you about sixty-one miners the Office saved. Go to Marrowdig and see for yourself.',
     parts: [{
       zoneId: 'deepcut_route',
       anchor: { kind: 'player' },
@@ -507,9 +507,9 @@ export const ACT2_AFTER: readonly SceneDef[] = [
     id: 'sables_turn_after',
     beatId: 'sables_turn',
     phase: 'after',
-    title: 'I read it',
+    title: 'Sable quits',
     size: 'film',
-    recap: 'Sable laid the brass token on the line of the second draw, and gave you the lens off their wrist: the Majin Band. Point it at something that won\'t come apart.',
+    recap: 'Sable has left the Office and gave you the Majin Band. Use it in battle when your Ewamon has less than half its health: it transforms.',
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.sable' },
@@ -555,9 +555,9 @@ export const ACT2_AFTER: readonly SceneDef[] = [
     id: 'escorted_out_after',
     beatId: 'escorted_out',
     phase: 'after',
-    title: 'The procedure',
+    title: 'Time to leave',
     size: 'talk',
-    recap: 'Reeve tells you the Comptroller wants Forgewall\'s bastion, and that Marshal Rell has refused her.',
+    recap: 'Reeve told you that Varn wants the Ewamon under Forgewall next. Go there and help Marshal Rell.',
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'player' },
@@ -574,9 +574,9 @@ export const ACT2_AFTER: readonly SceneDef[] = [
     id: 'siege_of_forgewall_after',
     beatId: 'siege_of_forgewall',
     phase: 'after',
-    title: 'The gate held',
+    title: 'Forgewall is safe',
     size: 'scene',
-    recap: 'The gate held, with the town watching. Sable stepped out of the crowd without the coat and stood beside you.',
+    recap: 'You won, and the Office left Forgewall alone. Sable came to stand beside you, without the Office coat.',
     parts: [{
       zoneId: 'forgewall',
       anchor: { kind: 'npc', id: 'forgewall.assessor_hollis' },

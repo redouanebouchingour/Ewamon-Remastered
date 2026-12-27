@@ -103,8 +103,8 @@ const TEMPLATES: Readonly<Record<Exclude<AmbientKind, 'place'>, readonly string[
 };
 
 const PLACE_LINES = {
-  water: ['Water! Can I splash?', 'The water calls me!', 'Ooh, the water. Swim time?'],
-  home: ['This place feels like home.', 'I like it here. It feels like me!', 'Smells like home here.'],
+  water: ['Water! Can I splash?', 'I love the water!', 'Ooh, water. Can we swim?'],
+  home: ['This place feels like home.', 'I like it here. Can we stay a bit?', 'It smells like home here.'],
 } as const;
 
 function fill(tpl: string, vars: Readonly<Record<string, string>>): string {

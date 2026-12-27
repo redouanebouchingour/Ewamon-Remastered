@@ -161,17 +161,17 @@ describe('Phase D12 tutorial (pure)', () => {
 describe('Phase D12 tutorial card', () => {
   it('advances on real events: walk, met_wynn, party panel, wild battle, catch (+ win), heal — then never again', () => {
     const router = renderAt(<TutorialCard />);
-    expect(screen.getByRole('heading', { name: 'Find your feet' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Take a look around' })).toBeTruthy();
     expect(screen.getByText('1 of 7')).toBeTruthy();
     // the movement glyphs come from the player's bindings
     expect(screen.getAllByText('W').length).toBeGreaterThan(0);
     expect(screen.getByText('Shift')).toBeTruthy();
 
     walkTo(0, 9);
-    expect(screen.queryByRole('heading', { name: 'Come and find me' })).toBeNull(); // 3 m is not enough
+    expect(screen.queryByRole('heading', { name: 'Come and talk to me' })).toBeNull(); // 3 m is not enough
     walkTo(0, 12);
     walkTo(2, 14); // ≥ 8 m in total
-    expect(screen.getByRole('heading', { name: 'Come and find me' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Come and talk to me' })).toBeTruthy();
 
     act(() => applyProgressionDelta(toProgressionDelta({ flags: ['met_wynn'] })));
     expect(screen.getByRole('heading', { name: 'Look at your partner' })).toBeTruthy();
@@ -180,14 +180,14 @@ describe('Phase D12 tutorial card', () => {
     act(() => void router.navigate('/play/party'));
     expect(screen.queryByRole('complementary', { name: 'Tutorial' })).toBeNull();
     act(() => void router.navigate('/play'));
-    expect(screen.getByRole('heading', { name: 'Mire Route' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Go to Mire Route' })).toBeTruthy();
 
     // a wild battle: the card hides under it; the catch also counts as the first win
     act(() => useUiStore.getState().setBattle(battle({})));
     expect(screen.queryByRole('complementary', { name: 'Tutorial' })).toBeNull();
     act(() => useUiStore.getState().setBattle(battle({ result: { outcome: { winner: 'caught', slot: 0 }, rewards: { money: 0, items: {}, trainerExp: 10, ratingDelta: null, badge: null }, prompts: 0 } })));
     act(() => useUiStore.getState().setBattle(null));
-    expect(screen.getByRole('heading', { name: 'Rest them' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Heal your team' })).toBeTruthy();
     expect(accountOf(useTutorialStore.getState(), PLAYER_ID).seen).toEqual(['moved', 'metWynn', 'openedParty', 'wildBattle', 'caught', 'won']);
 
     act(() => noteTutorialEvent('healed'));
@@ -226,7 +226,7 @@ describe('Phase D12 tutorial card', () => {
   it('progress is per account', () => {
     useTutorialStore.getState().finish('someone-else');
     renderAt(<TutorialCard />);
-    expect(screen.getByRole('heading', { name: 'Find your feet' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Take a look around' })).toBeTruthy();
   });
 });
 

@@ -12,9 +12,9 @@ import s from './OpeningChoice.module.css';
 /** left to right as they stand in the picture: the lens faces Wynn, so her right hand is on the left */
 const PARTNERS = (Object.keys(STARTER_SPOTS) as OpeningStarter[]).sort((a, b) => STARTER_SPOTS[b][0] - STARTER_SPOTS[a][0]);
 const LINES: Readonly<Record<OpeningStarter, string>> = {
-  bramblecub: 'Slow to trust. Never lets go.',
-  glimfin: 'Quick, bright, and into everything.',
-  cindercap: 'Small fire. Large opinion of itself.',
+  bramblecub: 'A loyal little bear. It is slow, but it can take a hit.',
+  glimfin: 'A curious little fish. It is very fast.',
+  cindercap: 'A proud little mushroom made of fire. It hits hard.',
 };
 
 function useArrows(step: (d: 1 | -1) => void): void {
@@ -50,7 +50,7 @@ function LookChoice() {
   const i = BODIES.findIndex((b) => b.id === body);
   return (
     <section className={s.look} aria-label="Choose your look" data-testid="opening-look">
-      <h2 className={s.ask}>Who is looking up?</h2>
+      <h2 className={s.ask}>What do you look like?</h2>
       <div className={s.row}>
         <Button onClick={() => stepBody(-1)} ariaLabel="Previous look">&lsaquo;</Button>
         <p className={s.name} aria-live="polite">

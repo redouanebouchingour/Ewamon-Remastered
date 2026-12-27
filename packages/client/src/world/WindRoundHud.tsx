@@ -66,10 +66,10 @@ function Names({ board }: { readonly board: RoundBoard }) {
   const rows = board.rows; const mine = board.mine;
   return (
     <ol className={s.names}>
-      {rows.length === 0 && <li className={s.none}>Nobody has flown it against the clock yet. The first name is free.</li>}
+      {rows.length === 0 && <li className={s.none}>Nobody has flown this against the clock yet. You can be the first!</li>}
       {rows.map((r, i) => <li key={r.name} className={cx(s.name, r.name === me && s.mine)}><span className={s.rank}>{i + 1}</span><span className={s.who}>{r.name}</span><span className={s.time}>{roundTime(r.ms)}</span></li>)}
       {mine !== null && mine.rank > rows.length && <li className={cx(s.name, s.mine)}><span className={s.rank}>{mine.rank}</span><span className={s.who}>{me}</span><span className={s.time}>{roundTime(mine.ms)}</span></li>}
-      <li className={cx(s.name, s.keeper)}><span className={s.rank}>·</span><span className={s.who}>the roost-keeper, socks on</span><span className={s.time}>{roundTime(ROUND.keeperMs)}</span></li>
+      <li className={cx(s.name, s.keeper)}><span className={s.rank}>·</span><span className={s.who}>the roost-keeper</span><span className={s.time}>{roundTime(ROUND.keeperMs)}</span></li>
     </ol>
   );
 }
@@ -100,7 +100,7 @@ export function WindRoundHud() {
           <div className={s.hold} role="status">
             <span className={s.count}>{count}</span>
             <span className={s.holdText}>
-              {clock ? 'Seven bells, then the great one. With the wind you are half as fast again.' : 'Pull the socks off: seven round the edge, then the big one over the square. No clock.'}
+              {clock ? 'Ring the seven bells around the edge, and then the great one. The wind makes you faster.' : 'Fly to every bell to pull its sock off: seven around the edge, then the big one over the square. Take your time.'}
               <span className={s.keys}>Hold {up} to climb, {down} to sink.</span>
             </span>
           </div>
@@ -109,12 +109,12 @@ export function WindRoundHud() {
       {phase === 'fly' && (
         <div className={s.layer}>
           <div className={s.strip}>
-            <span className={s.label}>{clock ? 'The round' : 'The socks'}</span>
+            <span className={s.label}>{clock ? 'The round' : 'Bells'}</span>
             <span className={s.clock}>{clock ? roundTime(ms) : `${rung.length} of ${ALL_BELLS.length}`}</span>
             <span className={s.pips} role="img" aria-label={`${rung.length} of ${ALL_BELLS.length} bells`}>
               {ALL_BELLS.map((b, i) => <span key={b.id} className={cx(s.pip, i < rung.length && s.pipOn, i === ALL_BELLS.length - 1 && s.pipGreat)} />)}
             </span>
-            <span className={cx(s.feel, roundLive.withWind && s.feelWith)}>{roundLive.withWind ? 'With the wind' : 'On your own wings'}</span>
+            <span className={cx(s.feel, roundLive.withWind && s.feelWith)}>{roundLive.withWind ? 'With the wind' : 'No wind'}</span>
           </div>
         </div>
       )}
@@ -123,7 +123,7 @@ export function WindRoundHud() {
         <div className={s.layer}>
           <section className={s.card} role="status">
             <header className={s.head}><span className={s.label}>{result.clock ? 'All eight' : 'All eight ring'}</span>{result.clock && <span className={s.big}>{roundTime(result.ms)}</span>}</header>
-            {!result.clock && <p className={s.line}>Forty years of wool, gone in one flight. Somebody is standing by the shrine with her neck bent the wrong way.</p>}
+            {!result.clock && <p className={s.line}>All eight bells ring again, after forty years! The astronomer heard them. Go and talk to her.</p>}
             {result.clock && (
               <p className={s.line}>
                 {result.before === null ? 'Your first round, and your best.' : result.ms < result.before ? `${roundTime(result.before - result.ms)} s faster than your best.` : `Your best is still ${roundTime(result.best ?? result.ms)}.`}

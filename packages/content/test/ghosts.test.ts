@@ -22,10 +22,10 @@ describe('ghost trainers', () => {
 
   it('the report reads as a sentence', () => {
     expect(ghostReport(0, 0)).toBeNull();
-    expect(ghostReport(1, 0)).toBe('While you were away, your ghost fought a trainer and won.');
-    expect(ghostReport(0, 1)).toBe('While you were away, your ghost fought a trainer and lost.');
-    expect(ghostReport(3, 0)).toBe('While you were away, your ghost fought 3 trainers and won every time.');
-    expect(ghostReport(0, 2)).toBe('While you were away, your ghost fought 2 trainers and lost every time.');
-    expect(ghostReport(2, 1)).toBe('While you were away, your ghost fought 3 trainers: 2 won, 1 lost.');
+    expect(ghostReport(1, 0)).toBe('While you were away, a ghost copy of your team fought a trainer and won.');
+    expect(ghostReport(0, 1)).toBe('While you were away, a ghost copy of your team fought a trainer and lost.');
+    expect(ghostReport(3, 0)).toBe('While you were away, a ghost copy of your team fought 3 trainers and won every time.');
+    expect(ghostReport(0, 2)).toBe('While you were away, a ghost copy of your team fought 2 trainers and lost every time.');
+    expect(ghostReport(2, 1)).toBe('While you were away, a ghost copy of your team fought 3 trainers: 2 won, 1 lost.');
   });
 });

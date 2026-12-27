@@ -3,7 +3,7 @@
  * balance sets the zone's shadow level. Cruel deeds (a player's creature landing a Dark-type move, a wild creature
  * knocked out) add shadow; kind and fair ones (a wild creature caught instead, a trainer or league battle won) add
  * light. Below `SHADOW_MIN_DEEDS` points a zone stays clear. A shadowed zone looks darker, Dark types turn up more
- * often in its grass, and at the highest level Vesperveil turns: its people speak of the Hollowing.
+ * often in its grass, and at the highest level Vesperveil turns: its people speak of the dark.
  * Nothing here gates the story: a fully shadowed zone plays exactly as before.
  */
 
@@ -83,9 +83,9 @@ export function shadowDarkWeight(level: number): number {
 export function shadowNotice(zoneName: string, level: number, was = 0): string | null {
   if (level <= 0) return was > 0 ? `The shadow over ${zoneName} has lifted.` : null;
   if (level < was) return null;
-  if (level >= SHADOW_MAX) return `${zoneName} has fallen under the Hollowing. Catch, spare and win fair to bring the light back.`;
-  if (level >= 3) return `A deep shadow lies over ${zoneName}. Too many fights here were won the cruel way.`;
-  return `A shadow lies over ${zoneName}. Catch, spare and win fair to lift it.`;
+  if (level >= SHADOW_MAX) return `${zoneName} has gone completely dark. Catch wild Ewamon instead of knocking them out, and beat trainers, to bring the light back.`;
+  if (level >= 3) return `A deep shadow lies over ${zoneName}. It grows when wild Ewamon are knocked out. Catch them instead, and beat trainers, to lift it.`;
+  return `A shadow lies over ${zoneName}. Catch wild Ewamon instead of knocking them out, and beat trainers, to lift it.`;
 }
 
 /** The town that turns at the highest level. */
@@ -96,13 +96,13 @@ export const HOLLOWED_FLAG = 'world:hollowed';
 /** What Vesperveil's people say while it is hollowed (by npc id); the lines they say otherwise come back with the light. */
 export const HOLLOWED_LINES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'vesperveil.medium': [
-    'They have stopped arguing. They agree now, all of them, and they agree about you.',
-    'Whatever is done out there is heard in here. Every creature struck down and left. Bring the light back, if you can.',
+    'Something is wrong here. The voices I hear at night were always friendly, and now they all sound angry.',
+    'Too many wild Ewamon were knocked out around our town. Please catch them instead, and the light will come back.',
   ],
-  'vesperveil.constable': ['Gate stays shut tonight. Not my order. The lanterns will not stay lit past the square.'],
+  'vesperveil.constable': ['Please stay close to the square tonight. The whole town has gone dark, and our lanterns go out if we take them any further.'],
   'vesperveil.lantern_maker': [
-    'The lanterns burn black. I did not make them that way. The Hollowing did.',
-    'Catch them, spare them, win fair. Each kindness out on the roads lights one again.',
+    "All my lanterns give black light! I didn't make them that way. It's because of the shadow over our town.",
+    'You can help! Catch wild Ewamon instead of knocking them out, and win battles against trainers. Then the light comes back.',
   ],
-  'vesperveil.gravetender': ['Something is buried here now. I do not know what. The ground is cold where it went in.'],
+  'vesperveil.gravetender': ["The ground in my graveyard is suddenly ice cold, and I don't know why. I've worked here all my life, and now I'm scared."],
 });

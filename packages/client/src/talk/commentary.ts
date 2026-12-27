@@ -49,7 +49,7 @@ import { CASTER_BANK_KEYS, CasterBankSchema, TRAINER_BANK_KEYS, TrainerBankSchem
 import type { CasterBankKey, NpcMemoryView, TrainerBankKey } from '@ewa/protocol';
 import type { BandKind, StatusId } from '@ewa/core';
 import type { Moment, MomentKind } from '../battle/moments';
-import { NO_DASHES, chatOnce, noDashes } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes } from './llm';
 import type { LlmMessage } from './llm';
 
 // ---- templates ----------------------------------------------------------------------------------------------------
@@ -57,73 +57,73 @@ import type { LlmMessage } from './llm';
 /** The headline: the facts of the moment. `{name}` the creature it is about, `{other}` the other one, `{player}`. */
 export const HEADLINES: Readonly<Record<MomentKind, readonly string[]>> = {
   opening: ['{name} against {other}', '{name} takes on {other}', "It's {name} and {other} today"],
-  crit: ['Critical hit from {name}!', '{name} finds the weak spot!', '{name} lands it clean!'],
-  super: ['Super effective from {name}!', '{name} hits {other} where it hurts!', '{name} has the type edge!'],
-  knockout: ['{name} is down!', '{name} cannot continue!', 'Down goes {name}!'],
-  comeback: ['{name} hangs on and takes {other} down!', 'On its last legs, {name} wins it!', '{name} refuses to quit!'],
-  status: ['{name} is {status}!', 'Now {name} is {status}!', 'Trouble: {name} is {status}!'],
-  transform: ['{name} goes {band}!', 'The {band} form! {name} transforms!', '{name} breaks into its {band} form!'],
-  lastOne: ['{name} is the last one standing!', 'Down to {name}, the last of the team!', 'Last one out: {name}!'],
-  catch: ['{name} is caught!', 'Gotcha! {name} is in!', '{name} stays in the orb!'],
-  escape: ['{name} breaks free!', 'Out pops {name}!', 'So close! {name} escapes!'],
-  win: ['{player} takes the win!', 'Victory for {player}!', "That's the match, {player} wins!"],
-  loss: ['{player} goes down!', "It's over for {player}!", 'A loss for {player} today.'],
+  crit: ['Critical hit from {name}!', '{name} finds the weak spot!', 'What a hit from {name}!'],
+  super: ['Super effective from {name}!', '{name} hits {other} where it hurts!', '{name} used just the right type!'],
+  knockout: ['{name} is down!', '{name} cannot go on!', '{name} has fainted!'],
+  comeback: ['{name} hangs on and takes {other} down!', 'Hardly any HP left, and {name} wins it!', '{name} does not give up!'],
+  status: ['{name} is {status}!', 'Now {name} is {status}!', 'Oh no, {name} is {status}!'],
+  transform: ['{name} goes {band}!', 'The {band} form! {name} transforms!', '{name} changes into its {band} form!'],
+  lastOne: ['{name} is the last one standing!', 'Only {name} is left on that team!', '{name} is the last of the team!'],
+  catch: ['{name} is caught!', 'Gotcha! You caught {name}!', '{name} stays in the orb!'],
+  escape: ['{name} breaks free!', '{name} jumps out of the orb!', 'So close! {name} escapes!'],
+  win: ['{player} wins the battle!', 'Victory for {player}!', "That's it, {player} wins!"],
+  loss: ['{player} loses the battle!', "It's over for {player}!", 'A loss for {player} today.'],
 };
 
 /** The colour line when the bank has none: name free, true whichever side the moment fell to. */
 export const COLOUR: Readonly<Record<MomentKind, readonly string[]>> = {
   opening: [
-    "And we're under way!", 'Somebody hold my sandwich.', 'I had a chair a minute ago. Never mind, I will stand.', 'No clouds, no excuses. Off we go.',
-    'You at the back, can you see? Good.', 'I skipped lunch for this.', 'Quiet, please. No? Fine, loud then.', 'Two trainers, one road, nobody in a hurry.',
+    'And the battle starts!', 'I have been looking forward to this one.', 'This is going to be exciting!', 'Good luck to both sides!',
+    'Everybody ready? Here we go!', 'Can you see it well at the back? Good!', 'Both teams look ready to me.', 'I brought snacks. Let the battle begin!',
   ],
-  crit: ['That one will leave a mark.', 'Right on target!', 'They felt that in the back row.', 'Ooh. I said that out loud, sorry.', 'There is a spot, and that was it.'],
-  super: ['Somebody did their homework!', "That's going to sting.", 'The right type for the job.', 'Read the chart, win the day.', 'You could hear that it was the right one.'],
-  knockout: ['What a blow!', 'That changes the picture.', 'And that is a rest well earned.', 'Mind the step on the way out.', 'Somebody fetch a blanket.'],
-  comeback: ['Never count them out!', 'With nothing left in the tank!', 'Did you see that? Did you?', 'I had already written it down the other way.'],
-  status: ['That could decide it.', 'A nasty twist.', 'Keep an eye on that one.', 'That does not go away by itself.'],
-  transform: ['Feel that in your boots?', 'Look at the light on it!', 'This is what we came for!', 'I will never get used to that.'],
-  lastOne: ['Everything rides on this.', 'The bench is empty.', 'Nobody is sitting down now.', 'No more after this one.'],
-  catch: ['A new teammate!', 'What a throw!', 'Into the collection it goes!'],
-  escape: ['Not this time!', 'So close!', 'It wants to fight on!'],
-  win: ['Somebody ring the bell!', 'Take a bow!', 'A deserved win!'],
-  loss: ['Tough one. Regroup and come back.', 'Not their day.', 'There is always a rematch.'],
+  crit: ['That is going to hurt tomorrow.', 'Right on the weak spot!', 'Ouch! That looked painful.', 'A critical hit does a lot of extra damage.', 'Nobody saw that coming!'],
+  super: ['That was exactly the right type!', 'The right type does much more damage.', 'Knowing your types really pays off!', 'That move works very well here.', 'Somebody did their homework!'],
+  knockout: ['What a blow!', 'That changes everything.', 'Time for a good long rest.', 'A big moment in this battle!', 'That was a hard turn.'],
+  comeback: ['Never give up too early!', 'That was so close!', 'Did you see that? Did you?', 'I really thought it was over!'],
+  status: ['That could decide the battle.', 'That is a real problem now.', 'The next turns will be a lot harder.', 'Careful now, this can take a while.'],
+  transform: ['Look at that! So strong!', 'This is what everybody came to see!', 'I will never get used to that!', 'It only works once per battle. Watch closely!'],
+  lastOne: ['Everything depends on this one.', 'There is nobody left to swap in.', 'Now every move counts.', 'This is the last chance!'],
+  catch: ['A new friend for the team!', 'What a throw!', 'And it is saved in the Dex!'],
+  escape: ['Not this time!', 'So close! Try again!', 'It is not ready to give up yet.'],
+  win: ['Well done!', 'What a great win!', 'A deserved win!'],
+  loss: ['Too bad. Heal your team and try again.', 'Not today. Better luck next time!', 'Train a bit, and come back for a rematch.'],
 };
 
 /** In the wild there is no crowd and no commentator's box: only these moments get a line, and it is a quiet one. */
 export const WILD_COLOUR: Readonly<Partial<Record<MomentKind, readonly string[]>>> = {
-  catch: ['Hush now. Let it get used to you.', 'And the wood is quiet again.', 'Nobody saw that but you.', 'Give it a minute. It has had a day.'],
-  escape: ['A twig snaps. It is still there.', 'It shook that off like rain.', 'Breathe. It has not run yet.', 'It wants to see your hands first.'],
-  comeback: ['Not a soul to tell it to.', 'Even the birds stopped for that.'],
-  transform: ['The leaves have turned to look.', 'Something in the grass just left in a hurry.'],
-  loss: ['Get up slowly. The road is not going anywhere.', 'It has already forgotten you. Go and rest.'],
+  catch: ['Give it a moment to get used to you.', 'Well done. It is safe with you now.', 'It looks tired. Let it rest a little.', 'It is yours now. Be kind to it.'],
+  escape: ['It is still here. You can try again.', 'It broke out, but it did not run away.', 'It may be easier when it has less HP.', 'Nearly! Try another orb.'],
+  comeback: ['That was very close.', 'With hardly any HP left. Wow.'],
+  transform: ['The other wild Ewamon stop and look.', 'Something in the grass ran away in a hurry.'],
+  loss: ['You lost. Heal your team and come back.', 'Time to rest. The healer costs nothing.'],
 };
 
-/** Before a leader the opening is about the leader and the room (by `LeagueTrainer.id`). */
+/** Before a leader the opening is about the leader and the room (by `LeagueTrainer.id`; what the room does is content's halls.ts). */
 export const LEADER_OPENING: Readonly<Record<string, readonly string[]>> = {
-  verdant_gym: ['Nobody runs in here. It is mostly roots.', 'She has already measured you. Twice.', 'Something in here grows while you look at it.'],
-  blaze_gym: ['Front row, move back. I mean it.', 'He cheers for both sides. Do not let it fool you.', 'I brought a coat. That was a mistake.'],
-  tidal_gym: ['Second row will get wet. First row knows.', 'He has not smiled yet. That is a good sign.', 'Lift your feet when I say so.'],
-  volt_gym: ['Everybody let go of the railing.', 'She has worked out how this ends. To two decimals.', 'My hair does this in here. Ignore it.'],
-  stone_gym: ['She does not move first. She does not move at all.', 'That noise is only the mountain.', 'Hats on. I am serious.'],
-  phantom_gym: ['There are more people in here than there are seats.', 'I will keep my voice down. They prefer it.', 'Count the candles. No, count again.'],
-  iron_gym: ['He is standing exactly where he stood last year.', 'Nobody sits until he does. He does not.', 'That door behind him has never been opened from outside.'],
-  draco_gym: ['Hold on to something. The wind takes sides here.', 'Two against two, and the sky for a ceiling.', 'He bowed. I have never known if that is good.'],
-  veil: ['She has read about you. All of it.', 'If you hear a pen, that is for you.'],
-  aurelia: ['She is counting. She started when you came in.', 'Two books on that table. You are in one of them.'],
-  kirei: ['She knows what you will do. So surprise yourself.', 'Nobody has said a word and it is loud in here.'],
-  zeon: ['Nineteen years. I have called every one of them.', 'I have nothing clever to say. Look at that room.', 'If I stop talking, it is because I am watching.'],
+  verdant_gym: ['Stay on the field here, and the roots heal you a little.', 'A Fire hit burns the roots away. Remember that!', 'Mira is friendly, but her Grass team is strong.'],
+  blaze_gym: ['Fire hits heat up the forge in here. Water cools it down.', 'Karn cheers for both sides. What a nice man!', 'It is so hot in here! I should not have brought a coat.'],
+  tidal_gym: ['The water comes in every few turns. Water moves love it.', 'Captain Maren is very calm. His team is not!', 'The front row will get wet. You have been warned!'],
+  volt_gym: ['Every third turn the coils charge up. Be the first to hit!', 'Zia is fast, and so is her Electric team.', 'All this electricity makes my hair stand up!'],
+  stone_gym: ['Both sides have a stone wall. Hit hard to break it down!', 'Petra and her Rock team do not give up easily.', 'Helmets on, everybody! Stones may fall.'],
+  phantom_gym: ['The lights go out in here every few turns. Be ready!', 'Nyx is kind, but her Ghost team can be scary.', 'A Fire hit brings the light back. Good to know!'],
+  iron_gym: ['Whoever takes a hit in here gets a better Defense.', 'Marshal Rell is strict, but he is always fair.', 'A whole team of Steel types. This will be tough!'],
+  draco_gym: ['The wind changes sides, and it makes you faster.', 'Two against two here! Plan both moves together.', 'Sylvane bows to everybody who comes to battle him.'],
+  veil: ['Do not use the same move twice in a row in this room.', 'Warden Veil has read all about you.'],
+  aurelia: ['Two against two! The side that is behind heals a little.', 'Warden Aurelia counts everything. This battle, too.'],
+  kirei: ['Warden Kirei tells you her next move, and it is true.', 'A second hit of the same type is stronger in here.'],
+  zeon: ['Zeon has been Champion for nineteen years. And today?', 'This is it: the last battle of the league!', 'The rule in this room changes all the time. Pay attention!'],
 };
 
 /** A leader's fight has a full house: these join the ordinary lines. */
 export const LEADER_COLOUR: Readonly<Partial<Record<MomentKind, readonly string[]>>> = {
-  crit: ['The whole room said the same word.', 'You do not see that in here every week.', 'Somebody dropped their nuts.'],
-  super: ['A groan from one half, a cheer from the other.', 'That was the answer to the question.', 'I saw an eyebrow move.'],
-  knockout: ['The crowd is on its feet!', 'The room has gone very quiet.', 'That one gets talked about at supper.', 'One fewer, and everybody is counting.'],
-  comeback: ['Strangers are hugging in row four!', 'I have lost my voice. Worth it.'],
-  status: ['The room leans forward.', 'A badge has been lost over less.'],
-  lastOne: ['Nobody is leaving early now.', 'Even the ones by the door came back in.', 'This is the one they will ask about.'],
-  win: ['Remember where you were standing.', 'They will hear that three streets away.', 'Go on, shake hands. Then cheer.'],
-  loss: ['The room claps anyway. As it should.', 'Half the people in here lost here first. Come back.', 'I will keep a seat for the next try.'],
+  crit: ['The whole crowd shouted at once!', 'You do not see a hit like that every day.', 'The crowd loves it!'],
+  super: ['A very smart move in a big battle!', 'That worked! Listen to the crowd!', 'The people at the front are cheering.'],
+  knockout: ['The crowd is on its feet!', 'It has gone very quiet in here.', 'People will talk about this one tonight.', 'One fewer! This is getting exciting.'],
+  comeback: ['Strangers are hugging in row four!', 'I have lost my voice, and it was worth it!'],
+  status: ['The whole crowd is worried now.', 'That can decide a battle like this one.'],
+  lastOne: ['Nobody is going home early now!', 'Everybody came back in to see this.', 'The whole crowd is watching this one.'],
+  win: ['Everybody in here will remember this day.', 'You can hear the cheering out in the street!', 'Shake hands first, and then celebrate!'],
+  loss: ['The crowd claps anyway. That was brave.', 'Many people lose here the first time. Come back soon!', 'I will keep a seat free for your next try.'],
 };
 
 /** How many of the last colour lines are remembered from fight to fight, so that none comes back soon. */
@@ -158,30 +158,30 @@ export type TrainerMoment = TrainerBankKey;
 
 /** A trainer's lines when the bank has none. `{name}` = the trainer's own creature of the moment. */
 export const TRAINER_LINES: Readonly<Record<TrainerMoment, readonly string[]>> = {
-  start: ['My team has been up since dawn. Ready?', "I won't go easy on you. They wouldn't let me.", 'You had to pick me. Fine, come on.', 'Good. I was hoping somebody would come by.'],
-  faint: ['Hey! Get up, {name}!', "Lucky shot. That's all it was.", '{name} deserved better than that.', 'Fine. I still have more.'],
-  last_one: ["{name}, it's all on you now!", "You haven't won yet. Go, {name}!", 'My last one, and my best one.'],
-  win: ['Told you. The healer is free, by the way.', 'Was that the whole team?', "Come back when they've grown a bit."],
-  loss: ['Fine, you win this one.', "You earned that. Don't let it go to your head.", "I'll remember this."],
+  start: ['My team and I trained all morning. Ready?', "I'm not going to make this easy for you!", 'Great, somebody to battle! I was getting bored.', 'Let me show you what my team can do!'],
+  faint: ['Oh no, {name}! Are you okay?', 'That was a lucky hit!', '{name} did really well. Rest now.', "I'm not finished yet!"],
+  last_one: ["{name}, it's all up to you now!", "You haven't won yet. Go, {name}!", '{name} is my last one, and my best one!'],
+  win: ['I won! The healer in town is free, by the way.', 'Yes! My team was stronger today.', "Train a bit more and come back. I'd like that!"],
+  loss: ['Okay, you win. Good battle!', "You earned that. You're really good!", "You beat me! I'm going to train harder now."],
 };
 
 /** A camp guard and a ghost speak for someone else; a villager by how it feels about the player. */
-export const GUARD_START = ['Nobody takes this camp while I stand guard.', 'You want this camp? Go through me.'];
-export const GHOST_START = ['Their trainer went home. The team stayed.', 'Nobody told them to stop, so they fight on.'];
+export const GUARD_START = ["I'm guarding this camp. You have to beat me to get it!", 'The owner of this camp is away, so I look after it. Come on!'];
+export const GHOST_START = ['Their trainer went home, but this team still wants to battle.', 'This is the team of a trainer who is not here right now.'];
 const VILLAGER_START: Readonly<Record<'cold' | 'warm' | 'plain', readonly string[]>> = {
-  cold: ["I haven't forgotten you. Let's settle this.", "You've got some nerve, fighting me now.", 'After what you did? This one is personal.'],
-  warm: ["No hard feelings, friend. Let's have a good one!", 'I like you. I still play to win.', 'Go easy? Not a chance, friend!'],
-  plain: ["All right, traveller. Show me what you've got.", 'You asked for it. Here we go.', "Let's be quick. I left the kettle on."],
+  cold: ["I don't trust you, and I'm going to win this.", 'After what you did, I really want to beat you!', "Okay, battle me. But I'm not your friend."],
+  warm: ["Good to see you, friend. Let's have a good battle!", 'I like you, but I still want to win!', "This will be fun! But I won't go easy on you."],
+  plain: ['All right, show me what your team can do.', "You want a battle? Okay, let's go!", "I don't battle very often. This will be fun!"],
 };
 /** What a villager remembers, said at the start (a deed of the player against this NPC, newest first). */
 const DEED_START: Readonly<Partial<Record<NpcMemoryView['deeds'][number]['deed'], string>>> = {
-  hit: 'You hit me last time. Try that now.',
-  robbed: 'You took what was mine. Now I take this win.',
-  insulted: "Still think I'm a joke? Watch this.",
-  threatened: "You threatened me. Let's see you back it up.",
-  helped: "You helped me before. I won't go easy on you though!",
-  battleLost: 'I beat you last time. I can do it again.',
-  battleWon: 'You beat me once. Not again.',
+  hit: 'You hit me last time. Now my team hits back!',
+  robbed: 'You wanted to rob me. Now I want to beat you!',
+  insulted: "You called me names. I'm going to win this!",
+  threatened: "You threatened me. I'm not afraid of you!",
+  helped: 'You helped me before. Thank you! But I still want to win.',
+  battleLost: 'I beat you last time, and I can do it again!',
+  battleWon: "You beat me last time. This time I'll win!",
 };
 
 const STATUS_WORD: Readonly<Record<StatusId, string>> = { burn: 'burned', poison: 'poisoned', paralyze: 'paralyzed', sleep: 'fast asleep', freeze: 'frozen solid', confuse: 'confused' };
@@ -371,7 +371,7 @@ const types = (t: readonly string[]): string => (t.length === 0 ? 'an unknown' :
 
 export function casterBankMessages(m: MatchInfo): LlmMessage[] {
   return [
-    { role: 'system', content: `You write short lines for a game's battle broadcast. Answer with JSON only. ${NO_DASHES}` },
+    { role: 'system', content: `You write short lines for a game's battle broadcast. ${PLAIN} Answer with JSON only. ${NO_DASHES}` },
     {
       role: 'user',
       content:
@@ -395,12 +395,12 @@ const TRAINER_MOMENTS =
 
 export function trainerBankMessages(p: TrainerPersona): LlmMessage[] {
   return [
-    { role: 'system', content: `You write short battle lines for a game character. Answer with JSON only. ${NO_DASHES}` },
+    { role: 'system', content: `You write short battle lines for a game character. ${PLAIN} Answer with JSON only. ${NO_DASHES}` },
     {
       role: 'user',
       content:
         `You are ${p.who}, in an Ewamon battle against a traveller. ${p.memory.length > 0 ? `${p.memory} ` : ''}Write two lines for each moment, at most 12 words ` +
-        `each, said to the traveller as "you", trash talk in character. ${NO_DASHES}\n${TRAINER_MOMENTS}`,
+        `each, said to the traveller as "you", in character: friendly teasing that is clear at once. ${NO_DASHES}\n${TRAINER_MOMENTS}`,
     },
   ];
 }

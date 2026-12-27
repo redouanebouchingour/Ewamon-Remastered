@@ -30,7 +30,7 @@ export function MemoriesScreen() {
   const met = groups.reduce((n, g) => n + g.scenes.length, 0);
   const all = groups.reduce((n, g) => n + g.total, 0);
   return (
-    <Panel title="Memories" eyebrow="What you hold" subtitle={`${met} of ${all} remembered. Watching one again changes nothing.`} onClose={close} bodyClassName={s.screen}>
+    <Panel title="Memories" eyebrow="Scenes from your story" subtitle={`${met} of ${all} scenes seen. You can watch them again, and it changes nothing in your game.`} onClose={close} bodyClassName={s.screen}>
       {groups.filter((g) => g.scenes.length > 0).map((g) => (
         <section key={g.title} className={s.group} aria-label={g.title}>
           <header className={s.head}>

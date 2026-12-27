@@ -50,10 +50,10 @@ function Names({ board }: { readonly board: LineBoard }) {
   const tam = Math.round(LINE.tamM * 10);
   return (
     <ol className={s.names}>
-      {rows.length === 0 && <li className={s.note}>Nobody has strung it yet. The first name is free.</li>}
+      {rows.length === 0 && <li className={s.note}>Nobody has done this yet. You can be the first!</li>}
       {rows.map((r, i) => <li key={r.name} className={cx(s.name, r.name === me && s.mine)}><span className={s.rank}>{i + 1}</span><span className={s.who}>{r.name}</span><span className={s.m}>{metres(r.dm)} m</span></li>)}
       {mine !== null && mine.rank > rows.length && <li className={cx(s.name, s.mine)}><span className={s.rank}>{mine.rank}</span><span className={s.who}>{me}</span><span className={s.m}>{metres(mine.dm)} m</span></li>}
-      <li className={cx(s.name, s.tam)}><span className={s.rank}>·</span><span className={s.who}>T. Ossory, when he had the word for it</span><span className={s.m}>{metres(tam)} m</span></li>
+      <li className={cx(s.name, s.tam)}><span className={s.rank}>·</span><span className={s.who}>Tam Ossory, years ago</span><span className={s.m}>{metres(tam)} m</span></li>
     </ol>
   );
 }
@@ -105,8 +105,8 @@ export function NightLineHud() {
           <header className={s.head}><span className={s.label}>All five lamps</span><span className={s.big}>{metres(whole.dm)} m</span></header>
           <Plan path={whole.path} me={null} />
           <p className={s.line}>
-            {whole.first ? "It hangs. It isn't on yet: somebody will want to know what it costs. The meter-reader is by the east road."
-              : whole.before === null || whole.dm < whole.before ? `${whole.before === null ? 'Your first' : `${metres(whole.before - whole.dm)} m shorter than your best`}. ${whole.board.mine === null ? '' : `${place(whole.board.mine.rank)} on the tally.`}` : `Your shortest is still ${metres(whole.best)} m, and that is the one that hangs.`}
+            {whole.first ? "Your line is finished! The lamps are not on yet. Go to the meter-reader by the east road and ask what they cost."
+              : whole.before === null || whole.dm < whole.before ? `${whole.before === null ? 'Your first' : `${metres(whole.before - whole.dm)} m shorter than your best`}. ${whole.board.mine === null ? '' : `${place(whole.board.mine.rank)} on the list.`}` : `Your shortest is still ${metres(whole.best)} m, so that line stays up.`}
           </p>
           {!whole.first && <Names board={whole.board} />}
           <div className={s.row}><Button variant="secondary" size="sm" onClick={() => nightLineActions()?.close()}>Close</Button></div>

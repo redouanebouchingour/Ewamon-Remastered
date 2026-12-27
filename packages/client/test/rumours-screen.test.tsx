@@ -128,7 +128,7 @@ describe('the Rumours panel', () => {
       throw new ApiFailure({ status: 409, code: 'npcToolsOff', detail: null });
     });
     renderPanel();
-    expect(await screen.findByText('The crier has the day off. The board is bare.')).toBeTruthy();
+    expect(await screen.findByText('The news board is closed today. Look again later.')).toBeTruthy();
   });
 
   it('is in the More menu', () => {

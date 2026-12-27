@@ -142,7 +142,7 @@ export function RumoursScreen() {
       {status === 'loading' || status === 'idle' ? (
         <Skeleton shape="rows" count={4} label="Reading the board" />
       ) : status === 'off' ? (
-        <p className={s.note}>The crier has the day off. The board is bare.</p>
+        <p className={s.note}>The news board is closed today. Look again later.</p>
       ) : status === 'error' || view === null ? (
         <div className={s.note}>
           <p>The board could not be read just now.</p>
@@ -157,7 +157,7 @@ export function RumoursScreen() {
             <span className={s.date}>{boardDate(view.day)}</span>
           </p>
           <p className={s.status} aria-live="polite" data-testid="rumour-status">
-            {writing ? 'The crier is writing up the news…' : ''}
+            {writing ? 'The town crier is writing the news…' : ''}
           </p>
           {world.length === 0 ? (
             <p className={s.note}>Nothing on the board today.</p>

@@ -62,7 +62,7 @@ export function obstacleRefusal(kind: ObstacleKind, inventory: Readonly<Record<s
 export function obstacleRefusalText(kind: ObstacleKind, why: ObstacleRefusal): string {
   const what = kind === 'tree' ? 'A small tree blocks the way.' : 'A heavy boulder blocks the way.';
   const types = OBSTACLE_TYPES[kind].join(', ');
-  if (why === 'needHm') return `${what} ${kind === 'tree' ? 'It looks like it could be cut.' : 'A strong Ewamon could shove it aside.'}`;
+  if (why === 'needHm') return `${what} ${kind === 'tree' ? 'You need HM Cut to clear it.' : 'You need HM Strength to push it aside.'}`;
   return `${what} You have ${OBSTACLE_HM[kind]}, but no ${types}-type Ewamon in your party to use it.`;
 }
 

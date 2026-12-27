@@ -80,7 +80,7 @@ describe('before the winner', () => {
     fireEvent.keyDown(window, { code: 'Enter' });
     expect(send.mock.calls).toEqual([['rest', { to: 'healer' }]]);
     act(up);
-    expect(toasts()).toEqual([expect.stringContaining('back on its feet')]);
+    expect(toasts()).toEqual([expect.stringContaining('Your team is healed')]);
     // up again: the fight is his to give
     expect(teamOutTalk('Champion Zeon', 'zeon')).toBeNull();
   });

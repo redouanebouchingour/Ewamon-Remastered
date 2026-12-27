@@ -59,8 +59,8 @@ function halfDone(quests: readonly QuestDef[]): string {
   const some = (names: readonly string[], most: number): string => listed(names.length > most + 1 ? [...names.slice(0, most), `${names.length - most} more`] : names);
   const who = [...new Set(quests.flatMap((q) => (q.giver === null ? [] : [zoneDef(q.zoneId).npcs.find((n) => n.id === q.giver)?.name.split(',')[0] ?? q.title])))];
   const told = quests.filter((q) => q.giver === null).map((q) => q.title);
-  const waits = who.length === 0 ? '' : `${some(who, 2)} ${who.length === 1 ? 'has' : 'have'} not forgotten what they asked you.`;
-  const open = told.length === 0 ? '' : `You never heard the end of ${some(told, 2)}.`;
+  const waits = who.length === 0 ? '' : `${some(who, 2)} ${who.length === 1 ? 'is' : 'are'} still waiting for your help.`;
+  const open = told.length === 0 ? '' : `You have not finished ${some(told, 2)} yet.`;
   return [waits, open].filter((x) => x !== '').join(' ');
 }
 
@@ -80,47 +80,47 @@ export function whatsLeft(g: LeftInput): Left {
 
   const next = nextChallenge(zoneId, flags, visited);
   const road = championProgress(flags);
-  if (next === null) done.push(`all ${CHALLENGES.length} names on the road`);
+  if (next === null) done.push(`all ${CHALLENGES.length} battles of the Champion's road`);
   else open.push({ id: 'road', title: "The Champion's road", line: `${next.title}. ${next.note === undefined ? '' : `${next.note} `}Lv ${next.level}${next.title.includes(zoneName(next.zoneId)) ? '' : `, ${zoneName(next.zoneId)}`}.`, count: road, way: go(next.zoneId) });
 
   if (g.trail?.caught === true) done.push(`${speciesName(g.trail.species)}, this season's roamer`);
   else if (g.trail !== null && g.trail.zoneId !== null) {
     const t = g.trail; const name = speciesName(t.species); const at = zoneName(t.zoneId!);
-    const line = t.found >= ROAMER_TRAIL.tracks ? `${name} is waiting on ${at}. Bring orbs.` : t.found > 0 ? `The tracks on ${at} go on. ${name} is at the end of them.` : `${name} has left tracks on ${at}${t.hpPct < 100 ? ', and it is still hurt' : ''}.`;
-    open.push({ id: 'trail', title: 'A legend on the move', line, count: { value: t.found, target: ROAMER_TRAIL.tracks }, way: go(t.zoneId as ZoneId) });
+    const line = t.found >= ROAMER_TRAIL.tracks ? `${name} is waiting on ${at}. Bring orbs.` : t.found > 0 ? `There are more tracks on ${at}. Follow them to find ${name}.` : `${name} has left tracks on ${at}${t.hpPct < 100 ? ', and it is still hurt' : ''}.`;
+    open.push({ id: 'trail', title: 'A legendary Ewamon on the road', line, count: { value: t.found, target: ROAMER_TRAIL.tracks }, way: go(t.zoneId as ZoneId) });
   }
 
   const week = g.tower; const floors = TOWER_REWARDS.length;
   if (week !== null && week.paid >= floors) done.push('the tower, for this week');
   else {
     const floor = (week?.paid ?? 0) + 1;
-    const line = week === null ? `Three of yours at Lv ${TOWER.levelCap}, five floors, and other rules every week.` : `Floor ${floor} still pays: ${towerRuleText(towerRule(week.week, floor)).name}, kept by ${towerKeeper(week.week, floor).name}. ${zoneId === 'solenne' ? 'Ask by the door of the league hall. ' : ''}${weekLeft(week.endsAt, now)}.`;
+    const line = week === null ? `Three of yours at Lv ${TOWER.levelCap}, five floors, and new rules every week.` : `Floor ${floor} still has a reward for you. Its keeper is ${towerKeeper(week.week, floor).name}, and its rule is "${towerRuleText(towerRule(week.week, floor)).name}". ${zoneId === 'solenne' ? 'Talk to the attendant by the door of the League Hall. ' : ''}${weekLeft(week.endsAt, now)}.`;
     open.push({ id: 'tower', title: 'The battle tower', line, count: week === null ? null : { value: week.paid, target: floors }, way: zoneId === 'solenne' ? null : go('solenne') });
   }
 
   const counted = COUNTED.map((id) => QUESTS.find((q) => q.id === id)!).find((q) => questStatus(q, p) !== 'claimed');
-  if (counted === undefined) done.push('the three who came to be counted');
+  if (counted === undefined) done.push('the three rare Ewamon that come to a great catcher');
   else {
     const steps = objectivesOf(counted, p);
     const ready = steps.every((o) => o.done);
     const n = steps.find((o, i) => !o.done && counted.objectives[i]?.objective.kind === 'catchSpecies') ?? null;
     const rest = steps.filter((o) => !o.done && o !== n).map((o) => o.label);
-    const line = ready ? 'The count is full. Somebody is there.' : n !== null ? `${n.target - n.count} more to witness, and ${placeName(counted.zoneId)} has a visitor nobody has seen in three centuries.` : `${rest[0]}, and ${placeName(counted.zoneId)} has its visitor.`;
-    open.push({ id: 'count', title: counted.title, line, count: n === null ? null : { value: n.count, target: n.target }, way: { kind: 'open', to: '/play/quests', label: ready ? 'Go and see' : 'Open the quests' } });
+    const line = ready ? 'You have done everything. A very rare Ewamon is waiting for you.' : n !== null ? `Catch ${n.target - n.count} more Ewamon, and a very rare one comes to ${placeName(counted.zoneId)}.` : `${rest[0]}, and a very rare Ewamon comes to ${placeName(counted.zoneId)}.`;
+    open.push({ id: 'count', title: counted.title, line, count: n === null ? null : { value: n.count, target: n.target }, way: { kind: 'open', to: '/play/quests', label: ready ? 'Get your reward' : 'Open the quests' } });
   }
 
   const people = storyQuests().filter((q) => !OWN_ROW.has(q.id) && questOffered(q, p) && ['active', 'ready'].includes(questStatus(q, p)));
-  if (people.length === 0) done.push('every favour anybody asked');
-  else open.push({ id: 'people', title: 'Things you left half done', line: halfDone(people), count: null, way: { kind: 'open', to: '/play/quests', label: 'Open the quests' } });
+  if (people.length === 0) done.push('every quest people gave you');
+  else open.push({ id: 'people', title: 'Quests you have not finished', line: halfDone(people), count: null, way: { kind: 'open', to: '/play/quests', label: 'Open the quests' } });
 
-  // one a day, not a list: somebody in the grass this trainer has never met
+  // one a day, not a list: somebody in the grass this trainer has never seen
   const seen = new Set([...p.dexSeen, ...p.dexCaught]);
   const strangers = seen.size === 0 ? [] : SPECIES_BY_DEX.flatMap((s) => { const h = seen.has(s.id) ? undefined : habitatsOf(s.id).find((x) => openTo(x.zoneId, p.badges)); return h === undefined ? [] : [{ s, h }]; });
   const met = strangers[strangers.length === 0 ? 0 : Math.floor(now / DAY_MS) % strangers.length];
   if (met !== undefined) {
     const when = met.h.time === 'day' ? ' by day' : met.h.time === 'night' ? ' at night' : '';
-    open.push({ id: 'unmet', title: `You have never met ${/^[AEIOU]/.test(met.s.name) ? 'an' : 'a'} ${met.s.name}`, line: `${zoneName(met.h.zoneId)}${when}, ${met.h.land ? 'in the tall grass' : 'on the water'}. ${strangers.length === 1 ? 'The last one out there.' : `One of ${strangers.length} still out there.`}`, count: null, way: go(met.h.zoneId) });
-  } else if (seen.size > 0) done.push('everybody who lives in the grass');
+    open.push({ id: 'unmet', title: `You have never seen ${/^[AEIOU]/.test(met.s.name) ? 'an' : 'a'} ${met.s.name}`, line: `${zoneName(met.h.zoneId)}${when}, ${met.h.land ? 'in the tall grass' : 'on the water'}. ${strangers.length === 1 ? 'It is the last one you have not seen.' : `There are ${strangers.length} kinds you have not seen yet.`}`, count: null, way: go(met.h.zoneId) });
+  } else if (seen.size > 0) done.push('every wild Ewamon there is to see');
 
   return { open, done };
 }

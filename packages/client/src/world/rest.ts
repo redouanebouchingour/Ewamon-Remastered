@@ -29,14 +29,14 @@ export function restLabel(w: RestWhere): string {
 /** What the button does, in one line, for a card. */
 export function restLine(w: RestWhere): string {
   if (w.at === 'here') return 'The healer comes to you. It costs nothing.';
-  return w.at === 'camp' ? 'You wake at the nearest camp you know, with your team on its feet. It costs nothing.' : `You wake in ${w.name} with your team on its feet. It costs nothing.`;
+  return w.at === 'camp' ? 'You wake up at the nearest camp you know, and your team is healed. It costs nothing.' : `You wake up in ${w.name}, and your team is healed. It costs nothing.`;
 }
 
 /** The healer's words over the bed: a pair a visit, in turn. */
 export const WAKE_LINES: readonly (readonly [string, string])[] = [
-  ['A carter brought you in. He would not take money for it.', 'Your team is up again. They have been asking after you.'],
-  ['You slept like a stone. Your team was up before you, and ate the soup.', 'All of them can fight again. There is no hurry.'],
-  ['Somebody found you by the road and knew whose team that was.', 'They are on their feet. So are you. That will do for one day.'],
+  ['Somebody found you on the road and brought you here. They did not want any money for it.', 'Your team is healthy again, and they are happy to see you.'],
+  ['You slept very well! Your team was awake before you, and they ate all the soup.', 'All of them can battle again. Take your time.'],
+  ['A farmer found you by the road and knew whose team this was.', 'Your team is healed, and you look a lot better too. Good luck out there!'],
 ];
 let visits = 0;
 
@@ -55,8 +55,8 @@ export function rest(): void {
     clearTimeout(late);
     uiSound('ui_heal');
     noteTutorialEvent('healed');
-    if (where.at === 'here') toast('success', 'The healer came running. Your team is back on its feet.');
-    if (where.at === 'camp') toast('success', 'You wake by the fire. Your team is back on its feet.');
+    if (where.at === 'here') toast('success', 'The healer came to you. Your team is healed.');
+    if (where.at === 'camp') toast('success', 'You wake up by the fire. Your team is healed.');
   });
   const late = setTimeout(() => {
     off();
@@ -72,7 +72,7 @@ export function wake(zoneId: string): void {
   if (b === null || b.where.zoneId !== zoneId || Date.now() > b.until) return;
   const healer = restHealer(b.where.zoneId);
   if (healer === null) {
-    toast('success', `You wake in ${b.where.name}. Your team is back on its feet.`);
+    toast('success', `You wake up in ${b.where.name}. Your team is healed.`);
     return;
   }
   const ui = useUiStore.getState();
@@ -86,7 +86,7 @@ export function teamOutTalk(speaker: string, targetId: string, creature = false)
   if (where === null) return null;
   return {
     speaker,
-    lines: creature ? ['Nobody in your team can stand. It has seen that, and leaves you be.'] : ['Look at your team. Nobody is standing.', 'See to them first. I will be here.'],
+    lines: creature ? ['None of your Ewamon can battle right now, so it leaves you alone.'] : ['None of your Ewamon can battle right now.', 'Heal your team first, and then come back. I will wait here.'],
     index: 0,
     targetId,
     noTalk: true,

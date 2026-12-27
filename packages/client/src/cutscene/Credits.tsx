@@ -13,8 +13,8 @@ import s from './Credits.module.css';
 const close = (): void => useCutsceneStore.getState().set({ credits: false });
 
 const CAST: readonly (readonly [string, string])[] = [
-  ['Prof. Wynn', 'who built the Attestor'], ['Sable', 'who read it'], ['Odile Varn', 'who fed people'], ['Elias Quill', 'who added a column'],
-  ['Tamsin Reeve', 'the procedure'], ['Bram Hollis', 'who asked nicely'], ['Tam', 'whose hands remember'], ['Zeon', 'who held the name'],
+  ['Prof. Wynn', 'who made your Dex'], ['Sable', 'who left the Office to help you'], ['Odile Varn', 'who wanted to save everybody'], ['Elias Quill', "who keeps the Office's book"],
+  ['Tamsin Reeve', 'who walked you to the door'], ['Bram Hollis', 'who kept his word'], ['Tam', 'who looks after the pylons'], ['Zeon', "who knew the world's true name"],
 ];
 
 export function Credits() {
@@ -40,8 +40,8 @@ export function Credits() {
   return (
     <section className={s.root} role="dialog" aria-label="Credits" data-testid="credits" data-cutscene-overlay>
       <div className={s.roll} onAnimationEnd={(e) => { if (e.target === e.currentTarget) close(); }}>
-        <h2 className={s.title}>Held in three places</h2>
-        <p className={s.lead}>The world, a Champion, and {name}.</p>
+        <h2 className={s.title}>The world is saved</h2>
+        <p className={s.lead}>Zeon, your Dex and you, {name}, all remember its true name now. Nobody can take it away.</p>
         <ul className={s.party}>
           {(party ?? []).map((c) => (
             <li key={c.id} className={s.partner}>
@@ -51,7 +51,7 @@ export function Credits() {
             </li>
           ))}
         </ul>
-        <p className={s.record}>{progression?.dexCaught.length ?? 0} species on record. {badges} {badges === 1 ? 'badge' : 'badges'}. One hedgerow.</p>
+        <p className={s.record}>{progression?.dexCaught.length ?? 0} different Ewamon in your Dex. {badges} {badges === 1 ? 'badge' : 'badges'}. One hedge, green again.</p>
         <h3 className={s.head}>The people of Ewa</h3>
         <dl className={s.list}>
           {CAST.map(([who, what]) => (
@@ -62,7 +62,7 @@ export function Credits() {
         <ul className={s.names}>{DEV_TEAM.members.map((m) => <li key={m.npc.id}>{m.npc.name}</li>)}</ul>
         <h3 className={s.head}>Music and sound</h3>
         <p className={s.small}>Built from recordings their makers gave to everyone (CC0). Every name is in the audio credits under Settings.</p>
-        <p className={s.last}>Go home when you're done here.</p>
+        <p className={s.last}>Thank you for playing! There is still a lot to do, so come back whenever you like.</p>
       </div>
       <div className={s.skip}><Button size="sm" onClick={close}>Back to the world</Button></div>
     </section>

@@ -6,7 +6,7 @@
 import type { PublicProfile } from '@ewa/protocol';
 import { BADGE_CASE } from '../data/badgeIcon';
 import { DEX_TOTAL } from '../data/content';
-import { bodyLabel, bodyPortrait, memberSince, tierLabel } from '../data/trainer';
+import { bodyLabel, bodyPortrait, memberSince, tierLabel, titleText } from '../data/trainer';
 import { CreatureCard } from '../ui/CreatureCard';
 import { EmptyState } from '../ui/EmptyState';
 import { Pill } from '../ui/Pill';
@@ -39,7 +39,7 @@ export function TrainerIdentity({ username, title, motto, body, guildTag, tier, 
     <header className={s.identity}>
       <TrainerAvatar username={username} body={body} size="lg" />
       <div className={s.identityText}>
-        <p className={s.titleLine}>{title}</p>
+        <p className={s.titleLine}>{titleText(title)}</p>
         <h3 className={s.name}>
           {username}
           {guildTag !== null && <span className={s.guild}>[{guildTag}]</span>}

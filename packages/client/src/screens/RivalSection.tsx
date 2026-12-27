@@ -49,7 +49,7 @@ export function RivalSection() {
       <h4 className={l.sectionTitle}>Rival</h4>
       {r === null ? (
         <p className={l.caption}>
-          No rival yet. Once you hold a badge, a trainer on the routes may decide you are worth beating. They will walk up to you, and they will keep coming back.
+          No rival yet. Once you hold a badge, a trainer on the routes may choose you as their rival. They walk up to you for a battle, and they keep coming back.
         </p>
       ) : (
         <RivalCard r={r} />

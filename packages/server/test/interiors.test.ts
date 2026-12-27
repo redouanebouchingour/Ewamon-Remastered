@@ -499,7 +499,7 @@ describe("Solenne's league hall", () => {
     const fa = front(aurelia, 2);
     let j = await inZone(acc, 'solenne', fa.x, fa.z);
     let out = await interact(j, 'gym', 'aurelia');
-    expect(ofType(out, 'toast').map((t) => t.text)).toEqual(['Face the previous Warden first.']);
+    expect(ofType(out, 'toast').map((t) => t.text)).toEqual(['Beat the Warden before this one first.']);
     expect(ofType(out, 'error')).toEqual([{ type: 'error', code: 'notAllowed', detail: 'leagueLocked' }]);
     expect(ofType(out, 'battleStart')).toEqual([]);
 

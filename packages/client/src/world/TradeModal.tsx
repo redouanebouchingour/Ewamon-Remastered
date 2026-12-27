@@ -155,7 +155,7 @@ export function TradeModal() {
             ))}
           </div>
           {barter ? (
-            <p className={s.caption}>{PURSE_TRADE_TEXT} Whoever holds an item is not in this list: take it off first.</p>
+            <p className={s.caption}>{PURSE_TRADE_TEXT} An Ewamon that holds an item is not in this list. Take the item off first.</p>
           ) : (
             <label className={s.money}>
               Money

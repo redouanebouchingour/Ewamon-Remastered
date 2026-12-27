@@ -44,7 +44,7 @@ import { RIVAL_TEMPERAMENT_TEXT, SPECIES, ZONES, rivalArc } from '@ewa/content';
 import type { RivalArc } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
 import type { RivalResultView, RivalView } from '@ewa/protocol';
-import { NO_DASHES, chatOnce, noDashes } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes } from './llm';
 import type { LlmMessage } from './llm';
 import { ungrounded, wrongTypeClaims } from './professorFacts';
 
@@ -156,7 +156,7 @@ export function arcInstruction(arc: RivalArc, outcome: RivalOutcome | null, last
 
 // ---- the calls -----------------------------------------------------------------------------------------------------
 
-export const RIVAL_SYSTEM = `You write what a character in a monster-catching game says. ${NO_DASHES}`;
+export const RIVAL_SYSTEM = `You write what a character in a creature-catching game says. ${PLAIN} ${NO_DASHES}`;
 /** a line not back by then is not waited for: the template speaks */
 export const LINE_TIMEOUT_MS = 15_000;
 const MAX_TOKENS = 70;
@@ -357,43 +357,43 @@ export async function fetchRivalLine(s: RivalScene, outcome: RivalOutcome | null
  */
 export const TAUNTS: Readonly<Record<RivalArc | 'first', readonly string[]>> = {
   first: [
-    "So you're {player}. One badge, I hear. Let's see if you earned it.",
-    "Hey, {player}! I'm {name}. My {sig} and I have been looking for somebody worth beating.",
-    'You must be {player}. One badge and the whole road talks about you. My {sig} yawned.',
+    "Hi, {player}! I'm {name}. I heard you have a gym badge now, so I want to battle you!",
+    "Hey, {player}! I'm {name}. My {sig} and I are looking for a strong trainer. Let's battle!",
+    "You're {player}, right? I'm {name}. People say you're good, so I want to see it myself!",
   ],
   cocky: [
-    'Found you, {player}. Your {lead} again? My {sig} will make this quick.',
-    'Still walking around with your {lead}, {player}? Good. We know that one.',
-    'Back on {zone}, {player}? My {sig} could use a warm-up.',
+    'There you are, {player}! My {sig} is going to beat your {lead}. Ready?',
+    "Your {lead} is strong, {player}, but my {sig} is stronger. Let's battle!",
+    "Hi, {player}! Funny to see you on {zone}. Let's battle, I'm going to win this!",
   ],
   frustrated: [
-    "{player}! You've beaten me {wins}. Not today.",
-    'Your {lead} again. This time my {sig} is ready for it, {player}.',
-    "I've been up since five for this, {player}. Come on.",
+    "{player}! You've beaten me {wins}. Today I'm going to win!",
+    "I trained my {sig} especially to beat your {lead}, {player}. Let's battle!",
+    'I got up at five to train for this, {player}. I really want to win today.',
   ],
   respectful: [
-    "{player}. You've come a long way since that first badge. Show me.",
-    'No tricks today, {player}. My {sig} against your best.',
-    "I thought I'd find you on {zone}, {player}. No holding back.",
+    "Hi, {player}. You've become really strong. I'm looking forward to this battle!",
+    'Good to see you, {player}. My {sig} and I will do our very best.',
+    "I hoped I'd find you on {zone}, {player}. Let's have a good battle!",
   ],
 };
 
 /** The parting lines by arc and by how the battle went (the player's side: `won` = the rival lost). */
 export const PARTINGS: Readonly<Record<RivalArc, Readonly<Record<RivalOutcome, readonly string[]>>>> = {
   cocky: {
-    won: ['Lucky. Next time my {sig} wins.', 'Fine. Enjoy it while it lasts, {player}.'],
-    lost: ['Told you. Train harder, {player}.', 'Easy. Come find me when your {lead} grows up.'],
-    draw: ["A draw? That won't happen twice, {player}."],
+    won: ['You were lucky this time. Next time my {sig} wins.', "Okay, you won, {player}. But I'll beat you next time."],
+    lost: ["I told you I'd win! Train a bit more, {player}, and try again.", 'That was easy! Come and find me when your {lead} is stronger.'],
+    draw: ["A draw? Next time I'll win, {player}."],
   },
   frustrated: {
-    won: ['Again?! This is not over, {player}.', "How do you keep doing that? I'll be back."],
-    lost: ['Finally! Remember this one, {player}.', "See? I told you I'd get you back."],
-    draw: ["Even. I'll settle this next time, {player}."],
+    won: ["Again? I'm so annoyed! I'll be back, {player}.", 'How do you keep doing that? I have to train harder.'],
+    lost: ["Finally! I beat you, {player}! I'm so happy.", "Yes! I told you I'd beat you one day."],
+    draw: ["A draw! I was so close. Next time I'll win, {player}."],
   },
   respectful: {
-    won: ['You earned that, {player}. See you up the road.', 'A good fight. Go win the rest of them.'],
-    lost: ["A good fight, {player}. Don't let it stop you.", "That was close. You'll be ready next time."],
-    draw: ["Even, {player}. That's the best fight I've had."],
+    won: ['You earned that win, {player}. Well done!', 'That was a good battle. Good luck, and see you soon!'],
+    lost: ["That was a good battle, {player}. Don't give up!", "That was close! You'll be ready for me next time."],
+    draw: ["A draw, {player}! That was the best battle I've ever had."],
   },
 };
 
@@ -445,9 +445,9 @@ export function templateParting(s: RivalScene, outcome: RivalOutcome): string {
 
 /** The rival's start-of-battle lines when the trainer bank has none (commentator `sayTrainer`). */
 export const RIVAL_START: Readonly<Record<RivalArc, readonly string[]>> = {
-  cocky: ["This won't take long.", "Watch closely. This is how it's done."],
-  frustrated: ['Not this time. I mean it.', "I've been waiting for this rematch."],
-  respectful: ["Give me your best. I'll give you mine.", "Let's make this one count."],
+  cocky: ["This won't take long. I'm going to win!", 'My team is really strong today. Watch!'],
+  frustrated: ["I'm not going to lose this time!", "I've been waiting for this rematch. Let's go!"],
+  respectful: ["Do your best. I'll do mine.", "I'm glad it's you I get to battle."],
 };
 
 /**

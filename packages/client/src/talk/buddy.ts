@@ -60,7 +60,7 @@ export const MAX_LINE = 220;
 /** the earlier exchanges a prompt carries */
 export const MAX_EARLIER = 4;
 
-export const BUDDY_SYSTEM = `You write what a small creature in a monster-catching game says to its trainer. ${NO_DASHES}`;
+export const BUDDY_SYSTEM = `You write what a small creature in a creature-catching game says to its trainer. ${NO_DASHES}`;
 
 export interface BuddyTurn {
   readonly role: 'trainer' | 'buddy';

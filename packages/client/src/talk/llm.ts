@@ -31,6 +31,9 @@ export const TOOL_REASONING = env('VITE_NPC_TOOL_REASONING') ?? 'none';
 /** the sentence every prompt carries (the model copies dashes from its training data otherwise) */
 export const NO_DASHES = 'Never use em-dashes.';
 
+/** how everybody in the game talks (.design/voice.md); in the prompts since 2026-12-27, not measured on the model yet */
+export const PLAIN = 'Use plain, everyday words and short, clear sentences. No riddles and no hints.';
+
 export interface LlmMessage {
   readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;

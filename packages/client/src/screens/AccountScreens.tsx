@@ -107,7 +107,7 @@ export function ForgotScreen() {
   const navigation = useNavigation();
   const submitting = navigation.state === 'submitting';
   return (
-    <AccountPage testId="forgot" eyebrow="Account recovery" headline="Lost the trail? We will mark it again." lede="Enter the email you registered with and we will send a link to choose a new password." title="Reset your password">
+    <AccountPage testId="forgot" eyebrow="Account recovery" headline="Forgot your password? No problem." lede="Enter the email you registered with and we will send a link to choose a new password." title="Reset your password">
       {result?.sent === true ? (
         <>
           <Status icon="send">
@@ -221,7 +221,7 @@ export function ResetScreen() {
     );
   }
   return (
-    <AccountPage testId="reset" eyebrow="Account recovery" headline="A fresh key for the same grove." lede="Choose a new password. Your party, badges and progress are untouched." title="Choose a new password">
+    <AccountPage testId="reset" eyebrow="Account recovery" headline="Almost there!" lede="Choose a new password. Your party, badges and progress are untouched." title="Choose a new password">
       {content}
     </AccountPage>
   );

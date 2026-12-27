@@ -110,45 +110,45 @@ export const ROUND_TALK: readonly RoundTalk[] = Object.freeze([
   {
     npc: 'skyrend.shrinekeeper', need: [], not: [F.book], sets: F.book,
     lines: [
-      'This is the bell-book. A bell for every badge: seven round the edge of the mountain, and the great one over the square.',
-      'Plenty come up for the badge. They look at the door, then at their boots, then they go home. Nobody has rung the bells in forty years.',
-      "Here is the last line. 'Wynn, twenty-one, of Stormrook. Seven rung.' She stood looking at the sky, and went down to do something about it.",
-      "The eighth is blank. If you'd like to fill it, ask Ottla the spinner first, in the house by the east road. She has the bells in hand.",
+      'Hello! This is the book of our eight bells. Seven hang around the edge of the mountain, and the great bell hangs over the square.',
+      "There's one for every gym badge. Trainers used to fly past and ring them all, but nobody has done it for forty years.",
+      'Look who came last: Wynn, twenty-one years old! She rang seven. Then she saw how few stars are left, and went home to find out why.',
+      'Would you like to ring all eight? Go to Ottla the spinner first, in the house by the east road. She put a sock on every bell!',
     ],
   },
   {
     npc: 'skyrend.astronomer', need: [F.bells], not: [F.oil], sets: F.oil,
     lines: [
-      "Was that you? I've had my neck bent the other way since I was a girl. I came out to complain about the noise, and I looked down.",
-      'Chart one has seven stars in a ring and one in the middle. They went out before my grandmother. Your bells hang under all eight.',
-      "Somebody put them there so we'd remember where to look. So, a lamp in every one. I've poured the oil.",
-      'The wicks burn two and a half minutes until all eight are lit together. One round, against the clock. Then they stay.',
+      'Did you ring those bells? I came outside to complain about the noise. I always look up at the stars, but this time I looked down.',
+      'The oldest map of our sky has eight stars that went out long ago. And your eight bells hang in exactly the same pattern!',
+      "I'd like to put a lamp in every bell, so we never forget those stars. The oil is already in. Will you light them for me?",
+      "You have to light all eight in one flight, in two and a half minutes. If you do it in time, they'll stay lit for ever.",
     ],
   },
   {
     npc: ROUND_SPINNER, need: [F.lamps], not: [], sets: null,
-    lines: ["I can see to knit by the one over the crag. I've started on the next forty. Somebody will want one."],
+    lines: ["Your lamps give so much light that I can knit by my window at night! I'm already making scarves for the next trainers."],
   },
   {
     npc: ROUND_SPINNER, need: [F.bells], not: [], sets: null,
-    lines: ["I had the kettle on. I'd forgotten how low the big one goes. I sat down on a whole jumper."],
+    lines: ["I heard all eight bells! I'd forgotten how loud the great one is. I jumped, and then I sat down on my own knitting."],
   },
   {
     npc: ROUND_SPINNER, need: [F.wool], not: [], sets: null,
-    lines: ["Seven round the edge, then the big one. I'd have made them easier to get off, but I was cross."],
+    lines: ['Go to the perch by the roost-keeper and fly up. Do the seven bells around the edge first, and then the great one.'],
   },
   {
     npc: ROUND_SPINNER, need: [F.book], not: [], sets: F.wool,
     lines: [
-      'They rang every time the wind turned, all winter, and nobody coming. So I knitted eight socks and we all got some sleep.',
-      "I've been sorry since about the Tuesday.",
-      'One tug from above and they unravel. You want a bird for that. The roost-keeper saddles one every morning, in case.',
-      "And here. I knit a scarf a year for whoever comes next. That makes forty. You're having the red one.",
+      'The bells rang every time the wind turned, all winter long, and nobody could sleep. So I knitted a sock for each of them.',
+      "It was nice and quiet. But I've been sorry about it for forty years, because they're such beautiful bells!",
+      "If you fly past a bell, you can pull its sock off. If your Ewamon can't fly, the roost-keeper will lend you a bird.",
+      "And this is for you: a Speed Scarf! I've made one every year for the next trainer who comes for the bells. That makes forty.",
     ],
   },
   {
     npc: ROUND_SPINNER, need: [], not: [], sets: null,
-    lines: ["Mind the wool. It's all wool.", "Forty scarves, yes. It's a long story and Rowan Vane has it in a book. He's by the shrine."],
+    lines: ["Come in, come in! I'm Ottla, and I spin and knit. Watch your feet, there's wool all over the floor.", "Yes, those are forty scarves! They're for whoever rings our bells. Rowan Vane, by the shrine, can tell you about it."],
   },
 ]);
 
@@ -161,7 +161,7 @@ export function withSpinner(def: InteriorDef): InteriorDef {
 }
 
 /** What the roost-keeper says when somebody asks for the bird before Ottla has been heard. */
-export const ROUND_NOT_YET = "There's a sock on every bell. Ask Rowan Vane, by the shrine, how that came about.";
+export const ROUND_NOT_YET = "There's a sock on every bell, so you can't ring them yet. Ask Rowan Vane, by the shrine. He knows all about it.";
 
 /**
  * A serpyre cannot leave a lamp alone (its Dex page): once the eight burn, some come over from the Ascent, at the Ascent's own levels. They are in

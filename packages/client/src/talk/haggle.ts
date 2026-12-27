@@ -37,7 +37,7 @@
  */
 import { HAGGLE_PERCENT_MAX } from '@ewa/protocol';
 import type { HaggleKeeper } from '@ewa/protocol';
-import { NO_DASHES } from './llm';
+import { NO_DASHES, PLAIN } from './llm';
 import type { NpcPersona } from './npcChat';
 import { numberWords } from './npcQuest';
 
@@ -50,7 +50,7 @@ export interface ShopPersona {
 }
 
 /** the keeper's first line when the player opens a haggle */
-export const HAGGLE_OPENING = 'Looking for a better price, are we? Go on, make me an offer.';
+export const HAGGLE_OPENING = 'You would like a better price? Tell me what you have in mind.';
 /** how many stock lines the persona names (the prompt stays short) */
 const STOCK_SHOWN = 6;
 
@@ -66,7 +66,7 @@ export function shopSystemPrompt(p: NpcPersona, shop: ShopPersona, temperament: 
     (goods !== '' ? `You sell ${goods}. ` : '') +
     'The traveller wants a better price and haggles with you. Bargain in character and answer any question, with only the words you say out loud. ' +
     'If the traveller slaps, kicks, threatens or insults you, you are furious. ' +
-    NO_DASHES
+    `${PLAIN} ${NO_DASHES}`
   );
 }
 

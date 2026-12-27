@@ -69,7 +69,7 @@ describe('the template', () => {
     expect(templateEntry(12, FACTS)).toBe(`Day 12: ${FACTS.map((f) => f.text).join(' ')}`);
     expect(templateEntry(3, [])).toBe('Day 3: A quiet day.');
     const many = Array.from({ length: 7 }, (_, i) => fact('wild', `I won battle ${i + 1}.`));
-    expect(templateEntry(5, many).endsWith('And more besides.')).toBe(true);
+    expect(templateEntry(5, many).endsWith('And a few more things happened.')).toBe(true);
     expect(templateEntry(5, [fact('deed', `I hit Pim ${DASH} sorry.`)]).includes(DASH)).toBe(false);
   });
 });

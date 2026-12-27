@@ -149,30 +149,30 @@ export interface RoamerTale {
 export const ROAMER_TALES: Readonly<Record<string, RoamerTale>> = Object.freeze({
   raikitsune: {
     tracks: [
-      'Nine burnt lines in the grass, side by side, as if somebody had pulled a hot comb through it.',
-      'Paw prints, small for what made them. The sand in the bottom of each has turned to glass.',
-      'Here the prints stop being in a hurry. It sat down, and it looked back.',
+      'There are nine burnt lines in the grass, side by side. Something with nine burning tails walked here.',
+      'You find small paw prints. They were so hot that the sand in them has turned to glass.',
+      'The paw prints are closer together here. It slowed down, and then it sat down. It must be very near!',
     ],
-    near: 'Your hair is standing up. Nine tails turn round, and then the rest of it does.',
-    rumour: (r) => `Every lamp on ${r} went out last night and came back blue. The lamp-man wants a word with whatever it was.`,
+    near: 'Your hair stands up from the electricity. A fox with nine glowing tails turns round and looks at you.',
+    rumour: (r) => `Last night all the lamps on ${r} went out, and then they burned blue. People saw a fox with nine glowing tails.`,
   },
   sunjaw: {
     tracks: [
-      'Four toes, deep, and a heel you could sit in. The mud round it has baked to brick.',
-      'It stood still here and stamped. The ground is cracked in a star, nine steps across.',
-      'You can hear it from here. It is laughing at something.',
+      'You find a huge footprint with four toes. The mud around it is baked as hard as brick.',
+      'Something very heavy stamped its foot here. The ground is cracked in the shape of a star.',
+      'You can hear somebody laughing loudly, not far away. That must be it!',
     ],
-    near: 'It stops laughing when it sees you. Then it starts again, louder.',
-    rumour: (r) => `A carter on ${r} heard somebody laugh behind him, looked round, and drove eleven miles without stopping for his hat.`,
+    near: 'The giant stops laughing when it sees you. Then it laughs even louder. It wants to fight!',
+    rumour: (r) => `Somebody very big is laughing on ${r}. A man with a cart heard it and got such a fright that he lost his hat.`,
   },
   hyoryu: {
     tracks: [
-      'A petal as long as your hand. It is ice, and it is not melting.',
-      'The grass lies flat in half a circle, white at the edge. Something big turned round here on one wing.',
-      'You can see your breath. Two steps back, you cannot.',
+      "You find a flower petal as long as your hand. It is made of ice, and it doesn't melt.",
+      'The grass is flat here, and white with frost. Something big with wings landed on this spot.',
+      'It is so cold here that you can see your own breath. It must be very near!',
     ],
-    near: 'The air stands still. A flower of ice opens over its shoulder, and it looks down at you past it.',
-    rumour: (r) => `There was frost on ${r} this morning, on one side of the road. Somebody picked a flower there and it cut her.`,
+    near: 'The wind stops. A dragon of ice looks down at you, with frozen flowers opening on its wings.',
+    rumour: (r) => `There was frost on ${r} this morning, on one side of the road only. A flower made of ice was growing in it.`,
   },
 });
 for (const r of ROAMERS) if (ROAMER_TALES[r] === undefined) throw new RangeError(`roamer '${r}' has no tale`);

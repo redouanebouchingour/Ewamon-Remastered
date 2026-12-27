@@ -20,7 +20,7 @@ export interface HallStep {
 
 /** What a switch is called when the guide names it. */
 const THING: Readonly<Record<string, string>> = {
-  rootstone: 'a root-stone to wake', furnace: 'a furnace to stoke', lever: 'a lever to pull', breaker: 'a breaker to throw', keystone: 'a keystone to set', tile: 'a rune on the floor', anvil: 'an anvil to strike',
+  rootstone: 'a root-stone to touch', furnace: 'a furnace to light', lever: 'a lever to pull', breaker: 'a power switch to flip', keystone: 'a keystone to put in place', tile: 'a rune on the floor', anvil: 'an anvil to strike',
 };
 
 /** Beside a thing. Not the 3 m a hand reaches: that goes through a wall, and the server does not. */

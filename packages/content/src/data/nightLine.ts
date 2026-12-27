@@ -24,12 +24,12 @@ export const LINE_POSTS: readonly LinePost[] = Object.freeze([
   { id: 'dial', name: 'the night dial', x: -30, z: -24, coil: true, home: null },
   { id: 'west', name: 'the west house', x: -33, z: -3, coil: false, home: 'the woman whose clock runs fast' },
   { id: 'gate', name: 'the west road', x: -44, z: -14, coil: false, home: null },
-  { id: 'gymwest', name: 'the hall, west side', x: -12, z: -22, coil: false, home: null },
-  { id: 'gymeast', name: 'the hall, east side', x: 12, z: -36, coil: true, home: null },
-  { id: 'north', name: 'the linekeeper', x: 31, z: -26, coil: false, home: 'Dov Marrat' },
-  { id: 'east', name: 'the third line', x: 46, z: -8, coil: false, home: null },
+  { id: 'gymwest', name: 'the west side of the gym', x: -12, z: -22, coil: false, home: null },
+  { id: 'gymeast', name: 'the east side of the gym', x: 12, z: -36, coil: true, home: null },
+  { id: 'north', name: "the linekeeper's house", x: 31, z: -26, coil: false, home: 'Dov Marrat' },
+  { id: 'east', name: 'the post by the big power line', x: 46, z: -8, coil: false, home: null },
   { id: 'span', name: 'the east road', x: 36, z: 1, coil: true, home: null },
-  { id: 'meter', name: 'the meter-reader', x: 33, z: 17, coil: false, home: 'the meter-reader' },
+  { id: 'meter', name: "the meter-reader's house", x: 33, z: 17, coil: false, home: 'the meter-reader' },
   { id: 'shop', name: 'the shop', x: 17, z: 34, coil: false, home: 'the shop, and the flat over it' },
   { id: 'lane', name: 'the south lane', x: -4, z: 40, coil: true, home: null },
   { id: 'south', name: 'the last house', x: -20, z: 27, coil: false, home: 'the child' },
@@ -80,42 +80,42 @@ export const LINE_TALK: readonly RoundTalk[] = Object.freeze([
   {
     npc: 'stormrook.child', need: [], not: [F.dark], sets: F.dark,
     lines: [
-      "This is my map of the dark. That's our house, that's a bucket, that's where I hurt my knee. Our lamps go off at eight.",
-      "They go off so there's enough for the telescope. It's always our street. I know where everything is, so it's all right.",
-      "Dov says there used to be a line just for us. He's the linekeeper, over by the hall. He's got a wheel of wire he won't throw away.",
+      'Look, I drew a map of our street in the dark! Our lamps go off at eight every night, so I need to know where everything is.',
+      "The Office needs the power for its big telescope, so our street has to go without. It's always our street.",
+      "Dov says our street used to have its own power line. He's the linekeeper, over by the gym. He still has the wire! Will you ask him?",
     ],
   },
   {
     npc: 'stormrook.linekeeper', need: [F.dark], not: [F.reel], sets: F.reel,
     lines: [
-      'The night line. Five lamps off one reel, before the third line went up. The posts are still standing. Nobody asked me to take them down.',
-      "The current carries two posts. The third has to be a coil, or it's gone. One, two, coil. Tam taught me that with a hammer.",
-      "Start at the drum on the tower. Three hundred metres on the reel, so think where you're going. I didn't, my first time.",
+      'Yes, that street had its own line: five lamps on one wire. The old posts are still standing, and I kept the wire. Here, take it!',
+      'Power only gets past two posts. The third one has to have a copper coil, to make it strong again. So count: one, two, coil!',
+      'Start at the drum in the middle of town, and tie the wire past all five lamps. Three hundred metres is all there is, so plan ahead.',
     ],
   },
   {
     npc: 'stormrook.meter_reader', need: [F.strung], not: [F.lit], sets: F.lit,
     lines: [
-      "Five lamps. You want to know what five lamps take. Let me see the dial. ...That's the Office's forty. And that's you, there. No. There.",
-      "Half of one per cent. I've had to put my glasses on for it.",
-      "They'd never notice. I'd have to write it down, of course. I'll write it small. Tell Dov to throw the switch.",
+      "Five lamps? Let me check the meter. This big number is the Office, with forty per cent. And you're this tiny line here.",
+      'Your lamps only use half of one per cent of our power. I had to put my glasses on to see it!',
+      "Nobody will ever miss that. I have to write it down, but I'll write it very small. I'll tell Dov to switch your lamps on!",
     ],
   },
   {
     npc: 'stormrook.child', need: [F.lit], not: [F.child], sets: F.child,
-    lines: ["I've had to start a new map. There's a cat. There's been a cat the whole time."],
+    lines: ["I'm drawing a new map, because now I can see everything! There's a cat in our street. It must have been there the whole time!"],
   },
   {
     npc: 'galvan_route.lineman', need: [F.lit], not: [F.tamTold], sets: F.tamTold,
     lines: [
-      "You strung the, the. For the lamps. I can see it from up here. It wasn't there last night.",
-      '(He taps the pylon twice with a knuckle. Then he hits it with the flat of his hand, and laughs.)',
+      'You made the, the... for the lamps. The light! I can see it from up here. I built that line once, when I was young. Thank you.',
+      '(Tam knocks on the pylon twice and then slaps it with his hand: one, two, coil. His hands still remember, and he laughs.)',
     ],
   },
 ]);
 
 /** Said at the drum to somebody who has no reel. */
-export const LINE_NOT_YET = 'An empty drum, as wide as a cartwheel. Something used to start here. The child by the square may know what.';
+export const LINE_NOT_YET = 'This is an empty drum for electric wire. A power line used to start here. Ask the child by the square about it.';
 
 /** Titles the line earns. */
 export const LINE_TITLES: readonly { readonly title: string; readonly flag: string }[] = Object.freeze([

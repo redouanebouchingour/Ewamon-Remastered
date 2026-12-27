@@ -40,8 +40,8 @@ describe('side stories', () => {
   });
   it('name the player\'s own Ewamon where it is why things go well', () => {
     const shore = TALE_TALK.find((r) => r.at === 'tale:over.shore')!;
-    expect(taleLine(shore.lines[3]!, 'Biscuit')).toBe('Biscuit is not looking at the water at all. Biscuit is looking at the reeds, a little way along the shore. At something small.');
-    expect(taleLine(shore.lines[3]!, null)).toMatch(/^Your partner is not/);
+    expect(taleLine(shore.lines[3]!, 'Biscuit')).toBe("Biscuit isn't looking at the water at all. Biscuit is looking at the reeds beside you. Something small is hiding there!");
+    expect(taleLine(shore.lines[3]!, null)).toMatch(/^Your partner isn't/);
   });
   it('are quiet in the dark only where they are meant to be', () => {
     const f = new Set(['badge:ember', 'tale:over:warned']);

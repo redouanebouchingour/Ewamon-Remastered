@@ -23,8 +23,8 @@ export const CRIER_AT = Object.freeze({ lx: -BOUNTY_MARSHAL_AT.lx - 0.2, lz: BOU
 
 /** The crier's lines (before the Rumours screen opens). */
 export const CRIER_LINES: readonly string[] = Object.freeze([
-  "Hear ye, hear ye! Today's news from the town and the roads around it.",
-  'Every word on my board is true. Mostly. Have a read.',
+  "Hear ye, hear ye! I have today's news from our town and the roads around it.",
+  "Raids, badges, wanted trainers: it's all on my board, and it's all true. Have a look!",
 ]);
 
 /** The crier's npc id in the hall `building`. */

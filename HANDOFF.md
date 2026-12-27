@@ -5,6 +5,13 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## The words, once more (2026-12-27): plain first
+
+The user found all dialogue "super vague and cringe, it's not clear what's happening". Every line of the game was written anew: story, scenes, leaders, quests, side stories, townspeople,
+signs, guide, commentator and the prompts of the local model. Read `.design/voice.md` before you write a line: the one rule, the words that are gone (Seam, Attestor, witness, held) and what to say
+instead, the story in ten sentences and from when each may be said. What is not done: the voices are not recorded (`tools/voice-pipeline/CHANGED-LINES.md`), the prompts were not tried on the model
+since, and the lines quoted in `.design/side-stories.md`, the town notes and story bible §4 and §6 are the old wording.
+
 ## Start here: the night of 25 December 2026 (v0.8.27, live since that afternoon)
 
 **v0.8.27 (`64c626d4`) is on ewamon.com since 25 December, 16:36.** All tests, lint, the build, the whole story walk and a rehearsal of the release with a new player were

@@ -178,7 +178,7 @@ describe('Act I slice chain (§3.5 / §30.4.8, story-bible §5.2 beats 1–4)', 
     // then the gym is done: no rematch in v1, nothing written
     snap = await snapshot(s, acc.id);
     out = await interact(j, 'gym', 'verdant_gym');
-    expect(ofType(out, 'toast').map((t) => t.text)).toEqual(['You already hold this badge.']);
+    expect(ofType(out, 'toast').map((t) => t.text)).toEqual(['You already have this badge.']);
     expect(ofType(out, 'battleStart')).toEqual([]);
     expect(await snapshot(s, acc.id)).toBe(snap);
     expect(await flagsOf(acc)).toContain('bloom_spoken');

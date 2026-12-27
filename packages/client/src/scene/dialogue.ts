@@ -123,7 +123,7 @@ export interface InteractPlan {
 }
 
 /** Before a rematch that pays less: this trainer was beaten again earlier in the same week (content rematchPay.ts). */
-export const PRACTICE_NOTE = 'Paid this week. A third for practice.';
+export const PRACTICE_NOTE = 'You beat them again this week already, so you get only a third of the money now.';
 
 const SEND_NOW: InteractPlan = { dialogue: null, sendOnFinish: false };
 

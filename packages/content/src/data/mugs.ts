@@ -10,9 +10,9 @@ import type { InteriorDef } from '../types';
 export const MUG_HOUSE = 'skyrend.house1';
 
 const LINES: readonly string[] = [
-  'Twelve mugs on that board. Now count the ones with ears.',
-  "My brother's the guide up on the Ascent. One of his has it too. I think it runs in the crockery.",
-  'I wash eleven. That one goes round the tap once, looks at me for a week, and goes back to sleep.',
+  "There are twelve mugs on that board. Look closely: one of them has ears! That's a Marmug, an Ewamon that looks like a mug.",
+  'It just came in one day and went to sleep between my mugs. My brother is the guide on the Ascent, and he has one too!',
+  'I wash the other eleven. I once washed Marmug by mistake, and it was angry with me for a whole week.',
 ];
 
 export function withMugs(def: InteriorDef): InteriorDef {

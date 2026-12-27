@@ -12,7 +12,7 @@ export interface MemoryGroup {
   readonly total: number;
 }
 
-const ACT_TITLES = ['Act I · What was here', 'Act II · What it costs', 'Act III · What’s left'] as const;
+const ACT_TITLES = ['Act I · The light is fading', 'Act II · What the Office does', 'Act III · Saving the world'] as const;
 
 function happened(s: SceneDef, flags: ReadonlySet<string>): boolean {
   if (s.id === OPENING_SCENE_ID) return true;

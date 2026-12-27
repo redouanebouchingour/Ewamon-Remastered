@@ -28,7 +28,7 @@
  *   reopening showed "More happened since this page was written." and Rewrite today wrote the new page in 6.8 s.
  */
 import type { JournalFact } from '@ewa/protocol';
-import { NO_DASHES, chatOnce, noDashes } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes } from './llm';
 import type { LlmMessage } from './llm';
 import { ungrounded, wrongTypeClaims } from './professorFacts';
 import { anchorsOf, strangeNames, strangeNumbers } from './rumours';
@@ -41,7 +41,7 @@ export const ENTRY_MAX = 600;
 /** the facts a prompt carries (a busy day keeps its first ones: the server orders them by weight) */
 export const PROMPT_FACTS = 10;
 
-export const JOURNAL_SYSTEM = `You write short diary entries for a player of a monster-catching game, using only the facts you are given. ${NO_DASHES}`;
+export const JOURNAL_SYSTEM = `You write short diary entries for a player of a creature-catching game, using only the facts you are given. ${PLAIN} ${NO_DASHES}`;
 
 /** The call's messages: a neutral system prompt; the day's facts and the job in the user turn. */
 export function entryMessages(dayNumber: number, facts: readonly JournalFact[]): LlmMessage[] {
@@ -51,7 +51,7 @@ export function entryMessages(dayNumber: number, facts: readonly JournalFact[]):
     {
       role: 'user',
       content:
-        `What happened to me on day ${dayNumber} of my journey, all true:\n${shown.map((f) => `- ${f.text}`).join('\n')}\n\n` +
+        `What happened to me on day ${dayNumber}, all true:\n${shown.map((f) => `- ${f.text}`).join('\n')}\n\n` +
         `Write my diary entry for that day in my own voice, as "I", in 3 to 5 short sentences, starting with "Day ${dayNumber}:". ` +
         'Use only these facts, with no other names or numbers, and keep who won and who lost as they are. You may say how I felt. ' +
         NO_DASHES,
@@ -132,7 +132,7 @@ export function checkEntry(raw: string, dayNumber: number, facts: readonly Journ
 export function templateEntry(dayNumber: number, facts: readonly JournalFact[]): string {
   if (facts.length === 0) return `Day ${dayNumber}: A quiet day.`;
   const shown = facts.slice(0, 5).map((f) => f.text);
-  const more = facts.length > 5 ? ' And more besides.' : '';
+  const more = facts.length > 5 ? ' And a few more things happened.' : '';
   let out = noDashes(`Day ${dayNumber}: ${shown.join(' ')}${more}`);
   if (out.length > ENTRY_MAX) out = (out.slice(0, ENTRY_MAX).match(/^[\s\S]*[.!?]/)?.[0] ?? out.slice(0, ENTRY_MAX)).trim();
   return out;

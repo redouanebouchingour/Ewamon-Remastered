@@ -42,7 +42,7 @@ describe('the honor split on the client', () => {
     render(<PostBattlePrompts />);
     const text = screen.getByTestId('evolveprompt').textContent ?? '';
     expect(text).toContain('ready to evolve into Lawlander');
-    expect(text).toContain('Its honor stands at +4: it walks the lawman');
+    expect(text).toContain('Its honor stands at +4: it fights fairly.');
   });
 
   it('a prompt for a creature that already evolved is dropped', async () => {

@@ -135,7 +135,7 @@ describe('nemeses', () => {
   it('an ambush fights with its name and gained move; knocked out, the creature that landed the blow keeps the trophy', async () => {
     const me = await register(s);
     const { nemesis } = await s.repos.db.transaction((tx) => s.repos.nemeses.rise(tx, risen(me.id, 'Scarjaw'), 3, new Date(s.time.clock())));
-    expect(tauntOf(content, nemesis)).toBe('Scarjaw remembers your Bramblecub. It remembers Tackle.');
+    expect(tauntOf(content, nemesis)).toBe("Remember Scarjaw? It knocked out your Bramblecub with Tackle. Now it's back, and it wants to battle you again!");
     const msgs: ServerMessage[] = [];
     const c = coordinator('ash_route', true, msgs);
     const res = await c.startWild({ playerId: me.id, sessionId: 's' }, spawn('ash_route', 'nemesis', 'dustcub', 2), { x: 0, z: 0 }, nemesis);

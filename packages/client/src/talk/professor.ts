@@ -41,7 +41,7 @@
  *   4 of 12 kept). With "The opponent's Caldermole hurt you most, with Earthquake" 12 of 12 kept, 1.7 to 6.2 s (median
  *   2.9 s). The words keep two or three of the facts; the "Bring next time" strip always shows the types and creatures.
  */
-import { NO_DASHES, chatOnce, noDashes } from './llm';
+import { NO_DASHES, PLAIN, chatOnce, noDashes } from './llm';
 import type { LlmMessage } from './llm';
 import { factsFor, ungrounded, wrongTypeClaims } from './professorFacts';
 import type { FactSheet, ProfSave } from './professorFacts';
@@ -50,7 +50,7 @@ import type { FactSheet, ProfSave } from './professorFacts';
 export const ANSWER_TIMEOUT_MS = 20_000;
 const MAX_TOKENS = 160;
 
-export const PROF_SYSTEM = `You answer questions about a monster-catching game using only the facts you are given. ${NO_DASHES}`;
+export const PROF_SYSTEM = `You answer questions about a creature-catching game using only the facts you are given. ${PLAIN} ${NO_DASHES}`;
 
 /** The phrasing call's messages: a neutral system prompt; the facts, the question and the professor in the user turn. */
 export function answerMessages(question: string, facts: readonly string[]): LlmMessage[] {

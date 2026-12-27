@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DO_NOTHING, GIVE_EWAMON, GIVE_MONEY, HISTORY_TURNS, KICK, MAX_SENTENCES, SLAP, START_BATTLE, TAKE_EWAMON, TAKE_MONEY, TEMPERAMENTS, challenged, GREETING, amountOf, playerHitTurn, provoked, robbed, chatMessages, eventsSoFar, guardCalls, judgeMessages, judgeTools, parseSse, stripThink, systemPrompt, temperamentOf, tidyReply } from '../src/talk/npcChat';
 import type { ChatTurn } from '../src/talk/npcChat';
+import { PLAIN } from '../src/talk/llm';
+import { worldFacts } from '../src/talk/world';
 import { CONTACT_M, HOLD_MS, KNOCK_M, KNOCK_MS, LUNGE_MS, NpcStrike, PlayerStrike, RETURN_MS } from '../src/scene/npcStrike';
 
 describe('npc talk: npc chat', () => {
   const persona = { name: 'Bram', place: 'Mirevale (town, marsh)', lines: ['The marsh is quiet today.'] };
 
-  it('keeps the system prompt to six sentences of instructions: who, temperament, what it can do, fury, chat, no dashes', () => {
+  it('keeps the system prompt to eight sentences of instructions: who, temperament, what it can do, fury, chat, plain words, no dashes', () => {
     const p = systemPrompt(persona);
     expect(p).toBe(
       'You are Bram in Mirevale (town, marsh), a villager in Ewamon, a game like Pokémon. ' +
@@ -14,9 +16,16 @@ describe('npc talk: npc chat', () => {
         'You can slap or kick the traveller, give them money or take theirs, give them an Ewamon or take one of theirs, and battle them with your Ewamon: to do it, just say it. ' +
         'If the traveller slaps, kicks, threatens, or insults you, you are furious: yell, curse and swear at them with foul words, insult them back and threaten them. ' +
         'Otherwise chat and answer any question, whatever the subject, with only the words you say out loud. ' +
-        'Never use em-dashes.',
+        `${PLAIN} Never use em-dashes.`,
     );
-    expect(p.split(/(?<=[.!?]) /).length).toBe(6);
+    expect(p.split(/(?<=[.!?]) /).length).toBe(8);
+    // what the world is like, as far as the player's story has come, stands between who they are and what they can do
+    expect(systemPrompt({ ...persona, world: ['The light is getting greyer.'] })).toContain('This is true in your world: The light is getting greyer. You can slap');
+    const [before, after, saved] = [worldFacts(new Set()), worldFacts(new Set(['saw_assessment'])), worldFacts(new Set(['saw_assessment', 'act3_started', 'name_held']))].map((x) => x.join(' '));
+    expect(before).not.toMatch(/Varn|turns them into|Grey Year/);
+    expect(after).toContain('turns them into');
+    expect(after).not.toContain('Varn');
+    expect(saved).toContain('saved the world');
     // addressed to the NPC: never described in the third person, which the model copied as narration
     expect(p).not.toMatch(/Bram (is|always|only|can|may|hands)\b/);
     // no conversation in it: the scripted lines are in the message log

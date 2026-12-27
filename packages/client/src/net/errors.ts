@@ -28,7 +28,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   InsufficientFunds: 'Not enough money.',
   // the bounty board: the Marshal's words for a refused post
   ...BOUNTY_REFUSAL_TEXT,
-  bountiesOff: 'The board is bare today. The Marshal is out.',
+  bountiesOff: 'The bounty board is closed today. Look again later.',
   // camp bases: why a camp edit was refused (campsOff, noCamp, badTrophy, ...)
   ...CAMP_REFUSAL_TEXT,
   blockedWord: 'That word is not allowed.',

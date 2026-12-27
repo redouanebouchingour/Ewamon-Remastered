@@ -89,11 +89,11 @@ describe('nemeses', () => {
   it('the taunt names the last fight, and says more at a higher rank', () => {
     const ko = { how: 'ko' as const, zoneId: 'mire_route', foeSpecies: 'pyrekit', foeName: null, move: 'Ember', orb: null };
     const names = { foe: 'Pyrekit', orb: null, zone: 'Mire Route' };
-    expect(nemesisTaunt('Scarjaw', 1, ko, names)).toBe('Scarjaw remembers your Pyrekit. It remembers Ember.');
+    expect(nemesisTaunt('Scarjaw', 1, ko, names)).toBe("Remember Scarjaw? It knocked out your Pyrekit with Ember. Now it's back, and it wants to battle you again!");
     expect(nemesisTaunt('Scarjaw', 2, ko, names)).toContain('Mire Route');
     expect(nemesisTaunt('Scarjaw', 4, ko, names)).toContain('4 times');
     const out = { ...ko, how: 'breakout' as const, move: null, orb: 'great_orb' };
-    expect(nemesisTaunt('Scarjaw', 1, out, { ...names, orb: 'Great Orb' })).toBe('Scarjaw remembers your Great Orb. It broke out once. It will again.');
+    expect(nemesisTaunt('Scarjaw', 1, out, { ...names, orb: 'Great Orb' })).toBe("Remember Scarjaw? It broke out of your Great Orb. Now it's back, and it wants to battle you again!");
     for (let r = 1; r <= 5; r++) for (const m of [ko, out]) expect(nemesisTaunt('Scarjaw', r, m, names)).not.toContain(String.fromCharCode(0x2014));
   });
 });

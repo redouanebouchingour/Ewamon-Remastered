@@ -29,7 +29,7 @@ export const OPENING: SceneDef = {
   id: 'opening',
   title: 'Noon in Mirevale',
   size: 'film',
-  recap: 'The world is a memory, and it is thinning. Prof. Wynn gave you an Attestor and a partner: a second place for the world to be remembered in.',
+  recap: "The world is fading: places turn grey and people forget things. Prof. Wynn gave you a partner and a Dex. What you catch is saved in it and can't be forgotten.",
   parts: [
     {
       zoneId: 'mirevale',
@@ -43,7 +43,7 @@ export const OPENING: SceneDef = {
           // down past the lantern tree
           open: 'fade', fadeMs: 1800, ms: 7600, lead: 1700,
           cam: { from: { pos: [-7, 17, 15], look: [0, 6, 0], fov: 44 }, via: [{ pos: [-10, 9, 12], look: [0, 4, 0], fov: 42 }], to: { pos: [-11, 3.2, 7], look: [-2, 3, -3], fov: 40 }, ease: 'inOut' },
-          say: [vo('Somewhere, something is remembering this world.', 700)],
+          say: [vo('This world is made of memories.', 700)],
           do: [
             { a: 'music', theme: 'grove', stems: { night: 0.9 }, ms: 2500 },
             { a: 'grade', exposure: 0.92, vignette: 0.42 },
@@ -53,12 +53,12 @@ export const OPENING: SceneDef = {
         },
         {
           cam: { from: { pos: [12, 1.6, 9], look: [-2, 3, -3], fov: 46 }, to: { pos: [9.5, 1.6, 9.6], look: [-2, 2.8, -3], fov: 46 }, ease: 'linear' },
-          say: [vo('The hedges. The harbour. The light at noon.', 500), vo('Every Ewamon you will ever meet is a memory that grew a body.')],
+          say: [vo('The trees, the towns, the light. As long as they are remembered, they exist.', 500), vo('And Ewamon? They are memories that came alive.')],
           do: [{ a: 'fx', fx: 'motes', at: [2, 0.2, 5], t: 400, scale: 1.6 }],
         },
         {
           cam: { from: { pos: [-6.3, 0.75, -5.0], look: { on: 'you', at: 'head', off: [0, 0.3, 0] }, fov: 30 }, to: { pos: [-6.7, 0.9, -5.3], look: { on: 'you', at: 'head', off: [0, 0.12, 0] }, fov: 28 }, ease: 'linear' },
-          say: [vo('And the memory is getting thinner.', 500), vo('Nobody in this town asks why.', 900), vo('You do.')],
+          say: [vo('But the world has started to forget. Everything is slowly turning grey.', 500), vo('Nobody in this town asks why.', 900), vo('Except you.')],
           do: [{ a: 'clip', who: 'you', clip: 'look_up', t: 200 }],
         },
         {
@@ -79,14 +79,14 @@ export const OPENING: SceneDef = {
       shots: [
         {
           cam: { from: { pos: [-3.5, 1.5, 4.6], look: [0, 1.15, 1.8], fov: 36 }, to: { pos: [-3.1, 1.45, 4.3], look: [0, 1.2, 1.7], fov: 36 } },
-          say: [{ who: 'wynn', text: "You keep asking why the noon light's grey. Nobody else in this town asks. So: here.", mood: 'glad' }],
+          say: [{ who: 'wynn', text: "There you are! You're the only one in town who keeps asking why the light is turning grey. I've been asking too.", mood: 'glad' }],
           do: [{ a: 'grade', exposure: 0.95, vignette: 0.36 }, { a: 'music', theme: 'grove', stems: { night: 0.5, biome: 0.6 }, ms: 2500 }],
         },
         {
           cam: { from: { pos: [-0.6, 1.45, 2.3], look: { on: 'wynn', at: 'head' }, fov: 27 }, to: { pos: [-0.5, 1.45, 2.0], look: { on: 'wynn', at: 'head' }, fov: 26 }, ease: 'linear' },
           say: [
-            { who: 'wynn', text: "This is an Attestor. It records an Ewamon, so that it's held in two places. Mine, and the world's." },
-            { who: 'wynn', text: 'What two of us hold cannot be quietly lost.', mood: 'worried' },
+            { who: 'wynn', text: "This is your Dex. Every Ewamon you catch is saved in it, and what is saved in it can't be forgotten." },
+            { who: 'wynn', text: "The Office says it's normal that the world is fading. I used to work there, and I don't agree. I want to save it.", mood: 'worried' },
           ],
           do: [{ a: 'clip', who: 'wynn', clip: 'hand_over', t: 300 }],
         },
@@ -94,7 +94,7 @@ export const OPENING: SceneDef = {
           // through the player's eyes: from behind them their back stood before one of the three
           cam: { from: { pos: [-1.1, 1.25, 4.5], look: [0, 0.62, 1.3], fov: 46 }, to: STARTER_CHOICE, ease: 'out' },
           lead: 700,
-          say: [{ who: 'wynn', text: "Three partners. I witnessed each one at the Seam on Mire Route. One of them is yours.", mood: 'glad' }],
+          say: [{ who: 'wynn', text: "You'll need a partner. I caught these three on Mire Route, especially for you. Choose one!", mood: 'glad' }],
           do: [{ a: 'show', who: 'you', on: false } as const, ...PARTNERS.flatMap((p, i) => [
             { a: 'sfx', id: 'orb_break', t: 200 + i * 480 } as const,
             { a: 'fx', fx: 'orb_open', at: STARTER_SPOTS[p], t: 200 + i * 480 } as const,
@@ -148,7 +148,7 @@ export function openingEnd(partner: OpeningStarter): SceneDef {
           // the colour comes back from where it stands
           ms: 5200, lead: 1500,
           cam: { from: { pos: [-2.4, 0.9, 4.9], look: [0.2, 0.7, 2.9], fov: 38 }, to: { pos: [-4.2, 2.3, 5.6], look: [0.4, 1.5, 0.6], fov: 50 }, ease: 'inOut' },
-          say: [{ who: 'wynn', text: "There. The first entry in your Attestor was mine. Now it's yours.", mood: 'glad' }],
+          say: [{ who: 'wynn', text: "Look, the colour is coming back! That's what happens when somebody remembers. It's the first Ewamon in your Dex.", mood: 'glad' }],
           do: [
             { a: 'grey', to: 0, at: { on: partner }, ms: 4600 },
             { a: 'fx', fx: 'burst', at: { on: partner }, color: '#fff2cf' },
@@ -160,8 +160,8 @@ export function openingEnd(partner: OpeningStarter): SceneDef {
         {
           cam: { from: { pos: [0.75, 1.4, 1.9], look: { on: 'wynn', at: 'head' }, fov: 26 }, to: { pos: [0.65, 1.4, 1.75], look: { on: 'wynn', at: 'head' }, fov: 25 }, ease: 'linear' },
           say: [
-            { who: 'wynn', text: 'Walk the eight badges. Record what you meet.', mood: 'neutral' },
-            { who: 'wynn', text: "If anyone in a grey coat asks to see that device, show them. We aren't hiding anything either.", mood: 'stern' },
+            { who: 'wynn', text: 'Win the badges of all eight gyms, and catch every Ewamon you can.', mood: 'neutral' },
+            { who: 'wynn', text: "Start on Mire Route, just outside town. You'll meet people in grey coats there and beyond: they work for the Office.", mood: 'stern' },
           ],
         },
         {

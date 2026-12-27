@@ -46,12 +46,12 @@ function useClock(ms: number): number {
 export function DreamriftScreen() {
   const close = useClosePanel();
   const { info, infoState } = useDreamStore(useShallow((st) => ({ info: st.info, infoState: st.infoState })));
-  const subtitle = 'Every night the one who’s asleep dreams a place it never held. Tomorrow it is another place.';
+  const subtitle = 'A dungeon that is different every day. Go down floor by floor, and see how far you get.';
 
   if (infoState === 'unavailable') {
     return (
       <Panel title="Dreamrift" eyebrow="Tonight’s dream" onClose={close}>
-        <EmptyState icon="moon" tone="unavailable" title="No dream reaches this place" hint="The Dreamrift is not open here yet." />
+        <EmptyState icon="moon" tone="unavailable" title="The Dreamrift is closed" hint="The Dreamrift is not open here yet." />
       </Panel>
     );
   }
@@ -62,7 +62,7 @@ export function DreamriftScreen() {
           <EmptyState
             icon="moon"
             tone="error"
-            title="The dream would not come into focus"
+            title="We could not load the Dreamrift"
             hint="We got no answer. Try again in a moment."
             action={
               <Button variant="secondary" icon="refresh" onClick={() => void loadDreamrift().catch(() => undefined)}>
@@ -110,15 +110,15 @@ function DreamriftBody() {
               Fades in <b className={s.fadesTime}>{untilText(endsAt, now)}</b>
             </span>
           </div>
-          <h3 className={s.title}>{day?.title ?? 'A dream not yet remembered'}</h3>
+          <h3 className={s.title}>{day?.title ?? 'A new dream'}</h3>
           <ol className={s.strata} aria-label="The strata">
             {(day?.floors ?? []).map((f) => (
               <StratumRow key={f.index} floor={f} boss={day!.boss} />
             ))}
           </ol>
           <p className={s.rules}>
-            Bring {DREAMRIFT_PICKS}, at Lv {DREAMRIFT_LEVEL}. They carry their wounds down; a beaten echo, a cache, a relic or the stair gives back what
-            was lost. Nothing met here is caught, or remembered by the Dex.
+            Bring {DREAMRIFT_PICKS}, at Lv {DREAMRIFT_LEVEL}. They do not heal by themselves. Beat an echo, open a cache, take a relic or reach the stair
+            to heal them. You cannot catch anything here, and nothing goes into your Dex.
           </p>
         </div>
         {day !== null && <BossHero speciesId={day.boss.species} level={day.boss.level} />}

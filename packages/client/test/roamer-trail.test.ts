@@ -79,8 +79,8 @@ describe('what is said of it', () => {
     const past = [{ season: 1, species: 'sunjaw', username: 'misty', at: '2026-12-01T00:00:00.000Z' }];
     const base = { season: 2, species: 'sunjaw', zoneId: 'ash_route', movesAt: null, caught: null, past };
     expect(roamerLines({ ...base, mine: { leg: 1, found: 2, hpPct: 60, caught: false } }, 'sunjaw', 'Sunjaw')).toEqual([
-      `Season 2: Sunjaw is about. Its tracks are on ${zoneName('ash_route')}, and you have read 2 of 3. It is still hurt from last time.`,
-      'Nobody has caught it this season. The first one is remembered here.',
+      `Season 2: Sunjaw walks the routes. Its tracks are on ${zoneName('ash_route')}, and you have found 2 of 3. It is still hurt from last time.`,
+      'Nobody has caught it yet this season. The first trainer who does gets their name here.',
       'Season 1: first caught by misty.',
     ]);
     expect(roamerLines({ ...base, zoneId: null, mine: { leg: 1, found: 3, hpPct: 60, caught: true } }, 'sunjaw', 'Sunjaw')[0]).toContain('you caught Sunjaw');

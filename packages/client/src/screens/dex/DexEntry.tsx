@@ -137,7 +137,7 @@ export function DexEntry({ sp, state, research, counters, alpha, shiny, recorded
           <div className={s.title}>
             <EntryNav num={num} caption="Unknown" onPrev={onPrev} onNext={onNext} />
             <h3 className={s.name}>Unknown</h3>
-            <p className={l.muted}>Not met yet. This page fills in when you do.</p>
+            <p className={l.muted}>You have not seen this one yet. This page fills in when you do.</p>
           </div>
         </header>
       </aside>
@@ -171,7 +171,7 @@ export function DexEntry({ sp, state, research, counters, alpha, shiny, recorded
         <div className={cx(s.stage, view.alpha && s.alphaStage, reveal !== null && s.revealing)} data-testid={reveal !== null ? 'dex-reveal' : undefined}>
           {reveal !== null && (
             <span className={s.revealStamp} aria-live="polite">
-              {reveal === 'recorded' ? 'Recorded' : 'Seen'}
+              {reveal === 'recorded' ? 'Caught' : 'Seen'}
             </span>
           )}
           <CreatureSprite
@@ -210,7 +210,7 @@ export function DexEntry({ sp, state, research, counters, alpha, shiny, recorded
           </div>
           <p className={cx(s.verdict, state === 'caught' ? s.recorded : s.seenOnly)}>
             <Icon name={state === 'caught' ? 'shield' : 'eye'} size="sm" />
-            {state === 'caught' ? 'Recorded, this one cannot be quietly lost.' : 'Seen, not yet recorded.'}
+            {state === 'caught' ? 'Caught. It is saved in your Dex and cannot be forgotten.' : 'Seen, but not caught yet.'}
           </p>
           <div className={s.actions}>
             <Button variant="secondary" size="sm" icon="play" onClick={listen} title="Its cry, then its entry read aloud">
@@ -325,11 +325,11 @@ function ViewChip({ on, onClick, label, recorded, sigil, icon }: {
   readonly icon?: 'sparkle' | 'alpha';
 }) {
   return (
-    <button type="button" className={cx(s.chip, on && s.chipOn)} aria-pressed={on} onClick={onClick} title={recorded === undefined ? label : recorded ? `${label}, recorded` : `${label}, not recorded yet`}>
+    <button type="button" className={cx(s.chip, on && s.chipOn)} aria-pressed={on} onClick={onClick} title={recorded === undefined ? label : recorded ? `${label}, caught` : `${label}, not caught yet`}>
       {sigil !== undefined && <FormSigil kind={sigil} size="sm" label={formMarkLabel(sigil)} />}
       {icon !== undefined && <Icon name={icon} size="sm" />}
       <span>{label}</span>
-      {recorded === true && <Icon name="check" size="sm" className={s.chipCheck} label="recorded" />}
+      {recorded === true && <Icon name="check" size="sm" className={s.chipCheck} label="caught" />}
     </button>
   );
 }
@@ -398,7 +398,7 @@ function Overview({ sp, form, state, access, alpha, shiny, recordedIn }: {
         )}
         {state === 'caught' && (alpha || shiny) && (
           <section className={l.section}>
-            <h4 className={l.sectionTitle}>Rare catches recorded</h4>
+            <h4 className={l.sectionTitle}>Rare ones you caught</h4>
             <div className={l.row}>
               {alpha && (
                 <span className={s.alphaText}>
@@ -415,7 +415,7 @@ function Overview({ sp, form, state, access, alpha, shiny, recordedIn }: {
         )}
         {recordedIn.length > 0 && (
           <section className={l.section}>
-            <h4 className={l.sectionTitle}>Recorded in</h4>
+            <h4 className={l.sectionTitle}>Caught in</h4>
             <p className={l.body}>{recordedIn.map((z) => zoneName(z)).join(' · ')}</p>
           </section>
         )}
@@ -790,7 +790,7 @@ function Forms({ sp, forms }: { readonly sp: SpeciesDef; readonly forms: readonl
 
 /** What each research level opens (the gates in data/dexInfo.ts `RESEARCH_GATE` and the server's perks). */
 const PERKS: readonly { readonly level: number; readonly text: string }[] = [
-  { level: 1, text: 'Its stats, abilities and forms (once recorded)' },
+  { level: 1, text: 'Its stats, abilities and forms (once you have caught it)' },
   { level: RESEARCH_GATE.moves, text: 'Its moves: by level, TMs and tutors' },
   { level: RESEARCH_GATE.matchups, text: 'Matchups, how each stage evolves, compare, and a better catch rate' },
   { level: RESEARCH_GATE.goldFrame, text: 'A gold frame and better shiny odds in the wild' },

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-27 · `20-client.md` §20.9.5 · Plain words: every line of the game written anew
+Why: the user: "the story dialogue is super vague and cringe, it's not clear what's happening, like everyone else's dialogue". `.design/voice.md` had asked for lines somebody would repeat to a friend, and the story had a language of its own (Seam, Attestor, witness, held, settled). Now a line says what happens, why, and what to do; the Attestor is the Dex, to witness is to catch, and Reeve says on Ash Route what the Office does and what it costs. Ids, flags, plot and staging are the same.
+Evidence: a token-by-token comparison with the version before shows only text changed in the content's line files; content `story`, `scenes`, `league`, `quests`, `tales`, `zones` and `interiors` tests; voice-pipeline `script.test`; the client and server tests that quote a line.
+Affects: `.design/{voice,story-bible}.md`; `.design/additions/{flavor,texts}.js`; `packages/content/src/{data,scenes}/`; `packages/client/src/{talk,guide,data,state,world,screens,battle,cutscene}/`; `packages/server/src/{game/rumours,rooms/{ZoneRoom,homeward},liveops/missions}.ts`; `tools/voice-pipeline/CHANGED-LINES.md`.
+
 ## 2026-12-27 · `40-pipelines.md` §40.1.3 · A sprite with the generator's watermark fails the build
 Why: the image generator's grey sparkle stood beside 49 shipped sprites (keying the background leaves it as an island of its own) and lay half transparent over the art of two more. The cleaned set came out 623 B over the ceiling at the top rung, so the manifest is indented by one space instead of two (60 KB).
 Evidence: `corner-mark.test` names exactly those 49 sprites on the old atlases and none on the new ones; every still source was searched for it at the generator's fixed spot, and for the blended one at any place and size in the lower corners.

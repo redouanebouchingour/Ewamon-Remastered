@@ -7,7 +7,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createContentIndex } from '@ewa/content';
+import { BREED_REFUSAL_TEXT, createContentIndex } from '@ewa/content';
 import { createBattle, projectBattler } from '@ewa/core';
 import type { BandKind, CreatureInstance } from '@ewa/core';
 import type { DaycareView } from '@ewa/protocol';
@@ -78,7 +78,7 @@ describe('the Daycare screen', () => {
     expect(verdictLine(view({ pair: [] }))).toContain('Leave two');
     expect(verdictLine(view({ pair: [rex] as DaycareView['pair'] }))).toContain('One is here');
     expect(verdictLine(view({ refusal: 'unrelated', hatches: null }))).toContain('share a type');
-    expect(verdictLine(view({ refusal: 'legendary', hatches: null }))).toContain('Legends');
+    expect(verdictLine(view({ refusal: 'legendary', hatches: null }))).toBe(BREED_REFUSAL_TEXT.legendary);
     expect(verdictLine(view())).toBe('They get along. Their eggs hatch into Dustcub.');
     expect(eggEta(new Date(Date.now() + 30_000).toISOString(), Date.now())).toBe('in under a minute');
     expect(eggEta(new Date(Date.now() + 6.5 * 60_000).toISOString(), Date.now())).toBe('in about 7 min');

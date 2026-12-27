@@ -35,7 +35,7 @@ function useNotes(): Readonly<Record<string, string>> {
     '/play/box': `${box} stored`,
     // where there is no top bar this is the way to them: Profile has both in full
     ...(touch ? { '/play/profile': `Level ${level}, ${badges} of 8 badges` } : {}),
-    ...(caught !== null ? { '/play/dex': `${caught} recorded` } : {}),
+    ...(caught !== null ? { '/play/dex': `${caught} caught` } : {}),
   };
 }
 

@@ -89,19 +89,19 @@ export interface MomentsState {
 }
 
 const FIRST_TEXT: Readonly<Record<string, { readonly kicker: string; readonly title: string; readonly line: string }>> = {
-  ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'The world remembered it. Now you do too, and that makes two. Its page in the Dex says what it becomes, and what beats it.' },
-  ach_evolve_1: { kicker: 'Your first evolution', title: '{name}', line: 'It looked round at you first, to see whether you would still know it. Most Ewamon have this in them.' },
-  ach_badge_1: { kicker: 'Your first badge', title: 'One of eight', line: 'The road east is open. The next gym is in Cinderhold.' },
-  ach_badge_2: { kicker: 'The Ember Badge', title: 'Two of eight', line: 'Karn adds Body Slam, which any Ewamon can learn. The road to the sea is open: Saltmourn is next.' },
-  ach_badge_3: { kicker: 'The Current Badge', title: 'Three of eight', line: 'Maren adds Scald, for whoever swims with you. Across the marsh lies Stormrook, and the fourth gym.' },
-  ach_badge_4: { kicker: 'The Circuit Badge', title: 'Halfway', line: 'Zia adds Energy Ball: the next gym is rock, and rock hates grass. North of Deepcut, Ewa Utopia is open to you.' },
-  ach_badge_5: { kicker: 'The Fault Badge', title: 'Five of eight', line: 'Petra adds Stone Edge, which hits like her mountain. Vesperveil is next, past Deepcut.' },
-  ach_badge_6: { kicker: 'The Wraith Badge', title: 'Six of eight', line: 'Nyx adds Extrasensory, for a clear head. The Observatory lets you in now.' },
-  ach_badge_7: { kicker: 'The Anvil Badge', title: 'Seven of eight', line: 'Rell adds Heat Wave, from the forge. One badge left, in Skyrend.' },
-  ach_badge_8: { kicker: 'The Ascend Badge', title: 'All eight', line: 'Sylvane adds Double Edge, which any Ewamon can learn. The league waits in Solenne.' },
-  ach_champion: { kicker: 'Champion of Ewa', title: 'Nineteen years, and then you', line: 'Zeon counted everybody who came up those stairs. You are the first he stopped counting for.' },
-  ach_team_6: { kicker: 'A full team', title: 'Six abreast', line: 'Anyone you catch from here on goes to your Box, and you can swap them at any time.' },
-  ach_shiny_1: { kicker: 'Your first shiny', title: '{name}', line: 'About one in five hundred looks like this. Lock it, so you can never let it go by mistake.' },
+  ach_catch_1: { kicker: 'Your first catch', title: 'You caught {name}', line: 'It is saved in your Dex now, so it can never be forgotten. Its page in the Dex tells you more about it.' },
+  ach_evolve_1: { kicker: 'Your first evolution', title: '{name}', line: 'Your Ewamon has evolved and is stronger now. Most Ewamon can evolve when they grow up.' },
+  ach_badge_1: { kicker: 'Your first badge', title: 'One of eight', line: 'The road east is open now. The next gym is in Cinderhold.' },
+  ach_badge_2: { kicker: 'The Ember Badge', title: 'Two of eight', line: 'Karn also gives you Body Slam, which any Ewamon can learn. The road to the sea is open: the next gym is in Saltmourn.' },
+  ach_badge_3: { kicker: 'The Current Badge', title: 'Three of eight', line: 'Maren also gives you Scald, a Water move. The next gym is in Stormrook, across the marsh.' },
+  ach_badge_4: { kicker: 'The Circuit Badge', title: 'Halfway', line: 'Zia also gives you Energy Ball, a Grass move. That is strong against the Rock types of the next gym. Ewa Utopia, north of Deepcut, is open now too.' },
+  ach_badge_5: { kicker: 'The Fault Badge', title: 'Five of eight', line: 'Petra also gives you Stone Edge, a strong Rock move. The next gym is in Vesperveil, past Deepcut.' },
+  ach_badge_6: { kicker: 'The Wraith Badge', title: 'Six of eight', line: "Nyx also gives you Extrasensory, a Psychic move. You can go into the Office's Observatory now." },
+  ach_badge_7: { kicker: 'The Anvil Badge', title: 'Seven of eight', line: 'Rell also gives you Heat Wave, a Fire move. There is one gym left, in Skyrend.' },
+  ach_badge_8: { kicker: 'The Ascend Badge', title: 'All eight', line: 'Sylvane also gives you Double Edge, which any Ewamon can learn. The league is waiting for you in Solenne.' },
+  ach_champion: { kicker: 'Champion of Ewa', title: 'You are the new Champion!', line: 'Zeon was Champion for nineteen years, and nobody ever won before you. Congratulations!' },
+  ach_team_6: { kicker: 'A full team', title: 'Six Ewamon', line: 'Your party is full. Ewamon you catch from now on go to your Box, and you can swap them at any time.' },
+  ach_shiny_1: { kicker: 'Your first shiny', title: '{name}', line: 'Only about one in five hundred has this colour. Lock it, so you can never sell or release it by mistake.' },
 };
 
 /** the achievements that go with a badge */
@@ -133,7 +133,7 @@ const pointerMoment = (u: Pointer): Moment => ({ id: `road:${u.id}`, kind: 'unlo
 function questMoment(q: QuestDef): Moment {
   const gift = q.rewards.creature;
   const next = storyQuests().find((x) => x.requires.includes(q.id));
-  const said = q.talk?.done ?? 'It is done.';
+  const said = q.talk?.done ?? 'You finished this quest.';
   return {
     id: `quest:${q.id}`,
     kind: 'quest',
@@ -151,7 +151,7 @@ const DAY: Moment = {
   kind: 'day',
   kicker: 'First Day complete',
   title: 'Someone wants to come along',
-  line: 'Wynn kept the partners you did not choose. One of them may walk with you now. Which one is up to you.',
+  line: 'Prof. Wynn looked after the two partners you did not choose. One of them can come with you now. You decide which one.',
   art: { kind: 'icon', icon: 'star' },
   questId: null,
   to: '/play/quests',

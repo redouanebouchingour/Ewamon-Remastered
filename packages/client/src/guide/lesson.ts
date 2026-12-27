@@ -74,12 +74,12 @@ export const grown = (l: Lesson): boolean => l.own !== null && l.own.creature.le
 
 const HOUR = { day: ' by day', night: ' at night', any: '' } as const;
 
-/** "Ground moves hit all 4 of their team hard." and who brings one. */
+/** "Ground moves are strong against all 4 of their team." and who knows one. */
 export function lessonLine(l: Lesson): string {
-  const hits = `${l.type} moves hit ${l.hits === l.of ? (l.of === 1 ? 'their creature' : `all ${l.of} of their team`) : `${l.hits} of their ${l.of}`} hard.`;
-  if (l.own !== null && !grown(l)) return `${hits} ${displayName(l.own.creature)}${l.own.inBox ? ' in your Box' : ''} has one but is only Lv ${l.own.creature.level}: ${l.own.inBox ? 'take it along, ' : ''}it learns fast beside stronger ones.`;
-  if (l.own !== null) return `${hits} ${displayName(l.own.creature)}${l.own.inBox ? ' in your Box' : ''} has one: ${l.own.inBox ? 'take it along and send it out first' : 'send it out first'}.`;
-  return `${hits} ${speciesName(l.wild!.species)} has one, in the tall grass of ${zoneName(l.wild!.zoneId)}${HOUR[l.wild!.time]}.`;
+  const hits = `${l.type} moves are strong against ${l.hits === l.of ? (l.of === 1 ? 'their Ewamon' : `all ${l.of} of their team`) : `${l.hits} of their ${l.of} Ewamon`}.`;
+  if (l.own !== null && !grown(l)) return `${hits} ${displayName(l.own.creature)}${l.own.inBox ? ' in your Box' : ''} knows one, but is only Lv ${l.own.creature.level}. ${l.own.inBox ? 'Put it in your party: it' : 'It'} learns fast beside stronger ones.`;
+  if (l.own !== null) return `${hits} ${displayName(l.own.creature)}${l.own.inBox ? ' in your Box' : ''} knows one: ${l.own.inBox ? 'put it in your party and send it out first' : 'send it out first'}.`;
+  return `${hits} ${speciesName(l.wild!.species)} knows one. You find it in the tall grass of ${zoneName(l.wild!.zoneId)}${HOUR[l.wild!.time]}.`;
 }
 
 /** The level to aim for, when the player's best is not there yet. */

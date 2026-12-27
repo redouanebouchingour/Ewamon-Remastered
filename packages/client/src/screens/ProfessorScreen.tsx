@@ -95,7 +95,7 @@ export function ProfessorScreen() {
     <Panel title="Ask Prof. Wynn" eyebrow="Professor" subtitle="She has looked at your party, your box, your badges and your Dex." onClose={close} bodyClassName={s.body}>
       {entries.length === 0 && (
         <p className={s.intro}>
-          Ask about an Ewamon, a type, a gym leader, an item or a place, about your team, or what to do next.
+          Ask about an Ewamon, a type, a gym leader, an item, a place, your team, the Office, or what to do next.
         </p>
       )}
       <ol className={s.entries} aria-label="Questions and answers">

@@ -95,7 +95,7 @@ describe('moments', () => {
     await tick(2000);
     const card = screen.getByTestId('moment-card');
     expect(card.textContent).toContain('Your first catch');
-    expect(card.textContent).toContain('Mossling is with you');
+    expect(card.textContent).toContain('You caught Mossling');
     expect(claims).toEqual([{ questId: 'ach_catch_1' }]);
     expect(card.textContent).toContain('+200');
     // the Dex is on this card, not on one of its own; the shop is told in a town, not in the wood
@@ -139,8 +139,8 @@ describe('moments', () => {
     mount();
     await tick(2000);
     const card = screen.getByTestId('moment-card');
-    expect(card.textContent).toContain('First Witness');
-    expect(card.textContent).toContain('Next: The Thin Hedgerow');
+    expect(card.textContent).toContain('Catch Three Ewamon');
+    expect(card.textContent).toContain('Next: By Day and by Night');
     expect(claims).toEqual([{ questId: 'q01_first_witness' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(() => applyProgressionDelta(toProgressionDelta({ questProgress: wins.progress })));
@@ -158,7 +158,7 @@ describe('moments', () => {
     expect(claims).toEqual([]);
     act(() => setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null }));
     await tick(2000);
-    expect(screen.getByTestId('moment-card').textContent).toContain('First Witness');
+    expect(screen.getByTestId('moment-card').textContent).toContain('Catch Three Ewamon');
     expect(claims).toHaveLength(1);
   });
 
@@ -241,7 +241,7 @@ describe('coming back', () => {
     const back = async (): Promise<HTMLElement> => { act(() => useReturnStore.getState().arrived(now - 30 * HOUR, now, 'mirevale')); await tick(50); return screen.getByTestId('return-card'); };
     const card = await back();
     expect(card.textContent).toContain('New since you were here');
-    expect(card.textContent).toContain('You can forge the ring round your own orbs.');
+    expect(card.textContent).toContain('You can make your own ring for your orbs, on an anvil in Cinderhold.');
     expect(card.textContent).not.toContain('all over Mire Route');
     expect(card.textContent).not.toContain('Worth doing now');
     expect(within(card).getAllByRole('listitem').length).toBeLessThanOrEqual(NEW_MAX + 2);

@@ -32,7 +32,7 @@ describe('hall rules', () => {
         case 'forge': says(`At ${rule.heat} `, `for ${rule.turns} turns`); break;
         case 'tide': says(`after ${rule.ebb} turns`, `stays for ${rule.flood}`); break;
         case 'coils': says(`every ${rule.every}rd turn`, `${rule.pct - 100}% more`); break;
-        case 'wall': says(`${rule.courses} courses`, `${rule.pct}%`); break;
+        case 'wall': says(`${rule.courses} layers`, `${rule.pct}%`); break;
         case 'dark': says('Two turns of light, two turns of dark'); expect([rule.lit, rule.dark]).toEqual([2, 2]); break;
         case 'anvil': says(`+${rule.cap}`); break;
         case 'wind': says(`${rule.pct - 100}% faster`, `every ${rule.every} turns`); break;

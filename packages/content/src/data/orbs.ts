@@ -7,7 +7,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'aether_orb',
     name: 'Aether Orb',
-    description: 'Catches anything, every time. You will want to be sure.',
+    description: 'Catches any wild Ewamon, every time. There aren\'t many of these, so choose well.',
     catchRate: 999,
     bonus: null,
     price: 50000,
@@ -18,7 +18,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'crest_orb',
     name: 'Crest Orb',
-    description: 'Silver and solid. Catches 1.75 times as well as a Spark Orb.',
+    description: 'Catches 1.75 times as well as a Spark Orb. Made of silver.',
     catchRate: 1.75,
     bonus: null,
     price: 600,
@@ -29,7 +29,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'dusk_orb',
     name: 'Dusk Orb',
-    description: 'Set with moonstone. Three times as good on Dark-types.',
+    description: 'Catches Dark-types three times as well as a Spark Orb. Set with moonstone.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Dark', multiplier: 3 },
     price: 900,
@@ -40,7 +40,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'ember_orb',
     name: 'Ember Orb',
-    description: 'Warm in the hand. Three times as good on Fire-types.',
+    description: 'Catches Fire-types three times as well as a Spark Orb. Feels warm in your hand.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Fire', multiplier: 3 },
     price: 800,
@@ -51,7 +51,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'mythos_orb',
     name: 'Mythos Orb',
-    description: '1.5 times as good as a Spark Orb, and six times on an alpha. Runes included.',
+    description: 'Catches 1.5 times as well as a Spark Orb, and an alpha Ewamon six times as well.',
     catchRate: 1.5,
     bonus: { kind: 'alpha_or_variant', multiplier: 4 },
     price: 5000,
@@ -62,7 +62,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'phantom_orb',
     name: 'Phantom Orb',
-    description: 'Weighs nothing. Three times as good on Ghost-types.',
+    description: 'Catches Ghost-types three times as well as a Spark Orb. Weighs almost nothing.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Ghost', multiplier: 3 },
     price: 900,
@@ -73,7 +73,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'prism_orb',
     name: 'Prism Orb',
-    description: 'Gold, with a cut core. Catches 2.5 times as well as a Spark Orb.',
+    description: 'Catches 2.5 times as well as a Spark Orb. Made of gold.',
     catchRate: 2.5,
     bonus: null,
     price: 1200,
@@ -84,7 +84,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'spark_orb',
     name: 'Spark Orb',
-    description: 'Copper, plain and cheap. It has caught more Ewamon than all the others together.',
+    description: 'Catches wild Ewamon. A cheap copper orb, and the one most trainers start with.',
     catchRate: 1,
     bonus: null,
     price: 200,
@@ -95,7 +95,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'tide_orb',
     name: 'Tide Orb',
-    description: 'Crusted with pearl. Three times as good on Water-types.',
+    description: 'Catches Water-types three times as well as a Spark Orb. Covered in pearls.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Water', multiplier: 3 },
     price: 800,
@@ -106,7 +106,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'verdant_orb',
     name: 'Verdant Orb',
-    description: 'Wrapped in a living vine. Three times as good on Grass-types.',
+    description: 'Catches Grass-types three times as well as a Spark Orb. A living vine grows around it.',
     catchRate: 1,
     bonus: { kind: 'type', type: 'Grass', multiplier: 3 },
     price: 800,

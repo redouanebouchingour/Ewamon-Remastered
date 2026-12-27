@@ -34,7 +34,7 @@ describe('what is left', () => {
     expect(l.open.map((r) => r.id)).toEqual(['road', 'trail', 'tower', 'count', 'people', 'unmet']);
     for (const r of l.open) { expect(r.line.length, r.line).toBeLessThanOrEqual(170); expect(r.line).toMatch(/\.$/); expect(r.way === null, r.id).toBe(r.id === 'tower'); expect(r.line + r.title).not.toMatch(/undefined|NaN|null/); }
     expect(row(l, 'road')).toMatchObject({ count: { value: 0, target: CHALLENGES.length } });
-    expect(row(l, 'tower')!.line).toMatch(/^Floor 3 still pays: .+, kept by .+\. Ask by the door of the league hall\. \d days? left\.$/);
+    expect(row(l, 'tower')!.line).toMatch(/^Floor 3 still has a reward for you\. Its keeper is .+, and its rule is ".+"\. Talk to the attendant by the door of the League Hall\. \d days? left\.$/);
     expect(row(l, 'trail')!.line).toBe('Sunjaw has left tracks on Ash Road.'.replace('Ash Road', row(l, 'trail')!.line.match(/on (.*)\.$/)![1]!));
   });
 
@@ -44,9 +44,9 @@ describe('what is left', () => {
 
   it('counts toward the shrine, one visitor after the other', () => {
     const l = ask({ quests: { q11_first_night: { witness_100: { count: 63, done: false } } } });
-    expect(row(l, 'count')).toMatchObject({ title: 'First Night', count: { value: 63, target: 100 } });
-    expect(row(l, 'count')!.line).toMatch(/^37 more to witness/);
-    expect(row(ask({ questsClaimed: ['q11_first_night'] }), 'count')!.title).toBe('First Morning');
+    expect(row(l, 'count')).toMatchObject({ title: 'Noxmyth, the First Night', count: { value: 63, target: 100 } });
+    expect(row(l, 'count')!.line).toMatch(/^Catch 37 more Ewamon/);
+    expect(row(ask({ questsClaimed: ['q11_first_night'] }), 'count')!.title).toBe('Lumyth, the First Morning');
   });
 
   it('what is finished steps back into one line', () => {
@@ -85,6 +85,6 @@ describe('the page', () => {
     cleanup();
     useSessionStore.setState((s) => ({ progression: { ...s.progression!, flags: [] } }));
     render(<MemoryRouter><ChampionScreen /></MemoryRouter>);
-    expect(screen.getByText('First, the title')).toBeTruthy();
+    expect(screen.getByText('You are not the Champion yet')).toBeTruthy();
   });
 });

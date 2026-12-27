@@ -61,7 +61,7 @@ describe('honor shapes the world', () => {
     expect(shadowNotice('Mire Route', 0)).toBeNull();
     expect(shadowNotice('Mire Route', 1)).toMatch(/A shadow lies over Mire Route/);
     expect(shadowNotice('Mire Route', 3)).toMatch(/deep shadow/);
-    expect(shadowNotice('Vesperveil', 4)).toMatch(/Hollowing/);
+    expect(shadowNotice('Vesperveil', 4)).toMatch(/Vesperveil has gone completely dark/);
     expect(shadowNotice('Mire Route', 2, 3)).toBeNull();
     expect(shadowNotice('Mire Route', 0, 2)).toBe('The shadow over Mire Route has lifted.');
   });

@@ -45,7 +45,7 @@ describe('the rivalry section', () => {
     const section = await screen.findByTestId('rival-section');
     expect(api).toHaveBeenCalledWith('rival', expect.anything());
     const text = section.textContent ?? '';
-    for (const s of ['Corin', 'Your rival', 'Frustrated', 'Loud and brash.', 'Leads with Pyrecap', 'Last met on Ash Route', 'you won.', 'You win again. I will be back.', 'Lv 22', 'Lv 20']) {
+    for (const s of ['Corin', 'Your rival', 'Frustrated', 'Loud and very confident.', 'Leads with Pyrecap', 'Last met on Ash Route', 'you won.', 'You win again. I will be back.', 'Lv 22', 'Lv 20']) {
       expect(text).toContain(s);
     }
     const record = screen.getByLabelText('Record');

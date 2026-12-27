@@ -94,7 +94,7 @@ describe('on the screen', () => {
     const text = document.body.textContent!; expect(text).toContain(homeSign('step')!.heard); expect(text).toContain(homeSign('bowl')!.name); expect(text).not.toContain(homeSign('bowl')!.heard);
     for (const d of HOME_DOORS) expect(text).not.toContain(d.name);
     act(() => useHomewardStore.setState({ lit: true, now: null, looking: true })); expect(screen.getByRole('status').textContent).toBe("Don't look round.");
-    expect(candleWord({ lit: false, looking: false, wrong: true, behind: false, help: null, partner: '' })).toContain('Not this door');
+    expect(candleWord({ lit: false, looking: false, wrong: true, behind: false, help: null, partner: '' })).toContain('This is the wrong house');
   });
 
   it('lets an Ewamon make light, by button and by key, only in the dark and only if it can', () => {
@@ -114,7 +114,7 @@ describe('on the screen', () => {
 describe('the words round it', () => {
   it('come from the people of the town, also in its bad week', () => {
     const maker = zone('vesperveil').npcs.find((n) => n.id === 'vesperveil.lantern_maker')!;
-    expect(npcDialogue('vesperveil', maker, new Set(['badge:fault'])).lines[0]).toContain('comes back every morning');
+    expect(npcDialogue('vesperveil', maker, new Set(['badge:fault'])).lines[0]).toContain('leaves its hook by itself');
     expect(npcDialogue('vesperveil', maker, new Set(['badge:fault', F.asked])).lines).toEqual(maker.lines);
   });
 

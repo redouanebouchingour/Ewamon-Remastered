@@ -92,12 +92,12 @@ describe('the Dex with research', () => {
     const later = '2026-10-21T10:00:00.000Z';
     useSessionStore.setState({ progression: { ...p, dexEntries: { ...p.dexEntries, glimfin: { ...p.dexEntries!['glimfin']!, caughtAt: later } } } });
     renderAt('/play/dex');
-    expect(tile(/^Glimfin, recorded/).getByText('New')).toBeTruthy();
+    expect(tile(/^Glimfin, caught/).getByText('New')).toBeTruthy();
     expect(screen.getAllByText('New')).toHaveLength(1);
     // the panel drawn again at once is the same visit
     cleanup();
     renderAt('/play/dex');
-    expect(tile(/^Glimfin, recorded/).getByText('New')).toBeTruthy();
+    expect(tile(/^Glimfin, caught/).getByText('New')).toBeTruthy();
     // the next visit has seen it
     cleanup();
     __resetVisitForTests();
@@ -117,6 +117,6 @@ describe('the Dex with research', () => {
   it('plays the reveal once when a new entry opens', async () => {
     withDex({ bramblecub: 1 }, ['bramblecub'], null);
     renderAt('/play/dex?id=bramblecub');
-    expect((await screen.findByTestId('dex-reveal')).textContent).toContain('Recorded');
+    expect((await screen.findByTestId('dex-reveal')).textContent).toContain('Caught');
   });
 });

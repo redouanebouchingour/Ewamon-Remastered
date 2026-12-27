@@ -179,7 +179,7 @@ export function summaryMessages(p: NpcPersona, turns: readonly ChatTurn[]): { ro
     {
       role: 'system',
       content:
-        `You are ${p.name}, a villager in Ewamon. Write one or two short sentences you will remember about the traveller from the ` +
+        `You are ${p.name}, a villager in Ewamon. Write one or two short, plain sentences you will remember about the traveller from the ` +
         'conversation below: what they did or said to you, and how you feel about them now. Write as yourself (I, me) and call ' +
         `them the traveller. ${NO_DASHES}`,
     },

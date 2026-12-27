@@ -61,34 +61,34 @@ const DAY_MS = 86_400_000;
 
 /** The bells of Skyrend, step by step (content `roundNext`). */
 const BELLS: Readonly<Record<string, readonly [string, string]>> = {
-  [ROUND_FLAGS.book]: ['Eight bells with socks on', 'Rowan Vane has the book on it'],
-  [ROUND_FLAGS.wool]: ['Ottla the spinner', 'she knitted the socks'],
-  [ROUND_FLAGS.bells]: ['A bird, saddled', 'fly up and ring the bells'],
-  [ROUND_FLAGS.oil]: ['The astronomer is looking down', 'she heard the bells'],
-  [ROUND_FLAGS.lamps]: ['Eight lamps to light', 'one round, against the clock'],
+  [ROUND_FLAGS.book]: ['The eight bells of Skyrend', 'Rowan Vane can tell you why they do not ring'],
+  [ROUND_FLAGS.wool]: ['Ottla the spinner', 'she knitted the socks on the bells'],
+  [ROUND_FLAGS.bells]: ['A bird you can fly on', 'fly up and ring the eight bells'],
+  [ROUND_FLAGS.oil]: ['The astronomer', 'she heard the bells and wants to talk to you'],
+  [ROUND_FLAGS.lamps]: ['Eight lamps to light', 'fly one round, against the clock'],
 };
 
 /** The ring anvil of Cinderhold, step by step (content `ringNext`). */
 const RINGS: Readonly<Record<string, readonly [string, string]>> = {
-  [RING_FLAGS.heard]: ['Orb rings are made here', 'the smith can tell you about it'],
-  [RING_FLAGS.tongs]: ['Brann Sorrel has the tongs', 'he will say he has not'],
-  [RING_FLAGS.old]: ['A ring, half done', 'on the anvil at the end of the lava jetty'],
-  [RING_FLAGS.own]: ['A ring of your own', 'the fire is still in'],
+  [RING_FLAGS.heard]: ['The smith makes orb rings', 'ask how it works'],
+  [RING_FLAGS.tongs]: ['Brann Sorrel has the tongs', 'you need them to make a ring, so ask him'],
+  [RING_FLAGS.old]: ['A half-finished ring', 'finish it on the anvil at the end of the lava jetty'],
+  [RING_FLAGS.own]: ['Make a ring of your own', 'the fire is still burning'],
 };
 
 /** The night line of Stormrook, step by step (content `lineNext`). */
 const WIRE: Readonly<Record<string, readonly [string, string]>> = {
-  [LINE_FLAGS.dark]: ['A map of the dark', 'a child has drawn one'],
-  [LINE_FLAGS.reel]: ['A wheel of wire', 'Dov Marrat will not throw it away'],
-  [LINE_FLAGS.strung]: ['The night line', 'five lamps on one reel, from the drum on the tower'],
-  [LINE_FLAGS.lit]: ['What five lamps cost', 'the meter-reader can say'],
+  [LINE_FLAGS.dark]: ['A child with a map', 'it shows which street is dark at night'],
+  [LINE_FLAGS.reel]: ['A reel of wire', 'Dov Marrat still has one, ask him about it'],
+  [LINE_FLAGS.strung]: ['The night line', 'light five lamps with one reel of wire, starting at the coil tower'],
+  [LINE_FLAGS.lit]: ['The meter-reader', 'ask what the five new lamps cost'],
 };
 
 /** The walk home in Vesperveil, step by step (content `homewardNext`). */
 const HOME: Readonly<Record<string, readonly [string, string]>> = {
-  [HOMEWARD_FLAGS.asked]: ['A candle burnt right down', 'the lantern-maker has lost it again'],
-  [HOMEWARD_FLAGS.walked]: ['Somebody by the graveyard gate', 'after dark. Do not look round'],
-  [HOMEWARD_FLAGS.nyx]: ['All in', 'Nyx Hollow writes that down every night'],
+  [HOMEWARD_FLAGS.asked]: ['A missing lantern', 'the lantern-maker needs your help to find out who takes it'],
+  [HOMEWARD_FLAGS.walked]: ['A ghost who wants to go home', 'after dark, by the graveyard gate. Do not look round'],
+  [HOMEWARD_FLAGS.nyx]: ['Nyx Hollow', 'tell her what you heard at the front door'],
 };
 
 /** This raid paid the player today: it pays again tomorrow. */
@@ -134,14 +134,14 @@ export function sidesFor(g: SideInput): readonly Side[] {
   }
   for (const s of staticsFor(zoneId)) {
     if (s.interior !== undefined || flags.has(s.flag) || !awake(s.when, flags)) continue;
-    out.push({ id: `static:${s.species}`, icon: 'star', title: 'Something old has woken here', note: `Lv ${s.level}. Bring orbs`, ...staticSpot(s), rank: 1, within: null });
+    out.push({ id: `static:${s.species}`, icon: 'star', title: 'A legendary Ewamon has woken up here', note: `Lv ${s.level}. Bring orbs`, ...staticSpot(s), rank: 1, within: null });
   }
   const trail = trailHere(g.trail ?? null, g.playerId ?? '', zoneId);
   if (trail !== null) {
     // the first track is named from anywhere; from there on the tracks themselves say where to look
     const first = trail.open === 1 && !trail.lair;
     const at = trail.lair ? trail.plan.lair : trail.plan.tracks[trail.open - 1]!;
-    out.push({ id: `trail:${g.trail!.leg}:${trail.lair ? 'lair' : trail.open}`, icon: 'star', title: trail.lair ? `${speciesName(g.trail!.species)}, right here` : first ? 'Tracks beside the road' : 'More tracks', note: first ? 'nothing you know walks like that' : trail.lair ? 'bring orbs' : null, x: at.x, z: at.z, rank: 1, within: first ? null : TRAIL_WITHIN_M });
+    out.push({ id: `trail:${g.trail!.leg}:${trail.lair ? 'lair' : trail.open}`, icon: 'star', title: trail.lair ? `${speciesName(g.trail!.species)}, right here` : first ? 'Tracks beside the road' : 'More tracks', note: first ? 'follow them to a legendary Ewamon' : trail.lair ? 'bring orbs' : null, x: at.x, z: at.z, rank: 1, within: first ? null : TRAIL_WITHIN_M });
   }
   if (zoneId === ROUND.zoneId) {
     const next = roundNext(flags);
@@ -193,7 +193,7 @@ export function sidesFor(g: SideInput): readonly Side[] {
     const leads = lead !== null && lights(lead.speciesId);
     for (const b of bramblesFor(zoneId)) {
       if (flags.has(brambleFlag(zoneId, b.id))) continue;
-      out.push({ id: `burn:${b.id}`, icon: 'leaf', title: 'Brambles with something in them', note: leads ? 'your lead can burn them' : `put ${fire.nickname ?? speciesName(fire.speciesId)} in front to burn them`, x: b.x, z: b.z, rank: 3, within: null });
+      out.push({ id: `burn:${b.id}`, icon: 'leaf', title: 'Brambles with something inside', note: leads ? 'your lead can burn them' : `put ${fire.nickname ?? speciesName(fire.speciesId)} in front to burn them`, x: b.x, z: b.z, rank: 3, within: null });
     }
   }
   for (const t of z.trainers) {
@@ -203,7 +203,7 @@ export function sidesFor(g: SideInput): readonly Side[] {
   }
   for (const i of z.items) {
     if (flags.has(`item:${zoneId}:${i.id}`)) continue;
-    out.push({ id: `item:${i.id}`, icon: 'bag', title: 'Something on the ground', note: null, x: i.x, z: i.z, rank: 6, within: ITEM_WITHIN_M });
+    out.push({ id: `item:${i.id}`, icon: 'bag', title: 'An item on the ground', note: null, x: i.x, z: i.z, rank: 6, within: ITEM_WITHIN_M });
   }
   return out;
 }

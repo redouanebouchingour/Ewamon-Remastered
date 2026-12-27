@@ -37,12 +37,12 @@ export const RIVAL_TEMPERAMENTS = ['brash', 'cool', 'showy', 'grim', 'cheerful',
 export type RivalTemperament = (typeof RIVAL_TEMPERAMENTS)[number];
 /** How a temperament is described to the model (and the profile). */
 export const RIVAL_TEMPERAMENT_TEXT: Readonly<Record<RivalTemperament, string>> = Object.freeze({
-  brash: 'loud and brash',
-  cool: 'cool and dry',
-  showy: 'a showoff who loves an audience',
-  grim: 'serious and blunt',
-  cheerful: 'cheerful and teasing',
-  proud: 'proud and formal',
+  brash: 'loud and very confident',
+  cool: 'calm and a bit sarcastic',
+  showy: 'a show-off who loves to be watched',
+  grim: 'serious and very direct',
+  cheerful: 'cheerful, and loves to tease',
+  proud: 'proud and very polite',
 });
 
 export const RIVAL_ARCS = ['cocky', 'frustrated', 'respectful'] as const;

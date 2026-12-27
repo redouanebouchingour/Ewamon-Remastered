@@ -378,7 +378,7 @@ describe('the commentator', () => {
     const vf = foeIdentity(vid);
     const mem = { npcId: npc, known: true, summary: 'The traveller slapped me.', standing: -4, feeling: 'wary', deeds: [{ deed: 'hit', at: '2026-10-24T10:00:00.000Z' }], town: { zoneId: 'mirevale', name: 'Mirevale', score: -3, standing: 'wary', known: 2 }, gossip: [] } as NpcMemoryView;
     expect(personaOf(vf, mem).memory).toContain('The traveller slapped me.');
-    expect(villagerStartLines(mem)).toEqual(['You hit me last time. Try that now.']);
+    expect(villagerStartLines(mem)).toEqual(['You hit me last time. Now my team hits back!']);
     expect(villagerStartLines(null).length).toBeGreaterThan(1);
     const vst = battle('trainer', ['bramblecub'], ['mossling'], vid);
     const trainerBank = vi.fn(async () => null);
@@ -388,7 +388,7 @@ describe('the commentator', () => {
     expect((trainerBank.mock.calls[0] as unknown as [{ memory: string }])[0].memory).toContain('slapped');
     c.timeline([], vst);
     c.played();
-    expect(useCommentaryStore.getState().trainer?.text).toBe('You hit me last time. Try that now.');
+    expect(useCommentaryStore.getState().trainer?.text).toBe('You hit me last time. Now my team hits back!');
   });
 
   it('uses the banks once they are back, and drops a bank that answers after the battle', async () => {

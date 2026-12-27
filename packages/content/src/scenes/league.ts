@@ -59,6 +59,9 @@ const BADGE = (s: 1 | -1): ShotCam => ({
 const THEME = { gym: 'gym', elite: 'elite', champion: 'champion' } as const;
 /** The partner they send last, which stands with them. */
 const ace = (l: LeagueTrainer): string => l.team[l.team.length - 1]!.species;
+const capital = (s: string): string => `${s[0]!.toUpperCase()}${s.slice(1)}`;
+const badgeName = (badge: string): string => `${capital(badge)} Badge`;
+const town = (l: LeagueTrainer): string => capital(l.zoneId);
 
 function entrance(l: LeagueTrainer): SceneDef {
   const e = ENTRANCES[l.id]!;
@@ -111,7 +114,9 @@ function entrance(l: LeagueTrainer): SceneDef {
     id: `enter_${l.id}`,
     title: l.name,
     size: 'entrance',
-    recap: `${l.name}, ${l.title}, waits for you in the hall.`,
+    recap: l.badge !== null ? `${l.name} is the gym leader of ${town(l)}. Win this battle and you get the ${badgeName(l.badge)}.`
+      : l.stage === 'elite' ? `${l.name} is one of the three Wardens. Win this battle, and you can go on to the next room.`
+        : "This is Champion Zeon. If you win this battle, Zeon will tell you the world's true name.",
     parts: [{
       zoneId: l.zoneId,
       anchor: { kind: 'hall', leagueId: l.id },
@@ -132,13 +137,13 @@ const badgeProps = (badge: string, s: 1 | -1): readonly CastMember[] => [
 function won(l: LeagueTrainer): SceneDef {
   const e = ENTRANCES[l.id]!;
   const s = e.side;
-  const badge = l.badge === null ? null : `${l.badge[0]!.toUpperCase()}${l.badge.slice(1)} Badge`;
+  const badge = l.badge === null ? null : badgeName(l.badge);
   const cams = [badge === null ? overYou('leader', s) : BADGE(s), e.roomy === true ? ROOMY(s) : face('leader', s), twoShot(s)];
   return {
     id: `won_${l.id}`,
-    title: badge ?? `${l.name}, out-held`,
+    title: badge ?? `You beat ${l.name}`,
     size: 'scene',
-    recap: badge === null ? `${l.name} has recorded your win.` : `${l.name} handed you the ${badge}.`,
+    recap: badge !== null ? `You beat ${l.name} and got the ${badge}.` : l.stage === 'elite' ? `You beat ${l.name}. Go on to the next room.` : 'You beat Champion Zeon, and Zeon has something important to tell you.',
     parts: [{
       zoneId: l.zoneId,
       anchor: { kind: 'hall', leagueId: l.id },

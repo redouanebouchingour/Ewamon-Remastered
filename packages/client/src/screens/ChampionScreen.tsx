@@ -34,9 +34,9 @@ export function ChampionScreen() {
   }, []);
   const left = useMemo(() => (progression === null || !isChampion(progression) ? null : whatsLeft({ progression, zoneId, trail, tower, now })), [progression, zoneId, trail, tower, now]);
   return (
-    <Panel title="What is left" eyebrow="Champion of Ewa" subtitle="None of it is in a hurry." onClose={close}>
+    <Panel title="What is left" eyebrow="Champion of Ewa" subtitle="Everything you can still do, now that you are the Champion. There is no hurry." onClose={close}>
       {left === null ? (
-        <EmptyState icon="star" title="First, the title" hint="Beat the Champion in Solenne, and this page begins." />
+        <EmptyState icon="star" title="You are not the Champion yet" hint="Beat the Champion in Solenne first. Then this page shows what you can still do." />
       ) : (
         <div className={s.screen} data-testid="champion">
           <ul className={s.list}>
@@ -55,7 +55,7 @@ export function ChampionScreen() {
               </li>
             ))}
           </ul>
-          {left.done.length > 0 && <p className={s.done}>Behind you: {left.done.join(' · ')}.</p>}
+          {left.done.length > 0 && <p className={s.done}>Done: {left.done.join(' · ')}.</p>}
         </div>
       )}
     </Panel>

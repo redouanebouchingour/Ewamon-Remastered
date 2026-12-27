@@ -96,7 +96,7 @@ export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
       description:
         m === undefined
           ? `Teaches ${id}.`
-          : `Teaches ${id} (${m.type}${m.power > 0 ? `, power ${m.power}` : ''}) to an Ewamon of that type, or any Ewamon if it is Normal. Never used up.`,
+          : `Teaches ${id} (${m.type}${m.power > 0 ? `, power ${m.power}` : ''}) to an Ewamon of the same type. Any Ewamon can learn a Normal move. You can use this TM as often as you like.`,
       slot: 'key',
       fieldVerb: null,
       hooks: [],
@@ -107,7 +107,7 @@ export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
     {
       id: 'old_rod',
       name: 'Old Rod',
-      description: "Maren's grandfather's rod, patched more than once. Cast it from the shore to fish.",
+      description: "Lets you fish: use it at the edge of the water. It belonged to Captain Maren's grandfather.",
       slot: 'key',
       fieldVerb: null,
       hooks: [],
@@ -117,7 +117,7 @@ export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
       // Phase D11: ridden outdoors (not in halls, not on water), toggled with the bike key; sold in Saltmourn
       id: BIKE_ITEM,
       name: 'Bicycle',
-      description: 'A folding harbour bicycle with salt in its chain. Much faster than running; it stays folded indoors and on water.',
+      description: "Takes you around much faster than running. You can't ride it indoors or on water, so you fold it up there.",
       slot: 'key',
       fieldVerb: null,
       hooks: [],
@@ -128,7 +128,7 @@ export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
       id: MAJIN_BAND,
       name: 'Majin Band',
       description:
-        "Sable's field lens on an iron wrist-mount. Below half HP, an Ewamon with a Majin form sees itself being unmade and refuses: once a battle it breaks open into its Majin Form.",
+        "Transforms an Ewamon that has a Majin Form, when it has less than half its HP left. Once per battle. It was Sable's lens from the Office.",
       slot: 'key',
       fieldVerb: null,
       hooks: [],
@@ -138,7 +138,7 @@ export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
       id: TENJIN_BAND,
       name: 'Tenjin Band',
       description:
-        "Wynn's spare Attestor lens, ground into a gold band. At or above half HP, an Ewamon with a Tenjin form sees that it is held: once a battle it ascends into its Tenjin Form.",
+        'Transforms an Ewamon that has a Tenjin Form, while it still has half its HP or more. Once per battle. Wynn made it for you.',
       slot: 'key',
       fieldVerb: null,
       hooks: [],
@@ -162,12 +162,12 @@ const stone = (id: string, name: string, description: string): ConsumableDef => 
 });
 
 export const EVOLUTION_STONES: readonly ConsumableDef[] = [
-  stone('ember_stone', 'Ember Stone', 'A coal that never cools. Some Fire-type Ewamon evolve when they hold it close.'),
-  stone('tide_stone', 'Tide Stone', 'Salt-cold and always damp. Some Water-type Ewamon evolve at its touch.'),
-  stone('storm_stone', 'Storm Stone', 'It crackles when the grid hums. Some Electric-type Ewamon evolve at its touch.'),
-  stone('verdant_stone', 'Verdant Stone', 'A pebble with a leaf grown into it. Some Grass-type Ewamon evolve at its touch.'),
-  stone('moon_stone', 'Moon Stone', 'Pale, and heavier at night. A few Ewamon evolve at its touch.'),
-  stone('dusk_stone', 'Dusk Stone', 'It drinks the light around it. Some Ewamon of the dark evolve at its touch.'),
+  stone('ember_stone', 'Ember Stone', 'Makes some Fire-type Ewamon evolve, like Flampling. It looks like a piece of coal and never cools down.'),
+  stone('tide_stone', 'Tide Stone', 'Makes some Ewamon evolve that live near water, like Mossling. It feels cold and is always a little wet.'),
+  stone('storm_stone', 'Storm Stone', 'Makes some Electric-type Ewamon evolve, like Stormchick. It crackles when you hold it.'),
+  stone('verdant_stone', 'Verdant Stone', "Makes some Grass-type Ewamon evolve, like Seedrift. It's a pebble with a leaf growing out of it."),
+  stone('moon_stone', 'Moon Stone', "Makes a few Ewamon evolve, like Berkest. It's a pale stone that shines a little at night."),
+  stone('dusk_stone', 'Dusk Stone', 'Makes some Ewamon evolve that live in the dark, like Hexroach. The light around this stone is always a bit darker.'),
 ];
 
 // ─── where they are sold ─────────────────────────────────────────────────────

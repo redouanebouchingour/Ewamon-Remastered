@@ -113,7 +113,7 @@ describe('the story', () => {
   it('says the numbers the server uses', () => {
     const said = JSON.stringify([zone('skyrend').npcs, roundTalk('skyrend.astronomer', new Set([F.bells]))]);
     expect(ROUND.keeperMs).toBe(41_000);
-    expect(said).toContain('Forty-one seconds');
+    expect(said).toContain('forty-one seconds');
     expect(ROUND.wickMs).toBe(150_000);
     expect(said).toContain('two and a half minutes');
     expect(ROUND.swingMs).toBe(7000);

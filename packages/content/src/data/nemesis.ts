@@ -65,14 +65,14 @@ export type NemesisScar = (typeof NEMESIS_SCARS)[number];
 
 /** The scar's name and how the creature detail describes it. */
 export const NEMESIS_SCAR_TEXT: Readonly<Record<NemesisScar, { readonly label: string; readonly line: string }>> = Object.freeze({
-  burn: { label: 'Burn scar', line: 'A burn scar runs down its flank.' },
-  frost: { label: 'Frostbitten ear', line: 'One ear is white and stiff with old frostbite.' },
-  lightning: { label: 'Lightning mark', line: 'A forked lightning mark is burned into its hide.' },
-  venom: { label: 'Venom stain', line: 'A dark venom stain never washed out of its fur.' },
-  cracked_horn: { label: 'Cracked horn', line: 'A crack runs through its horn where a blow landed.' },
-  brand: { label: 'Shadow brand', line: 'A cold shadow brand sits where something strange struck it.' },
-  claw_marks: { label: 'Claw marks', line: 'Three healed claw marks cross its back.' },
-  torn_ear: { label: 'Torn ear', line: 'Its ear is torn where it ripped free of an orb.' },
+  burn: { label: 'Burn scar', line: 'It has an old burn scar on its side.' },
+  frost: { label: 'Frostbitten ear', line: 'One of its ears is white and stiff from frostbite.' },
+  lightning: { label: 'Lightning mark', line: 'It has a mark on its body in the shape of a lightning bolt.' },
+  venom: { label: 'Venom stain', line: 'Venom left a dark stain on it that never washed out.' },
+  cracked_horn: { label: 'Cracked horn', line: 'A hard hit left a crack in its horn.' },
+  brand: { label: 'Shadow mark', line: 'It has a dark, cold mark where a strange attack hit it.' },
+  claw_marks: { label: 'Claw marks', line: 'It has three old claw marks on its back.' },
+  torn_ear: { label: 'Torn ear', line: 'It tore its ear when it broke out of an orb.' },
 });
 
 const SCAR_BY_TYPE: Readonly<Record<TypeName, NemesisScar>> = Object.freeze({
@@ -153,15 +153,15 @@ const NAME_TAILS: readonly string[] = Object.freeze(['jaw', 'fang', 'claw', 'maw
 
 /** Titles by how it got away. */
 const TITLES_BY_HOW: Readonly<Record<'ko' | 'breakout', readonly string[]>> = Object.freeze({
-  ko: ['the Unbroken', 'the Merciless', 'the Unbowed', 'the Relentless', 'the Grim'],
-  breakout: ['the Orbless', 'the Unbound', 'the Slippery', 'the Untamed', 'the Unkept'],
+  ko: ['the Unbroken', 'the Merciless', 'the Proud', 'the Relentless', 'the Grim'],
+  breakout: ['the Orb Breaker', 'the Free', 'the Slippery', 'the Untamed', 'the Runaway'],
 });
 
 /** Titles by type. */
 const TITLES_BY_TYPE: Readonly<Record<TypeName, readonly string[]>> = Object.freeze({
   Normal: ['the Stubborn'],
-  Fire: ['the Unburnt', 'the Smouldering'],
-  Water: ['the Tideborn', 'the Drowned'],
+  Fire: ['the Fireproof', 'the Smouldering'],
+  Water: ['the Wave Rider', 'the Drowned'],
   Grass: ['the Overgrown', 'the Thorned'],
   Electric: ['the Crackling', 'the Stormstruck'],
   Ice: ['the Frozen', 'the Pale'],
@@ -171,9 +171,9 @@ const TITLES_BY_TYPE: Readonly<Record<TypeName, readonly string[]>> = Object.fre
   Flying: ['the Windborne', 'the Highflier'],
   Psychic: ['the Knowing', 'the Watcher'],
   Bug: ['the Swarming', 'the Gnawing'],
-  Rock: ['the Unmoved', 'the Cragborn'],
+  Rock: ['the Unmoved', 'the Boulder'],
   Ghost: ['the Restless', 'the Unburied'],
-  Dragon: ['the Wyrmblooded', 'the Ancient'],
+  Dragon: ['the Fierce', 'the Dragonhearted'],
   Steel: ['the Ironclad', 'the Rusted'],
   Fairy: ['the Fickle', 'the Wicked'],
   Dark: ['the Cruel', 'the Nightborn'],
@@ -258,17 +258,17 @@ export interface TauntNames {
 }
 
 /**
- * The line an ambush opens with, from the last fight: "Scarjaw remembers your Pyrekit. It remembers Ember." A higher
+ * The line an ambush opens with, from the last fight: "Remember Scarjaw? It knocked out your Pyrekit with Ember." A higher
  * rank remembers more.
  */
 export function nemesisTaunt(name: string, rank: number, m: NemesisMemory, names: TauntNames): string {
   if (m.how === 'breakout') {
     const orb = names.orb ?? 'orb';
-    if (rank >= 3) return `${name} has slipped away from you ${rank} times. Your ${orb} will not hold it.`;
-    if (rank === 2) return `${name} tore free of your ${orb} on ${names.zone}. It has not forgotten.`;
-    return `${name} remembers your ${orb}. It broke out once. It will again.`;
+    if (rank >= 3) return `${name} has got away from you ${rank} times now. Last time it broke out of your ${orb}. It's back!`;
+    if (rank === 2) return `${name} broke out of your ${orb} on ${names.zone}. Now it's back, and it wants to battle you again!`;
+    return `Remember ${name}? It broke out of your ${orb}. Now it's back, and it wants to battle you again!`;
   }
-  if (rank >= 3) return `${name} has beaten you ${rank} times. It remembers your ${names.foe} best of all.`;
-  if (rank === 2) return `${name} remembers your ${names.foe} falling on ${names.zone}${m.move !== null ? ` to ${m.move}` : ''}. It wants more.`;
-  return m.move !== null ? `${name} remembers your ${names.foe}. It remembers ${m.move}.` : `${name} remembers your ${names.foe}. It remembers how it fell.`;
+  if (rank >= 3) return `${name} has got away from you ${rank} times now. Last time it knocked out your ${names.foe}. It's back!`;
+  if (rank === 2) return `${name} knocked out your ${names.foe} on ${names.zone}${m.move !== null ? ` with ${m.move}` : ''}. Now it's back, and it wants to battle you again!`;
+  return m.move !== null ? `Remember ${name}? It knocked out your ${names.foe} with ${m.move}. Now it's back, and it wants to battle you again!` : `Remember ${name}? It knocked out your ${names.foe}. Now it's back, and it wants to battle you again!`;
 }

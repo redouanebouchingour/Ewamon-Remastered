@@ -419,7 +419,7 @@ describe('a lost battle', () => {
     setBattleActions({ dismissResult: left } as never);
     save(0);
     const a = lose(0);
-    expect(screen.getByTestId('battleresult-healer').textContent).toBe('You wake in Mirevale with your team on its feet. It costs nothing.');
+    expect(screen.getByTestId('battleresult-healer').textContent).toBe('You wake up in Mirevale, and your team is healed. It costs nothing.');
     const go = screen.getByRole('button', { name: 'Rest in Mirevale' });
     // the keyboard starts on the way out, not on "Why did I lose?"
     expect(document.activeElement).toBe(go);

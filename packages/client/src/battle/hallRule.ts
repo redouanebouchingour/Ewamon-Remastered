@@ -53,7 +53,7 @@ export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): 
     }
     case 'forge': {
       const sun = st.field.weather.kind === 'sun';
-      return sun ? out(r.heat, r.heat, `Flaring: ${turns(st.field.weather.turns)} left`, true) : out(r.heat, h.clock, h.clock === 0 ? 'Cold' : `Heat ${h.clock} of ${r.heat}`);
+      return sun ? out(r.heat, r.heat, `Very hot: ${turns(st.field.weather.turns)} left`, true) : out(r.heat, h.clock, h.clock === 0 ? 'Cold' : `Heat ${h.clock} of ${r.heat}`);
     }
     case 'tide': {
       const high = h.marks[0] === 1;
@@ -73,28 +73,28 @@ export function hallGauge(st: BattleState, seat: 0 | 1, content: ContentIndex): 
     }
     case 'anvil': {
       const def = (side: 0 | 1): number => Math.max(0, Math.min(r.cap, st.sides[side].party[st.sides[side].active]?.stages.def ?? 0));
-      return out(r.cap, def(seat), `Your temper +${def(seat)}, theirs +${def(far)}`, def(seat) >= r.cap);
+      return out(r.cap, def(seat), `Your Defense +${def(seat)}, theirs +${def(far)}`, def(seat) >= r.cap);
     }
     case 'wind': {
       const mine = h.marks[0] === seat;
-      return out(r.every, r.every - h.clock, `Behind ${mine ? 'you' : 'them'} for ${turns(r.every - h.clock)}`, mine);
+      return out(r.every, r.every - h.clock, `With ${mine ? 'you' : 'them'} for ${turns(r.every - h.clock)}`, mine);
     }
     case 'ledger': {
       const line = h.last[seat];
-      return out(0, 0, line === null ? 'Nothing written yet' : `Your last line: ${line}`);
+      return out(0, 0, line === null ? 'No move used yet' : `Your last move: ${line}`);
     }
     case 'count': {
       const lost = (side: 0 | 1): number => st.sides[side].party.filter((b) => b.creature.hp <= 0).length;
       const [m, t] = [lost(seat), lost(far)];
-      return out(0, 0, m === t ? `Even: ${m} lost each` : m > t ? `You lost ${m}, they lost ${t}: yours mend` : `They lost ${t}, you lost ${m}: theirs mend`, m > t);
+      return out(0, 0, m === t ? `Even: ${m} lost each` : m > t ? `You lost ${m}, they lost ${t}: yours heals` : `They lost ${t}, you lost ${m}: theirs heals`, m > t);
     }
     case 'echo': {
       const next = readAloud(st, seat, content);
-      const ring = h.last[0] === null ? 'Silent' : `Rings ${h.last[0]}`;
+      const ring = h.last[0] === null ? 'No hit yet' : `Last hit: ${h.last[0]}`;
       return out(0, 0, next === null ? ring : `${ring}. ${tower ? 'Their' : 'Her'} next: ${next}`);
     }
     case 'hold':
-      return out(0, 0, `${h.marks[seat] === 1 ? 'You have held' : 'You can still hold'}, ${h.marks[far] === 1 ? 'he has held' : 'so can he'}`, h.marks[seat] === 0);
+      return out(0, 0, `${h.marks[seat] === 1 ? 'You have used it' : 'You can still use it'}, ${h.marks[far] === 1 ? 'they have used it' : 'they can still use it'}`, h.marks[seat] === 0);
   }
 }
 
@@ -109,29 +109,29 @@ type HallEvent = Extract<BattleEvent, { t: 'hall' }>;
 export function hallLine(e: HallEvent, who: string, mine: boolean): string | null {
   switch (e.rule) {
     case 'roots':
-      return e.cue === 'open' ? 'The grove stirs under the ring.' : e.cue === 'on' ? `${who} is rooted: it mends while it stays.` : e.cue === 'off' ? `${who}’s roots burned away!` : null;
+      return e.cue === 'open' ? 'Roots start to grow under the ring.' : e.cue === 'on' ? `${who} is rooted: it heals a little every turn while it stays in.` : e.cue === 'off' ? `${who}’s roots burned away!` : null;
     case 'forge':
-      return e.cue === 'open' ? 'The forge is waiting for fire.' : e.cue === 'on' ? 'The forge flares!' : e.cue === 'off' ? `${who} put the forge out!` : e.cue === 'step' && e.n > 0 ? `The forge runs hotter: ${e.n}.` : null;
+      return e.cue === 'open' ? 'The forge is cold. Fire moves heat it up.' : e.cue === 'on' ? 'The forge is burning hot! Harsh sun!' : e.cue === 'off' ? `${who} put the forge out!` : e.cue === 'step' && e.n > 0 ? `The forge gets hotter: ${e.n}.` : null;
     case 'tide':
-      return e.cue === 'open' ? 'The tide is out.' : e.cue === 'on' ? 'The tide comes in!' : e.cue === 'off' ? 'The tide goes out.' : e.n === 1 ? 'The water is turning.' : null;
+      return e.cue === 'open' ? 'The water is out. It comes back in a few turns.' : e.cue === 'on' ? 'The water comes in! Water moves are stronger now.' : e.cue === 'off' ? 'The water goes out again.' : e.n === 1 ? 'The water is coming closer.' : null;
     case 'coils':
-      return e.cue === 'open' ? 'The first coil lights.' : e.cue === 'on' ? 'All three coils are charged! The first to land a hit takes it.' : e.cue === 'hit' ? `The whole grid goes to ${who}!` : null;
+      return e.cue === 'open' ? 'The first coil lights.' : e.cue === 'on' ? 'All three coils are charged! The first hit is much stronger.' : e.cue === 'hit' ? `${who} used all that power!` : null;
     case 'wall':
-      return e.cue === 'open' ? 'A wall stands before each side.' : e.cue === 'hit' && e.n === 0 ? `${mine ? 'Your' : 'Their'} wall comes down!` : null;
+      return e.cue === 'open' ? 'Both sides stand behind a stone wall.' : e.cue === 'hit' && e.n === 0 ? `${mine ? 'Your' : 'Their'} wall comes down!` : null;
     case 'dark':
       return e.cue === 'on' ? 'The lights go out!' : e.cue === 'off' ? (e.who === null ? 'The candles light again.' : `${who} lit the candles!`) : null;
     case 'anvil':
-      return e.cue === 'open' ? 'The anvil is hot.' : e.cue === 'hit' ? `${who} took it and stood!` : null;
+      return e.cue === 'open' ? 'Whoever takes a hit here and stays standing gets a better Defense.' : e.cue === 'hit' ? `${who} took the hit and got tougher!` : null;
     case 'wind':
-      return e.cue === 'open' ? 'The wind stands behind the challenger.' : e.cue === 'on' ? `The wind swings round behind ${mine ? 'you' : 'them'}!` : null;
+      return e.cue === 'open' ? 'The wind makes the challenger faster.' : e.cue === 'on' ? `The wind turns! Now it makes ${mine ? 'you' : 'them'} faster.` : null;
     case 'ledger':
-      return e.cue === 'open' ? 'The ledger lies open.' : e.cue === 'hit' ? 'Written before: struck through!' : null;
+      return e.cue === 'open' ? 'Do not use the same move twice in a row here.' : e.cue === 'hit' ? 'The same move twice in a row! It does less damage.' : null;
     case 'count':
-      return e.cue === 'open' ? 'The count begins.' : e.cue === 'hit' ? `${mine ? 'Yours' : 'Theirs'} are fewer, and mend.` : null;
+      return e.cue === 'open' ? 'The side with fewer Ewamon left heals a little every turn.' : e.cue === 'hit' ? `${mine ? 'You have' : 'They have'} fewer Ewamon left, so ${mine ? 'yours' : 'theirs'} heals a little.` : null;
     case 'echo':
-      return e.cue === 'open' ? 'The room is listening.' : e.cue === 'hit' ? 'Said twice, it rings louder!' : null;
+      return e.cue === 'open' ? 'A second hit of the same type is stronger in here.' : e.cue === 'hit' ? 'The same type twice! It hits harder!' : null;
     case 'hold':
-      return e.cue === 'open' ? 'Only what is held is left.' : e.cue === 'hit' ? `${who} holds on!` : null;
+      return e.cue === 'open' ? 'The last Ewamon of each side can survive one hit with 1 HP.' : e.cue === 'hit' ? `${who} holds on!` : null;
   }
 }
 

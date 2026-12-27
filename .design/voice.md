@@ -1,92 +1,135 @@
 # How Ewamon talks
 
-Read this before you write a line a player will see. It is short on purpose. The facts (plot, numbers, who knows what) are in
-`story-bible.md`, sections 4, 9 and 10; where the two disagree about a fact, the story bible wins. Here is only how it sounds.
+Read this before you write a line a player will see. The facts (plot, numbers, who knows what) are in `story-bible.md`; how it sounds is here, and where the
+bible quotes a line that is worded differently, this file and the content win.
 
-## The one idea
+Rewritten on 2026-12-27. The guide before this one asked for lines somebody "would repeat to a friend". The result was that everybody spoke in riddles and no
+player could say what was going on. So:
 
-The world is forgetting, and people keep hold of it by being exact. So nobody in Ewa is vague. They say "two-thirds", "the third
-pylon", "a bowl of turnip soup". A line is good when it holds one thing you could point at. A line is very good when somebody
-would repeat it to a friend.
+## The one rule
+
+**Say what is happening, in plain words. Then be a person.**
+
+A twelve-year-old who plays in their second language understands every line the first time, without having read the one before it. Character comes on top of
+that, never in its place. If a line is clever and unclear, it is wrong. If it is plain and a little dull, it is fine.
 
 Three questions for every line:
 
-1. **Could anybody else have said it?** Then it is not finished.
-2. **What can the player see, count or do because of it?** Nothing: cut it.
-3. **Does it stop in time?** The last sentence is often the one explaining the joke. Take it off and read again.
+1. **Would a real person say this out loud, to a stranger, today?** If it sounds like a quote, write it again.
+2. **What does the player know after it?** Something about the story, the place, a creature, the game or this person. Nothing: replace it.
+3. **Is every "it", "they", "that" and "the thing" clear by itself?** If not, use the name.
 
-## Habits to watch
+## Do
 
-These are fine once. The game had them on every street corner. Spread them out: not twice in one town, never twice on one person.
+- Ordinary sentences with a subject and a verb. "Our wells dried up last year." Not: "Wells. Dry. Since last year."
+- Name the thing first, then react to it. "The Office took the Ewamon from our hedge. I hate it."
+- Say why. "Come at night, because Snapling only comes out after dark."
+- Say what to do next, with a place or a name in it, whenever there is something to do.
+- Let people be happy, angry, scared, proud or sorry, and say so. "I'm scared." "Thank you!" "I'm sorry." Exclamation marks are fine where somebody would shout.
+- Jokes are welcome when they are really jokes, and when the line is still clear without them.
+- Townspeople may help: what lives nearby, what a type is weak to, where the healer is, what to bring. It has to be true.
 
-- "It isn't X. It's Y." Say what it is and let the reader do the rest.
-- "Both are true." That is the argument of the whole story. It belongs to the memorial in Cinderhold and to Petra. Nobody else gets it.
-- Three short nouns in a row for rhythm. Two will do, or five if somebody is packing.
-- The echo: "Twice I've seen one. Twice." Beautiful the first time.
-- "Thirty years I have ..." Old people also have knees, neighbours and lunch.
-- "Don't tell anyone." Two people in the whole game may say it.
-- "They say", "it is said", "legend has it". Who says? Name them, or make it a fact.
-- Words that only sound big: ancient, mysterious, powerful, majestic, incredible, unleash, embark, delve, realm, journey, tapestry, testament.
+## Don't
+
+- Riddles, hints, "you'll see", "you know what I mean", "that's the point".
+- A closing sentence that sounds deep. Stop one sentence earlier.
+- "It isn't X. It's Y." Broken-off fragments. The same word three times. Three nouns in a row for rhythm.
+- Things that talk or want: "the stone says", "the sky answered you", "the lamp sulks".
+- Numbers nobody needs. One is enough, and only when it matters.
+- Everybody being dry and wry. Most people are friendly and direct.
+- "Don't tell anyone", "they say", "legend has it", ancient, mysterious, destiny, realm, embark, journey.
 - The long dash (U+2014). Not anywhere, not even in a comment. Use a comma, a colon, a full stop or a middle dot.
+
+## The words we use
+
+The story had its own language. It is gone. Ids, flags, file names and code keep their old names; what a player reads does not.
+
+| Not any more | Say |
+|---|---|
+| Attestor, the device | **Dex** ("your Dex", "Wynn's Dex"). Wynn made twelve; yours is the twelfth. |
+| to witness, a witnessing | **catch**, caught |
+| recollection | **Ewamon**, or "a memory" where somebody explains what an Ewamon is |
+| Seam | **nest**: a place where many wild Ewamon appear |
+| settled, closed, drawn on, drawn against, spent, unsaid | the Office **took** the Ewamon there and **turned them into** something; the place **went grey** |
+| provisioned | "the Office made it", "paid for with Ewamon" |
+| held, holder, second holder, out-hold | **remembered**, "saved in your Dex", beat |
+| thinning | **fading** |
+| the Provision, Assessor, Bursar, Comptroller | **the Office** and "the people from the Office". Titles stay on name plates; whoever has one also says what they do: "I run the Office", "I keep the books". |
+| the ledger, draw column | **the Office's book**: what they bought, and what it cost |
+| assay, tenure, register, notation, stock | leave out |
+| Permanence Provision | **Varn's plan** |
+
+## The story in ten sentences
+
+Every line in the game has to fit these, and the player hears each of them said straight.
+
+1. The world is made of memories, and Ewamon are memories that came alive. What is remembered stays; what is forgotten fades.
+2. The world is slowly fading: colours go, and people forget words, names and their own work.
+3. Forty-one years ago nothing grew. 4,100 people starved. That was the Grey Year.
+4. The Office of Provision found a way to stop hunger: it takes wild Ewamon and turns them into what a town needs: grain, a harbour, medicine.
+5. The price: the place they were taken from goes grey, and the people there start to forget. The world fades faster because of it.
+6. The Office does not hide this. It is all in its book, but nobody except you can read the page with the costs. It thinks it is doing good, and it does feed people.
+7. An Ewamon that is saved in your Dex cannot be forgotten. With enough of them a grey place can be brought back. That is why Wynn wants you to catch them all.
+8. Sable, your rival, works for the Office because it gives their sick brother Teo a hospital bed. Sable quits after seeing what it costs.
+9. Varn, who runs the Office, wants to use up the world's true name, so the world can never fade again. But then nobody would remember anything or anyone.
+10. Champion Zeon knows that name. Beat Zeon and you hear it too, your Dex saves it, and Varn can no longer take it. The Office stays, but from now on it has to check what it takes.
+
+**From when it may be said:** 1 and 2 in the opening. 3, 4 and 5 on Ash Route, right after the first badge. Before that people only say "the light is getting
+greyer and nobody knows why" and that the Office feeds towns. That the player's own Mire Route paid for Marrowdig: after the fifth badge. 9 after the eighth.
 
 ## The people
 
-| Who | How they talk | Never |
-|---|---|---|
-| **Prof. Wynn** | Short. Gives you a fact, then a job. Gets technical when she is nervous. Admits a mistake in the same tone as a measurement. She worked for the Office for twelve years and says so. | "destiny", "chosen", a compliment without a number in it. She is a woman of sixty-one; nobody calls her "he". |
-| **Sable** | Clipped. Starts with "Right", "Fine" or "No". Jokes to stop you asking. Money and Teo are said plainly. After the Observatory: fewer jokes, shorter still. Sable is "they". | "sorry", a speech, a feeling with its name on it. |
-| **Mira Thornwell** | Measures everything. Kind, practical, no small talk. Roots, light, noon. | A guess dressed up as a fact. |
-| **Karn Emberlitt** | Warm, loud, generous. Thanks people. Forge words. | An insult to the Office. After he has read the ledger: a verdict on it. |
-| **Captain Maren** | Dry. Short sentences with a sting in the last word: "Same rules. Wetter." | An exclamation mark. |
-| **Zia Volt** | Fast. Percentages. Interrupts herself. | "about". She has the number. |
-| **Petra Stonewright** | Blunt, slow, heavy. Asks you to do something with your hands. | Pity, for herself or her sixty-one. |
-| **Nyx Hollow** | Gentle. Makes you sit down first. Unsure whether what she hears is real, very sure what it said. She is "she". | A prediction. She hears, she does not foresee. |
-| **Marshal Rell** | Orders. No contractions when he is on duty. Proud of a door. | "maybe". |
-| **Sylvane** | Calm, formal, second person. Judges, and tells you how. | Hurry. |
-| **Veil, Aurelia, Kirei** | One sentence, then the number. Veil reads, Aurelia counts, Kirei compares. | Small talk. Contractions are rare. |
-| **Zeon** | Fifty and unshowy. Talks like someone who has had this room to himself for nineteen years and is glad of company. | A title. |
-| **Comptroller Varn** | Whole sentences, polite, no feelings named. The best argument in the room. Reads her own name off a card and does not hide it. | A raised voice, a threat, a lie. |
-| **Bursar Quill** | Exact to the point of kindness. Loves a well-kept page. | Rounding. |
-| **Assessor Reeve** | Courteous, a little funny about procedure. | Sarcasm. |
-| **Assessor Hollis** | Believes it. States his argument once and stands behind it. | A trick. |
-| **Tam Ossory** | Loses the noun, not the job. | Being a joke. |
+Everybody is clear. This is how they differ.
 
-**The Office** talks in complete sentences and says "provisioned", "drawn against", "settled". It never lies and never raises its voice.
-**Tablets** start with a fact and may end on a thought. One thought.
-**Echoes in the Dreamrift** say ordinary things slightly out of order. Strange, never scary.
+| Who | How they are |
+|---|---|
+| **Prof. Wynn** (61, she) | Friendly, quick, worried. Explains well. Worked for the Office for twelve years, is ashamed of it and says so. |
+| **Sable** (18, they) | Your friend and rival. Teases, brags, gets angry when it is about Teo. Honest after the Observatory. |
+| **Mira Thornwell** (she) | Kind and practical. Loves her trees. |
+| **Karn Emberlitt** (he) | Loud, warm, generous. Grateful to the Office, until he learns the price. |
+| **Captain Maren** (he) | Dry and calm, a sailor. Likes you, and says so in few words. |
+| **Zia Volt** (she) | Fast, excited, numbers. |
+| **Petra Stonewright** (she) | Blunt and honest. Loves her miners. |
+| **Nyx Hollow** (she) | Gentle, a little spooky, caring. |
+| **Marshal Rell** (he) | Strict, formal, brave. No contractions on duty. |
+| **Sylvane** (he, old) | Calm and formal. A teacher. |
+| **Veil, Aurelia, Kirei** | Serious record keepers. Short, clear, respectful. |
+| **Zeon** (50) | Relaxed and warm. Glad somebody finally got this far. |
+| **Varn** (58, she) | Polite, tired, sure of herself. Wants to save people. Forgets her own name and carries a card with it. Never shouts, never lies. |
+| **Quill** (he) | Precise and polite. Feels guilty and writes everything down because of it. |
+| **Reeve** (she) | Friendly, professional, a bit funny. |
+| **Hollis** (he) | Believes in the Office. Fair. |
+| **Tam Ossory** (he) | An old electrician who is losing his words. The one person whose sentences may break off, and the player is told why. |
 
 ## A scene
 
-A player hears a scene once, at the speed of somebody talking, while looking at faces. So:
+A player hears a scene once, at the speed of somebody talking. So every scene says: who this is, what is happening, why it matters, and what to do next.
 
-- **One thought per line.** If a line needs a second reading, it is two lines, or one of them can go.
-- **The thing first, then its name.** "This is my grandfather's chart." "I keep the book. My name is Quill." Never two new names in one line,
-  and never a "they" or a "these" without its noun close by.
-- **One plain sentence that says what is at stake.** "If the gate falls, this town goes grey, like your road." Nobody may leave a scene
-  unable to say what was asked of them.
-- **Nobody says it twice.** What a person says in the box after a scene is new: their feet, their tea, the next job.
-
-The measure is the last scene, at the Rift.
+- One thought per line, at most 140 characters. Never two new names in one line.
+- Feelings are said as well as played.
+- The recap is what you would tell a friend who missed it: two or three plain sentences, the last one is what to do.
 
 ## The people in the street
 
-They know their trade, their knees and their neighbours. They do not know the plot. Contractions, concrete nouns, one joke, and the
-joke is about something real: a broom, a bench, a turnip. They like you well enough. They have things to do. Under 140 characters.
-What they say about the world is true. If the shopkeeper says it rains sideways, it rains sideways.
+One or two short, friendly sentences, under 140 characters. They talk about their work, their Ewamon, the town, the weather, or give a tip. The player should
+know from the words alone what this person does. A trainer before a fight says one plain line about themselves or their team.
 
-Bark by a trainer before a fight: one line, about them, not about "your skills".
+## Quests and signs
+
+- **Quest summary**: what to do, where, and whom to go back to. "Catch three Ewamon on Mire Route, then go back to Hessa." A reason may follow in one sentence.
+- **What the giver says**: asks for it, and says why. When it is done: thank you, and what it changed.
+- **Signs and tablets**: a title that says what the thing is, then the facts in plain sentences. Who made it, what happened here, why it matters.
 
 ## The Dex
 
-A field guide by people who went and looked. You should want to turn the page.
+A field guide by people who went and looked. You should want to turn the page. A Dex page may be written with more colour than somebody talks, but the words of
+the table above count here too.
 
 - **One thing you would see**, then **one turn**: what it costs, who found out, what the neighbours do about it. Two or three sentences,
   at most 240 characters.
 - Written from close by. "It bites anchors" beats "it is known for its powerful jaws".
 - A family tells one story in two or three parts. Each part also works alone.
 - Creatures and people know each other: the lamp-man, the pit cook, Odd Pell and the tide are allowed in.
-- Some pages are in the Wardens' hand: "Grass filed under Fairy", "the Held remembers". About one page in eight, and every legendary.
-  More than that and it stops being special.
 - No stats, no levels, no "the evolved form of". No "said to". No exclamation mark.
 
 ## Moves, abilities, items
@@ -112,14 +155,13 @@ Short, concrete, warm. The game is a friend who knows the way.
 - "Ewamon" is singular and plural. "Dex" has a capital. "wild Ewamon", "creature" and "partner" are all fine; "monster" and "mon" are not.
 - Attack, Defense, Speed: written out. British spelling (colour, harbour, armour, favour), except in the names of the game's own
   things: Defense and Honor.
-- Three counts, three words, never mixed. **Witness** is to catch: every catch counts, two of a kind are two (the quests). **On record**
-  or recorded is a species you have caught at least once. **Met** is a species you have seen, caught or not (the head of the Dex).
+- Two counts, two words, never mixed. **Caught**: when a quest says "Catch 20 Ewamon" every catch counts, two of a kind are two; when it is about kinds, say
+  "different Ewamon". **Seen** is a species you have met, caught or not.
 - HP, PP and Lv stay as they are.
-- A kind of Ewamon has a capital in the interface and the Dex ("Catch a Seedrift") and none when somebody talks about it the way you
-  talk about a fox ("seedrift by day, snapling after dark"). The ledger writes it small too.
+- A kind of Ewamon always has a capital, also when somebody says it out loud ("Seedrift by day, Snapling after dark"). In lower case a new player takes it for an
+  ordinary word they do not know.
 - An apostrophe in a name of ours is fine, a trademark sign or an emoji never is.
 
 ## Checking a line
 
-Say it aloud. If you would not say it across a table, write it again. Then count: a story line is at most 140 characters where the
-bible asks it, a townsperson at most 140, a Dex page at most 240, a button at most three words.
+Say it aloud to somebody who does not know the game. If they ask "what do you mean?", write it again.

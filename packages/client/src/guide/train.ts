@@ -57,9 +57,9 @@ export const callName = (name: string): string => name.replace(/^(\w+ )?(Warden|
 export function hallWord(leagueId: string | null, type: TypeName): string {
   const hall = leagueId === null ? null : (leagueHall(leagueId)?.hall ?? null);
   if (hall === null || hall.phases !== undefined) return '';
-  if (hall.rule.kind === 'roots' && type === 'Fire') return ' and burn the roots off';
-  if (hall.rule.kind === 'forge' && type === 'Water') return ' and cool the forge';
-  if (hall.rule.kind === 'dark' && (type === 'Fire' || type === 'Electric' || type === 'Fairy' || type === 'Cosmic')) return ' and bring the light back';
+  if (hall.rule.kind === 'roots' && type === 'Fire') return ', and they burn the roots away';
+  if (hall.rule.kind === 'forge' && type === 'Water') return ', and they cool the forge down';
+  if (hall.rule.kind === 'dark' && (type === 'Fire' || type === 'Electric' || type === 'Fairy' || type === 'Cosmic')) return ', and they bring the light back';
   return '';
 }
 
@@ -69,23 +69,23 @@ const inLine = (zoneId: ZoneId): string => zoneName(zoneId).replace(/^The /, 'th
 /** The levels a grown one's team can still lack: `LESSON_LEVELS` less the guide's own gap. */
 const MORE = ['', 'One more level', 'Two more levels'] as const;
 
-/** "A wild Mudbub in the grass of Ash Route has one: its Ground moves hit 4 of the 6 hard." After a line that said nobody has an answer. */
+/** "A wild Mudbub in the grass of Ash Route can help: its Ground moves are strong against 4 of the 6." After a line that said nobody is strong against them. */
 function wildLine(l: Lesson, more: string): string {
   const w = l.wild!;
-  return `A wild ${speciesName(w.species)} in the grass of ${inLine(w.zoneId)}${HOUR[w.time]} has one: its ${l.type} moves hit ${l.hits === l.of ? 'every one of them' : `${l.hits} of the ${l.of}`} hard${more}.`;
+  return `A wild ${speciesName(w.species)} in the grass of ${inLine(w.zoneId)}${HOUR[w.time]} can help: its ${l.type} moves are strong against ${l.hits === l.of ? 'every one of them' : `${l.hits} of the ${l.of}`}${more}.`;
 }
 
-/** Who of the player's own answers the team: "Rambull's Ground moves hit 4 of Veil's 6 hard, but it is only Lv 52. Ascent Route is the place to grow." */
+/** Who of the player's own answers the team: "Rambull's Ground moves are strong against 4 of Veil's 6, but it is only Lv 52. Ascent Route is a good place to train." */
 function ownLine(l: Lesson, who: string, more: string, grow: ZoneId | null, missing: number): string {
   const { creature, inBox } = l.own!;
   const name = displayName(creature);
-  const hit = `${l.type} moves hit ${l.hits === l.of ? `all ${l.of} of ${who}'s team` : `${l.hits} of ${who}'s ${l.of}`} hard${more}`;
+  const hit = `${l.type} moves are strong against ${l.hits === l.of ? `all ${l.of} of ${who}'s team` : `${l.hits} of ${who}'s ${l.of}`}${more}`;
   if (!grown(l)) {
     return inBox
-      ? `${name} in your Box is only Lv ${creature.level}, but its ${hit}. ${grow === null ? 'Take it along.' : `Take it along: ${inLine(grow)} is the place to grow.`}`
-      : `${name}'s ${hit}, but it is only Lv ${creature.level}.${grow === null ? '' : ` ${zoneName(grow)} is the place to grow.`}`;
+      ? `${name} in your Box is only Lv ${creature.level}, but its ${hit}. ${grow === null ? 'Put it in your party.' : `Put it in your party: ${inLine(grow)} is a good place to train.`}`
+      : `${name}'s ${hit}, but it is only Lv ${creature.level}.${grow === null ? '' : ` ${zoneName(grow)} is a good place to train.`}`;
   }
-  if (inBox) return `${name} waits in your Box at Lv ${creature.level}, and its ${hit}. Take it along and send it out first.`;
+  if (inBox) return `${name} is in your Box at Lv ${creature.level}, and its ${hit}. Put it in your party and send it out first.`;
   const levels = MORE[missing];
   return `${name}'s ${hit}: send it out first.${levels === undefined || levels === '' || grow === null ? '' : ` ${levels} in the grass of ${inLine(grow)}, and you are ready.`}`;
 }
@@ -128,11 +128,11 @@ export function adviceFor(f: Fight): Advice | null {
   const more = hallWord(f.leagueId, l.type);
   if (l.own === null) {
     const wild = wildLine(l, more);
-    return { line: `None of yours has an answer to ${who}'s team. ${wild}`, wild, zoneId: l.wild!.zoneId };
+    return { line: `None of your Ewamon is strong against ${who}'s team. ${wild}`, wild, zoneId: l.wild!.zoneId };
   }
   const stay = grown(l) ? null : stayTo(f, l.own.creature);
   if (stay !== null) {
-    const line = `${ownLine(l, who, more, null, 0).replace(/ Take it along\.$/, '')} ${DAYCARE.keeper} in ${zoneName(DAYCARE.zoneId)} takes it up to Lv ${stay} while you do something else.`;
+    const line = `${ownLine(l, who, more, null, 0).replace(/ Put it in your party\.$/, '')} ${DAYCARE.keeper} in ${zoneName(DAYCARE.zoneId)} can train it up to Lv ${stay} while you do something else.`;
     return { line, wild: null, zoneId: DAYCARE.zoneId, daycare: true };
   }
   const zoneId = !grown(l) || f.missing > 0 ? f.grow(l.own.creature.level) : null;

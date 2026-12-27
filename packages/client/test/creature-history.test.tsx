@@ -69,8 +69,8 @@ describe('creature history', () => {
   it('an older creature says nothing was recorded; a failed load says so', async () => {
     stub(200, { originalTrainer: null, events: [] });
     render(<CreatureHistory creatureId={CID} />);
-    await waitFor(() => expect(screen.getByText('Not recorded')).toBeTruthy());
-    expect(screen.getByText(/older than the history/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Not known')).toBeTruthy());
+    expect(screen.getByText(/before we kept a history/)).toBeTruthy();
     cleanup();
     __resetHistoryCacheForTests();
     stub(404, { code: 'notFound' });

@@ -33,29 +33,29 @@ describe('the next gym', () => {
   it('names who in the party answers it, and what that one still lacks', () => {
     const o = zia([mon('glimfin', 21), mon('mudbub', 16, ['Mud Shot'], 'Moss')]);
     expect(o).toMatchObject({ id: 'train:volt_gym', count: { value: 21, target: 22 }, place: { label: 'Tall grass' } });
-    expect(o.why).toMatch(/^Moss's Ground moves hit all 4 of Zia's team hard, but it is only Lv 16\. .+ is the place to grow\.$/);
-    expect(zia([mon('mudbub', 21, ['Mud Shot'])]).why).toMatch(/^Mudbub's Ground moves .+ hard: send it out first\. One more level in the grass of .+, and you are ready\.$/);
+    expect(o.why).toMatch(/^Moss's Ground moves are strong against all 4 of Zia's team, but it is only Lv 16\. .+ is a good place to train\.$/);
+    expect(zia([mon('mudbub', 21, ['Mud Shot'])]).why).toMatch(/^Mudbub's Ground moves are strong against .+: send it out first\. One more level in the grass of .+, and you are ready\.$/);
   });
 
   it('knows who waits in the box: one who is ready goes before one who walks along and is not', () => {
     const box = [mon('mudbub', 24, ['Mud Shot'], 'Box')];
-    expect(zia([mon('glimfin', 20)], box).why).toBe("Box waits in your Box at Lv 24, and its Ground moves hit all 4 of Zia's team hard. Take it along and send it out first.");
-    expect(zia([mon('glimfin', 20), mon('mudbub', 9, ['Mud Shot'])], box).why).toContain('Box waits in your Box');
+    expect(zia([mon('glimfin', 20)], box).why).toBe("Box is in your Box at Lv 24, and its Ground moves are strong against all 4 of Zia's team. Put it in your party and send it out first.");
+    expect(zia([mon('glimfin', 20), mon('mudbub', 9, ['Mud Shot'])], box).why).toContain('Box is in your Box');
     expect(zia([mon('glimfin', 20)], [mon('mudbub', 14, ['Mud Shot'])]).why).toContain('Mudbub in your Box is only Lv 14, but its Ground moves');
   });
 
   it('says so when nobody has the type, high enough or not, and still leads to the leader when they are', () => {
     const low = zia([mon('glimfin', 18)]);
-    expect(low.why).toMatch(/^None of yours has an answer to Zia's team\. A wild .+ in the grass of .+ has one: its Ground moves hit every one of them hard\.$/);
+    expect(low.why).toMatch(/^None of your Ewamon is strong against Zia's team\. A wild .+ in the grass of .+ can help: its Ground moves are strong against every one of them\.$/);
     const fit = zia([mon('glimfin', 25)]);
     expect(fit).toMatchObject({ id: 'gym:volt_gym', place: { zoneId: 'stormrook' } });
-    expect(fit.why).toMatch(/strongest Lv 25, and none of yours has an answer\. A wild /);
-    expect(zia([mon('mudbub', 25, ['Mud Shot'])]).why).toContain('Keep your hands off the railing. Badge 4 of 8.');
+    expect(fit.why).toMatch(/strongest Lv 25, and none of your Ewamon is strong against it\. A wild /);
+    expect(zia([mon('mudbub', 25, ['Mud Shot'])]).why).toContain('Every third turn, the first hit in her hall is much stronger. Badge 4 of 8.');
   });
 
   it('speaks of the hall only where the type does something to it', () => {
-    expect(hallWord('verdant_gym', 'Fire')).toBe(' and burn the roots off');
-    expect(hallWord('phantom_gym', 'Fairy')).toBe(' and bring the light back');
+    expect(hallWord('verdant_gym', 'Fire')).toBe(', and they burn the roots away');
+    expect(hallWord('phantom_gym', 'Fairy')).toBe(', and they bring the light back');
     expect(hallWord('phantom_gym', 'Dark')).toBe('');
     // his room takes the rule of whoever he has out
     expect(hallWord('zeon', 'Fire')).toBe('');
@@ -68,7 +68,7 @@ describe('the hall and the Champion\'s road', () => {
 
   it('before a Warden: who goes in first; worn out from the last one the nurse comes first', () => {
     const wolf = mon('hollowolf', 55, ['Crunch']);
-    expect(say(charged, 8, [wolf]).why).toMatch(/^Ghost type, strongest Lv 54, fight 1 of 4\. Hollowolf's Dark moves hit \d of Veil's 4 hard: send it out first\.$/);
+    expect(say(charged, 8, [wolf]).why).toMatch(/^Ghost type, strongest Lv 54, fight 1 of 4\. Hollowolf's Dark moves are strong against \d of Veil's 4: send it out first\.$/);
     expect(say(charged, 8, [{ ...wolf, hp: Math.floor(wolf.hp / 2) }], [], 'celestial_spire').why).toContain('The nurse stands by the door');
     // nobody is sent into the Rift before the story has been there
     expect(say(charged, 8, [mon('glimfin', 48)]).place!.zoneId).not.toBe('the_rift');
@@ -78,11 +78,11 @@ describe('the hall and the Champion\'s road', () => {
     const veil = CHALLENGES.find((c) => c.id === 'leader:veil')!;
     const low = say(road('leader:veil'), 8, [mon('glimfin', 60), mon('hollowolf', 52, ['Crunch'])]);
     expect(low).toMatchObject({ id: 'road:train:leader:veil', title: 'Train for Warden Veil', count: { value: 60, target: veil.level - 3 } });
-    expect(low.why).toMatch(/^Hollowolf's Dark moves hit \d of Veil's 6 hard, but it is only Lv 52\. .+ is the place to grow\.$/);
+    expect(low.why).toMatch(/^Hollowolf's Dark moves are strong against \d of Veil's 6, but it is only Lv 52\. .+ is a good place to train\.$/);
     expect(low.place!.zoneId).not.toBe('solenne');
     const fit = say(road('leader:veil'), 8, [mon('hollowolf', veil.level, ['Crunch'])]);
     expect(fit).toMatchObject({ id: 'road:leader:veil', place: { zoneId: 'solenne' } });
-    expect(fit.why).toContain(`six up to Lv ${veil.level}. Hollowolf's Dark moves`);
+    expect(fit.why).toContain(`6 Ewamon up to Lv ${veil.level}. Hollowolf's Dark moves`);
   });
 
   it('after the title somebody far behind is taken to Nan Hob, when she has room and there is money for it', () => {
@@ -90,9 +90,9 @@ describe('the hall and the Champion\'s road', () => {
     const ask = (money: number, guests: number): Objective =>
       objectiveFor({ progression: { badges: [...BADGE_ORDER], flags: road('leader:veil'), quests: {}, questsClaimed: [] } as unknown as Progression, inventory: { party, box: [], money }, tracked: null, zoneId: 'mirevale', step: null, guests })!;
     expect(ask(9000, 0)).toMatchObject({ id: 'road:train:leader:veil', place: { zoneId: 'mirevale', interior: 'mirevale.house1', label: 'Nan Hob' } });
-    expect(ask(9000, 0).why).toMatch(/^Hollowolf's Dark moves hit \d of Veil's 6 hard, but it is only Lv 42\. Nan Hob in Mirevale takes it up to Lv 50 while you do something else\.$/);
-    expect(ask(9000, 2).why).toContain('is the place to grow');
-    expect(ask(500, 0).why).toContain('is the place to grow');
+    expect(ask(9000, 0).why).toMatch(/^Hollowolf's Dark moves are strong against \d of Veil's 6, but it is only Lv 42\. Nan Hob in Mirevale can train it up to Lv 50 while you do something else\.$/);
+    expect(ask(9000, 2).why).toContain('is a good place to train');
+    expect(ask(500, 0).why).toContain('is a good place to train');
   });
 
   it('is never silent and never long, whoever comes next', () => {

@@ -182,6 +182,6 @@ export class HomewardRoom {
 /** What the room says to somebody it cannot help. */
 export const HOMEWARD_SAYS: Partial<Record<HomewardRefusal, string>> = {
   noLantern: 'The lantern is in Vesperveil.', homeFar: 'Go a little closer first.', homeBusy: 'Not right now. Finish what you are doing first.', homeAllIn: HOMEWARD_ALL_IN,
-  homeNone: 'There is nobody behind you any more. The lantern is back on its hook by the graves.',
-  homeDark: 'There is nobody to ask, in the dark. Wait for the light.', homeBehind: 'It has not come up behind you yet. Give it a moment.', homeNoLight: 'Nothing beside you makes light. Then you wait.',
+  homeNone: 'The ghost is not behind you any more. The lantern is back on its hook by the graves.',
+  homeDark: 'The candle has gone out, so you cannot see the door. Wait for the light.', homeBehind: 'The ghost is not close behind you yet. Give it a moment.', homeNoLight: 'None of your Ewamon here can make light, so you have to wait.',
 };

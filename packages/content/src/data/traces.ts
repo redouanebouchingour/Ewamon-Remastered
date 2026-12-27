@@ -59,7 +59,7 @@ export interface AwayNews {
 export function traceNews(n: AwayNews): string[] {
   const out: string[] = [];
   const who = [...new Set(n.beside)];
-  if (who.length > 0) out.push(`Your team stood beside ${namesText(who)} in ${n.beside.length === 1 ? 'a raid' : `${n.beside.length} raids`}, and won. It left you ${(HELP_GIFT.money * Math.min(HELP_GIFT.max, n.beside.length)).toLocaleString('en-US')}.`);
-  if (n.guests.length > 0) out.push(`${namesText(n.guests)} rested at your fire.`);
+  if (who.length > 0) out.push(`While you were away, your team helped ${namesText(who)} win ${n.beside.length === 1 ? 'a raid' : `${n.beside.length} raids`}. You earned ${(HELP_GIFT.money * Math.min(HELP_GIFT.max, n.beside.length)).toLocaleString('en-US')}.`);
+  if (n.guests.length > 0) out.push(`${namesText(n.guests)} rested at your campfire.`);
   return out;
 }

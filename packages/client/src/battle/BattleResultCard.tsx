@@ -166,7 +166,7 @@ export function BattleResultCard() {
             ))}
           </ul>
         ) : (
-          <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : lost && run === null ? 'Nothing is lost. What you held, you still hold.' : 'No rewards this time.'}</p>
+          <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : lost && run === null ? 'You did not lose anything. Heal your team and try again.' : 'No rewards this time.'}</p>
         )}
         {research.length > 0 && (
           <ul className={s.research} data-testid="battleresult-research">

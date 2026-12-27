@@ -60,10 +60,10 @@ function ZoneCard({ zoneId, stateOf, open, onPick }: { readonly zoneId: ZoneId; 
         </h4>
         <span className={s.count}>
           {done && <Icon name="check" size="sm" />}
-          {recorded} / {roster.length} recorded
+          {recorded} / {roster.length} caught
         </span>
       </header>
-      <ProgressBar value={recorded / Math.max(1, roster.length)} secondary={seen / Math.max(1, roster.length)} label={`${zoneName(zoneId)} completion`} valueText={`${recorded} of ${roster.length} recorded`} />
+      <ProgressBar value={recorded / Math.max(1, roster.length)} secondary={seen / Math.max(1, roster.length)} label={`${zoneName(zoneId)} completion`} valueText={`${recorded} of ${roster.length} caught`} />
       <div className={s.slots}>
         {SLOTS.map((slot) => {
           const here = roster.filter((r) => slotOf(r.habitat) === slot);
@@ -112,7 +112,7 @@ function Mon({ sp, state, onPick, note }: { readonly sp: SpeciesDef; readonly st
         className={cx(s.mon, s[state])}
         data-type={known ? sp.types[0] : undefined}
         onClick={() => onPick(sp.id)}
-        aria-label={known ? `${sp.name}, ${state === 'caught' ? 'recorded' : 'seen'}` : `Unknown entry ${sp.dexNumber}`}
+        aria-label={known ? `${sp.name}, ${state === 'caught' ? 'caught' : 'seen'}` : `Unknown entry ${sp.dexNumber}`}
         title={note}
       >
         <CreatureSprite speciesId={sp.id} size="md" silhouette={!known} desaturate={state === 'seen'} />

@@ -85,10 +85,10 @@ export function CreatureHistory({ creatureId, title = 'History', strip = false }
         <>
           <p className={s.ot}>
             <span className={s.otLabel}>Original trainer</span>
-            <span className={s.otName}>{history.originalTrainer ?? 'Not recorded'}</span>
+            <span className={s.otName}>{history.originalTrainer ?? 'Not known'}</span>
           </p>
           {history.events.length === 0 ? (
-            <p className={l.caption}>Nothing recorded yet: this creature is older than the history.</p>
+            <p className={l.caption}>Nothing here yet: you have had this one since before we kept a history.</p>
           ) : (
             <ol className={s.events}>
               {[...history.events].reverse().map((e, i) => (
