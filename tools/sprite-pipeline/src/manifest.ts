@@ -225,7 +225,7 @@ function orderedMap(m: ManifestMap): ManifestMap {
   return { url: m.url, mips: m.mips, codec: m.codec, quality: m.quality, bytes: m.bytes };
 }
 
-/** Deterministic JSON: every key order fixed, arrays sorted, 2-space indent, trailing LF. */
+/** Deterministic JSON: every key order fixed, arrays sorted, 1-space indent (its bytes count against the ceiling; two spaces cost 60 KB more), trailing LF. */
 export function serializeManifest(m: SpriteManifestV2): string {
   const sprites: Record<string, ManifestSpriteV2> = {};
   for (const id of Object.keys(m.sprites).sort(compareStrings)) {
@@ -263,7 +263,7 @@ export function serializeManifest(m: SpriteManifestV2): string {
     sprites,
     totalBytes: m.totalBytes,
   };
-  return `${JSON.stringify(ordered, null, 2)}\n`;
+  return `${JSON.stringify(ordered, null, 1)}\n`;
 }
 
 /** `px` -> `uv` (v up) for a `size`² atlas. */

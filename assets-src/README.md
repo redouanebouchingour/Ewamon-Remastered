@@ -18,4 +18,5 @@ To restore from the original repository:
 
 ```bash
 pnpm exec tsx tools/sprite-pipeline/src/import-legacy.ts "C:/Users/Flowmatic - Redouane/Ewamon"
+pnpm --filter @ewa/sprite-pipeline clean-marks   # the originals carry the image generator's watermark
 ```

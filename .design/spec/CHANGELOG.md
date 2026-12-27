@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-27 · `40-pipelines.md` §40.1.3 · A sprite with the generator's watermark fails the build
+Why: the image generator's grey sparkle stood beside 49 shipped sprites (keying the background leaves it as an island of its own) and lay half transparent over the art of two more. The cleaned set came out 623 B over the ceiling at the top rung, so the manifest is indented by one space instead of two (60 KB).
+Evidence: `corner-mark.test` names exactly those 49 sprites on the old atlases and none on the new ones; every still source was searched for it at the generator's fixed spot, and for the blended one at any place and size in the lower corners.
+Affects: `tools/sprite-pipeline/{src/{cornerMark,alpha,pipeline}.ts,scripts/clean-marks.ts,test/corner-mark.test.ts}`, `packages/client/public/{creatures,signature}`.
+
 ## 2026-12-25 · `20-client.md` §20.8.1, §20.9.2i · The objective can be hidden
 Why: the user asked for it: on a phone the card takes a large part of the picture and nothing but the HUD key, which a phone has not, took it away.
 Evidence: client `guide-card.test` (hidden with its pin, still hidden for the next objective, back on the small button; the tutorial does not wait for it); an emulated phone and the desktop in the real client.

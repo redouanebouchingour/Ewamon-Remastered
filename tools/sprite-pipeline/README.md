@@ -7,6 +7,7 @@ Turns the 263 raw creature illustrations in `assets-src/creatures/` (398 MB, 256
 ```bash
 pnpm --filter @ewa/sprite-pipeline run build     # every stage, writes public/creatures + qa/
 pnpm --filter @ewa/sprite-pipeline run qa        # refresh qa/contact-sheet.png + qa/qa-report.json from the cache
+pnpm --filter @ewa/sprite-pipeline clean-marks [--dry]                # takes the image generator's watermark sparkle out of the still sources; originals go to assets-src/creatures/marked
 pnpm exec tsx tools/sprite-pipeline/src/cli.ts plan   # which atlases a build would keep / change / add (no image work, writes nothing)
 pnpm exec tsx tools/sprite-pipeline/src/cli.ts frames --only lumyth   # page strips for frame-select.json
 pnpm exec tsx tools/sprite-pipeline/src/cli.ts bench --count 4        # KTX2 vs WebP measurement
@@ -154,6 +155,8 @@ The pages are not the still, so `frame-select.json` shows front 15 and back 20: 
 
 2026-12-25 (last): with the kettle line `marmug`, `marmettle` (`species.js`, no form; drawn in code by `.design/imagegen/pixel-tools/draw/marmug_line.py`) the build is 222 entries / 444 sprites, **115 atlases**, **58.45 MB** (58 450 993 B by the manifest and on disk, top rung, albedo q88 / normal q92), 0 actionable flags, no duplicates, 0.27 MB under the 56 MiB ceiling. No steering: the planner put `marmug` in the free cell beside `shiveruff` (`a-111`, a zone it shares) and `marmettle` in the new `a-114`; the other 113 atlases are byte-identical.
 
+2026-12-27: the image generator's watermark sparkle is gone from 49 sprites where it stood alone in a corner and from two where it lay over the art (`blizzraak` and `chrysotox` back, taken off by reversing its half white blend). Without it the trim box closes on the creature, so several stand larger in their cell and are sized rightly in the game (`bodyV`). That cost 0.27 MB and came out 623 B over the ceiling at the top rung; the manifest is now indented by one space (60 KB less) and the build is 222 entries / 115 atlases, **58.66 MB**, albedo q88 / normal q92, 23 atlases re-encoded, the rest byte-identical.
+
 `packages/client/public/creatures/` after the 2026-10-06 build (`PIPELINE_VERSION` 6, `SPRITE_STAGE_VERSION` 4: atlases composed from the true-colour cache), with the 2026-09-25 build (`PIPELINE_VERSION` 5, composed from the palette cache) for comparison:
 
 | Item | 2026-10-06 (v6) | 2026-09-25 (v5) |
@@ -180,7 +183,7 @@ A multiframe source (GIF / animated WebP) ships only its `frame-select.json` pag
 
 ## QA
 
-`qa/qa-report.json` lists every flag. `clipped`, `nonsquare`, `multiframe` (with a `frame-select.json` entry) and `sidemismatch` are informational. `coverage` needs a reviewed `qa-accept.json` entry (`malice` front is a small creature on a large canvas). `leak` and `empty` can never be accepted; fix the source or add an `alpha-overrides.json` entry. The M1 release rule is `actionable === 0`. `qa/contact-sheet.png` shows every species front and back on the shared ground line.
+`qa/qa-report.json` lists every flag. `clipped`, `nonsquare`, `multiframe` (with a `frame-select.json` entry) and `sidemismatch` are informational. `cornermark` is the image generator's watermark, a pale grey sparkle alone in a bottom corner (`src/cornerMark.ts`): run `clean-marks`, then build again. `coverage` needs a reviewed `qa-accept.json` entry (`malice` front is a small creature on a large canvas). `leak` and `empty` can never be accepted; fix the source or add an `alpha-overrides.json` entry. The M1 release rule is `actionable === 0`. `qa/contact-sheet.png` shows every species front and back on the shared ground line.
 
 ## Deviations from SPEC §40.1
 

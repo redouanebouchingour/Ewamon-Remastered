@@ -33,10 +33,11 @@ export const SIDE_MISMATCH_RATIO = 1.2;
  *   multiframe      multi-page GIF / animated WebP; frame chosen by frame-select.json   informational
  *   sidemismatch    front/back source drawings differ in scale by > 20 %               informational
  *   coverage        opaque fraction of the source canvas outside [0.12, 0.92]           review (qa-accept.json)
+ *   cornermark      the generator's watermark sparkle in a bottom corner (cornerMark.ts)  review (clean-marks)
  *   leak            the background flood reached the centre 20 % of the alpha bbox     must be resolved
  *   empty           nothing recoverable; the raw source was shipped                    must be resolved
  */
-export type QaFlag = 'clipped' | 'nonsquare' | 'multiframe' | 'sidemismatch' | 'coverage' | 'leak' | 'empty';
+export type QaFlag = 'clipped' | 'nonsquare' | 'multiframe' | 'sidemismatch' | 'coverage' | 'cornermark' | 'leak' | 'empty';
 export const INFORMATIONAL_FLAGS: ReadonlySet<QaFlag> = new Set<QaFlag>(['clipped', 'nonsquare', 'multiframe', 'sidemismatch']);
 /** Flags that can never be accepted with a reason. */
 export const NEVER_ACCEPTED_FLAGS: ReadonlySet<QaFlag> = new Set<QaFlag>(['leak', 'empty']);

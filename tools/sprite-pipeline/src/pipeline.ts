@@ -12,6 +12,7 @@ import type { AlphaOptions, QaFlag } from './alpha.js';
 import { INFORMATIONAL_FLAGS, alphaBbox, cleanTransparentRgb, isSideMismatch, recoverAlpha } from './alpha.js';
 import type { SpriteMeta } from './cache.js';
 import { SpriteCache, sha256 } from './cache.js';
+import { findCornerMarks } from './cornerMark.js';
 import { deriveEmissive, resolveEmissiveOverride } from './emissive.js';
 import type { MapEncodeSettings, Rung, TextureKind } from './encode.js';
 import {
@@ -181,6 +182,8 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
 
   // ---- per-sprite stages -----------------------------------------------------------------
   const sprites: ProcessedSprite[] = [];
+  /** `<id>/<side>` of every cell with the generator's watermark: read off the cell on each build, so a cached sprite is checked too. */
+  const marked = new Set<string>();
   const missingFrames: string[] = [];
   let cacheHits = 0;
   let done = 0;
@@ -210,6 +213,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
       });
       if (p.cached) cacheHits++;
       sprites.push(p);
+      if (findCornerMarks(await cache.readRgba(p.hash, 'albedo')).length > 0) marked.add(key);
       done++;
       if (done % 25 === 0 || done === sources.length) log(`  processed ${done}/${sources.length} (${cacheHits} cached)`);
     }
@@ -235,6 +239,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     const front = bySpecies.get(p.source.id)!.find((s) => s.source.side === 'front');
     const back = bySpecies.get(p.source.id)!.find((s) => s.source.side === 'back');
     if (front && back && isSideMismatch(front.meta.pixelScale, back.meta.pixelScale)) flags.push('sidemismatch');
+    if (marked.has(`${p.source.id}/${p.source.side}`)) flags.push('cornermark');
     return { species: p.source.id, side: p.source.side, flags, source: p.source.file };
   });
   mkdirSync(opts.qaDir, { recursive: true });
@@ -242,7 +247,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     sprites.map((p) => ({
       label: `${p.source.side === 'front' ? 'F' : 'B'} ${p.source.id}`,
       albedoPath: cache.pngPath(p.hash, 'albedo'),
-      flagged: p.meta.flags.some((f) => !INFORMATIONAL_FLAGS.has(f)),
+      flagged: p.meta.flags.some((f) => !INFORMATIONAL_FLAGS.has(f)) || marked.has(`${p.source.id}/${p.source.side}`),
     })),
   );
   writeFileSync(path.join(opts.qaDir, 'contact-sheet.png'), sheet);
