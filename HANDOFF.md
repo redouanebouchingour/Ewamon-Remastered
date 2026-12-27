@@ -5,6 +5,9 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+**v0.8.29 (`39ddb90b`) is on ewamon.com since 27 December 2026, 20:20:** the words below, Voltaura, and the creature sprites without the generator's watermark. All tests, lint, the
+build and the whole story walk were green on exactly that tree. The deploy took a minute and a half; the server did not answer for some seconds while it was replaced.
+
 ## The words, once more (2026-12-27): plain first
 
 The user found all dialogue "super vague and cringe, it's not clear what's happening". Every line of the game was written anew: story, scenes, leaders, quests, side stories, townspeople,
