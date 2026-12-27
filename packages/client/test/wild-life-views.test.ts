@@ -1,7 +1,7 @@
 /** The wild Ewamon of a route as they are drawn: how many bodies, who gets them, when they rest; what the player keeps of them. */
 import { readFileSync } from 'node:fs';
 import { PerspectiveCamera } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SIGHTS, UTOPIA_RUN, UTOPIA_SOAR, WILDLIFE, getHeightfield, isWalkable, isWater, zone as zoneDef } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
@@ -33,6 +33,10 @@ function world(zone: ZoneId, quality = 'low') {
 }
 
 describe('the wild ones drawn', () => {
+  // where the herds stand is drawn anew every calendar day (WildLifeViews): one fixed day, or a test fails on some dates
+  beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 25, 12)); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
   it('reads the map over some frames, then never has more bodies than the machine is given, whole groups, the nearest first', () => {
     for (const q of ['low', 'high']) {
       const w = world('mire_route', q); w.views.onZone(zoneDef('mire_route')); let n = 0; while (w.views.list().length === 0 && n < 200) { w.frame(); n++; }
