@@ -5,6 +5,14 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## The launch basics (2026-12-27, released as v0.8.33)
+
+- A privacy page (`/privacy`), Delete account and Write to us (Settings, Account), and crash reports from players' browsers. SPEC §20.9.17, §30.6.8. Admins read the last two at `/admin?tab=feedback`; nobody gets
+  a mail of it, so look there every day of the beta.
+- Who runs the game and the address players write to stand in `packages/client/src/data/operator.ts` (mail to ewamon.com arrives nowhere).
+- Whoever stores, sends or logs something new about a player changes the privacy page with it. A new column that keeps another player's name goes into persist `account.ts` `takeNameDown`.
+- Not done: a warning when the server is down, backups off the server, the mail container's log (it keeps addresses and is never rotated), messages and reports are kept until an account goes.
+
 ## Bring the colour back (2026-12-27, released as v0.8.30)
 
 - Read `.design/recolour.md`: after the title a Champion restores the five places the story leaves grey, four names a place, and Varn the last one. SPEC §3.38, §10.7.18, §20.4.21, §30.3.18.
@@ -14,6 +22,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - To play it: `seed:progression act3c <name>`, then give the Dex the species (`dex_entries.caught_at`) and put the trainer at a spot with SQL while logged out; a session that just closed saves its place over yours for some 25 seconds.
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
+
+**v0.8.33 (`557baabc`) is on ewamon.com since 28 December 2026, 01:11:** the launch basics, with migration 0048. On a clean copy of exactly that tree lint, types, the build and all 5,430 tests were green,
+the tests with `--maxWorkers=9`: at full load `arena.test` (the cup) failed once, as for v0.8.31, and passed alone. The story walk was not run. The deploy took under two minutes. Not done on the live site: deleting
+an account, sending feedback.
 
 **v0.8.32 (`f29cba44`) is on ewamon.com since 28 December 2026, 00:48:** the people walk, jog and run anew (SPEC §10.7.7, `rigs/trainers/_gait.mjs`) and an egg hatches in 3D (SPEC §10.7.19). Client and
 models only. On a clean copy of exactly that tree lint, types, the build and all 5,416 tests were green. The story walk was not run. The deploy took under two minutes. The launch basics are not in it: they
