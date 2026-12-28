@@ -21,7 +21,7 @@ import type { HatchReveal as Hatch } from '../state/daycare';
 import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import { useWorldBoot } from '../app/bootProgress';
-import { HATCH_STARS, hatchPlayer, hatchTier } from '../app/hatch';
+import { HATCH_STARS, hatchPlayer, hatchStage, hatchStageReady, hatchTier } from '../app/hatch';
 import type { HatchRun } from '../app/hatch';
 import { navigateTo } from '../app/navigation';
 import { dexHref } from '../data/dexInfo';
@@ -49,7 +49,17 @@ export function HatchReveal() {
   const filming = useCutsceneStore((st) => st.scene !== null);
   // an egg that was due at the join hatches before the world is on the screen: the reveal waits for it
   const up = useWorldBoot().ready;
-  if (hatch === null || inBattle || busy || filming || !up) return null;
+  const due = hatch !== null && !inBattle && !busy && !filming && up;
+  // one that hatches on the road in the first seconds of a visit waits for its stage; the player walks on meanwhile
+  const [waited, setWaited] = useState(false);
+  const stands = waited || hatchStageReady();
+  useEffect(() => {
+    if (!due || stands) return;
+    let live = true;
+    void hatchStage().then(() => { if (live) setWaited(true); });
+    return () => { live = false; };
+  }, [due, stands]);
+  if (!due || !stands) return null;
   return <HatchMoment key={hatch.eggId} hatch={hatch} />;
 }
 

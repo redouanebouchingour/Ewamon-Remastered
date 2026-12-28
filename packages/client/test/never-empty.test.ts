@@ -1,12 +1,14 @@
 /** Traces of other trainers, the egg by the fire and what is said on stopping (.design/never-empty.md). */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaycareView, EggView, ServerMessage } from '@ewa/protocol';
 import { InteractionTargets } from '../src/scene/interaction';
 import { FLAME_MS, TraceViews } from '../src/scene/TraceViews';
 import { farewellLines } from '../src/state/farewell';
 import { useTraceStore } from '../src/state/traces';
 import { useMomentsStore } from '../src/state/moments';
-import { eggReady, foundMoment, readyMoment, restingEgg, whenText } from '../src/state/nightEgg';
+import { eggReady, foundMoment, readyMoment, restingEgg, watchEgg, whenText } from '../src/state/nightEgg';
+import { setHatchPlayer } from '../src/app/hatch';
+import { useDaycareStore } from '../src/state/daycare';
 import { routeServerMessage } from '../src/net/messageRouter';
 import { boardRows, countdownLine } from '../src/battle/raid';
 import type { ZoneState } from '@ewa/protocol';
@@ -39,6 +41,34 @@ describe('the egg by the fire', () => {
     st.announce(readyMoment('e1'));
     expect(useMomentsStore.getState().queue).toHaveLength(0);
     expect(useMomentsStore.getState().told['a']).toEqual([]);
+  });
+
+  it('says it is moving only once its stage stands, and not when it was opened meanwhile', async () => {
+    const before = useDaycareStore.getState();
+    const told = (): number => useMomentsStore.getState().queue.length;
+    const flush = async (): Promise<void> => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const due = view([egg(Date.now() - 1000)]);
+    try {
+      for (const opened of [false, true]) {
+        useMomentsStore.setState({ account: 'a', told: { a: [] }, queue: [], shown: null, announced: [] });
+        useDaycareStore.setState({ view: due, refresh: vi.fn(async () => undefined) });
+        let built: () => void = () => undefined;
+        const making = new Promise<void>((res) => { built = res; });
+        setHatchPlayer({ play: () => null, prepare: () => making, ready: () => false });
+        const stop = watchEgg();
+        useDaycareStore.setState({ view: { ...due } });
+        await flush();
+        expect(told()).toBe(0);
+        if (opened) useDaycareStore.setState({ view: view([]) });
+        built();
+        await flush();
+        expect(told()).toBe(opened ? 0 : 1);
+        stop();
+      }
+    } finally {
+      setHatchPlayer(null);
+      useDaycareStore.setState(before);
+    }
   });
 
   it('on stopping: where the team camps and what waits, never what is lost', () => {

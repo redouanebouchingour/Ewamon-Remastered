@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-28 · `20-client.md` §20.9.9o · An egg waits for its stage
+Why: in v0.8.32 "Your egg is moving" came up right after the login, while the zone's own programs were still compiling. Whoever opened the egg at once looked at sparkles for 9 s and then got the drawn egg of before.
+Evidence: played with the files of ewamon.com against a local server (fresh browser, opened at once: the drawn egg after 9 s). Waiting for the rest of the zone was not enough: with the Party screen open that took over a minute, the stage alone 12 s. Client `breeding.test`, `hatch-director.test`, `never-empty.test`.
+Affects: `packages/client/src/{app/hatch.ts,scene/{HatchDirector,World3D}.ts,state/nightEgg.ts,world/HatchReveal.tsx}`.
+
 ## 2026-12-28 · `10-render.md` §10.7.19 (new); `20-client.md` §20.9.9o · An egg hatches in 3D
 Why: the user: "make the egg hatch animation way better in 3d like its a gacha game". It was a flat drawn egg on a scrim, 2.6 s, and the hatchling's sprite.
 Evidence: render `hatch.test` (the shell is whole and closed, the colour never oversells, order and time of the beats, three flashes a second at most, everything given back from every phase), client `hatch-director.test`, `breeding.test`; played in the real client with real eggs.

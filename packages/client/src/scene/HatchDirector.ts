@@ -19,6 +19,8 @@ import type { LeaseSprites } from './creatureTextures';
 /** What the director drives (World3D passes the live subsystems; tests pass fakes). */
 export interface HatchDirectorDeps {
   readonly stage: { hatch?(r: HatchRequest): HatchHandle; prepareHatch?(): Promise<void> };
+  /** resolves once the zone's own programs are compiled: the stage of an egg that is only on its way comes after them */
+  readonly idle?: () => Promise<void>;
   readonly descriptor: (speciesId: string, key: string, isAlpha: boolean, isShiny: boolean) => SpriteDescriptor | null;
   readonly leaseSprites: LeaseSprites;
   /** a zone is loaded and nothing else has the screen */
@@ -45,7 +47,8 @@ const IN_THE_WORLD: ReadonlySet<HatchPhase> = new Set(['place', 'launch', 'exit'
 
 export class HatchDirector {
   private handle: HatchHandle | null = null;
-  private prepared = false;
+  private making: Promise<void> | null = null;
+  private made = false;
   /** the zone's own grey while it is lifted (null: it is not) */
   private lifted: HarvestLevel | null = null;
 
@@ -54,11 +57,20 @@ export class HatchDirector {
   /** Whether a hatch has the screen. */
   get active(): boolean { return this.handle !== null; }
 
-  /** Builds and compiles the stage ahead of the first egg. Once. */
-  prepare(): void {
-    if (this.prepared) return;
-    this.prepared = true;
-    void this.d.stage.prepareHatch?.().catch((e: unknown) => console.warn('the hatch stage was not made ready ahead', e));
+  /** Whether the stage stands (or could not be made ahead: then `play` finds out). */
+  get ready(): boolean { return this.made; }
+
+  /**
+   * Builds and compiles the stage ahead of the first egg, once; never rejects. `now`: an egg is ready, so it does not wait for the
+   * zone's own programs. With a screen open, or on a slow machine, those take minutes.
+   */
+  prepare(now = false): Promise<void> {
+    if (this.making !== null) return this.making;
+    if (!now && this.d.idle !== undefined) return this.d.idle().catch(() => undefined).then(() => this.prepare(true));
+    this.making = (this.d.stage.prepareHatch?.() ?? Promise.resolve())
+      .catch((e: unknown) => console.warn('the hatch stage was not made ready ahead', e))
+      .then(() => { this.made = true; });
+    return this.making;
   }
 
   /** `HatchPlayer.play`: null when it cannot play here. */

@@ -1026,6 +1026,7 @@ class World implements World3D {
       const hatchDirector = new HatchDirector({
         phase: (b, sp, shiny) => this.sound.hatch(b, sp, shiny),
         stage: p3.stage,
+        idle: () => r.compileIdle?.() ?? Promise.resolve(),
         descriptor: (sp, key, a, sh) => this.catalog?.descriptor(sp, key, a, sh) ?? null,
         leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         canPlay: () => this.zoneLoaded && !this.disposed && !this.inArena && useUiStore.getState().battle === null && !this.director.inBattle && !evoDirector.active && !cutsceneOpen() && this.updrafts?.flying !== true,
@@ -1041,12 +1042,13 @@ class World implements World3D {
       setHatchPlayer({
         // both hold the lens: photo mode gives its own back first
         play: (h, onBeat) => { closePhotoMode(); return hatchDirector.play(h, onBeat); },
-        prepare: () => hatchDirector.prepare(),
+        prepare: (now) => hatchDirector.prepare(now),
+        ready: () => hatchDirector.ready,
       });
       // the stage is built ahead of the first egg, once the zone's own compile is through
       this.rendererOffs.push(onceDue(
         () => this.zoneLoaded && useUiStore.getState().battle === null && eggOnItsWay(useDaycareStore.getState().view),
-        () => void (r.compileIdle?.() ?? Promise.resolve()).then(() => { if (!this.disposed && this.hatch === hatchDirector) hatchDirector.prepare(); }),
+        () => void hatchDirector.prepare(),
       ));
       this.bootFollowers(r, p3);
       this.rendererOffs.push(bindSceneStage((id) => this.playMemory(id)));

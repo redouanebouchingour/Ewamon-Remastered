@@ -117,6 +117,32 @@ describe('HatchDirector', () => {
     expect(['common', 'uncommon', 'rare']).toContain(hatchTier('dustcub'));
   });
 
+  it('comes after the zone while an egg is on its way, before it when one is ready, and is through when it could not be made', async () => {
+    const order: string[] = [];
+    let zone: () => void = () => undefined;
+    const t = setUp({ idle: () => new Promise<void>((res) => { zone = () => { order.push('zone'); res(); }; }), stage: { prepareHatch: async () => void order.push('stage') } });
+    const p = t.dir.prepare();
+    await Promise.resolve();
+    expect([order, t.dir.ready]).toEqual([[], false]);
+    zone();
+    await p;
+    expect([order, t.dir.ready]).toEqual([['zone', 'stage'], true]);
+    order.length = 0;
+    const eager = setUp({ idle: () => new Promise<void>((res) => { zone = res; }), stage: { prepareHatch: async () => void order.push('stage') } });
+    const polite = eager.dir.prepare();
+    await eager.dir.prepare(true);                    // the egg is ready: the zone is still at it
+    expect([order, eager.dir.ready]).toEqual([['stage'], true]);
+    zone();
+    await polite;
+    expect(order).toEqual(['stage']);                 // built once
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const bad = setUp({ stage: { prepareHatch: async () => { throw new Error('no device'); } } });
+    await bad.dir.prepare();
+    expect(bad.dir.ready).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('is made ready once, when an egg is on its way', () => {
     vi.useFakeTimers();
     const egg = { id: 'e', place: 'box', stepsTotal: 1, stepsWalked: 0, bandborn: false, parents: ['', ''], zoneId: 'mirevale', laidAt: '' };
@@ -128,7 +154,7 @@ describe('HatchDirector', () => {
     expect(eggOnItsWay(view({ readyAt: '2026-12-28T08:00:00Z' }))).toBe(true);
     const t = setUp();
     let due = false;
-    onceDue(() => due, () => { t.dir.prepare(); t.dir.prepare(); }, 100);
+    onceDue(() => due, () => { void t.dir.prepare(); void t.dir.prepare(); }, 100);
     vi.advanceTimersByTime(500);
     expect(t.deps.stage.prepareHatch).not.toHaveBeenCalled();
     due = true;

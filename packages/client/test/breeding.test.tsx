@@ -31,7 +31,8 @@ import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
 import { setWorldBoot } from '../src/app/bootProgress';
 import { CARD_GUARD_MS, HatchReveal } from '../src/world/HatchReveal';
-import { setHatchPlayer } from '../src/app/hatch';
+import { STAGE_WAIT_MS, setHatchPlayer } from '../src/app/hatch';
+import type { HatchPlayer } from '../src/app/hatch';
 import type { HatchBeat } from '@ewa/render';
 import { creature, meFixture } from './fixtures';
 import { makeCreature } from './battleFuzz';
@@ -237,8 +238,10 @@ describe('the hatch', () => {
   describe('on its 3D stage', () => {
     interface Play { onBeat: (b: HatchBeat) => void; end: (how: 'done' | 'cancelled') => void; tap: ReturnType<typeof vi.fn>; skip: ReturnType<typeof vi.fn>; leave: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }
     let plays: Play[];
-    const stage = (): void => setHatchPlayer({
-      prepare: () => undefined,
+    const stage = (over: Partial<HatchPlayer> = {}): void => setHatchPlayer({
+      prepare: async () => undefined,
+      ready: () => true,
+      ...over,
       play: (_h, onBeat) => {
         let end: Play['end'] = () => undefined;
         const done = new Promise<'done' | 'cancelled'>((res) => { end = res; });
@@ -282,6 +285,33 @@ describe('the hatch', () => {
       beat('burst', 3);
       fireEvent.click(layer());
       expect(plays[0]!.skip).toHaveBeenCalledTimes(3);
+    });
+
+    it('an egg that hatches before the stage stands waits for it, and is never the drawn one', async () => {
+      let built: () => void = () => undefined;
+      let up = false;
+      const prepare = vi.fn((_now?: boolean) => new Promise<void>((res) => { built = () => { up = true; res(); }; }));
+      stage({ prepare, ready: () => up });
+      queue('e1');
+      render(<HatchReveal />);
+      expect(prepare.mock.calls).toEqual([[true]]);                   // before the zone's own programs
+      await settle(() => vi.advanceTimersByTime(20_000));             // longer than the 3D hatch itself would wait
+      expect(screen.queryByTestId('hatch-reveal')).toBeNull();
+      expect(useUiStore.getState().hatching).toBe(false);             // the player walks on
+      expect(plays).toHaveLength(0);
+      await settle(() => built());
+      expect(plays).toHaveLength(1);
+      expect(layer().hasAttribute('data-staged')).toBe(true);
+    });
+
+    it('a stage that never comes holds no egg back for good', async () => {
+      stage({ prepare: () => new Promise<void>(() => undefined), ready: () => false });
+      queue('e1');
+      render(<HatchReveal />);
+      await settle(() => vi.advanceTimersByTime(STAGE_WAIT_MS - 1));
+      expect(plays).toHaveLength(0);
+      await settle(() => vi.advanceTimersByTime(1));
+      expect(plays).toHaveLength(1);
     });
 
     it('the card says what came out; Continue leaves first and lets go of the egg once the world is back, then the next egg', async () => {

@@ -24,8 +24,13 @@ export interface HatchRun {
 export interface HatchPlayer {
   /** Plays the hatch; its beats arrive off the tick. null = it cannot play here (no zone, a battle, the arena). */
   play(h: HatchReveal, onBeat: (b: HatchBeat) => void): HatchRun | null;
-  /** An egg is on its way: builds the stage ahead of it. */
-  prepare(): void;
+  /**
+   * Builds the stage ahead of an egg, once: after the zone's own programs while the egg is only on its way, `now` before them.
+   * Resolves when it stands (or could not be made); never rejects.
+   */
+  prepare(now?: boolean): Promise<void>;
+  /** Whether `prepare` is through. */
+  ready(): boolean;
 }
 
 let player: HatchPlayer | null = null;
@@ -36,6 +41,25 @@ export function setHatchPlayer(p: HatchPlayer | null): void {
 }
 
 export const hatchPlayer = (): HatchPlayer | null => player;
+
+/** The most an egg waits for its stage (ms). In a fresh browser right after a login it took 10 to 17 s. */
+export const STAGE_WAIT_MS = 60_000;
+
+/** Whether an egg can hatch without a wait: the stage stands, or there is no world to have one. */
+export const hatchStageReady = (): boolean => player === null || player.ready();
+
+/**
+ * Resolves once an egg can hatch without a wait, at the latest after `STAGE_WAIT_MS`. Whatever opens an egg goes through here:
+ * asked too early, the 3D hatch gives up after 9 s and the drawn egg takes its place.
+ */
+export function hatchStage(): Promise<void> {
+  const p = player;
+  if (p === null || p.ready()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const late = setTimeout(resolve, STAGE_WAIT_MS);
+    void p.prepare(true).then(() => { clearTimeout(late); resolve(); });
+  });
+}
 
 const TIER: Readonly<Record<string, HatchTier>> = { common: 'common', uncommon: 'uncommon' };
 
