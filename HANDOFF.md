@@ -23,6 +23,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
 
+**v0.8.34 (`59f4e34c`) is on ewamon.com since 28 December 2026, 16:51:** an egg waits for its 3D stage (SPEC §20.9.9o); opened right after the login it was the flat drawn egg of before. Client only.
+Lint, types and the build were green. The full test run had one failure, `authority.test` A24 (its snapshot is taken before the server has written the `visited:` flag; passes alone), and vitest's own `onTaskUpdate`
+timeouts on a busy machine; after the last change to the client its 1,929 tests ran again, all green. The story walk was not run. The deploy took under two minutes. Not done: a phone, a really slow computer.
+
 **v0.8.33 (`557baabc`) is on ewamon.com since 28 December 2026, 01:11:** the launch basics, with migration 0048. On a clean copy of exactly that tree lint, types, the build and all 5,430 tests were green,
 the tests with `--maxWorkers=9`: at full load `arena.test` (the cup) failed once, as for v0.8.31, and passed alone. The story walk was not run. The deploy took under two minutes. Not done on the live site: deleting
 an account, sending feedback.
