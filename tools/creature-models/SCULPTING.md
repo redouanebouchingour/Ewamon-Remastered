@@ -200,6 +200,8 @@ Stop your Chrome when you are done, before any test run.
   out. **Leaf or insect wings** lie over the abdomen like roof tiles, or from behind they are lines over a bare back.
 - **Flags, words, emblems** (`stamp` in `sculpt/yaschamp.mjs`): pixel art laid on cloth as crisp tiles, 20 to 130 triangles each.
 - **Butterfly wings** (`sculpt/pyremoth.mjs`): four `finOf` skins on one curve, each a little thicker: every colour ends in a clean line.
+- **Fire moves in the game:** list the creature in `src/fire.mjs` (which ramps and parts are flames), or its fire stands still. The build marks those
+  vertices and adds loose licks; the sculpt's own shape stays the heart of the flame. `still` for a flame beside an eye, `tint` for one that comes out too pale or too red.
 - **Streaming fire** (`trail` in `sculpt/moflame.mjs`): colour by height, streaks along its length. Licks part as they rise; look for holes from all sides.
 - **Hoods** (`hoodOf` in `sculpt/umbrit.mjs`): the dark inside is a nearly flat dish. **Torn hems:** many thin strips in two rows, uneven.
   **Long hair:** one combed curtain, only the ends curl free (`sculpt/stellaria.mjs`).

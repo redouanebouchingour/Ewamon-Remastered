@@ -47,6 +47,7 @@ import {
   type BillboardDims, type PaletteValues, type PoseSample,
 } from './tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from './typeColors.js';
+import { hasFire } from './creatureFire.js';
 import { CREATURE_MODEL, createCreatureModelMaterial, warmupModelGeometry, type CreatureModel, type CreatureModelSource } from './creatureModels.js';
 import { CreatureRigPlayer } from './creatureRig.js';
 import { seatOfRig, type CreatureSeat } from './creatureSeat.js';
@@ -329,6 +330,8 @@ export class BillboardPool implements SpritePool {
   private readonly modelsOn = { world: false, battle: false, cinema: true };
   /** The one material of every 3D body (creatureModels.ts). */
   readonly modelMaterial: MeshStandardNodeMaterial;
+  /** Its twin for the bodies with flames on them (creatureFire.ts); made when the first one comes. */
+  private burningMaterial: MeshStandardNodeMaterial | null = null;
   private readonly emptyGeometry = new BufferGeometry();
   private readonly models = new Map<string, CreatureModel | null>();
   private readonly modelWaiting = new Map<string, CreatureBillboard[]>();
@@ -505,6 +508,7 @@ export class BillboardPool implements SpritePool {
     for (const k of this.modelKeepers.values()) k.dispose();
     this.modelKeepers.clear();
     this.modelMaterial.dispose();
+    this.burningMaterial?.dispose();
     this.modelSource?.dispose();
     this.emptyGeometry.dispose();
     this.warmModelGeometry?.dispose();
@@ -573,6 +577,11 @@ export class BillboardPool implements SpritePool {
     return c;
   }
 
+  /** The material body `m` draws with: the shared one, or its burning twin. */
+  bodyMaterial(m: CreatureModel): MeshStandardNodeMaterial {
+    return hasFire(m.geometry) ? (this.burningMaterial ??= createCreatureModelMaterial(this.uniforms, true)) : this.modelMaterial;
+  }
+
   // ---- internals used by CreatureBillboard -----------------------------------------------------------------
 
   /** @internal */
@@ -629,7 +638,7 @@ export class BillboardPool implements SpritePool {
    */
   private async compileModelKeeper(id: string, m: CreatureModel): Promise<void> {
     if (m.rig === undefined || this.compile === null || this.modelKeepers.has(id)) return;
-    const keeper = new CreatureRigPlayer(m.rig, this.modelMaterial, rigUserData() as unknown as Record<string, unknown>, `keeper:${id}`, LAYERS.billboards, LAYERS.dynamicShadow);
+    const keeper = new CreatureRigPlayer(m.rig, this.bodyMaterial(m), rigUserData() as unknown as Record<string, unknown>, `keeper:${id}`, LAYERS.billboards, LAYERS.dynamicShadow);
     keeper.root.updateMatrixWorld(true);
     this.modelKeepers.set(id, keeper);
     try { await this.compile(keeper.root); } catch { /* the first frame builds it, as before */ }
@@ -1111,7 +1120,7 @@ export class CreatureBillboard {
     if (m !== null) {
       if (m.rig !== undefined) {
         if (this.player === null) {
-          this.player = new CreatureRigPlayer(m.rig, this.pool.modelMaterial, this.rig.ud as unknown as Record<string, unknown>, this.id, LAYERS.billboards, LAYERS.dynamicShadow);
+          this.player = new CreatureRigPlayer(m.rig, this.pool.bodyMaterial(m), this.rig.ud as unknown as Record<string, unknown>, this.id, LAYERS.billboards, LAYERS.dynamicShadow);
           this.rig.body.add(this.player.root);
           if (!this.casts) this.applyCasts();
           if (this.pose !== 'idle' && this.poseMs > 0) this.player.setPose(this.pose, this.poseMs);
@@ -1120,6 +1129,7 @@ export class CreatureBillboard {
         this.rig.bodyMesh.visible = false;
       } else {
         this.rig.bodyMesh.geometry = m.geometry;
+        this.rig.bodyMesh.material = this.pool.bodyMaterial(m);
         this.rig.bodyMesh.matrix.copy(m.matrix);
         this.rig.bodyMesh.matrixWorldNeedsUpdate = true;
         this.rig.bodyMesh.visible = true;

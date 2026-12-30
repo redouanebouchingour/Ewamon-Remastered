@@ -9,6 +9,7 @@ import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/exte
 import { quantize, reorder, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { withFire } from './fire.mjs';
 import { frameOf } from './frames.mjs';
 import { PKG, PREVIEW_DIR, REF_DIR, TRAINER_SET, sourceOf } from './paths.mjs';
 import { render } from './sculpt.mjs';
@@ -21,11 +22,16 @@ const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) **
 export async function buildSculpt(id) {
   const mod = await import(`${pathToFileURL(sculptOf(id)).href}?t=${Date.now()}`);
   const mesh = sourceOf(id) === id ? mod.build() : mod.make({ ramps: (await import(pathToFileURL(join(SCULPT_DIR, '_versions.mjs')).href)).rampsOf(id, mod) });
+  return packSculpt(id, mesh, mod.GROUND ?? null);
+}
+
+/** A built sculpt as its static GLB: placed (frames.mjs), its flames marked and given their loose licks (fire.mjs). `mesh` stays the sculpt's own, for the preview. */
+export async function packSculpt(id, mesh, ground) {
   const flat = [];
   for (const i of mesh.idx) flat.push(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]);
-  const ground = mod.GROUND ?? null;
   const frame = frameOf(flat, mesh.triangles, ground);
-  return { mesh, frame, ...(await toGlb(mesh, frame)) };
+  const burning = TRAINER_SET ? mesh : withFire(id, mesh, frame.height);
+  return { mesh, frame: { ...frame, triangles: burning.triangles }, burning: burning.burning, ...(await toGlb(burning, frame)) };
 }
 
 async function toGlb(mesh, frame) {
@@ -58,6 +64,7 @@ async function toGlb(mesh, frame) {
   const prim = doc.createPrimitive()
     .setAttribute('POSITION', acc('VEC3', P)).setAttribute('NORMAL', acc('VEC3', N)).setAttribute('COLOR_0', acc('VEC4', C))
     .setAttribute('_SKINJ', acc('VEC4', SJ)).setAttribute('_SKINW', acc('VEC4', SW))
+    .setAttribute('_FIRE', mesh.fire ? acc('VEC4', Uint8Array.from(mesh.fire)).setNormalized(true) : null)
     .setIndices(acc('SCALAR', new Uint32Array(mesh.idx)))
     .setMaterial(doc.createMaterial('creature').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.75).setMetallicFactor(0));
   doc.createScene().addChild(doc.createNode('creature').setMesh(doc.createMesh('creature').addPrimitive(prim).setExtras({ skinJoints: joints })));

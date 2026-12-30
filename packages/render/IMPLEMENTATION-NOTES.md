@@ -4397,3 +4397,14 @@ three circles in the picture: GPU p50 28.9 ms before, 28.8 after.
 - Too much light hides the shell: heart, shafts and flares are additive and bloom lifts them. Judge a change on the third strike and the first 400 ms of the burst of a rare one, where they all meet.
 - The picture after the burst is dark on purpose (`hush`): the white shape needs a dark sky to be read, and the rays then have somewhere to come from.
 - The body of what hatches is asked for at the start and compiled during the strikes; `swell` is where it waits.
+
+## Fire that burns (2026-12-30)
+
+The flames on 38 bodies were solid sculpted shapes. They move now (`sprites/creatureFire.ts`): the shape sways and frays at its tips, its heat climbs, and loose licks rise off it and go out.
+
+- `tools/creature-models/src/fire.mjs` says what burns and writes it into the GLB as `_FIRE` (four bytes a vertex); a body with that attribute draws with `BillboardPool.bodyMaterial`, the twin of the one creature material. A body without pays nothing.
+- A loose lick is a quad in the creature's own mesh that the vertex stage turns to the camera. It hangs on the bones of the flame it left, so nothing runs on the CPU, and a clip that shrinks a joint takes its licks along: their size follows the length of the skinned normal (`skinScale` is the rig's position step, folded into the inverse binds).
+- Cut out, not blended: no sorting, the depth of field and the mask pass treat it as body. Fire casts no shadow and takes no type rim.
+- The hue comes from the vertex colour, over-exposed by the heat (`1 - exp(-hue x tone)`): orange runs to yellow, blue to cyan, and a shiny's flames shift with it. Give a flame a saturated middle tone (`tint` in fire.mjs), never a pale one: that burns white.
+- Measured in a page of its own at 1280x720, the burning material against the plain one on the same bodies, in turn: 0.0 to 0.25 ms more a frame, the most with Infernomorel filling the screen.
+- Not marked on purpose: lava, glowing cracks, lightning, smoke, Solpyre's gold curls, Pyremoth's wings.

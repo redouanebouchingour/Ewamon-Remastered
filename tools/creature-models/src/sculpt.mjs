@@ -213,6 +213,9 @@ export function sculpture(ramps) {
   const R = Object.fromEntries(Object.entries(ramps).map(([k, st]) => [k, st.map(([t, c]) => [t, hex(c)])]));
   const names = Object.keys(R);
   const M = { pos: [], nrm: [], idx: [], mat: [], s: [], glow: [], skin: [], ao: [], occ: [], keep: [], parts: [] };
+  // each part's own vertices (`from`, `vertices`), also for the helpers that write into M themselves: whatever came in since the part before it
+  let told = 0;
+  M.parts.push = (p) => { const n = M.pos.length / 3; Array.prototype.push.call(M.parts, { ...p, from: told, vertices: n - told }); told = n; return M.parts.length; };
   const rgbOf = (m, s) => {
     const st = R[m];
     if (!st) throw new Error(`no ramp '${m}'`);
@@ -358,7 +361,7 @@ export function sculpture(ramps) {
         rgb.set(rgbOf(names[M.mat[i]], s), i * 3);
       }
       const buried = cull ? bury(M, vis, cull) : 0;
-      return { buried, pos: M.pos, nrm: M.nrm, idx: M.idx, rgb, glow: M.glow, skin: M.skin, vis, parts: M.parts, triangles: M.idx.length / 3 };
+      return { buried, pos: M.pos, nrm: M.nrm, idx: M.idx, rgb, glow: M.glow, skin: M.skin, vis, parts: Array.from(M.parts), ramp: M.mat.map((m) => names[m]), at: M.s, triangles: M.idx.length / 3 };
     },
   };
 }

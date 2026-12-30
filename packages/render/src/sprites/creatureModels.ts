@@ -21,6 +21,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BILLBOARD } from './tables.js';
 import type { BillboardUniforms } from './billboard.js';
 import { harvestLook } from '../materials/harvest.js';
+import { CREATURE_FIRE, creatureFire } from './creatureFire.js';
 import { evenSkeleton, splitClips } from './creatureRig.js';
 import type { CreatureRigTemplate } from './creatureRig.js';
 
@@ -162,8 +163,8 @@ function whiteColors(n: number): BufferAttribute {
 
 function f(name: string): Node<'float'> { return userData(name, 'float') as unknown as Node<'float'>; }
 
-/** The one material every creature body draws with (see the file header). */
-export function createCreatureModelMaterial(u: BillboardUniforms): MeshStandardNodeMaterial {
+/** The one material every creature body draws with (see the file header); `burning`: its twin for a body with flames (creatureFire.ts). */
+export function createCreatureModelMaterial(u: BillboardUniforms, burning = false): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial();
   const col = attribute('color', 'vec4') as unknown as Node<'vec4'>;
   const albedo = col.rgb;
@@ -174,26 +175,35 @@ export function createCreatureModelMaterial(u: BillboardUniforms): MeshStandardN
   let c: Node<'vec3'> = hue(albedo, f('hueShift')) as unknown as Node<'vec3'>;
   c = saturation(c, f('satMul')) as unknown as Node<'vec3'>;
   c = c.mul(f('lightMul'));
+  const V = cameraPosition.sub(positionWorld).normalize();
+  const facing = abs(dot(normalWorld, V));
+  const fire = burning ? creatureFire(u.animTime, facing) : null;
+  if (fire !== null) c = mix(c, fire.color(c), fire.on);
   c = mix(c, vec3(1), f('hurt').mul(B.hurtFlashMix));
 
   // faint dissolve: holes in model space, an alpha cut like the card's
   const dissolve = f('dissolve');
   const cell = floor(positionLocal.mul(CREATURE_MODEL.dissolveCells));
   const holes = hash(cell.x.add(cell.y.mul(97)).add(cell.z.mul(9187))).lessThan(dissolve);
-  const alpha = holes.select(float(0), float(1));
+  const whole = holes.select(float(0), float(1));
+  const alpha = fire !== null ? whole.mul(fire.shown) : whole;
   const cut = float(B.alphaTest);
 
   const glow = f('glow');
-  m.colorNode = vec4(mix(mix(c, albedo, h), vec3(1), glow), alpha);
+  // a flame lights itself: the day's light adds little to it
+  const lit = fire !== null ? c.mul(mix(float(1), float(CREATURE_FIRE.lit), fire.on.mul(oneMinus(h)))) : c;
+  m.colorNode = vec4(mix(mix(lit, albedo, h), vec3(1), glow), alpha);
+  if (fire !== null) m.positionNode = fire.position;
   m.roughnessNode = float(B.roughness);
   m.metalnessNode = float(B.metalness);
   m.alphaTest = B.alphaTest;
   m.alphaTestNode = cut;
-  m.maskShadowNode = alpha.greaterThan(cut);
+  // fire throws no shadow
+  m.maskShadowNode = fire !== null ? alpha.mul(oneMinus(fire.on)).greaterThan(cut) : alpha.greaterThan(cut);
 
   // rim + glow mask + shimmer + sparkle + the sun's rim — the card's emissive, on the model's normals
-  const V = cameraPosition.sub(positionWorld).normalize();
-  const rim = pow(oneMinus(abs(dot(normalWorld, V))), B.rimPower);
+  const body = fire !== null ? oneMinus(fire.on) : float(1);
+  const rim = pow(oneMinus(facing), B.rimPower).mul(body);
   const typeC = userData('typeColor', 'color') as unknown as Node<'vec3'>;
   const alphaGlowV = f('alphaGlow');
   const shinyOn = step(B.shinyGlow - 0.5, alphaGlowV);
@@ -205,16 +215,16 @@ export function createCreatureModelMaterial(u: BillboardUniforms): MeshStandardN
   let sunEdge: Node<'vec3'> = vec3(0);
   if (u.sunDir !== undefined && u.sunRim !== undefined) {
     const against = dot(V.negate(), u.sunDir as unknown as Node<'vec3'>).max(0);
-    const edge = pow(oneMinus(abs(dot(normalWorld, V))), B.sunRimPower);
+    const edge = pow(oneMinus(facing), B.sunRimPower).mul(body);
     sunEdge = (u.sunRim as unknown as Node<'vec3'>).mul(edge).mul(mix(float(B.sunRimSide), float(1), against));
   }
-  m.emissiveNode = typeC.mul(rim).mul(B.rimStrength).add(c.mul(em).mul(CREATURE_MODEL.emissiveGain)).add(c.mul(shimmer)).add(vec3(1, 0.93, 0.7).mul(sparkle)).add(sunEdge).mul(oneMinus(h))
+  m.emissiveNode = typeC.mul(rim).mul(B.rimStrength).add(c.mul(fire !== null ? mix(em.mul(CREATURE_MODEL.emissiveGain), float(CREATURE_FIRE.gain), fire.on) : em.mul(CREATURE_MODEL.emissiveGain))).add(c.mul(shimmer)).add(vec3(1, 0.93, 0.7).mul(sparkle)).add(sunEdge).mul(oneMinus(h))
     .add(vec3(glow.mul(B.glowGain)));
 
   m.mrtNode = mrt({ mask: vec2(1, f('sharp')) });   // as the card: excluded from GTAO darkening; DOF-sharp bit
   m.side = FrontSide;
   m.shadowSide = DoubleSide;
-  m.name = 'ewa:creature-model';
+  m.name = burning ? 'ewa:creature-model-fire' : 'ewa:creature-model';
   m.userData = { ewaClass: 'creature-model' };
   return m;
 }

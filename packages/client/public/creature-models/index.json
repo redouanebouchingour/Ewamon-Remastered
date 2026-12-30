@@ -40,7 +40,7 @@
     },
     "aonred": {
       "url": "aonred.rig.glb",
-      "bytes": 246104,
+      "bytes": 249372,
       "rig": true
     },
     "archonosis": {
@@ -50,7 +50,7 @@
     },
     "astaroth": {
       "url": "astaroth.rig.glb",
-      "bytes": 243520,
+      "bytes": 245824,
       "rig": true
     },
     "augurvane": {
@@ -70,17 +70,17 @@
     },
     "badlander_majin": {
       "url": "badlander_majin.rig.glb",
-      "bytes": 247968,
+      "bytes": 249764,
       "rig": true
     },
     "bankaiser": {
       "url": "bankaiser.rig.glb",
-      "bytes": 276764,
+      "bytes": 278332,
       "rig": true
     },
     "beaconch": {
       "url": "beaconch.rig.glb",
-      "bytes": 212060,
+      "bytes": 213452,
       "rig": true
     },
     "berkest": {
@@ -165,7 +165,7 @@
     },
     "caldermole": {
       "url": "caldermole.rig.glb",
-      "bytes": 239248,
+      "bytes": 241868,
       "rig": true
     },
     "calligrave": {
@@ -180,12 +180,12 @@
     },
     "castlemaw": {
       "url": "castlemaw.rig.glb",
-      "bytes": 235236,
+      "bytes": 236956,
       "rig": true
     },
     "castlemaw_rage": {
       "url": "castlemaw_rage.rig.glb",
-      "bytes": 278952,
+      "bytes": 282232,
       "rig": true
     },
     "chrysotox": {
@@ -195,7 +195,7 @@
     },
     "cindercap": {
       "url": "cindercap.rig.glb",
-      "bytes": 161820,
+      "bytes": 163208,
       "rig": true
     },
     "cirrileap": {
@@ -215,7 +215,7 @@
     },
     "coalette": {
       "url": "coalette.rig.glb",
-      "bytes": 217552,
+      "bytes": 220100,
       "rig": true
     },
     "coldplate": {
@@ -240,12 +240,12 @@
     },
     "darkone": {
       "url": "darkone.rig.glb",
-      "bytes": 199468,
+      "bytes": 201648,
       "rig": true
     },
     "darkyon": {
       "url": "darkyon.rig.glb",
-      "bytes": 223984,
+      "bytes": 224880,
       "rig": true
     },
     "devourest": {
@@ -290,7 +290,7 @@
     },
     "embrock": {
       "url": "embrock.rig.glb",
-      "bytes": 186852,
+      "bytes": 188184,
       "rig": true
     },
     "fedoraith": {
@@ -310,7 +310,7 @@
     },
     "flampling": {
       "url": "flampling.rig.glb",
-      "bytes": 132748,
+      "bytes": 134904,
       "rig": true
     },
     "florasage": {
@@ -385,7 +385,7 @@
     },
     "glowhelk": {
       "url": "glowhelk.rig.glb",
-      "bytes": 168444,
+      "bytes": 169532,
       "rig": true
     },
     "glowtent": {
@@ -435,7 +435,7 @@
     },
     "hollowmane_rage": {
       "url": "hollowmane_rage.rig.glb",
-      "bytes": 267812,
+      "bytes": 270748,
       "rig": true
     },
     "hollowolf": {
@@ -455,17 +455,17 @@
     },
     "ignispectre": {
       "url": "ignispectre.rig.glb",
-      "bytes": 241080,
+      "bytes": 245608,
       "rig": true
     },
     "infernomorel": {
       "url": "infernomorel.rig.glb",
-      "bytes": 209124,
+      "bytes": 211820,
       "rig": true
     },
     "infernomorel_majin": {
       "url": "infernomorel_majin.rig.glb",
-      "bytes": 220568,
+      "bytes": 225108,
       "rig": true
     },
     "ironcarab": {
@@ -485,22 +485,22 @@
     },
     "kelvyre": {
       "url": "kelvyre.rig.glb",
-      "bytes": 250864,
+      "bytes": 253968,
       "rig": true
     },
     "kelvyre_majin": {
       "url": "kelvyre_majin.rig.glb",
-      "bytes": 279088,
+      "bytes": 282376,
       "rig": true
     },
     "kelvyre_tenjin": {
       "url": "kelvyre_tenjin.rig.glb",
-      "bytes": 274824,
+      "bytes": 277568,
       "rig": true
     },
     "kindlegrub": {
       "url": "kindlegrub.rig.glb",
-      "bytes": 221444,
+      "bytes": 222444,
       "rig": true
     },
     "kygra": {
@@ -605,12 +605,12 @@
     },
     "moblaze": {
       "url": "moblaze.rig.glb",
-      "bytes": 265696,
+      "bytes": 266904,
       "rig": true
     },
     "moflame": {
       "url": "moflame.rig.glb",
-      "bytes": 215916,
+      "bytes": 217480,
       "rig": true
     },
     "mossling": {
@@ -635,7 +635,7 @@
     },
     "murmink": {
       "url": "murmink.rig.glb",
-      "bytes": 256368,
+      "bytes": 256968,
       "rig": true
     },
     "nebucloak": {
@@ -645,7 +645,7 @@
     },
     "necrion": {
       "url": "necrion.rig.glb",
-      "bytes": 275704,
+      "bytes": 276264,
       "rig": true
     },
     "necrogeist": {
@@ -690,7 +690,7 @@
     },
     "periwick": {
       "url": "periwick.rig.glb",
-      "bytes": 136756,
+      "bytes": 137736,
       "rig": true
     },
     "petraptor": {
@@ -710,7 +710,7 @@
     },
     "pyrecap": {
       "url": "pyrecap.rig.glb",
-      "bytes": 211104,
+      "bytes": 212512,
       "rig": true
     },
     "pyremoth": {
@@ -765,7 +765,7 @@
     },
     "ravatar_avatar": {
       "url": "ravatar_avatar.rig.glb",
-      "bytes": 300032,
+      "bytes": 303220,
       "rig": true
     },
     "ravatar_earth": {
@@ -775,7 +775,7 @@
     },
     "ravatar_fire": {
       "url": "ravatar_fire.rig.glb",
-      "bytes": 296072,
+      "bytes": 299708,
       "rig": true
     },
     "ravatar_water": {
@@ -900,12 +900,12 @@
     },
     "solpyre": {
       "url": "solpyre.rig.glb",
-      "bytes": 229084,
+      "bytes": 230628,
       "rig": true
     },
     "solpyre_tenjin": {
       "url": "solpyre_tenjin.rig.glb",
-      "bytes": 239436,
+      "bytes": 242168,
       "rig": true
     },
     "sproutgrub": {
@@ -1015,7 +1015,7 @@
     },
     "ultraze": {
       "url": "ultraze.rig.glb",
-      "bytes": 204988,
+      "bytes": 206564,
       "rig": true
     },
     "umbrit": {
@@ -1025,7 +1025,7 @@
     },
     "veilpup": {
       "url": "veilpup.rig.glb",
-      "bytes": 261424,
+      "bytes": 262936,
       "rig": true
     },
     "velvetomb": {
@@ -1050,7 +1050,7 @@
     },
     "voidraith": {
       "url": "voidraith.rig.glb",
-      "bytes": 211852,
+      "bytes": 212692,
       "rig": true
     },
     "voidraxis": {
@@ -1075,7 +1075,7 @@
     },
     "wickling": {
       "url": "wickling.rig.glb",
-      "bytes": 135484,
+      "bytes": 136288,
       "rig": true
     },
     "wooltug": {
@@ -1085,7 +1085,7 @@
     },
     "wraithtide": {
       "url": "wraithtide.rig.glb",
-      "bytes": 186868,
+      "bytes": 188292,
       "rig": true
     },
     "yahit": {

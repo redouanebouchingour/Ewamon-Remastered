@@ -139,6 +139,7 @@ export async function rig(id) {
   const nrm = [];
   const col = [];
   const jnt = [];
+  const fire = [];   // the flames' marks (fire.mjs), carried along as they are
   const used = J.map(() => 0);
   for (const [, name] of kept) if (!index.has(name)) throw new Error(`${id}: assign() returned unknown joint '${name}'`);
   const glbAt = (v) => toGlb(toScad([src.pos[v * 3], src.pos[v * 3 + 1], src.pos[v * 3 + 2]]));
@@ -156,6 +157,7 @@ export async function rig(id) {
       if (PARTS_VIEW) col.push(...w.reduce((s, [wj, x]) => add(s, partColour(wj).map((y) => y * x)), [0, 0, 0]), 0);
       else col.push(src.col[v * 4], src.col[v * 4 + 1], src.col[v * 4 + 2], src.col[v * 4 + 3]);
       jnt.push(w);
+      if (src.fire) fire.push(src.fire[v * 4], src.fire[v * 4 + 1], src.fire[v * 4 + 2], src.fire[v * 4 + 3]);
     }
   }
   for (const e of def.extras ?? []) {
@@ -172,6 +174,7 @@ export async function rig(id) {
       nrm.push(...nn);
       col.push(...lin, 0);
       jnt.push([[ji, 1]]);
+      if (src.fire) fire.push(0, 0, 0, 0);
     }
     used[ji]++;
   }
@@ -192,6 +195,7 @@ export async function rig(id) {
     .setAttribute('COLOR_0', acc('VEC4', new Float32Array(col)))
     .setAttribute('JOINTS_0', acc('VEC4', joints))
     .setAttribute('WEIGHTS_0', acc('VEC4', weights))
+    .setAttribute('_FIRE', src.fire ? acc('VEC4', Uint8Array.from(fire)).setNormalized(true) : null)
     .setMaterial(doc.createMaterial('creature').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.75).setMetallicFactor(0));
   const mesh = doc.createMesh('creature').addPrimitive(prim);
   const nodes = J.map((j) => doc.createNode(j.node ?? j.name).setTranslation(j.restT).setRotation(j.restQ).setScale(j.restS));
@@ -262,7 +266,7 @@ export async function rig(id) {
     // (sculpt-build.mjs) and keys that differ by less than the eye sees keep its rig near a scad's size
     resample({ tolerance: src.skin ? 6e-4 : 1e-4 }),
     dedup(),
-    ...(src.skin ? [gridPositions, quantize({ pattern: /^(?!POSITION)/, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 })]
+    ...(src.skin ? [gridPositions, quantize({ pattern: /^(?!POSITION|_FIRE)/, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 })]
       : [quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 })]),
   );
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
@@ -480,6 +484,7 @@ function readMesh(doc) {
   const count = P.getCount();
   const SJ = prim.getAttribute('_SKINJ');
   const SW = prim.getAttribute('_SKINW');
+  const F = prim.getAttribute('_FIRE');
   const skinNames = node.getMesh().getExtras().skinJoints;
   // a sculpt's own weights: [[joint name, weight] …] per vertex, the strongest first
   const skin = SJ && SW && skinNames ? Array.from({ length: count }, (_, i) => {
@@ -498,7 +503,7 @@ function readMesh(doc) {
     C.getElement(i, v);
     col.set(v.length === 4 ? v : [...v, 0], i * 4);
   }
-  return { pos, nrm, col, skin, idx: prim.getIndices().getArray() };
+  return { pos, nrm, col, skin, fire: F ? F.getArray() : null, idx: prim.getIndices().getArray() };
 }
 
 /** A box of `size` centred at the origin: 12 triangles as [position, normal] corners, scad axes. */
