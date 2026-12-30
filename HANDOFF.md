@@ -23,6 +23,10 @@ This file is the single entry point for whoever continues the build. Read it, th
 - The welcome card tells it once to whoever was here before (`data/whatsNew.ts`, edition 2026-12-27: the grey places, Voltaura, the plain words).
 - Not done: the voices of the six scenes, a real phone; the closing scenes of Tide Route, Marrowdig and Hollow Road were only looked at as pictures.
 
+**v0.8.35 (`2a96a7dc`) is on ewamon.com since 30 December 2026, 16:52:** the flames on 38 Ewamon burn (render notes "Fire that burns", `tools/creature-models/src/fire.mjs`). Client and models only, no migration.
+Lint, types and the build were green. The full test run beside them on a busy machine had 19 files with failures (timeouts and tick times); each of the 19 passed alone afterwards. The story walk was not run.
+The compose Postgres was off: without it the server tests skip and a run looks greener than it is. Not done: a fight on the live site, a phone, the Intel laptop.
+
 **v0.8.34 (`59f4e34c`) is on ewamon.com since 28 December 2026, 16:51:** an egg waits for its 3D stage (SPEC §20.9.9o); opened right after the login it was the flat drawn egg of before. Client only.
 Lint, types and the build were green. The full test run had one failure, `authority.test` A24 (its snapshot is taken before the server has written the `visited:` flag; passes alone), and vitest's own `onTaskUpdate`
 timeouts on a busy machine; after the last change to the client its 1,929 tests ran again, all green. The story walk was not run. The deploy took under two minutes. Not done: a phone, a really slow computer.
