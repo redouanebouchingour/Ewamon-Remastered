@@ -1,10 +1,11 @@
 /**
  * What a frame costs the GPU, in a player's own game (frame rate, 2026-12-24; IMPLEMENTATION-NOTES "A frame on a laptop"). three's
  * own timestamps (`trackTimestamp`) time every frame, allocate as they go and switch the background compiles off; this times
- * one frame in `EVERY`, into buffers made once, and keeps the last sum. The client's frame governor steers by it: the
+ * one frame in `EVERY`, into buffers made once, and keeps the last reading. The client's frame governor steers by it: the
  * time between two frames cannot tell a frame that just fits from one with room to spare, and says nothing about who was late.
  *
- * The sum of the passes, not the span from the first to the last: between two passes the GPU waits for the main thread.
+ * The time at least one pass was running, not the span from the first to the last: between two passes the GPU waits for the main
+ * thread. And not the sum of the passes: a tile-based GPU (Apple) runs them through each other, and the sum read 100 ms for a frame of 12.
  */
 import type { WebGPURenderer } from 'three/webgpu';
 
@@ -36,15 +37,26 @@ const MAP_READ = 1;
 interface PassWrites { readonly querySet: QuerySet; readonly beginningOfPassWriteIndex: number; readonly endOfPassWriteIndex: number }
 interface BackendLike { readonly device?: Device; readonly trackTimestamp?: boolean; initTimestampQuery?(type: string, uid: string, descriptor: { timestampWrites?: PassWrites | undefined }): void }
 
-/** Sums the passes of a resolved frame: pairs of ns, begin and end. Pure. */
-export function sumPasses(ticks: BigUint64Array, passes: number): number | null {
-  let ms = 0;
+/** The time (ms) at least one pass of a resolved frame was running: pairs of ns, begin and end, in any order. Pure. */
+export function busyMs(ticks: BigUint64Array, passes: number): number | null {
+  const spans: { readonly from: number; readonly to: number }[] = [];
   for (let i = 0; i < passes; i++) {
-    const d = Number(ticks[i * 2 + 1]! - ticks[i * 2]!) / 1e6;
-    if (!(d >= 0) || d > NONSENSE_MS) return null;
-    ms += d;
+    // ms since the first pass opened: a small number, so nothing is lost on the way out of 64 bits
+    const from = Number(ticks[i * 2]! - ticks[0]!) / 1e6;
+    const to = Number(ticks[i * 2 + 1]! - ticks[0]!) / 1e6;
+    if (!(to >= from) || to - from > NONSENSE_MS) return null;
+    spans.push({ from, to });
   }
-  return passes > 0 ? ms : null;
+  if (spans.length === 0) return null;
+  spans.sort((a, b) => a.from - b.from);
+  let ms = 0;
+  let until = -Infinity;
+  for (const { from, to } of spans) {
+    if (to <= until) continue;
+    ms += to - Math.max(from, until);
+    until = to;
+  }
+  return ms;
 }
 
 export class GpuClock {
@@ -98,7 +110,7 @@ export class GpuClock {
     e.copyBufferToBuffer(this.resolved, 0, this.read, 0, n * 16);
     this.device.queue.submit([e.finish()]);
     this.read.mapAsync(MAP_READ, 0, n * 16).then(() => {
-      const ms = sumPasses(new BigUint64Array(this.read.getMappedRange(0, n * 16)), n);
+      const ms = busyMs(new BigUint64Array(this.read.getMappedRange(0, n * 16)), n);
       this.read.unmap();
       if (ms !== null) { this.last = ms; this.count++; }
       this.busy = false;

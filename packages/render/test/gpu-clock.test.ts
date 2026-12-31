@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WebGPURenderer } from 'three/webgpu';
-import { GPU_CLOCK_EVERY, GpuClock, sumPasses } from '../src/gpuClock.js';
+import { GPU_CLOCK_EVERY, GpuClock, busyMs } from '../src/gpuClock.js';
 
 /** A device whose passes take what `ms` says; `flush` lets the read back arrive. */
 function rig(ms: readonly number[], features: readonly string[] = ['timestamp-query']) {
@@ -39,8 +39,18 @@ describe('the GPU clock', () => {
 
   it('is absent without timestamps, and drops a reading of a clock that jumped', () => {
     expect(rig([1], []).clock).toBeNull();
-    expect(sumPasses(new BigUint64Array([10n, 5n]), 1)).toBeNull();
-    expect(sumPasses(new BigUint64Array([0n, 2_000_000_000_000n]), 1)).toBeNull();
-    expect(sumPasses(new BigUint64Array(2), 0)).toBeNull();
+    expect(busyMs(new BigUint64Array([10n, 5n]), 1)).toBeNull();
+    expect(busyMs(new BigUint64Array([0n, 2_000_000_000_000n]), 1)).toBeNull();
+    expect(busyMs(new BigUint64Array(2), 0)).toBeNull();
+  });
+
+  it('counts the time passes share once, and the waits between them never', () => {
+    const at = (...ms: number[]): BigUint64Array => new BigUint64Array(ms.map((m) => 5_000_000_000n + BigInt(Math.round(m * 1e6))));
+    expect(busyMs(at(0, 4, 4, 9), 2)).toBeCloseTo(9, 6);            // one after the other
+    expect(busyMs(at(0, 6, 2, 9), 2)).toBeCloseTo(9, 6);            // through each other
+    expect(busyMs(at(0, 10, 2, 5, 6, 8), 3)).toBeCloseTo(10, 6);    // inside another
+    expect(busyMs(at(5, 9, 0, 6, 12, 14), 3)).toBeCloseTo(11, 6);   // out of order, then a wait of 3
+    // ten passes that all take the whole frame: 12 ms, where the sum said 120
+    expect(busyMs(at(...Array.from({ length: 10 }, () => [0, 12]).flat()), 10)).toBeCloseTo(12, 6);
   });
 });

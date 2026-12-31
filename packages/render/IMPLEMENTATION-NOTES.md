@@ -4144,6 +4144,8 @@ tenths of the GPU's frame was the one scene pass, and four fifths of that the ar
   grass carpet. The same shaders. Switched on and off in one page at a phone's size (900,000 pixels) on the Intel UHD: Mirevale 9.2 to 8.6 and 8.2 to 7.3 ms,
   Mire Route 14.0 to 12.6 and 15.2 to 13.7: about a tenth.
 - **A clock for the GPU** (`gpuClock.ts`): one frame in six, timestamps on its passes, in buffers made once. The client's governor steers by it.
+  It reads the time at least one pass was running (`busyMs`, 2026-12-31). It was the sum of the passes, and an Apple GPU runs them through each other:
+  on an M1 Pro the sum said about 100 ms for a frame of 12, so the governor held `medium` at a scale of 0.70 for nothing.
 - **Auto quality** (`recommendedQuality`): weak and old families start `low`, families that hold weak and strong cards alike (AMD RDNA, NVIDIA Pascal,
   Apple) start `medium` instead of `high`; the client corrects it from its own measurements.
 - **No long step in a zone build** (`zone/builder.ts`, `steps.ts`: a step is never split, so a long one is a frozen frame). What was slow was mostly
