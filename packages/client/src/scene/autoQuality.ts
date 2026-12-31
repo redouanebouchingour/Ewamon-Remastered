@@ -11,7 +11,8 @@
 import type { GraphicsQuality } from '@ewa/render';
 import { costAt, type FrameWindow } from './frameGovernor';
 
-const KEY = 'ewa.autoquality.v1';
+// v2 (2026-12-31): what v1 holds was judged by a GPU clock that read an Apple chip some eight times too slow, and `low` seldom gets out again
+const KEY = 'ewa.autoquality.v2';
 const ORDER: readonly GraphicsQuality[] = ['low', 'medium', 'high'];
 /** What a frame costs the GPU on each preset at one pixel ratio, `low` = 1 (measured, render IMPLEMENTATION-NOTES "A frame on a laptop"). */
 export const PRESET_COST: Readonly<Record<GraphicsQuality, number>> = Object.freeze({ low: 1, medium: 1.45, high: 1.6 });

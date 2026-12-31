@@ -3772,7 +3772,7 @@ interval, the tick's main thread, and the renderer's GPU clock when it has a new
 
 `scene/autoQuality.ts`: Quality "Auto" starts from the adapter's name (render `recommendedQuality`: low, medium or high) and then measures. After a
 minute of play the dear quarter of its windows, at full scale, says what the frame would cost on the other presets (`PRESET_COST`); the
-answer is kept per adapter (`ewa.autoquality.v1`). `high` and `medium` share every shader, so that change is made at once; across the line to
+answer is kept per adapter (`ewa.autoquality.v2`; v1 was judged by a GPU clock that read Apple chips far too slow, so it is not read any more). `high` and `medium` share every shader, so that change is made at once; across the line to
 `low` all materials would compile again, so it waits for the next start.
 
 `scene/surfaceWarm.ts`: preparing the zone behind an edge lays out its ground and its neighbours' first (content `zoneSurfaceSteps`), 4 ms after

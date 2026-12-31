@@ -50,4 +50,12 @@ describe('auto quality', () => {
     expect(chosenQuality('amd rdna-2', 'medium', store)).toBe('medium');
     expect(chosenQuality('x', 'low', null)).toBe('low');
   });
+
+  it('does not read what the old GPU clock judged', () => {
+    const m = new Map([['ewa.autoquality.v1', JSON.stringify({ adapter: 'apple metal-3', quality: 'low' })]]);
+    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    expect(chosenQuality('apple metal-3', 'medium', store)).toBe('medium');
+    keepQuality('apple metal-3', 'high', store);
+    expect(chosenQuality('apple metal-3', 'medium', store)).toBe('high');
+  });
 });
