@@ -14,10 +14,16 @@ import { SET_PIECE_BY_ZONE, zoneSpecFor } from '../src/scene/zoneSpecFor';
 
 const HARVESTS: readonly HarvestState[] = ['intact', 'thinning', 'harvested'];
 
+/**
+ * Numbers to a billionth: JavaScript leaves the last digit of a sine to the machine, and one of Skyrend's door paths came out
+ * 2e-15 m apart on Windows and on a Mac. Whole numbers stay as they are (a 32-bit seed times 1e9 no longer fits a double).
+ */
+const steady = (_key: string, v: unknown): unknown => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e9) / 1e9 : v);
+
 /** Canonical JSON of everything but the heightfield object (which is content's, passed through by identity). */
 function canonical(s: ZoneSpec): string {
   const { heightfield, ...rest } = s;
-  return JSON.stringify({ ...rest, heightfield: heightfield.digest });
+  return JSON.stringify({ ...rest, heightfield: heightfield.digest }, steady);
 }
 
 function fnv(s: string): string {
