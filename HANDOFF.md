@@ -5,7 +5,7 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
-## Voidraxis Tenjin and Big Bang (2027-01-01, not released yet)
+## Voidraxis Tenjin and Big Bang (2027-01-01, released as v0.8.40)
 
 - Voidraxis has a Tenjin Form (145/118/202, the Tenjin template, Cosmic/Dragon stays): `.design/majin-tenjin.md` "the night breaks open". The user's own Gemini art, prompts and what was learned in `.design/imagegen/voidraxis-tenjin-prompts.md`.
 - In the form Rift Collapse is **Big Bang** (Cosmic, 150, 90 %, 5 PP, ignores raised Defense), with a film, an ordinary move, a flat fallback and two sounds. No migration, no saved data changes: the client and the server only have to go out together because of the new move and form.
