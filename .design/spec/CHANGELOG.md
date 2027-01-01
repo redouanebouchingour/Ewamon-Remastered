@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2027-01-01 · `20-client.md` §20.5 timeline; `10-render.md` §10.7.20 · Tenjin Voidraxis, seen in the battles that were not tried
+Why: played after the release in 3D, in a battle of two against two and on a phone's screen. Beside him, where the battle camera stands, his wings and ring were edge-on; the burst every move sends along stood in Big Bang's silence; the silent shot lost a foe who stands further away; the hitstop froze the picture a frame before the disc.
+Evidence: client `signatures.test` (`bare`: nothing between the charge and the hit), render `films.test` (both in the silent shot, singles and doubles, from both sides); played in the real client: 3D singles down to the faint, 3D doubles, 844 x 390 with touch.
+Affects: `packages/client/src/{battle/{signatures,timeline}.ts,scene/spriteCatalog.ts}`, `packages/render/src/stage/films/bigbang.ts`, `tools/creature-models/{sculpt,rigs}/voidraxis_tenjin.mjs`, the model `voidraxis_tenjin`.
+
 ## 2027-01-01 · `00-spine.md` §3.10 rule 3 (`MOVES.length === 203`); `10-render.md` §10.7.20; `40-pipelines.md` accounting · Voidraxis Tenjin and Big Bang
 Why: the user: "lets give voidraxis a tenjin form like ultra necrozma", with a signature move of its own. The night it wears breaks open and a dragon of light stands in it; Rift Collapse, which pulls everything in, becomes Big Bang, which lets everything out (Cosmic, 150, 90 %, through raised Defense).
 Evidence: content `big-bang.test` (opens from half hp with the band, its numbers, the heal, Big Bang in the slot of Rift Collapse, learned by nobody), `counts`, core untouched (`fuzz-digests.json` byte-identical); render `films.test` and `signature.test` (both halves of the move from both sides, the aura out and back), `aura.test` (`auraRim`), client `signatures`, `bond`, `spriteCatalog`; sprite-pipeline `budget`, `zones`.

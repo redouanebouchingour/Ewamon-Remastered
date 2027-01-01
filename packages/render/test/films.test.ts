@@ -230,6 +230,20 @@ describe('the films of the signature moves (stage/films)', () => {
     t = 1500; f.stage.film('crescent', A, B, () => t); run(3); expect(lit()).toBe(true);
   });
 
+  it('Big Bang holds both in its silent shot, side by side or in a battle of two against two, where they stand further apart', async () => {
+    const f = await makeStage(); await f.stage.prepareFilms(['bigbang']);
+    const seen = (from: BattlerRef, to: BattlerRef): void => {
+      let t = 0; f.stage.film('bigbang', from, to, () => t); for (t = 2000; t <= 2620; t += 20) f.frame();
+      const c = f.rig.cine; const lens = new PerspectiveCamera(c.fov, 16 / 9, 0.1, 50); lens.position.copy(c.pos); lens.lookAt(c.look); lens.updateMatrixWorld(true); lens.updateProjectionMatrix();
+      for (const r of [from, to]) { const p = f.stage.battler(r)!.feet(new Vector3()).project(lens); expect(Math.abs(p.x), `${r.side}.${r.slot}`).toBeLessThan(0.93); expect(p.z).toBeLessThan(1); }
+      t = FILM.totalMs; f.frame();
+    };
+    seen(A, B); seen(B, A);
+    f.stage.setBattler({ side: 0, slot: 1 }, desc('snapling')); f.stage.setBattler({ side: 1, slot: 1 }, desc('snapling'));
+    for (let i = 0; i < 80; i++) f.stage.update(16, 16);
+    for (const a of [0, 1] as const) for (const b of [0, 1] as const) { seen({ side: 0, slot: a }, { side: 1, slot: b }); seen({ side: 1, slot: b }, { side: 0, slot: a }); }
+  });
+
   it.each(IDS)('%s: every shot inside its sky and above the ground, from both sides; finite; nothing added; home at the end', async (id) => {
     const f = await withFilm(id);
     const before = counts(f.scene); const centre = f.stage.arenaCenter as Vector3;

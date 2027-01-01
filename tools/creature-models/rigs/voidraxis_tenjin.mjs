@@ -4,7 +4,7 @@
 //
 // He is calm: the mouth is shut unless a clip opens it, he rises where Voidraxis crouched, and the wings answer everything he does. They
 // and the ring hang off neck2 and are turned back by most of what the neck below them nods, so they stay upright behind him.
-import { J, RING, SHARDS, mid, plane } from '../sculpt/voidraxis_tenjin.mjs';
+import { J, RING, SHARDS, SWEEP, mid, plane } from '../sculpt/voidraxis_tenjin.mjs';
 import { K, TAU, merge, osc, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { add, euler, matR, mm, mul, mv, sub, tr, unit } from './lib/limbs.mjs';
@@ -30,31 +30,32 @@ function wings({ up = 0, back = 0, tip = 0, out = 0, close = 0, drop = 0, bob = 
   }
   return pose;
 }
-const ring = ({ turn = 0, tip = 0, p = [0, 0, 0], s = 1 } = {}) => ({ halo: { r: [tip, 0, 0], p, s }, dial: { r: [0, turn, 0] } });
+/** The ring: `turn` its ticks, `tip` it back, `yaw` how far it stands turned to the side (the battle sees him from there, and a ring edge-on is a stick). */
+const ring = ({ turn = 0, tip = 0, yaw = 30, p = [0, 0, 0], s = 1 } = {}) => ({ halo: { r: [tip, 0, yaw], p, s }, dial: { r: [0, turn, 0] } });
 
 /** What floats, clip by clip. */
 const AIR = {
-  idle: (t, u) => merge(wings({ up: 2.2 * osc(u, 1), back: 2 * osc(u, 1, 0.2), out: 0.25 + 0.2 * osc(u, 1, 0.4), bob: u }), ring({ turn: 30 * u, tip: 1.2 * osc(u, 1, 0.1), p: [0, 0, 0.3 * osc(u, 1, 0.3)] })),
-  walk: (t, u) => merge(wings({ up: 3 + 3.5 * osc(u, 1), back: 5 + 3 * osc(u, 1, 0.25), out: 0.3, bob: u }), ring({ tip: 3 + 1.5 * osc(u, 1, 0.1), p: [0, 0.5, 0.25 * osc(u, 1, 0.3)] })),
-  idle_look: (t, u) => { const on = K(u, [[0, 0], [0.22, 1], [0.74, 1], [0.95, 0]]); return merge(wings({ up: 2.2 * osc(u, 1) + 4 * on, back: 6 * on, out: 0.25 + 0.2 * osc(u, 1, 0.4) + 0.3 * on, bob: u }), ring({ turn: 30 * u, p: [0, 0, 0.3 * osc(u, 1, 0.3)] })); },
-  windup: (t, u) => { const w = smooth(u / 0.85); return merge(wings({ up: 13 * w, back: 3 * w, out: -0.3 * w, close: 5 * w, g: 0.4, bob: u }), ring({ turn: 20 * w, tip: -3 * w, p: [0, 0.6 * w, 0.4 * w] })); },
-  lunge: (t, u) => { const pre = K(u, [[0, 1], [0.3, 0]]); const hit = K(u, [[0.08, 0], [0.4, 1], [0.62, 1], [1, 0]]); return merge(wings({ up: 13 * pre - 10 * hit, back: 3 * pre + 9 * hit, out: -0.3 * pre + 1.1 * hit, close: 5 * pre, g: 0.4, bob: u }), ring({ turn: 20 + 40 * smooth(u), tip: -3 * pre + 6 * hit, p: [0, 0.6 * pre - 1.5 * hit, 0.4 * pre] })); },
-  hurt: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); return merge(wings({ up: -6 * k, back: -9 * k, out: 1.3 * k, g: 1 + 1.5 * k, bob: 3 * u }), ring({ turn: -16 * k, tip: -7 * k, p: [0, 1.2 * k, 0] })); },
-  recoil: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(wings({ up: -3 * k, back: -20 * k, out: -0.3 * k, close: -4 * k, g: 0.5, bob: u }), ring({ turn: 10 * k, p: [0, 0.4 * k, 0] })); },
+  idle: (t, u) => merge(wings({ up: 2.2 * osc(u, 1), back: 2 * osc(u, 1, 0.2), out: 0.25 + 0.2 * osc(u, 1, 0.4), bob: u }), ring({ turn: 30 * u, yaw: 30 + 9 * osc(u, 1), tip: 1.2 * osc(u, 1, 0.1), p: [0, 0, 0.3 * osc(u, 1, 0.3)] })),
+  walk: (t, u) => merge(wings({ up: 3 + 3.5 * osc(u, 1), back: 2 + 3 * osc(u, 1, 0.25), out: 0.3, bob: u }), ring({ turn: 30 * u, yaw: 30 + 9 * osc(u, 1), tip: 3 + 1.5 * osc(u, 1, 0.1), p: [0, 0.5, 0.25 * osc(u, 1, 0.3)] })),
+  idle_look: (t, u) => { const on = K(u, [[0, 0], [0.22, 1], [0.74, 1], [0.95, 0]]); return merge(wings({ up: 2.2 * osc(u, 1) + 4 * on, back: 3 * on, out: 0.25 + 0.2 * osc(u, 1, 0.4) + 0.3 * on, bob: u }), ring({ turn: 30 * u, p: [0, 0, 0.3 * osc(u, 1, 0.3)] })); },
+  windup: (t, u) => { const w = smooth(u / 0.85); return merge(wings({ up: 13 * w, back: -3 * w, out: -0.3 * w, close: 5 * w, g: 0.4, bob: u }), ring({ turn: 20 * w, tip: -3 * w, p: [0, 0.6 * w, 0.4 * w] })); },
+  lunge: (t, u) => { const pre = K(u, [[0, 1], [0.3, 0]]); const hit = K(u, [[0.08, 0], [0.4, 1], [0.62, 1], [1, 0]]); return merge(wings({ up: 13 * pre - 10 * hit, back: -3 * pre + 7 * hit, out: -0.3 * pre + 1.1 * hit, close: 5 * pre, g: 0.4, bob: u }), ring({ turn: 20 + 40 * smooth(u), tip: -3 * pre + 6 * hit, p: [0, 0.6 * pre - 1.5 * hit, 0.4 * pre] })); },
+  hurt: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); return merge(wings({ up: -6 * k, back: -12 * k, out: 1.3 * k, g: 1 + 1.5 * k, bob: 3 * u }), ring({ turn: -16 * k, tip: -7 * k, p: [0, 1.2 * k, 0] })); },
+  recoil: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(wings({ up: -3 * k, back: 12 * k, out: -0.3 * k, close: 4 * k, g: 0.5, bob: u }), ring({ turn: 10 * k, p: [0, 0.4 * k, 0] })); },
   // the light goes out of them: they lose their hold, and `fall` lays them on the ground round him
   faint: (t, u) => { const j = win(u, 0, 0.22, 0.05); return merge(wings({ up: -5 * j, back: -6 * j, out: 1.0 * j, bob: 2 * u }), ring({ turn: -14 * j, tip: -4 * j, p: [0, 1.0 * j, 0] })); },
-  celebrate: (t, u) => { const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.36, 1], [0.86, 1], [1, 0]]); return merge(wings({ up: -8 * g + 9 * k, back: -18 * g + 2 * k, out: -0.4 * g + 1.6 * k, close: 5 * g, bob: 2 * u }), ring({ turn: 60 * smooth(u), p: [0, 0, 1.2 * k] })); },
-  enter: (t, u) => { const c = 1 - smooth((u - 0.18) / 0.54); const over = win(u, 0.55, 0.98, 0.16); return merge(wings({ up: -12 * c + 6 * over, back: -40 * c + 5 * over, out: -0.8 * c + 1.0 * over, close: 9 * c, bob: u }), ring({ turn: -60 * c, tip: -6 * c, p: [0, 1 * c, -3 * c + 0.8 * over] })); },
-  exit: (t, u) => { const k = win(u, 0, 1.2, 0.4); return merge(wings({ up: -7 * k, back: -26 * k, out: -0.3 * k, close: -4 * k, g: 0.6, bob: u }), ring({ turn: 20 * u, tip: 3 * k, p: [0, 0, -0.8 * k] })); },
+  celebrate: (t, u) => { const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.36, 1], [0.86, 1], [1, 0]]); return merge(wings({ up: -8 * g + 9 * k, back: -34 * g - 8 * k, out: -0.4 * g + 1.6 * k, close: 5 * g, bob: 2 * u }), ring({ turn: 60 * smooth(u), p: [0, 0, 1.2 * k] })); },
+  enter: (t, u) => { const c = 1 - smooth((u - 0.18) / 0.54); const over = win(u, 0.55, 0.98, 0.16); return merge(wings({ up: -30 * c + 6 * over, back: 22 * c - 4 * over, out: -0.8 * c + 1.0 * over, close: 9 * c, bob: u }), ring({ turn: -60 * c, tip: -6 * c, p: [0, 1 * c, -3 * c + 0.8 * over] })); },
+  exit: (t, u) => { const k = win(u, 0, 1.2, 0.4); return merge(wings({ up: -7 * k, back: 16 * k, out: -0.3 * k, close: 4 * k, g: 0.6, bob: u }), ring({ turn: 20 * u, tip: 3 * k, p: [0, 0, -0.8 * k] })); },
   // one claw draws through the air and the wing on that side follows it
   idle_rake: (t, u) => { const a = K(u, [[0.1, 0], [0.3, 1], [0.5, 1], [0.8, 0]]); return merge(wings({ up: 2.2 * osc(u, 1) + 5 * a, back: -5 * a, out: 0.25 + 0.2 * osc(u, 1, 0.4) + 0.7 * a, bob: u }), ring({ turn: 30 * u, p: [0, 0, 0.3 * osc(u, 1, 0.3)] })); },
   idle_unfold: (t, u) => {
     const shut = K(u, [[0.02, 0], [0.26, 1], [0.38, 1], [0.58, 0]]); const open = K(u, [[0.4, 0], [0.64, 1], [0.78, 1], [0.98, 0]]);
-    return merge(wings({ up: -7 * shut + 7 * open, back: -36 * shut + 7 * open, out: -0.5 * shut + 2.3 * open + 0.25, close: -5 * shut, bob: u }), ring({ turn: 90 * smooth(u), p: [0, 0, -0.8 * shut + 1.1 * open] }));
+    return merge(wings({ up: -7 * shut + 7 * open, back: -64 * shut - 8 * open, out: -0.5 * shut + 2.3 * open + 0.25, close: -5 * shut, drop: -1.5 * shut, bob: u }), ring({ turn: 90 * smooth(u), p: [0, 0, -0.8 * shut + 1.1 * open] }));
   },
   signature: (t) => {
     const g = swell(t, 0.1, 1.15, 1.59, 1.625); const hit = swell(t, 1.595, 1.66, 2.15, 3.0); const ride = hit * Math.exp(-Math.max(0, t - 1.66) * 3.2) * Math.sin(Math.max(0, t - 1.66) * 13);
-    return merge(wings({ up: -6 * g + 11 * hit + 3 * ride, back: -58 * g + 13 * hit + 4 * ride, tip: 5 * g - 3 * hit, out: -0.7 * g + 3.2 * hit - 0.5 * ride, close: -6 * g, g: 1 - 0.95 * swell(t, 1.1, 1.4, 1.6, 1.9), bob: t / 3.6 }), ring({ turn: -90 * smooth(t / 1.4) + 90 * smooth((t - 1.6) / 1.7), tip: 3 * g - 5 * hit, s: 1 - 0.16 * g + 0.16 * hit, p: [0, 0, -2.2 * g + 1.5 * hit] }));
+    return merge(wings({ up: -6 * g + 11 * hit + 3 * ride, back: -74 * g - 14 * hit + 4 * ride, tip: 5 * g - 3 * hit, out: -0.7 * g + 3.2 * hit - 0.5 * ride, close: -6 * g, drop: -2.2 * g, g: 1 - 0.95 * swell(t, 1.1, 1.4, 1.6, 1.9), bob: t / 3.6 }), ring({ turn: -90 * smooth(t / 1.4) + 90 * smooth((t - 1.6) / 1.7), tip: 3 * g - 5 * hit, s: 1 - 0.16 * g + 0.16 * hit, p: [0, 0, -2.2 * g + 1.5 * hit] }));
   },
 };
 
@@ -174,7 +175,7 @@ function fall(pose, u) {
     out[name] = { r: euler(mm(tr(J0), mm(tr(up.R), R))), p: mv(tr(J0), sub(mv(tr(up.R), sub(p, up.p)), rel)) }; now[name] = { R, p };
   };
   const I = matR([0, 0, 0]);
-  for (const [s, m] of SIDES) for (const q of SHARDS) { const big = q.j === 'wing'; settle(`${q.j}${s}`, big ? 'neck2' : `wing${s}`, I, J[`${q.j}${s}`], plane(m).p(mid(q.pts), q.d), LIES[q.j], m, matR([-90, 0, 0])); }
+  for (const [s, m] of SIDES) for (const q of SHARDS) { const big = q.j === 'wing'; settle(`${q.j}${s}`, big ? 'neck2' : `wing${s}`, I, J[`${q.j}${s}`], plane(m, q).p(mid(q.pts), q.d), LIES[q.j], m, mm(matR([-90, 0, 0]), matR([0, 0, -(SWEEP + (q.fan ?? 0)) * m]))); }
   settle('halo', 'neck2', frame.at.get('halo').W0, J.halo, J.halo, { at: [0, 21, 1.05], yaw: 14, tilt: [2, 1], from: 0.24, out: 0 }, 1, mm(matR([-90, 0, 0]), I));
   return out;
 }

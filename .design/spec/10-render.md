@@ -1387,7 +1387,7 @@ The first time a battler uses its signature move in a battle the move is a film:
 - **Built for a battle.** `Stage.prepareFilms(fxs)` builds and compiles the films of the moves somebody in the battle knows, off the frame loop, and lets go of the others; `undress` lets go of all. All at once would double the arena's programs. Until one is compiled `filmReady` is false and the first use is the cut-in and the ordinary move.
 - **Where none plays:** a giant raid's field, a camera that is to keep still (`effects().shake` off), reduced motion.
 - `PostUniforms.staged.dark` takes the zone's shadow lift out while a film's own sky stands (`setDaylight` reads it).
-- A film may put the user's battle-form aura out (`Film.aura` false: Big Bang, whose dark has nothing in it); it burns again from the moment the lens goes home. `SpriteDescriptor.auraRim` is the share of an aura's rim light a body takes (1; 0.28 for the nearly white `voidraxis_tenjin`). <!-- added 2027-01-01: voidraxis_tenjin -->
+- A film may put the user's battle-form aura out (`Film.aura` false: Big Bang, whose dark has nothing in it); it burns again from the moment the lens goes home. `SpriteDescriptor.auraRim` is the share of an aura's rim light a body takes (1; 0.14 for the nearly white `voidraxis_tenjin`). <!-- added 2027-01-01: voidraxis_tenjin -->
 - At most two white flashes a film, half a second apart. No light, material or program is added while one plays.
 
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->

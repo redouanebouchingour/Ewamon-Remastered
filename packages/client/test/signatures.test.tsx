@@ -132,6 +132,15 @@ describe('signature cinematics: films', () => {
 });
 
 describe('signature cinematics: timeline', () => {
+  it('a bare one sends no burst along: nothing but the cinematic between the charge and the hit, film or not', () => {
+    const between = (move: string, filmOf: boolean): string[] => {
+      const tl = buildTimeline(hit(A, B, move, 120), ctx(filmOf ? { filmOf: () => true } : {})); const from = at(tl.frames, (f) => f.k === 'cinematic'); const to = at(tl.frames, (f) => f.k === 'hp');
+      return tl.frames.flatMap((f) => (f.k === 'vfx' && f.at >= from && f.at < to ? [f.id] : []));
+    };
+    expect(signatureOf('Big Bang')!.bare).toBe(true);
+    for (const film of [true, false]) { expect(between('Big Bang', film)).toEqual([]); expect(between('Hollow Crescent', film)).toEqual(['form_rage']); }
+  });
+
   it('the cut-in, then the charge; the damage frame lands on the impact beat', () => {
     const c = signatureOf('Hollow Crescent')!;
     const tl = buildTimeline([{ t: 'turnStart', turn: 1 }, ...hit(A, B, 'Hollow Crescent', 120), { t: 'turnEnd', turn: 1 }], ctx());

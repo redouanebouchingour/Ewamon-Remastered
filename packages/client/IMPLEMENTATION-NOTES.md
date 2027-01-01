@@ -3975,5 +3975,5 @@ look (`colourOnItsWay`). The circles go to the renderer from `frame`, only when 
 
 ## Big Bang (2027-01-01)
 
-- `bigbang` is the third signature that belongs to a battle form, after Hollow Crescent and Vendetta Volley, and the first of a Tenjin one: its portrait is `voidraxis_tenjin`, its kicker "Tenjin Form".
+- `bigbang` is the third signature that belongs to a battle form, after Hollow Crescent and Vendetta Volley, and the first of a Tenjin one: its portrait is `voidraxis_tenjin`, its kicker "Tenjin Form". It is `bare`: the move's own burst at the release stood as a gold ring in the film's darkness.
 - `filmsFor` takes the signature move of every form along, so a battle with a Voidraxis compiles both its films, Rift Collapse's and this one, transformed or not.

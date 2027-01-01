@@ -126,7 +126,7 @@ export class BigBangFilm extends Film {
     if (hit(T.releaseMs)) d.rig.shake(0.4, 260);
     if (hit(T.impactMs)) { this.burst(HIT, 'foe', 1100); d.rig.shake(0.9, 700); }
     if (hit(T.wideMs - 60)) this.burst(EMBERS, 'foe', 1100);
-    const on = env(t, 200, 700, T.homeMs - 100, T.homeMs + 450); d.beacons(on, 1.3, 0.85, 0.35, t < T.impactMs ? 1 - on * (0.55 + 0.4 * seg(t, 1700, T.hushMs)) : 1 + on * (1.6 * land - 0.1));
+    const on = env(t, 200, 700, T.homeMs - 100, T.homeMs + 450); d.beacons(on, 1.3, 0.85, 0.35, t < T.impactMs ? 1 - on * (0.55 + 0.4 * seg(t, 1700, T.hushMs)) : 1 + on * (1.3 * land - 0.5));
     const dark = env(t, 60, 420, T.homeMs - 40, T.homeMs + 520);
     // the light goes with the sky, and comes back all at once
     const lit = t < T.impactMs ? lerp(0.92, 0.36, smooth(seg(t, 1600, T.hushMs))) + 0.14 * seg(t, T.releaseMs, T.sinkMs) : lerp(1.12, 0.86, seg(t, T.impactMs, T.wideMs));
@@ -145,10 +145,11 @@ export class BigBangFilm extends Film {
     // the last seam clicks shut, over the foe
     const k = pulse(t, T.clickMs - 30, T.clickMs + 300); this.glint.position.copy(this.D).addScaledVector(this.fw, 0.9).addScaledVector(this.rt, -0.8 * this.s).setY(this.D.y + Math.max(2.4, this.dh + 1.2)); this.glint.quaternion.copy(cam.quaternion); this.glint.scale.setScalar(0.3 + 0.9 * k); alphaOf(this.glint, 0.7 * k);
 
-    const X = this.blast; const g = t < T.impactMs ? 0 : 0.26 * easeOut(seg(t, T.impactMs, T.impactMs + 50)) + 0.9 * easeIn(seg(t, T.impactMs + 20, T.insideMs));
-    X.grow.value = g; X.time.value = t / 1000; X.level.value = t < T.impactMs ? 0 : 1 - smooth(seg(t, T.insideMs, T.insideMs + 130)); X.mesh.visible = X.level.value > 0.002;
+    // the disc stands at the damage frame itself: the hitstop holds that picture
+    const X = this.blast; const lit = T.impactMs - 45; const g = t < lit ? 0 : 0.24 * easeOut(seg(t, lit, T.impactMs)) + 0.92 * easeIn(seg(t, T.impactMs + 15, T.insideMs));
+    X.grow.value = g; X.time.value = t / 1000; X.level.value = t < lit ? 0 : 1 - smooth(seg(t, T.insideMs, T.insideMs + 130)); X.mesh.visible = X.level.value > 0.002;
     _a.subVectors(this.heart, c.pos).normalize(); X.mesh.position.copy(this.heart).addScaledVector(_a, Math.max(0.6, this.dh * 0.6)); X.mesh.quaternion.copy(cam.quaternion); X.mesh.scale.setScalar(Math.max(2.7, 3.4 * this.dh));
-    const S = this.shade; const black = t >= T.impactMs && t < T.insideMs + 60 ? 1 - seg(t, T.insideMs - 20, T.insideMs + 60) : 0;
+    const S = this.shade; const black = t >= lit && t < T.insideMs + 60 ? 1 - seg(t, T.insideMs - 20, T.insideMs + 60) : 0;
     S.time.value = t / 1000; S.middle.value.copy(this.heart); S.from.value.copy(this.heart).addScaledVector(_a, 4); S.size.value = Math.max(0.6, this.dh); S.eaten.value = 0.5 * seg(t, T.impactMs + 50, T.insideMs + 40); S.dark.value.set(0.012, 0.006, 0.035); S.burn.value.set(2.6, 1.5, 0.45);
     S.follow(this.foe, black);
     if (hit(T.clickMs)) this.d.rig.shake(0.12, 120);
@@ -173,10 +174,13 @@ export class BigBangFilm extends Film {
       c.pos.copy(this.claws).addScaledVector(this.fw, lerp(0.56, 0.34, k) * h).addScaledVector(this.rt, lerp(0.16, 0.07, k) * h * s); c.pos.y += lerp(-0.1, -0.035, k) * h;
       c.look.copy(this.claws); c.look.y += lerp(0.05, 0.03, k) * h; c.fov = lerp(52, 40, k); c.roll = lerp(-0.05, 0, k) * s;
     } else if (t < T.releaseMs) {
-      c.pos.copy(this.mid).addScaledVector(this.rt, 6.3 * s).addScaledVector(this.fw, 2.0); c.pos.y = this.mid.y + 0.55; c.look.copy(this.mid).addScaledVector(this.fw, -0.12 * L); c.look.y += h * 0.42; c.fov = holding(h * 1.1, 7.2);
+// two small figures, however far apart they stand (a battle of two against two): the lens looks between them and opens until it holds both
+      c.pos.copy(this.mid).addScaledVector(this.rt, 6.3 * s).addScaledVector(this.fw, 2.0); c.pos.y = this.mid.y + 0.55;
+      _a.subVectors(this.A, c.pos).setY(0).normalize(); _b.subVectors(this.D, c.pos).setY(0).normalize(); const half = Math.acos(Math.min(1, _a.dot(_b))) / 2 + 0.17;
+      c.look.copy(_a).add(_b).normalize().multiplyScalar(6).add(c.pos); c.look.y = this.mid.y + h * 0.42; c.fov = Math.min(74, Math.max(holding(h * 1.1, 7.2), (360 / Math.PI) * Math.atan(Math.tan(half) / this.d.rig.camera.aspect)));
     } else if (t < T.sinkMs) {
       const k = easeOut(seg(t, T.releaseMs, T.sinkMs));
-      this.at(lerp(-0.4, -0.52, k) * h, lerp(0.44, 0.52, k) * h, lerp(0.5, 0.56, k) * h, c.pos); this.at(L * 0.8, 0, lerp(0.34, 0.26, k) * h, c.look); c.fov = lerp(64, 56, k); c.roll = 0.06 * s * (1 - k);
+      this.at(lerp(-0.3, -0.4, k) * h, lerp(0.66, 0.74, k) * h, lerp(0.2, 0.25, k) * h, c.pos); this.at(L * 0.62, 0, lerp(0.46, 0.38, k) * h, c.look); c.fov = lerp(66, 60, k); c.roll = 0.06 * s * (1 - k);
     } else if (t < T.insideMs) {
       // by the foe, low; the same shot holds the blow
       const k = seg(t, T.sinkMs, T.impactMs); const b = t < T.impactMs ? 0 : seg(t, T.impactMs, T.insideMs);

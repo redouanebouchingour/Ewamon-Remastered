@@ -11,7 +11,8 @@ This file is the single entry point for whoever continues the build. Read it, th
 - In the form Rift Collapse is **Big Bang** (Cosmic, 150, 90 %, 5 PP, ignores raised Defense), with a film, an ordinary move, a flat fallback and two sounds. No migration, no saved data changes: the client and the server only have to go out together because of the new move and form.
 - The body shares Voidraxis' sculpt and rig (`make` / `makeRig`); the base model is byte-identical. Joint `spark` is the point between its claws.
 - Played in the real client against the rival on Siege Road: transformed, film, ordinary move, 61 pictures a second on an M1 Pro. The form's aura burned him white there; it is out during the film now and softer on his body (`auraRim`).
-- Not done: nobody has listened to `sig_big_bang` and `film_bigbang`; his 3D body fainting in a battle; a phone and the Intel laptop; the film in doubles.
+- Since v0.8.40, not released yet: wings swept back and the ring turned (they were edge-on from the battle camera), no stray burst in the film's silence, its silent shot holds both in doubles, the disc stands in the frozen frame, a softer rim. Played in 3D singles (to the faint), 3D doubles and on an emulated phone screen.
+- Not done: nobody has listened to `sig_big_bang` and `film_bigbang`; a real phone and the Intel laptop.
 
 ## Wonder Guard is gone (2027-01-01, released as v0.8.39)
 

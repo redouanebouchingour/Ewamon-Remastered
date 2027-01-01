@@ -58,6 +58,8 @@ export interface SignatureCinematic {
   readonly filmSfx?: string;
   /** the 3D side of the move under the overlay (MOVE_ANIMS takes windup / travel from above, camera `wide`) */
   readonly anim: Pick<MoveAnimDef, 'recoverMs' | 'attackerPose'> & { readonly vfx?: string };
+  /** the move draws all of itself: the burst every move sends along at its release stays out (Big Bang's is a silence) */
+  readonly bare?: true;
 }
 
 /** A short cinematic's dim-in before its charge. */
@@ -174,7 +176,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
     fx: 'bigbang', species: 'voidraxis', portrait: 'voidraxis_tenjin', glint: [33, 48], lines: ['Big', 'Bang'], kicker: TENJIN,
     palette: { accent: '#ffcf5a', deep: '#0d0a2e', hot: '#fff2c0' },
     leadMs: 1100, windupMs: 580, travelMs: 360, totalMs: 3200, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_big_bang', filmSfx: 'film_bigbang',
-    anim: { recoverMs: 420, vfx: 'form_tenjin', attackerPose: 'windup' },
+    anim: { recoverMs: 420, attackerPose: 'windup' }, bare: true,
   },
   // necrion (Soul): ghost fire climbs round it while its four rings circle it, then four gold chains whip across the
   // arena, the rings drop round the foe and the chains snap taut on them, ghost fire running along every chain

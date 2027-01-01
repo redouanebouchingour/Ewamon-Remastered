@@ -646,7 +646,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         if (!reduced && strike.lands && strike.eff >= 2) push({ at: t + Math.max(0, hitMs - SUPER_HOLD.beforeMs), k: 'time', scale: SUPER_HOLD.scale, ms: SUPER_HOLD.ms });
         if (!big && def.camera !== 'impact') push({ at: t, k: 'camera', shot: def.camera, ms: Math.round(def.windupMs + def.travelMs + def.recoverMs) });
         const vfxAt = t + def.windupMs * mf;
-        if (e.targets !== undefined && e.targets.length > 0 && !selfish) {
+        if (sig?.bare === true) { /* the cinematic is the whole picture */ } else if (e.targets !== undefined && e.targets.length > 0 && !selfish) {
           // Phase D6: a doubles spread move travels to every target
           for (const to of e.targets) push({ at: vfxAt, k: 'vfx', id: def.vfx, from: e.who, to, ms: def.travelMs > 0 ? def.travelMs : 500, type });
         } else push({ at: vfxAt, k: 'vfx', id: def.vfx, from: e.who, to: selfish ? e.who : e.target, ms: def.travelMs > 0 ? def.travelMs : 500, type });

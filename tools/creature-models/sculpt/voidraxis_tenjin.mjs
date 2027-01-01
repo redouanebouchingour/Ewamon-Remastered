@@ -104,16 +104,25 @@ function fins(S) {
 }
 
 // ---- what floats -----------------------------------------------------------------------------------------------------------
-/** The wing's plane: u out from the middle, z up; it runs back as it goes out and leans back a little, to face a camera from above. */
-const BACK = 7 * DEG; const LEAN = 9 * DEG; const WY = 7.2; const WZ = 30;
-export const plane = (m) => { const X = [m * Math.cos(BACK), Math.sin(BACK), 0]; const Z = [0, Math.sin(LEAN), Math.cos(LEAN)]; const n = unit(mul(cross(X, Z), m)); return { X, Z, n: n[1] > 0 ? mul(n, -1) : n, p: ([u, z], d = 0) => { const N1 = n[1] > 0 ? mul(n, -1) : n; return add([0, WY - 8 * Math.sin(BACK), WZ], add(add(mul(X, u), mul(Z, z - WZ)), mul(N1, d))); } }; };
+/**
+ * The wing's plane: u out from the middle, z up; it runs back from its root like a swallow's, for the battle looks at him from the side, and leans back a
+ * little, to face a camera from above. A shard (`q`) is turned some more about its own middle (`fan`), so that no two ever lie in one plane.
+ */
+export const SWEEP = 38; const LEAN = 9 * DEG; const WY = 7.2; const WZ = 30; const ROOT = 9.9;
+export const plane = (m, q = null) => {
+  const X = [m * Math.cos(SWEEP * DEG), Math.sin(SWEEP * DEG), 0]; const Z = [0, Math.sin(LEAN), Math.cos(LEAN)]; const n0 = unit(mul(cross(X, Z), m)); const n = n0[1] > 0 ? mul(n0, -1) : n0; const O = sub([m * ROOT, WY, WZ], mul(X, 8));
+  const at = ([u, z], d = 0) => add(O, add(add(mul(X, u), mul(Z, z - WZ)), mul(n, d)));
+  if (!q?.fan) return { X, Z, n, p: at };
+  const a = q.fan * m * DEG; const turn = ([x, y, z]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]; const c = at(mid(q.pts), q.d);
+  return { X: turn(X), Z: turn(Z), n: turn(n), p: (w, d = 0) => add(c, turn(sub(at(w, d), c))) };
+};
 /** The five shards of a wing: outline (clockwise from the tip), seams, stars, how far before the plane it floats. */
 export const SHARDS = [
   { j: 'wing', d: 0, rim: 0.62, pts: [[23.2, 51.4], [13.4, 43.6], [10.3, 39.2], [11.4, 36.6], [19.8, 42.6]], seams: [[[17.2, 46.6], [16.2, 42.8], [18.9, 41.9]], [[16.2, 42.8], [13.6, 41.0], [13.8, 38.3]], [[13.6, 41.0], [12.4, 42.3]]], stars: [[18.9, 45.3, 0.55], [15.2, 41.4, 0.9], [12.5, 39.1, 0.7], [20.3, 46.7, 0.35]] },
-  { j: 'shardA', d: 0.9, rim: 0.5, pts: [[24.2, 41.6], [13.4, 37.5], [13.4, 34.6], [19.2, 35.0]], seams: [[[18.2, 39.3], [17.4, 37.1], [18.3, 34.9]], [[17.4, 37.1], [15.3, 36.3], [13.4, 36.1]]], stars: [[19.8, 37.6, 0.8], [15.5, 35.5, 0.45], [21.5, 39.2, 0.35]] },
-  { j: 'shardB', d: 0.2, rim: 0.46, pts: [[21.6, 32.3], [13.3, 34.0], [12.5, 32.2], [16.9, 30.1]], seams: [[[17.3, 33.2], [16.4, 32.0], [17.2, 30.3]], [[16.4, 32.0], [12.9, 33.0]]], stars: [[18.6, 31.9, 0.6], [14.4, 32.4, 0.45]] },
-  { j: 'shardC', d: 1.0, rim: 0.42, pts: [[17.0, 26.9], [13.0, 31.7], [11.4, 30.9], [13.3, 27.6]], seams: [[[14.8, 29.6], [13.7, 28.9], [12.4, 29.2]], [[13.7, 28.9], [14.1, 27.4]]], stars: [[13.1, 30.1, 0.5]] },
-  { j: 'shardD', d: 0.3, rim: 0.32, pts: [[11.1, 26.9], [10.6, 30.2], [9.4, 30.4], [9.8, 28.6]], seams: [], stars: [] },
+  { j: 'shardA', fan: 9, d: 0.9, rim: 0.5, pts: [[24.2, 41.6], [13.4, 37.5], [13.4, 34.6], [19.2, 35.0]], seams: [[[18.2, 39.3], [17.4, 37.1], [18.3, 34.9]], [[17.4, 37.1], [15.3, 36.3], [13.4, 36.1]]], stars: [[19.8, 37.6, 0.8], [15.5, 35.5, 0.45], [21.5, 39.2, 0.35]] },
+  { j: 'shardB', fan: -9, d: 0.2, rim: 0.46, pts: [[21.6, 32.3], [13.3, 34.0], [12.5, 32.2], [16.9, 30.1]], seams: [[[17.3, 33.2], [16.4, 32.0], [17.2, 30.3]], [[16.4, 32.0], [12.9, 33.0]]], stars: [[18.6, 31.9, 0.6], [14.4, 32.4, 0.45]] },
+  { j: 'shardC', fan: 17, d: 1.0, rim: 0.42, pts: [[17.0, 26.9], [13.0, 31.7], [11.4, 30.9], [13.3, 27.6]], seams: [[[14.8, 29.6], [13.7, 28.9], [12.4, 29.2]], [[13.7, 28.9], [14.1, 27.4]]], stars: [[13.1, 30.1, 0.5]] },
+  { j: 'shardD', fan: -16, d: 0.3, rim: 0.32, pts: [[11.1, 26.9], [10.6, 30.2], [9.4, 30.4], [9.8, 28.6]], seams: [], stars: [] },
 ];
 export const mid = (pts) => mul(pts.reduce(add), 1 / pts.length);
 
@@ -124,8 +133,8 @@ function inset(pts, w) {
   return pts.map((_, i) => { const a = E[(i + n - 1) % n]; const b = E[i]; const c = a.d[0] * b.d[1] - a.d[1] * b.d[0]; const t = ((b.p[0] - a.p[0]) * b.d[1] - (b.p[1] - a.p[1]) * b.d[0]) / c; return [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t]; });
 }
 
-function shard(S, m, { j, d, rim, pts, seams, stars: lit }, sd, no) {
-  const Q = plane(m); const skin = [[j === 'wing' ? `wing${sd}` : `${j}${sd}`, 1]]; const L = unit([-0.35 * m, -0.5, 0.8]);
+function shard(S, m, q0, sd, no) {
+  const { j, d, rim, pts, seams, stars: lit } = q0; const Q = plane(m, q0); const skin = [[j === 'wing' ? `wing${sd}` : `${j}${sd}`, 1]]; const L = unit([-0.35 * m, -0.5, 0.8]);
   const In = inset(pts, rim); const Mid = inset(pts, rim * 0.42); const n = pts.length; const v = []; const T = [];
   const flat = (q, mat, s0) => { let N = unit(cross(sub(q[1], q[0]), sub(q[2], q[0]))); const c = mid(q); const c0 = Q.p(mid(pts), d); if (dot(N, sub(c, c0)) < 0) N = mul(N, -1); const b = v.length; for (const p of q) v.push({ p, n: N, m: mat, s: s0 + 0.3 * dot(N, L), ao: 0.15, glow: 0.04, skin }); T.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   for (const f of [1, -1]) {
@@ -155,7 +164,7 @@ function wings(S) {
 }
 
 /** The ring: its middle, its own axes (it leans back with the wings), its radius. */
-export const RING = { at: [0, 8.4, 42.4], r: 8.9 };
+export const RING = { at: [0, 9.8, 42.9], r: 8.9 };
 function ring(S, R) {
   const X = [1, 0, 0]; const Z = [0, Math.sin(6 * DEG), Math.cos(6 * DEG)]; const n = unit(cross(X, Z)); const on = (a, r = RING.r, d = 0) => add(RING.at, add(add(mul(X, Math.sin(a) * r), mul(Z, Math.cos(a) * r)), mul(n, d)));
   const C = 48; const turn = (i) => (i / C) * 2 * Math.PI;
@@ -208,7 +217,7 @@ function plates(S) {
 // ---- the pivots -------------------------------------------------------------------------------------------------------------
 export const J = {
   ...BASE, halo: RING.at, dial: RING.at, spark: [-2.95, -14.2, 20.4],
-  ...Object.fromEntries([['L', 1], ['R', -1]].flatMap(([s, m]) => SHARDS.map((q) => [q.j === 'wing' ? `wing${s}` : `${q.j}${s}`, q.j === 'wing' ? plane(m).p([8.2, 33]) : plane(m).p(mid(q.pts), q.d)]))),
+  ...Object.fromEntries([['L', 1], ['R', -1]].flatMap(([s, m]) => SHARDS.map((q) => [q.j === 'wing' ? `wing${s}` : `${q.j}${s}`, q.j === 'wing' ? plane(m).p([8.2, 33]) : plane(m, q).p(mid(q.pts), q.d)]))),
 };
 
 const TENJIN = {
