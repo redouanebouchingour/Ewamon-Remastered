@@ -5,13 +5,13 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
-## Voidraxis Tenjin and Big Bang (2027-01-01, released as v0.8.40)
+## Voidraxis Tenjin and Big Bang (2027-01-01, released as v0.8.40 and v0.8.41)
 
 - Voidraxis has a Tenjin Form (145/118/202, the Tenjin template, Cosmic/Dragon stays): `.design/majin-tenjin.md` "the night breaks open". The user's own Gemini art, prompts and what was learned in `.design/imagegen/voidraxis-tenjin-prompts.md`.
 - In the form Rift Collapse is **Big Bang** (Cosmic, 150, 90 %, 5 PP, ignores raised Defense), with a film, an ordinary move, a flat fallback and two sounds. No migration, no saved data changes: the client and the server only have to go out together because of the new move and form.
 - The body shares Voidraxis' sculpt and rig (`make` / `makeRig`); the base model is byte-identical. Joint `spark` is the point between its claws.
 - Played in the real client against the rival on Siege Road: transformed, film, ordinary move, 61 pictures a second on an M1 Pro. The form's aura burned him white there; it is out during the film now and softer on his body (`auraRim`).
-- Since v0.8.40, not released yet: wings swept back and the ring turned (they were edge-on from the battle camera), no stray burst in the film's silence, its silent shot holds both in doubles, the disc stands in the frozen frame, a softer rim. Played in 3D singles (to the faint), 3D doubles and on an emulated phone screen.
+- v0.8.41 (17:27 the same day): wings swept back and the ring turned (they were edge-on from the battle camera), no stray burst in the film's silence, its silent shot holds both in doubles, the disc stands in the frozen frame, a softer rim. Played in 3D singles (to the faint), 3D doubles and on an emulated phone screen.
 - Not done: nobody has listened to `sig_big_bang` and `film_bigbang`; a real phone and the Intel laptop.
 
 ## Wonder Guard is gone (2027-01-01, released as v0.8.39)
