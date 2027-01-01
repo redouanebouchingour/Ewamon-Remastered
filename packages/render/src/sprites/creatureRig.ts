@@ -163,6 +163,8 @@ export class CreatureRigPlayer {
   private backRate = 0;
   /** `setFaint` drives the faint clip's time by hand. */
   private scrubbing = false;
+  /** A staged sequence holds the body in a clip of its own (`drive`): poses wait until it lets go. */
+  private driven = false;
   private fidgetInS: number;
   private fidgetCount = 0;
   private restless = true;
@@ -211,6 +213,7 @@ export class CreatureRigPlayer {
   /** A battle pose: its clip stretched to `ms` (the loop for `idle` or a pose without a clip). */
   setPose(p: BattlerPose, ms: number): void {
     if (this.disposed) return;
+    if (this.driven) { if (p !== 'faint') return; this.driven = false; }
     const a = p === 'idle' ? undefined : this.actions.get(p);
     if (a === undefined) { this.toLoop(this.loopName, this.shot !== null ? RIG.backFadeS : RIG.loopFadeS); return; }
     const d = a.getClip().duration;
@@ -243,6 +246,23 @@ export class CreatureRigPlayer {
     a.paused = true;
     a.time = Math.min(1, Math.max(0, t01)) * a.getClip().duration;
     this.mixer.update(0);
+    return true;
+  }
+
+  /**
+   * A staged sequence's own clip (stage/films/): holds `name` at `s` seconds, called every frame, faded in from whatever
+   * played. Battle poses are passed over meanwhile, but for a faint, which ends it. `null` lets go: back to the loop. False
+   * when the rig has no such clip or a faint has the body.
+   */
+  drive(name: string | null, s: number): boolean {
+    if (this.disposed) return false;
+    if (name === null) { if (this.driven) { this.driven = false; this.toLoop(this.loopName, RIG.backFadeS); } return false; }
+    const a = this.actions.get(name);
+    if (a === undefined || this.shot?.name === 'faint') return false;
+    if (!this.driven || this.shot?.name !== name) { this.playShot(name, a, 1, true, false); this.driven = true; }
+    this.scrubbing = true;
+    a.paused = true;
+    a.time = Math.min(a.getClip().duration, Math.max(0, s));
     return true;
   }
 

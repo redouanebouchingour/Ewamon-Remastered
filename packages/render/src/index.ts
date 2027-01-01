@@ -185,6 +185,8 @@ export type { TaleThingKind } from './stage/taleThings.js';
 export { FACEOFF } from './stage/faceoff.js';
 export { SEND_OUT, SendOut } from './stage/sendOut.js';
 export { TRANSFORMATION } from './stage/transformation.js';
+export { FILM } from './stage/films/film.js';
+export { FILMS } from './stage/films/index.js';
 export { BossStage } from './stage/boss/bossStage.js';
 export { BOSS_SHOTS } from './stage/boss/bossShots.js';
 export { WIN_SHOT, WIN_SHOTS } from './stage/winShot.js';

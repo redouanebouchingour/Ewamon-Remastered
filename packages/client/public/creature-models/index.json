@@ -50,7 +50,7 @@
     },
     "astaroth": {
       "url": "astaroth.rig.glb",
-      "bytes": 245824,
+      "bytes": 263152,
       "rig": true
     },
     "augurvane": {
@@ -75,7 +75,7 @@
     },
     "bankaiser": {
       "url": "bankaiser.rig.glb",
-      "bytes": 278332,
+      "bytes": 347368,
       "rig": true
     },
     "beaconch": {
@@ -185,7 +185,7 @@
     },
     "castlemaw_rage": {
       "url": "castlemaw_rage.rig.glb",
-      "bytes": 282232,
+      "bytes": 303528,
       "rig": true
     },
     "chrysotox": {
@@ -435,7 +435,7 @@
     },
     "hollowmane_rage": {
       "url": "hollowmane_rage.rig.glb",
-      "bytes": 270748,
+      "bytes": 294288,
       "rig": true
     },
     "hollowolf": {
@@ -445,12 +445,12 @@
     },
     "hyoryu": {
       "url": "hyoryu.rig.glb",
-      "bytes": 263084,
+      "bytes": 278408,
       "rig": true
     },
     "hyoryu_majin": {
       "url": "hyoryu_majin.rig.glb",
-      "bytes": 297280,
+      "bytes": 315356,
       "rig": true
     },
     "ignispectre": {
@@ -485,17 +485,17 @@
     },
     "kelvyre": {
       "url": "kelvyre.rig.glb",
-      "bytes": 253968,
+      "bytes": 277616,
       "rig": true
     },
     "kelvyre_majin": {
       "url": "kelvyre_majin.rig.glb",
-      "bytes": 282376,
+      "bytes": 307372,
       "rig": true
     },
     "kelvyre_tenjin": {
       "url": "kelvyre_tenjin.rig.glb",
-      "bytes": 277568,
+      "bytes": 301452,
       "rig": true
     },
     "kindlegrub": {
@@ -545,12 +545,12 @@
     },
     "lumyth": {
       "url": "lumyth.rig.glb",
-      "bytes": 253580,
+      "bytes": 278656,
       "rig": true
     },
     "lumyth_tenjin": {
       "url": "lumyth_tenjin.rig.glb",
-      "bytes": 255268,
+      "bytes": 280280,
       "rig": true
     },
     "luxtrik": {
@@ -645,7 +645,7 @@
     },
     "necrion": {
       "url": "necrion.rig.glb",
-      "bytes": 276264,
+      "bytes": 306672,
       "rig": true
     },
     "necrogeist": {
@@ -670,12 +670,12 @@
     },
     "noxmyth": {
       "url": "noxmyth.rig.glb",
-      "bytes": 240600,
+      "bytes": 266572,
       "rig": true
     },
     "noxmyth_majin": {
       "url": "noxmyth_majin.rig.glb",
-      "bytes": 253228,
+      "bytes": 279428,
       "rig": true
     },
     "pebblit": {
@@ -735,7 +735,7 @@
     },
     "raikitsune": {
       "url": "raikitsune.rig.glb",
-      "bytes": 238192,
+      "bytes": 262324,
       "rig": true
     },
     "raikoni": {
@@ -755,32 +755,32 @@
     },
     "ravatar": {
       "url": "ravatar.rig.glb",
-      "bytes": 257364,
+      "bytes": 275652,
       "rig": true
     },
     "ravatar_air": {
       "url": "ravatar_air.rig.glb",
-      "bytes": 263928,
+      "bytes": 283096,
       "rig": true
     },
     "ravatar_avatar": {
       "url": "ravatar_avatar.rig.glb",
-      "bytes": 303220,
+      "bytes": 324548,
       "rig": true
     },
     "ravatar_earth": {
       "url": "ravatar_earth.rig.glb",
-      "bytes": 271684,
+      "bytes": 290676,
       "rig": true
     },
     "ravatar_fire": {
       "url": "ravatar_fire.rig.glb",
-      "bytes": 299708,
+      "bytes": 335428,
       "rig": true
     },
     "ravatar_water": {
       "url": "ravatar_water.rig.glb",
-      "bytes": 257536,
+      "bytes": 276448,
       "rig": true
     },
     "ravenmourne": {
@@ -935,7 +935,7 @@
     },
     "sunjaw": {
       "url": "sunjaw.rig.glb",
-      "bytes": 278144,
+      "bytes": 301824,
       "rig": true
     },
     "thornback": {
@@ -970,7 +970,7 @@
     },
     "titanox": {
       "url": "titanox.rig.glb",
-      "bytes": 226112,
+      "bytes": 241260,
       "rig": true
     },
     "tombdune": {
@@ -1045,7 +1045,7 @@
     },
     "vespera": {
       "url": "vespera.rig.glb",
-      "bytes": 204128,
+      "bytes": 224832,
       "rig": true
     },
     "voidraith": {
@@ -1055,12 +1055,12 @@
     },
     "voidraxis": {
       "url": "voidraxis.rig.glb",
-      "bytes": 232096,
+      "bytes": 247148,
       "rig": true
     },
     "voltaura": {
       "url": "voltaura.rig.glb",
-      "bytes": 249544,
+      "bytes": 272456,
       "rig": true
     },
     "voltide": {
@@ -1110,12 +1110,12 @@
     },
     "zenryu": {
       "url": "zenryu.rig.glb",
-      "bytes": 347140,
+      "bytes": 374332,
       "rig": true
     },
     "zenryu_majin": {
       "url": "zenryu_majin.rig.glb",
-      "bytes": 326604,
+      "bytes": 358260,
       "rig": true
     }
   }

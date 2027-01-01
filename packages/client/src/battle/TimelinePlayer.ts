@@ -17,6 +17,7 @@
  * at the battler's position. Singles keeps the one-battler-per-side mapping (stage slot 0).
  */
 import type { BandKind, HallCue, HallRuleKind, Ref, TypeName } from '@ewa/core';
+import type { SignatureMode } from './signatures';
 import type { BossBeat } from './boss';
 import type { CalloutKind, Keyframe, LogTone, Timeline } from './timeline';
 
@@ -56,7 +57,7 @@ export interface TimelineTargets {
    * A signature move's cinematic overlay (signatures.ts): 'start' mounts it, 'aim' re-reads the battlers' screen
    * positions as the charge begins, 'clear' drops it (a timeline finished early or stopped). Optional: recorders skip it.
    */
-  cinematic?(phase: 'start' | 'aim' | 'clear', move: string, from: BattlerRef | null, to: BattlerRef | null, mode: 'full' | 'short'): void;
+  cinematic?(phase: 'start' | 'aim' | 'clear', move: string, from: BattlerRef | null, to: BattlerRef | null, mode: SignatureMode): void;
   /** A trainer's Majin / Tenjin bond cinematic (bond.ts) starts; `cinematic('clear')` drops it too. Optional: recorders skip it. */
   bond?(who: Ref, kind: BandKind, form: string, at: BattlerRef): void;
   /** The two trainers face off (faceoff.ts); `cinematic('clear')` ends it too. Optional: recorders skip it. */

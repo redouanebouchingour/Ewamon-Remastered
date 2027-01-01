@@ -946,6 +946,8 @@ export class HarnessWorld {
         return true;
       },
       signature: (fx, from, to, skipMs, clock) => part3Of(r)?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
+      filmReady: (fx) => part3Of(r)?.stage.filmReady(fx) ?? false,
+      film: (fx, from, to, clock) => part3Of(r)?.stage.film(fx, from, to, clock) ?? false,
       stopSignature: () => part3Of(r)?.stage.stopSignature(),
       transform: (ref, kind, speciesId, spriteId, clock) => part3Of(r)?.stage.transform(ref, kind, { aura: auraOfSprite(speciesId, spriteId) ?? kind, clock }) ?? false,
       faceoff: (own, foe, clock) => { part3Of(r)?.stage.faceoff(own, foe, clock); },

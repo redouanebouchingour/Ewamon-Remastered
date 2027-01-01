@@ -30,7 +30,8 @@
 //           strokes and eyelids the scad never had
 //   clips   { [name]: { seconds, pose(t, u) => { [joint]: { r?: [rx, ry, rz], p?: [dx, dy, dz], s?: n | [x, y, z] } } } }
 //           sampled at FPS; t in seconds, u = t / seconds. r rotates in the joint's frame (degrees, rotate() order),
-//           p offsets it (scad units), s scales it. A joint a clip leaves out holds its rest pose.
+//           p offsets it (scad units), s scales it. A joint a clip leaves out holds its rest pose. `at: [t, …]` adds
+//           moments between the frames, for a cut faster than FPS shows (bankaiser's getsuga)
 //   rigid?, seams?, seamBand?   how the skin blends across the seams between joints (seamWeights): joints never to
 //           blend, pairs to add or refuse ({ allow: [[a, b]], deny: [[a, b]] }) or false for none, the band in metres
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -121,11 +122,9 @@ export async function rig(id) {
     const frames = Math.max(1, Math.round(clip.seconds * FPS));
     const times = [];
     const poses = [];
-    for (let f = 0; f <= frames; f++) {
-      const t = (f / frames) * clip.seconds;
-      times.push(t);
-      poses.push(clip.pose(t, t / clip.seconds) ?? {});
-    }
+    for (let f = 0; f <= frames; f++) times.push((f / frames) * clip.seconds);
+    if (clip.at) { times.push(...clip.at.filter((t) => times.every((x) => Math.abs(x - t) > 1e-3))); times.sort((a, b) => a - b); }
+    for (const t of times) poses.push(clip.pose(t, t / clip.seconds) ?? {});
     for (const jn of Object.keys(poses[0])) if (!index.has(jn)) throw new Error(`${id}: clip ${name} moves unknown joint '${jn}'`);
     sampled[name] = { times, poses };
   }

@@ -13,7 +13,7 @@
   "auroracle": {"height":42.5043,"minZ":0.0028,"cx":0.2608,"cy":0.0426,"size":[45.3221,39.329,42.5043],"triangles":29239},
   "badlander": {"height":40.5904,"minZ":0,"cx":0.0102,"cy":-3.6031,"size":[33.6771,30.4453,40.5904],"triangles":29053},
   "badlander_majin": {"height":42.1522,"minZ":0,"cx":0,"cy":-1.9516,"size":[39.6838,27.4437,42.1522],"triangles":29982},
-  "bankaiser": {"height":43.6508,"minZ":0.072,"cx":-0.3032,"cy":1.1262,"size":[45.371,25.5818,43.6508],"triangles":29849},
+  "bankaiser": {"height":43.89,"minZ":-0.02,"cx":3.2165,"cy":2.9163,"size":[45.684,30.1321,43.89],"triangles":32884},
   "beaconch": {"height":88.3281,"minZ":-1.7281,"cx":1.0017,"cy":2.4369,"size":[44.4457,68.191,88.3281],"triangles":27889},
   "berkest": {"height":39.8937,"minZ":0.0679,"cx":1.0448,"cy":1.0123,"size":[40.5928,22.1121,39.8937],"triangles":28096},
   "blighthex": {"height":40.8108,"minZ":-0.2687,"cx":-0.0147,"cy":-0.336,"size":[52.0026,53.8959,40.8108],"triangles":29672},

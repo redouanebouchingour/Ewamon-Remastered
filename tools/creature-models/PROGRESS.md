@@ -369,7 +369,7 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `noxmyth` | 28,805 | 235 | silver edges quieter, red pleats plainer |
 | `noxmyth_majin` | 29,233 | 247 | belly crack is one line, more red lining in the hood |
 | `astaroth` | 29,721 | 238 | wings half open, no crown over the back view |
-| `bankaiser` | 29,819 | 270 | mantle more even, fewer red ribbons |
+| `bankaiser` | 32,844 | 339 | the 2027 redesign (beast-swordsman, `getsuga`): scarf narrower and less hooked, stripes on the mask broader, robe without sleeves; no loose sparks |
 | `gemknight_tenjin` | 24,576 | 195 | cape flies out less, plates rounder |
 | `glimmereen_tenjin` | 15,694 | 154 | wings opaque, colour bands softer |
 | `hollowmane_rage` | 29,787 | 261 | mane straighter and spikier, a longer skull |

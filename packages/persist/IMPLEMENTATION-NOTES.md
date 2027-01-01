@@ -471,3 +471,7 @@ dropped `variants` column, so it is replaced by a test that 0033 strips the coun
 `AccountRepo.erase` (`account.ts`): listings are locked first, then the players in id order, as the market does. `listings`, `bids` and `guilds.leader_id` have no delete rule on purpose: money and a guild hang on them, so
 they are settled by hand and a forgotten one fails loudly. Names without an id beside them are replaced field by field, never by a search for the word: a trainer may be called `mirevale`. `battle_history.start` keeps the
 player's uuid inside a fight they took part in; it leads to nobody.
+
+## Bankai Sever becomes Getsuga (2027-01-01)
+
+- Migration 0049 (hand-written, no schema change) renames the move in `creature_instances.moves`, `camps.guard`, `ghosts.party`, `eggs.moves` and `nemeses.move`, in its slot and with the PP it had left (`getsuga.test.ts`). Battle history and shared replays keep the old name, as after 0029: a replay of a fight in which it was used can no longer be simulated.

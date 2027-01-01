@@ -111,7 +111,7 @@
       "urlFallback": "/audio/ambience/vesper.m4a?v=38fd9649"
     }
   },
-  "builtAt": "2026-12-27T17:23:33.541Z",
+  "builtAt": "2027-01-01T00:03:45.372Z",
   "sfx": {
     "anvil_strike": {
       "bus": "sfx",
@@ -770,6 +770,244 @@
       ],
       "gainDb": -2,
       "maxConcurrent": 2
+    },
+    "film_chains": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31823,
+          "durationSec": 3.7,
+          "hash": "42b30238d1e6ea7deb7b6f5bcfafe580c1b4ab8f50d3ef0dfddacdfe148ef2c4",
+          "url": "/audio/sfx/film_chains_1.webm?v=42b30238",
+          "urlFallback": "/audio/sfx/film_chains_1.m4a?v=42b30238"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_convergence": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31903,
+          "durationSec": 3.7,
+          "hash": "8f3bb68c0e18fec97619e3660cf31cf4bc846ba45a9d3fea65f704c075b5d3a6",
+          "url": "/audio/sfx/film_convergence_1.webm?v=8f3bb68c",
+          "urlFallback": "/audio/sfx/film_convergence_1.m4a?v=8f3bb68c"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_crescent": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31781,
+          "durationSec": 3.7,
+          "hash": "0cad1ad91f988865e929195088ca408fca8d1d82f92809ec5f68072148e6d284",
+          "url": "/audio/sfx/film_crescent_1.webm?v=0cad1ad9",
+          "urlFallback": "/audio/sfx/film_crescent_1.m4a?v=0cad1ad9"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_descent": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31820,
+          "durationSec": 3.7,
+          "hash": "04919ff95961f95a7e0f107c64bc2922ee456631570b3d74a8bda6e477df222d",
+          "url": "/audio/sfx/film_descent_1.webm?v=04919ff9",
+          "urlFallback": "/audio/sfx/film_descent_1.m4a?v=04919ff9"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_devour": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31899,
+          "durationSec": 3.7,
+          "hash": "533214c66fdd3bd82a541636fb971452dad68fa07c1cb14e8d579bd5b117b64b",
+          "url": "/audio/sfx/film_devour_1.webm?v=533214c6",
+          "urlFallback": "/audio/sfx/film_devour_1.m4a?v=533214c6"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_foxfire": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31790,
+          "durationSec": 3.7,
+          "hash": "4cebac2ef72abbdda28a6f342c5e90f1f36e0a9c36fd89f4d32a52406e69c049",
+          "url": "/audio/sfx/film_foxfire_1.webm?v=4cebac2e",
+          "urlFallback": "/audio/sfx/film_foxfire_1.m4a?v=4cebac2e"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_getsuga": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31804,
+          "durationSec": 3.7,
+          "hash": "3b0c1c9054419ef745f4199415b4406cd6f088688faf4988943b281296015bf8",
+          "url": "/audio/sfx/film_getsuga_1.webm?v=3b0c1c90",
+          "urlFallback": "/audio/sfx/film_getsuga_1.m4a?v=3b0c1c90"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_grace": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31868,
+          "durationSec": 3.7,
+          "hash": "41781fddbe97b06839c482acb3d3bc66f56f3108d72cc23b2fd196f7ed38ad11",
+          "url": "/audio/sfx/film_grace_1.webm?v=41781fdd",
+          "urlFallback": "/audio/sfx/film_grace_1.m4a?v=41781fdd"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_halo": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31745,
+          "durationSec": 3.7,
+          "hash": "f14c4c66fb3cd69453360bf0230a2021168ede1e8384bde478346ac3dd65ec94",
+          "url": "/audio/sfx/film_halo_1.webm?v=f14c4c66",
+          "urlFallback": "/audio/sfx/film_halo_1.m4a?v=f14c4c66"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_kamehameha": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31797,
+          "durationSec": 3.7,
+          "hash": "7054956f07dbe85a5b971ac7cdf9395d660ceff5962fcc6e32d4366a3c3fb985",
+          "url": "/audio/sfx/film_kamehameha_1.webm?v=7054956f",
+          "urlFallback": "/audio/sfx/film_kamehameha_1.m4a?v=7054956f"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_lotus": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31756,
+          "durationSec": 3.7,
+          "hash": "cc06dc5b6c01d136940f89e246e380cb68a15e5252a6c5840b63ae24077dd035",
+          "url": "/audio/sfx/film_lotus_1.webm?v=cc06dc5b",
+          "urlFallback": "/audio/sfx/film_lotus_1.m4a?v=cc06dc5b"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_miracle": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31856,
+          "durationSec": 3.7,
+          "hash": "1c18946a8dd52f0cb891c8e0d4004f858f1308e1c4848661848e838214d0f252",
+          "url": "/audio/sfx/film_miracle_1.webm?v=1c18946a",
+          "urlFallback": "/audio/sfx/film_miracle_1.m4a?v=1c18946a"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_rift": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31580,
+          "durationSec": 3.7,
+          "hash": "a6a17e32ecfc2bd9416102539dae97247aef616b778956457e8a9381b598fb44",
+          "url": "/audio/sfx/film_rift_1.webm?v=a6a17e32",
+          "urlFallback": "/audio/sfx/film_rift_1.m4a?v=a6a17e32"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_soulchain": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31829,
+          "durationSec": 3.7,
+          "hash": "9aa3d5bb4ca42445c87db102324d15ee743c53a93baee93e36dabc958c8aad8a",
+          "url": "/audio/sfx/film_soulchain_1.webm?v=9aa3d5bb",
+          "urlFallback": "/audio/sfx/film_soulchain_1.m4a?v=9aa3d5bb"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_sunbreaker": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31802,
+          "durationSec": 3.7,
+          "hash": "5974154eff3280838655078c0715427237cfa393a68f59a0b830c733c59a0361",
+          "url": "/audio/sfx/film_sunbreaker_1.webm?v=5974154e",
+          "urlFallback": "/audio/sfx/film_sunbreaker_1.m4a?v=5974154e"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_thermal": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31821,
+          "durationSec": 3.7,
+          "hash": "9d893add46a4234d6462e02b2a7620f747768bf5dcc3f106601f9df8ddfb6f58",
+          "url": "/audio/sfx/film_thermal_1.webm?v=9d893add",
+          "urlFallback": "/audio/sfx/film_thermal_1.m4a?v=9d893add"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "film_volley": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31822,
+          "durationSec": 3.7,
+          "hash": "877a64e79a8e1116e46ba97ca9f3924b8a0103814262bed42bd198a9ea105618",
+          "url": "/audio/sfx/film_volley_1.webm?v=877a64e7",
+          "urlFallback": "/audio/sfx/film_volley_1.m4a?v=877a64e7"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
     },
     "flee": {
       "bus": "sfx",
@@ -2819,20 +3057,6 @@
       "gainDb": -13,
       "maxConcurrent": 1
     },
-    "sig_bankai_sever": {
-      "bus": "sfx",
-      "clips": [
-        {
-          "bytes": 17546,
-          "durationSec": 2,
-          "hash": "4b88bae1119b604690062d75cdabdcf6aa71d1e157a9f8a3b04be5ee64e1f18f",
-          "url": "/audio/sfx/sig_bankai_sever_1.webm?v=4b88bae1",
-          "urlFallback": "/audio/sfx/sig_bankai_sever_1.m4a?v=4b88bae1"
-        }
-      ],
-      "gainDb": 6,
-      "maxConcurrent": 1
-    },
     "sig_chainbreaker": {
       "bus": "sfx",
       "clips": [
@@ -2926,6 +3150,20 @@
           "hash": "a4f023a19858c172af8a08a7d2d047d73cbc2c84fc745596eb5b83da99c21ca9",
           "url": "/audio/sfx/sig_foxfire_voltage_1.webm?v=a4f023a1",
           "urlFallback": "/audio/sfx/sig_foxfire_voltage_1.m4a?v=a4f023a1"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "sig_getsuga": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 16682,
+          "durationSec": 1.9,
+          "hash": "e88a30e640c71f9cd1e8efb89b69e5003ae4d85ebbb462b28b7eafc12f056729",
+          "url": "/audio/sfx/sig_getsuga_1.webm?v=e88a30e6",
+          "urlFallback": "/audio/sfx/sig_getsuga_1.m4a?v=e88a30e6"
         }
       ],
       "gainDb": 6,

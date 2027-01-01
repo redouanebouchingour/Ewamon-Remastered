@@ -47,6 +47,12 @@ const ARMS = {
   low: [[0.6, 0.0, -0.95], [0.35, -0.55, -0.75]],
   knock: [[0.7, -0.45, -0.55], [-0.36, -0.95, 0.12]],     // knuckles together before the chest
   cocked: [[0.8, 0.25, -0.45], [0.25, -0.75, 0.55]],
+  hips: [[0.95, 0.2, -0.4], [0.05, -0.8, -0.62]],         // the film: fists on the hips, laughing
+  embrace: [[0.95, 0.2, 0.1], [0.85, -0.12, 0.62]],       // arms thrown wide before the sun
+  clash: [[0.72, -0.58, -0.42], [-0.62, -0.84, -0.04]],   // knuckle on knuckle before the chest, the face over them
+  lead: [[0.66, -0.35, -0.72], [-0.02, -0.98, 0.08]],     // the other fist, low and in front
+  jab: [[0.42, -0.92, -0.1], [-0.2, -1, 0.04]],           // straight out
+  far: [[0.62, 0.78, -0.1], [0.5, -0.55, 0.12]],          // drawn back as far as it goes
 };
 const { arm, arms } = armPoser(J, ARMS);
 
@@ -254,4 +260,53 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- the film's clip ------------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+/** Its first and last moment are the idle's own, joint by joint, so the film goes in and out without a jump. */
+function atRest(clip, idle) {
+  const T = clip.seconds; let home = null; const v3 = (s) => (Array.isArray(s) ? s : [s, s, s]);
+  const mix = (a, b, k, d) => v3(a ?? d).map((v, i) => v + (v3(b ?? d)[i] - v) * k);
+  return { ...clip, pose: (t, u) => {
+    home ??= idle.pose(0, 0); const k = Math.max(1 - smooth(t / 0.14), smooth((t - T + 0.3) / 0.28)); const p = clip.pose(t, u);
+    if (k <= 0) return p;
+    return Object.fromEntries(Object.keys({ ...home, ...p }).map((j) => { const a = p[j] ?? {}; const b = home[j] ?? {}; return [j, { r: mix(a.r, b.r, k, 0), ...(a.p || b.p ? { p: mix(a.p, b.p, k, 0) } : {}), ...(a.s !== undefined || b.s !== undefined ? { s: mix(a.s, b.s, k, 1) } : {}) }]; }));
+  } };
+}
+
+/** When the six fists land (s; the film's 2900 to 3200 ms), left and right in turn. */
+const BLOWS = [1.8, 1.86, 1.92, 1.98, 2.04, 2.1];
+const signature = {
+  seconds: 3.6, at: [1.86, 1.89, 1.92, 1.95, 1.98, 2.01, 2.04, 2.085],
+  pose: (t) => {
+    const T = 3.6; const u = t / T; const k = (x) => x / T;
+    const laugh = swell(t, 0.02, 0.12, 0.34, 0.46); const ha = Math.max(0, Math.sin(TAU * 7.5 * t)); const wide = swell(t, 0.34, 0.54, 0.58, 0.7);
+    const press = swell(t, 0.66, 0.74, 1.26, 1.38); const heat = smooth((t - 0.74) / 0.5) * (1 - smooth((t - 1.26) / 0.1)); const clash = win(t, 0.69, 0.86, 0.03);
+    const wind = swell(t, 1.26, 1.44, 1.585, 1.625); const dash = swell(t, 1.585, 1.63, 1.72, 1.79); const storm = swell(t, 1.74, 1.79, 2.0, 2.06);
+    const last = swell(t, 2.055, 2.098, 2.42, 2.54); const cock = swell(t, 1.985, 2.045, 2.06, 2.095); const land = swell(t, 2.46, 2.54, 2.62, 3.1); const grin = swell(t, 2.8, 2.95, 3.1, 3.3);
+    const q = heat * (0.6 * Math.sin(t * TAU * 17) + 0.4 * Math.sin(t * TAU * 26 + 1)); const settle = last * Math.exp(-Math.max(0, t - 2.1) * 9) * Math.sin(Math.max(0, t - 2.1) * 34);
+    // which shoulder leads: -1 the left fist is out, 1 the right
+    const tw = storm * K(t, [[1.74, 0.4], ...BLOWS.slice(0, 5).map((b, i) => [b, i % 2 === 0 ? -1 : 1])]) - cock * 0.9 + last * 1.55; const jolt = BLOWS.reduce((a, b) => a + win(t, b - 0.012, b + 0.03, 0.014), 0);
+    const L = [[0, 'guard'], [0.1, 'hips'], [0.36, 'hips'], [0.54, 'embrace'], [0.6, 'embrace'], [0.7, 'clash'], [1.26, 'clash'], [1.43, 'lead'], [1.6, 'lead'], [1.72, 'chamber'], [1.8, 'jab'], [1.86, 'chamber'], [1.92, 'jab'], [1.98, 'chamber'], [2.04, 'jab'], [2.1, 'chamber'], [2.42, 'chamber'], [2.54, 'low'], [2.72, 'low'], [3.2, 'guard']];
+    const R = [[0, 'guard'], [0.1, 'hips'], [0.36, 'hips'], [0.54, 'embrace'], [0.6, 'embrace'], [0.7, 'clash'], [1.26, 'clash'], [1.43, 'far'], [1.62, 'far'], [1.8, 'chamber'], [1.86, 'jab'], [1.92, 'chamber'], [1.98, 'jab'], [2.05, 'far'], [2.1, 'hook'], [2.42, 'hook'], [2.54, 'flung'], [2.7, 'flung'], [3.2, 'guard']];
+    const key = (list) => list.map(([a, n]) => [k(a), n]);
+    const air = win(t, 1.6, 1.79, 0.05) + 0.8 * win(t, 2.44, 2.56, 0.05); const step = swell(t, 2.0, 2.09, 2.42, 2.54); const split = swell(t, 1.3, 1.44, 1.6, 1.66) + 0.8 * land;
+    return {
+      ...stance(
+        [0.1 * q + 0.8 * wind, 0.5 * laugh + 2.2 * wind - 2.6 * dash - 1.2 * storm - 3.2 * last + 2.2 * land, -0.5 - 0.35 * laugh * ha - 1.4 * press - 0.8 * clash - 4.2 * wind - 1.5 * storm - 1.8 * last - 4.6 * land - 0.3 * jolt],
+        [-3 * laugh - 2 * wind + 16 * dash + 5 * storm + 6 * last - 0.5 * settle, 0, -6 * wind],
+        { L: { p: [1.0 * split, -1.6 * split - 2.0 * dash, 1.6 * air], r: [-14 * air, 0, 5 * split] }, R: { p: [-1.0 * split, 1.8 * split * (1 - step) - 4.6 * step + 3.6 * dash, 0.9 * air + 1.6 * win(t, 2.0, 2.1, 0.04)], r: [24 * dash, 0, -8 * split] } },
+      ),
+      body: { r: [-3 * laugh - 5 * wide + 5 * press + 4 * wind + 8 * dash + 4 * storm + 6 * last + 9 * land, 0, 0.35 * (26 * tw) - 13 * wind + 0.4 * q] },
+      chest: { r: [-6 * laugh + 2.5 * laugh * ha - 9 * wide + 8 * press + 4 * clash + 5 * wind + 6 * dash + 5 * storm + 5 * last + 9 * land - settle, 0, 0.65 * (28 * tw) - 21 * wind + 0.6 * q], s: [1 + 0.03 * wide + 0.02 * laugh * ha, 1 + 0.05 * wide + 0.03 * laugh * ha, 1] },
+      head: { r: [-15 * laugh + 4 * laugh * ha - 8 * wide + 9 * press + 2 * wind - 18 * dash - 10 * storm - 12 * last - 8 * land - 6 * grin, 4 * laugh, 32 * wind - 0.8 * (26 * tw) + 1.2 * q] },
+      jaw: { r: [2 + laugh * (13 + 17 * ha) + 22 * wide + 7 * press + 3 * q + 30 * dash + 24 * storm + 34 * last + 10 * land + 18 * grin * (0.5 + 0.5 * Math.sin(TAU * 7 * t)), 0, 0] }, ...eyes(0.45 * laugh * (1 - 0.4 * ha) + 0.2 * press + 0.5 * wind - 0.1 * last + 0.5 * grin),
+      ...arm('L', u, key(L), [0.03 * q, 0, 0.04 * q]), ...arm('R', u, key(R), [-0.03 * q, 0, 0.04 * q]),
+      ...merge(windy(u, { g: 1.1 + 0.8 * press + storm, cycles: 7, back: 26 * dash + 14 * storm + 20 * last - 8 * land, lift: -8 * laugh - 12 * wide - 16 * press - 8 * wind, tail: 5 }), { wispL: { s: 1 + 0.5 * clash + 0.7 * heat + 0.9 * wind + 0.8 * storm }, wispR: { s: 1 + 0.5 * clash + 0.7 * heat + 0.9 * wind + 0.8 * storm + 0.25 * last } }),
+      handL: { s: 1 + 0.05 * heat + 0.08 * storm * Math.max(0, -tw) }, handR: { s: 1 + 0.05 * heat + 0.08 * storm * Math.max(0, tw) + 0.2 * last },
+    };
+  },
+};
+
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }]).concat([['signature', atRest(signature, clips.idle)]])) });

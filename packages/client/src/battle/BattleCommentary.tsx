@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { dropCaster, dropTrainer, useCommentaryStore } from '../state/commentary';
 import { useSettingsStore } from '../state/settings';
 import { useUiStore } from '../state/ui';
+import { filmPlays, useCinematicStore } from './cinematic';
 import { noDashes } from '../talk/llm';
 import { cx } from '../ui/cx';
 import s from './BattleCommentary.module.css';
@@ -47,12 +48,13 @@ export function BattleCommentary() {
   const battleId = useUiStore((st) => st.battle?.battleId ?? null);
   const ended = useUiStore((st) => st.battle?.result != null);
   const banner = useUiStore((st) => st.battleBanner !== null);
+  const film = useCinematicStore(filmPlays);
   const casterOn = useSettingsStore((st) => st.accessibility.battleCommentary);
   const trainerOn = useSettingsStore((st) => st.accessibility.trainerBanter);
   const casterLeaving = useLineTimer(caster?.id ?? null, CASTER_MS, dropCaster);
   const trainerLeaving = useLineTimer(trainer?.id ?? null, TRAINER_MS, dropTrainer);
-  const showCaster = casterOn && caster !== null && caster.battleId === battleId && !ended;
-  const showTrainer = trainerOn && trainer !== null && trainer.battleId === battleId && !ended && !banner;
+  const showCaster = casterOn && caster !== null && caster.battleId === battleId && !ended && !film;
+  const showTrainer = trainerOn && trainer !== null && trainer.battleId === battleId && !ended && !banner && !film;
   return (
     <>
       {showCaster && (

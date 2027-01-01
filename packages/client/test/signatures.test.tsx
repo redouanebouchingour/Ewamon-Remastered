@@ -12,13 +12,15 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SPECIES, createContentIndex } from '@ewa/content';
+import { MOVES, SPECIES, createContentIndex } from '@ewa/content';
+import { FILM, FILMS } from '@ewa/render';
 import type { BattleEvent, Ref } from '@ewa/core';
 import { useCinematicStore } from '../src/battle/cinematic';
 import type { CinematicCue } from '../src/battle/cinematic';
 import { MOVE_ANIMS, createMoveAnimRegistry } from '../src/battle/moveAnims';
 import { SignatureCinematic, cinematicVars } from '../src/battle/SignatureCinematic';
-import { SHORT_LEAD_MS, SIGNATURE_CINEMATICS, impactAt, signatureOf, skipMs } from '../src/battle/signatures';
+import { FILM_MS, SHORT_LEAD_MS, SIGNATURE_CINEMATICS, impactAt, signatureOf, skipMs, totalOf } from '../src/battle/signatures';
+import { filmsFor } from '../src/battle/films';
 import { buildTimeline } from '../src/battle/timeline';
 import type { Keyframe, TimelineCtx } from '../src/battle/timeline';
 import { TimelinePlayer } from '../src/battle/TimelinePlayer';
@@ -82,6 +84,50 @@ describe('signature cinematics: data', () => {
     for (const [id, c] of Object.entries(SIGNATURE_CINEMATICS)) {
       expect(MOVE_ANIMS[id], id).toMatchObject({ windupMs: c.windupMs, travelMs: c.travelMs, camera: 'wide' });
     }
+  });
+});
+
+describe('signature cinematics: films', () => {
+  it('share render\u2019s clock; every signature has one, and its sound is in the manifest', () => {
+    expect([FILM_MS.lead, FILM_MS.lead + FILM_MS.windup, FILM_MS.lead + FILM_MS.windup + FILM_MS.travel, FILM_MS.total]).toEqual([FILM.leadMs, FILM.releaseMs, FILM.impactMs, FILM.totalMs]);
+    const manifest = JSON.parse(readFileSync(resolve(PUBLIC, 'audio', 'manifest.json'), 'utf8')) as { sfx: Record<string, unknown> };
+    for (const [move, c] of Object.entries(SIGNATURE_CINEMATICS)) {
+      expect(FILMS[c.fx], `${move}: no film`).toBeDefined();
+      expect(c.filmSfx === undefined ? undefined : manifest.sfx[c.filmSfx], `${move}: ${c.filmSfx}`).toBeDefined();
+      expect(impactAt(c, 'film')).toBe(FILM.impactMs);
+      expect(totalOf(c, 'film')).toBe(FILM.totalMs);
+    }
+  });
+
+  it('Bankai Sever is gone, Getsuga is bankaiser\u2019s', () => {
+    expect(signatureOf('Bankai Sever')).toBeUndefined();
+    expect(MOVES.some((m) => m.id === 'Bankai Sever')).toBe(false);
+    expect(signatureOf('Getsuga')?.species).toBe('bankaiser');
+  });
+
+  it('a battle asks for the films and the bodies of whoever knows a signature, those on the field first, a form\u2019s own too', () => {
+    const b = (speciesId: string, ...moves: string[]): unknown => ({ creature: { speciesId, moves: moves.map((id) => ({ id })) } });
+    const st = { sides: [{ active: 1, party: [b('hollowmane', 'Night Slash'), b('glimfin', 'Tackle')] }, { active: 0, party: [b('bankaiser', 'Getsuga'), b('bankaiser', 'Getsuga')] }] };
+    expect(filmsFor(st as unknown as Parameters<typeof filmsFor>[0])).toEqual({ fx: ['getsuga', 'crescent'], bodies: ['bankaiser', 'hollowmane', 'hollowmane_rage', 'glimfin'] });
+    // nobody knows one: nothing is asked for
+    const plain = { sides: [{ active: 0, party: [b('glimfin', 'Tackle')] }, { active: 0, party: [b('snapling', 'Bite')] }] };
+    expect(filmsFor(plain as unknown as Parameters<typeof filmsFor>[0])).toEqual({ fx: [], bodies: [] });
+  });
+
+  it('the first use plays the film on its clock, the second the move itself; without a film the first is the cut-in and the move', () => {
+    const c = signatureOf('Getsuga')!;
+    const two = [...hit(B, A, 'Getsuga', 150), ...hit(B, A, 'Getsuga', 100)];
+    const tl = buildTimeline(two, ctx({ filmOf: () => true }));
+    const starts = tl.frames.filter((f): f is Extract<Keyframe, { k: 'cinematic' }> => f.k === 'cinematic' && f.phase === 'start');
+    expect(starts.map((f) => f.mode)).toEqual(['film', 'short']);
+    const hps = tl.frames.filter((f) => f.k === 'hp').map((f) => f.at);
+    expect(hps[0]! - starts[0]!.at).toBe(FILM.impactMs);
+    expect(hps[1]! - starts[1]!.at).toBe(SHORT_LEAD_MS + c.windupMs + c.travelMs);
+    // the film is over before the next move begins
+    expect(starts[1]!.at - starts[0]!.at).toBeGreaterThanOrEqual(FILM.homeMs);
+    expect(tl.frames.filter((f) => f.k === 'sfx' && f.id === c.filmSfx)).toHaveLength(1);
+    expect(tl.frames.filter((f) => f.k === 'sfx' && f.id === c.aimSfx)).toHaveLength(1);
+    expect(buildTimeline(two, ctx()).frames.flatMap((f) => (f.k === 'cinematic' && f.phase === 'start' ? [f.mode] : []))).toEqual(['full', 'short']);
   });
 });
 
@@ -230,6 +276,20 @@ describe('signature cinematics: overlay', () => {
     expect(root.textContent).toContain('Halo');
     expect(root.querySelector('#ewa-sig-halo-hand')).toBeNull();
     expect(root.querySelectorAll(':scope > div')).toHaveLength(layers - 1);
+  });
+
+  it('a film brings its own light: the band stays, no flash, no tint and no dim over it', () => {
+    render(<SignatureCinematic />);
+    act(() => useCinematicStore.getState().show(cue({ move: 'Getsuga' })));
+    const root = (): HTMLElement => screen.getByTestId('signaturecinematic');
+    const count = (): number => root().querySelectorAll(':scope > div').length;
+    const plain = count();
+    expect(root().querySelector('[data-flash]')).not.toBeNull();
+    act(() => useCinematicStore.getState().show(cue({ id: 2, move: 'Getsuga', mode: 'film', fx3d: true })));
+    expect(root().querySelector('[data-flash]')).toBeNull();
+    expect(root().querySelector('img')).not.toBeNull();
+    expect(count()).toBe(plain - 3);
+    expect(root().style.getPropertyValue('--total')).toBe(`${FILM.totalMs}ms`);
   });
 
   it('aims along the line between the battlers (the far attacker’s fallback mirrors the layout)', () => {

@@ -1588,7 +1588,7 @@ light layout", give the design and the numbers.
 
 - Ten more cinematics, one per legendary / mythical signature move (content: each is its owner's alone and known
   whenever it is met — `packages/content/IMPLEMENTATION-NOTES.md`): Cosmic Pyre, Sparking Grace, Sunbreaker Barrage,
-  Foxfire Voltage, Kamehameha, Cosmic Miracle, Stellar Devour, Bankai Sever, Rift Collapse, Aurora Requiem.
+  Foxfire Voltage, Kamehameha, Cosmic Miracle, Stellar Devour, Bankai Sever (Getsuga since 2027-01-01), Rift Collapse, Aurora Requiem.
   `SIGNATURE_CINEMATICS` entries now name their owner `species`, a `palette` and the 3D side (`anim`); MOVE_ANIMS takes
   every entry via `signatureAnims()`; a legendary's cut-in shows its own front sprite (portraits for all ten).
 - The overlay is generic: the frame (dim, bars, band, glint, name, flash, tint) takes the move's palette, impact and
@@ -3964,3 +3964,11 @@ look (`colourOnItsWay`). The circles go to the renderer from `frame`, only when 
 - Cards of the world (`MomentCard`) wait on `ui.hatching`: in the first live run a finished quest stood right over the egg.
 - Whatever opens an egg waits for `hatchStage()` (`app/hatch.ts`) first. A hatch asked for before the stage is compiled gives up after 9 s and is the drawn egg: that is what players saw in v0.8.32 when they pressed "Open it" right after the login. For an egg that is ready the stage goes ahead of the zone's own programs (`prepare(true)`): those are paced by the frames, and with a screen open on a slow machine 24 of 107 parts were done after a minute.
 - Live check: put a rested egg in the database (`eggs`, place `box`, parents `[]`, `laid_at` nine hours ago) and press "Open it". Do it in a fresh browser profile and at once: with the programs in the cache the fault does not show.
+
+## Signature moves: a film once, then the move (2027-01-01)
+
+- `SignatureMode`: `film` the first time a battler uses its move in a battle, `short` from then on, `full` (the cut-in and the move) when no film can play. The mode is settled when the turn is laid out (`filmOf`), since the film's clock is longer; if somebody has gone by the time it starts, the ordinary effect plays with its impact laid on the film's (`late` in `BattleController`).
+- The band shows from both `film` and `full`. In a film the deck fades (`BattleOverlay`) and the overlay drops its flash, tint and dim.
+- `battle/films.ts` `filmsFor` names the films and the 3D bodies a battle needs; `World3D.loadTeams` asks for both, also for who fights on 2D cards.
+- Getsuga took Bankai Sever's place. `sigfx/getsuga.module.css` was drawn on the film's clock and carried over to 3000 ms.
+- Bankaiser has no animated Dex picture any more: its new art is a still.

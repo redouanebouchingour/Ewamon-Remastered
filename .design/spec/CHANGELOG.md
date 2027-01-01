@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2027-01-01 · `10-render.md` §10.7.20 (new); `20-client.md` §20.5 timeline; `40-pipelines.md` §40.1 `multiframe` · Bankaiser anew, Getsuga, and a film for every signature move
+Why: the user drew Bankaiser anew (a masked swordsman with a cleaver and burning chains) and asked for a new signature move in place of the old one: "pure cinema", called Getsuga. Then: a cinematic like it for every signature move, once a battle; after the first use the move is its ordinary self.
+Evidence: render `films.test` (every film: shots inside the sky and above the ground from both sides, nothing added while it plays, each beat once, everything given back from any beat), `cinema.test`, `signature.test`; client `signatures.test` (first use `film`, second `short`, the damage frame on the film's impact); persist `getsuga.test` (a saved Bankai Sever becomes Getsuga); played in the real client.
+Affects: `packages/render/src/{stage/{films/*,cinema,signature,battleStage}.ts,stage/signatures/getsuga.ts,sprites/creatureRig.ts,post/pipeline.ts}`, `packages/client/src/{battle/{signatures,films,timeline,BattleController}.ts,battle/{SignatureCinematic,BattleOverlay}.tsx,battle/sigfx/Getsuga.tsx,scene/World3D.ts}`, `packages/persist/drizzle/0049_getsuga.sql`, `.design/additions/{moves,patches,retired,texts}.js`, `tools/creature-models/{sculpt/bankaiser.mjs,rigs/*.mjs}`, the sprites of Bankaiser, the sounds `sig_getsuga` and `film_*`.
+
 ## 2026-12-28 · `20-client.md` §20.9.9o · An egg waits for its stage
 Why: in v0.8.32 "Your egg is moving" came up right after the login, while the zone's own programs were still compiling. Whoever opened the egg at once looked at sparkles for 9 s and then got the drawn egg of before.
 Evidence: played with the files of ewamon.com against a local server (fresh browser, opened at once: the drawn egg after 9 s). Waiting for the rest of the zone was not enough: with the Party screen open that took over a minute, the stage alone 12 s. Client `breeding.test`, `hatch-director.test`, `never-empty.test`.

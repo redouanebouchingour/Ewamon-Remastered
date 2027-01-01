@@ -29,7 +29,8 @@ function calm(n, u, pose) {
 }
 
 const clips = {
-  ...rage.clips,
+  // all but the film of the Rage form's signature move
+  ...Object.fromEntries(Object.entries(rage.clips).filter(([n]) => n !== 'signature')),
 
   // it stands dead still but for a slow breath; the grin turns, stops, tilts a little
   idle: {

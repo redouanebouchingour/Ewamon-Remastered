@@ -6,9 +6,9 @@
       "seconds": 682
     },
     "sfx": {
-      "cost": 65.4,
-      "jobs": 327,
-      "seconds": 447.4
+      "cost": 69.4,
+      "jobs": 347,
+      "seconds": 514.4
     },
     "stem": {
       "cost": 13.6,
@@ -24,31 +24,31 @@
   "bytes": {
     "ambience": 14967700,
     "budget": 83886080,
-    "m4a": 46365772,
+    "m4a": 47081172,
     "seconds": {
       "ambience": 660,
-      "sfx": 527.68,
+      "sfx": 594.68,
       "stems": 2287.578
     },
-    "sfx": 9773436,
+    "sfx": 11060276,
     "stems": 61372032,
-    "total": 86113168,
-    "webm": 39747396
+    "total": 87400008,
+    "webm": 40318836
   },
   "cached": 0,
   "costBasis": "Stability AI platform pricing, Stable Audio 2.5 text-to-audio: 20 credits ($0.20) per generation, flat for 1–190 s (checked 2026-09-25)",
   "counts": {
     "ambience": 11,
-    "sfxIds": 192,
-    "sfxVariants": 376,
+    "sfxIds": 211,
+    "sfxVariants": 396,
     "stems": 68,
     "themes": 17,
     "uiIds": 45,
     "zones": 22
   },
-  "estimatedCost": 91,
-  "estimatedSeconds": 3962.924,
-  "fullCost": 91,
+  "estimatedCost": 95,
+  "estimatedSeconds": 4029.924,
+  "fullCost": 95,
   "jobs": [
     {
       "attempt": 0,
@@ -521,6 +521,24 @@
     {
       "attempt": 0,
       "cached": false,
+      "durationSec": 1.3,
+      "id": "sfx/cry_kettle_1",
+      "kind": "sfx",
+      "requestHash": "c4e399b6cf8f9c0ae6dc32488bad7b470363bf35af4a108d91f165838f1d5f2a",
+      "seed": 2764504097
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 1.3,
+      "id": "sfx/cry_kettle_2",
+      "kind": "sfx",
+      "requestHash": "72af8a36e9877595109457caf07c69e157353f578588165f05dc221014090617",
+      "seed": 2764504098
+    },
+    {
+      "attempt": 0,
+      "cached": false,
       "durationSec": 1.2,
       "id": "sfx/cry_normal_1",
       "kind": "sfx",
@@ -679,6 +697,159 @@
       "kind": "sfx",
       "requestHash": "6facca921239ffe9b1b25bb8d1aedaaaf9409df31b0decc7754f6faf50e4fb1b",
       "seed": 3228760850
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_chains_1",
+      "kind": "sfx",
+      "requestHash": "4e0752b39e48d08bf492d377eec508341d9ceaaf77b2845e2e77e753fb7012d5",
+      "seed": 2712988722
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_convergence_1",
+      "kind": "sfx",
+      "requestHash": "5f4427ed516a001fed22dcddf76fbeac900690742d687e34432de8c7e3f0bc0c",
+      "seed": 3608125517
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_crescent_1",
+      "kind": "sfx",
+      "requestHash": "9d03f9cb569c55917c4b54bc407ea38fa49ec2a7cc82dfe2ce9f92be3b95cd6b",
+      "seed": 2313834099
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_descent_1",
+      "kind": "sfx",
+      "requestHash": "d0d11112652ad81e6f12d27f3806907357efc001ff084697500f9497d8d02238",
+      "seed": 2337828898
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_devour_1",
+      "kind": "sfx",
+      "requestHash": "a1c15e463c441a2ded667afec8acdfbfdc263b820036764ffa38c1b462df1750",
+      "seed": 3116966211
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_foxfire_1",
+      "kind": "sfx",
+      "requestHash": "a1e1e1d1826fe6be3eebb7929a2302ecf6d6c50a258d4ae3b74bf69a268691af",
+      "seed": 1239906309
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_getsuga_1",
+      "kind": "sfx",
+      "requestHash": "e0adcca31baefd1d2f77f333a0ff288ad5ba8e3855a59a7457ccd6afd6488338",
+      "seed": 302195888
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_grace_1",
+      "kind": "sfx",
+      "requestHash": "d5e82b2633285547214e533a9f47a2c277bd251c3d0dc6793ef69f9099df9abe",
+      "seed": 2913845308
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_halo_1",
+      "kind": "sfx",
+      "requestHash": "ca6f651703a058b8a18c677fb662dcc25bd232936f0c5addd976cf2c9d1ef48d",
+      "seed": 661374058
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_kamehameha_1",
+      "kind": "sfx",
+      "requestHash": "9c4ba1d606a59d9048b307cae0cc25f166ea9b5142ecafff61771e768d4c2285",
+      "seed": 1117918876
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_lotus_1",
+      "kind": "sfx",
+      "requestHash": "a20945530e8852519a326ccccc910a448714c4f459855350c42b0f22fb7e1aa5",
+      "seed": 2976931019
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_miracle_1",
+      "kind": "sfx",
+      "requestHash": "f2afc74fc9d780ed4a8fded2d9d30171256b9992a0d05cebfb0ccde819c5ae2b",
+      "seed": 1285112071
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_rift_1",
+      "kind": "sfx",
+      "requestHash": "087f81572247f7b7b0f616e6081e58bf75062d38113aa4c4fff18f9d9d83d90e",
+      "seed": 4194641003
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_soulchain_1",
+      "kind": "sfx",
+      "requestHash": "55939da8f25dd5379d0b4ca296e2807158997ba142af2914f07ed77becefa794",
+      "seed": 813624276
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_sunbreaker_1",
+      "kind": "sfx",
+      "requestHash": "cb4d3cfca8da9ef6f069be5b86e1709a05dc7d0e71e2a2a086e2666e96d59f88",
+      "seed": 3917078290
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_thermal_1",
+      "kind": "sfx",
+      "requestHash": "51afab93576fddcb6d7c3d50fefd2527d74015898eead88140707a21f41c5f97",
+      "seed": 2284827299
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_volley_1",
+      "kind": "sfx",
+      "requestHash": "8007caedd3a4ddc10b0b93f4e46c2eb636e0e66ef395d2a5c1b2d3f30e8b66c2",
+      "seed": 2766296257
     },
     {
       "attempt": 0,
@@ -2295,15 +2466,6 @@
       "attempt": 0,
       "cached": false,
       "durationSec": 2,
-      "id": "sfx/sig_bankai_sever_1",
-      "kind": "sfx",
-      "requestHash": "16a639e9894f017f2ddf8958b56e99c8621972fac33362fc31c162e819c07c7a",
-      "seed": 722551793
-    },
-    {
-      "attempt": 0,
-      "cached": false,
-      "durationSec": 2,
       "id": "sfx/sig_chainbreaker_1",
       "kind": "sfx",
       "requestHash": "d383acc25222f94f50ab92f8edd4c64800003d9b439a0421c7a6837c4ef7fa6e",
@@ -2366,6 +2528,15 @@
     {
       "attempt": 0,
       "cached": false,
+      "durationSec": 1.9,
+      "id": "sfx/sig_getsuga_1",
+      "kind": "sfx",
+      "requestHash": "a1b69afba92fa28b2c7216a59e17cc1960cc0c539b77d11d83d9dbba9b396814",
+      "seed": 2463846385
+    },
+    {
+      "attempt": 0,
+      "cached": false,
       "durationSec": 1.8,
       "id": "sfx/sig_hollow_crescent_1",
       "kind": "sfx",
@@ -2398,6 +2569,15 @@
       "kind": "sfx",
       "requestHash": "3a4533cad19576acc06c5adba56c7c36f4d7c8bae0339ec6aac84039c4260d3b",
       "seed": 1376103697
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 1.6,
+      "id": "sfx/sig_sparking_grace_1",
+      "kind": "sfx",
+      "requestHash": "80498dcbde0b122d1a1dea8be1328ac5f6be90df45f95ce945e86c0088ca5305",
+      "seed": 2899286063
     },
     {
       "attempt": 0,
@@ -4147,6 +4327,6 @@
     }
   ],
   "provider": "stable-audio",
-  "toGenerate": 455,
-  "total": 455
+  "toGenerate": 475,
+  "total": 475
 }

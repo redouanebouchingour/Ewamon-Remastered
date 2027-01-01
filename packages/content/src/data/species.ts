@@ -6150,7 +6150,7 @@ export const SPECIES: readonly SpeciesDef[] = [
       { move: 'Six-Blade Storm', level: 6 },
       { move: 'Night Slash', level: 24 },
       { move: 'Metal Burst', level: 39 },
-      { move: 'Bankai Sever', level: 39 },
+      { move: 'Getsuga', level: 39 },
     ],
     abilities: ['Intimidate', 'Rough Skin'],
     role: 'Physical Attacker',

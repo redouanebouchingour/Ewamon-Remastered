@@ -6,7 +6,7 @@ export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>> = {
   alloylark: { hue: -98, saturation: 1.05, lightness: 1 }, // magenta from 40°, chroma 0.14, value 0.48
   ampmite: { hue: -106, saturation: 1.05, lightness: 1 }, // magenta from 48°, chroma 0.27, value 0.46
   astaroth: { hue: 165, saturation: 1.6, lightness: 1.3 }, // jade from 347°, chroma 0.05, value 0.15
-  bankaiser: { hue: 161, saturation: 1.6, lightness: 1.3 }, // jade from 351°, chroma 0.07, value 0.26
+  bankaiser: { hue: 149, saturation: 1.05, lightness: 1 }, // jade from 3°, chroma 0.11, value 0.34
   bloomsprite: { hue: 158, saturation: 1.05, lightness: 1 }, // jade from 354°, chroma 0.23, value 0.72
   blotkit: { hue: 168, saturation: 1.05, lightness: 1 }, // gold from 238°, chroma 0.13, value 0.48
   bramblecub: { hue: 72, saturation: 1.05, lightness: 1 }, // jade from 80°, chroma 0.23, value 0.40

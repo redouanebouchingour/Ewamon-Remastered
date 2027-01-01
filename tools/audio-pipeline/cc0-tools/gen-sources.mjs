@@ -227,7 +227,6 @@ const SFX = {
   thunder: [T(R5 + 'sfx100v2_thunder_01.ogg', 0, 4.0), T('ambience/Dark_Rainy_Night.ogg', 33.7, 38.2)],
   wind_gust: [R5 + 'sfx100v2_air_01.ogg', MIX('wind_gust_2')],
   // signature moves (client battle/signatures.ts): one layered premix each (mix.py, timed from the cinematic's charge)
-  sig_bankai_sever: [MIX('sig_bankai_sever_1')],
   sig_chainbreaker: [MIX('sig_chainbreaker_1')],
   sig_cosmic_miracle: [MIX('sig_cosmic_miracle_1')],
   sig_cosmic_convergence: [MIX('sig_cosmic_convergence_1')],
@@ -236,6 +235,7 @@ const SFX = {
   sig_thermal_shock: [MIX('sig_thermal_shock_1')],
   sig_foxfire_voltage: [MIX('sig_foxfire_voltage_1')],
   sig_fourfold_halo: [MIX('sig_fourfold_halo_1')],
+  sig_getsuga: [MIX('sig_getsuga_1')],
   sig_hollow_crescent: [MIX('sig_hollow_crescent_1')],
   sig_kamehameha: [MIX('sig_kamehameha_1')],
   sig_rift_collapse: [MIX('sig_rift_collapse_1')],
@@ -244,6 +244,8 @@ const SFX = {
   sig_stellar_devour: [MIX('sig_stellar_devour_1')],
   sig_sunbreaker_barrage: [MIX('sig_sunbreaker_barrage_1')],
   sig_vendetta_volley: [MIX('sig_vendetta_volley_1')],
+  // the films of the signature moves (mix.py `_film`): one clock, the impact at 2.10 s
+  ...mixed({ film_chains: 1, film_convergence: 1, film_crescent: 1, film_descent: 1, film_devour: 1, film_foxfire: 1, film_getsuga: 1, film_grace: 1, film_halo: 1, film_kamehameha: 1, film_lotus: 1, film_miracle: 1, film_rift: 1, film_soulchain: 1, film_sunbreaker: 1, film_thermal: 1, film_volley: 1 }),
   // Majin / Tenjin bond cinematics (client battle/bond.ts): heartbeats, the lock and the burst (mix.py, from the bond frame)
   bond_majin: [MIX('bond_majin_1')],
   bond_tenjin: [MIX('bond_tenjin_1')],

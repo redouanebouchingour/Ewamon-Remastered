@@ -71,7 +71,7 @@ import type { BondCue } from './bond';
 import type { CinematicCue, CinematicPoint } from './cinematic';
 import { createMoveAnimRegistry } from './moveAnims';
 import type { MoveAnimRegistry } from './moveAnims';
-import { signatureOf, skipMs } from './signatures';
+import { impactAt, signatureOf, skipMs } from './signatures';
 import { isReplayBattle, spectatorNames } from './replayId';
 import type { RaidInfo } from './raid';
 import { buildTimeline, statusGlyph, vfxIdsIn } from './timeline';
@@ -140,6 +140,10 @@ export interface BattleView {
    * Optional: without it, or on false, the overlay draws the effect.
    */
   signature?(fx: string, from: StageRef, to: StageRef | null, skipMs: number, clock: () => number): boolean;
+  /** Whether the film of a signature (render `stage/films/`, by its `fx` id) can play now. Optional: never. */
+  filmReady?(fx: string): boolean;
+  /** Plays it on `clock` (ms from its `start` frame); false: nothing plays. */
+  film?(fx: string, from: StageRef, to: StageRef | null, clock: () => number): boolean;
   /** Ends a 3D signature or staged sequence at once (a timeline cut short). */
   stopSignature?(): void;
   /**
@@ -734,6 +738,10 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     activesOf: (side) => (st.slots === 2 ? st.sides[side].actives : undefined),
     standing: (r) => (creatureAt(st, r.side, r.slot)?.hp ?? 0) > 0,
     signatureSeen: (r, move) => sigUsed.has(`${r.side}:${r.slot}:${move}`),
+    filmOf: (move) => {
+      const sig = signatureOf(move);
+      return sig !== undefined && !deps.reduced() && view?.filmReady?.(sig.fx) === true;
+    },
     bondOf: (r, form) => bandOf(st, r, deps.content, form),
     sendOutOf: (r) => throwsOrbs(st, r.side),
     foeChooses: st.sides[seat === 0 ? 1 : 0].kind === 'player',
@@ -859,7 +867,10 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         const reduced = deps.reduced();
         // the effect in 3D in the arena when the world draws it (reduced motion: no effect layer at all)
         const sig = signatureOf(move);
-        const fx3d = !reduced && sig !== undefined && from !== null && view?.signature?.(sig.fx, from, to, skipMs(sig, mode), clock) === true;
+        const filmed = mode === 'film' && sig !== undefined && from !== null && view?.film?.(sig.fx, from, to, clock) === true;
+        // a film that cannot play after all (somebody has gone since the turn was laid out): the move's own effect, its impact on the film's
+        const late = mode === 'film' && sig !== undefined ? impactAt(sig, 'film') - impactAt(sig) : 0;
+        const fx3d = filmed || (!reduced && sig !== undefined && from !== null && view?.signature?.(sig.fx, from, to, skipMs(sig, mode), late > 0 ? () => Math.max(0, clock() - late) : clock) === true);
         const cue: CinematicCue = { id: ++cinematicId, move, mode, fromNear: from?.side === 0, from: a, to: d, reduced, clock, fx3d };
         defer(() => {
           if (battleId === forBattle) useCinematicStore.getState().show(cue);

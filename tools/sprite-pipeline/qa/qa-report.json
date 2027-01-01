@@ -1,7 +1,7 @@
 {
   "total": 446,
   "actionable": 0,
-  "informational": 206,
+  "informational": 204,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -27,7 +27,7 @@
   "counts": {
     "clipped": 78,
     "coverage": 1,
-    "multiframe": 58,
+    "multiframe": 56,
     "nonsquare": 51,
     "sidemismatch": 68
   },
@@ -173,24 +173,6 @@
         "multiframe"
       ],
       "source": "front/badlander_majin(front).webp",
-      "actionable": []
-    },
-    {
-      "species": "bankaiser",
-      "side": "back",
-      "flags": [
-        "multiframe"
-      ],
-      "source": "back/bankaiser(back).webp",
-      "actionable": []
-    },
-    {
-      "species": "bankaiser",
-      "side": "front",
-      "flags": [
-        "multiframe"
-      ],
-      "source": "front/bankaiser(front).webp",
       "actionable": []
     },
     {
@@ -2068,24 +2050,24 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 58922929
+        "totalBytes": 58847441
       }
     ],
     "thumbs": {
       "count": 223,
-      "bytes": 1207872,
+      "bytes": 1207782,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
         "q48/aq100/a8": 4,
         "q56/aq100/a8": 5,
         "q64/aq100/a8": 2,
-        "q72/aq100/a8": 26,
+        "q72/aq100/a8": 25,
         "q80/aq100/a16": 112,
-        "q80/aq100/a8": 14,
+        "q80/aq100/a8": 15,
         "q80/aq90": 54
       }
     }
   },
-  "totalBytes": 58922929
+  "totalBytes": 58847441
 }

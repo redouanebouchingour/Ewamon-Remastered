@@ -1,11 +1,13 @@
 // Astaroth's rig: the demon swordsman. The model is a sculpt (sculpt/astaroth.mjs) with its own smooth weights; the pivots come from
 // it. The feet are planted by IK (pose.mjs), the arms and the weapons are posed by direction: a pose is [upper arm, forearm, where the
 // weapon points], and `strike` turns the hand so that it does. Beyond that: a jaw, eyes that narrow, the mane (crest, two links down
-// the back), two-part bat wings, a seven-link tail and the dark fire that crawls on the greatsword.
+// the back), two-part bat wings, a seven-link tail and the dark fire that crawls on the greatsword. `signature` is Demon Lord's Descent's
+// film clip (render stage/films/descent.ts): 3.6 s at its own speed; it lets go of the vault at 1.61 s and lands on both blades at 2.1 s.
 import { J, KATANA, SWORD, TAIL_JOINTS } from '../sculpt/astaroth.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { aimArm, cross, dot, euler, lerp, matR, mm, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
+import { homeward } from './hollowmane_rage.mjs';
 import { eyeSlits as eyes, planted } from './lib/pose.mjs';
 
 const SIDES = ['L', 'R'];
@@ -263,4 +265,62 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- signature: Demon Lord's Descent ----------------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+const TT = 3.6;
+/** How high it hangs under the vault (scad units: 40 are its own height), and how small it is up there: it looks as far away as the vault is. */
+export const ALOFT = { up: 78, size: 0.8 };
+const heldAt = (s, name) => (Array.isArray(name) ? name : POSES[s][name]);
+/** An arm through keys [t, pose name or [upper arm, forearm, weapon]]; `air` > 0: the directions are the world's, whatever the chest does. */
+function wield(pose, s, t, keys, air) {
+  let a = heldAt(s, keys[0][1]); let b = a; let k = 0;
+  for (let i = 1; i < keys.length; i++) if (t > keys[i - 1][0]) { a = heldAt(s, keys[i - 1][1]); b = heldAt(s, keys[i][1]); k = smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); }
+  const Rt = tr(mm(mm(matR(pose.root.r), matR(pose.body.r)), matR(pose.chest.r)));
+  const d = [0, 1, 2].map((i) => { let v = lerp(a[i], b[i], k); if (Math.hypot(...v) < 0.25) v = [v[0] + 0.3, v[1] - 0.5, v[2] + 0.4]; v = unit(v); return air > 0 ? unit(lerp(v, mv(Rt, v), air)) : v; });
+  const q = aimArm({ sh: J.shoulder[s], el: J.elbow[s], wr: J.wrist[s] }, d[0], d[1]); const M = mm(matR(q.arm), matR(q.fore));
+  return { [`arm${s}`]: { r: q.arm }, [`fore${s}`]: { r: q.fore }, [`hand${s}`]: { r: euler(turn(REST[s][2], mv(tr(M), d[2]))) } };
+}
+const SEAT = {
+  R: [[-0.5, -0.45, -0.72], [-0.32, -0.92, 0.22], [-0.42, -0.62, -0.66]],   // the hand on the pommel, the slab leaning on the floor before the throne
+  L: [[0.62, -0.1, -0.75], [0.25, -0.95, 0.12], [0.72, -0.42, -0.52]],
+};
+const DIVE = { R: [[-0.62, 0.55, 0.55], [0.1, 0.35, 0.92], [0.3, 0.75, 0.58]], L: [[0.62, 0.55, 0.55], [-0.1, 0.35, 0.92], [-0.3, 0.75, 0.58]] };   // both blades hauled back over the head
+const HANG = { R: [[-0.86, -0.1, 0.1], [-0.55, -0.45, -0.2], [-0.6, -0.42, -0.66]], L: [[0.86, -0.1, 0.1], [0.55, -0.45, -0.2], [0.6, -0.42, -0.66]] };
+const CUT = { R: [[0.15, -0.88, -0.45], [0.45, -0.85, -0.25], [0.72, -0.66, -0.12]], L: [[-0.1, -0.9, -0.4], [-0.5, -0.82, -0.2], [-0.78, -0.6, -0.1]] };
+const PAST = { R: [[0.05, -0.75, -0.7], [0.55, -0.72, -0.4], [0.86, -0.3, -0.32]], L: [[0.0, -0.78, -0.65], [-0.55, -0.7, -0.35], [-0.88, -0.22, -0.3]] };
+const LEVEL = [[-0.5, -0.72, -0.28], [-0.3, -0.94, 0.12], [-0.42, -0.9, 0.02]];   // the slab clears the floor on its way back
+
+const signature = {
+  seconds: TT, at: Array.from({ length: 13 }, (_, i) => 2.03 + i / 120),
+  pose: (t) => {
+    const sit = 1 - smooth((t - 0.4) / 0.24); const bowed = 1 - smooth((t - 0.14) / 0.2); const proud = swell(t, 0.42, 0.62, 0.68, 0.82); const fold = swell(t, 0.68, 0.84, 1.2, 1.3);
+    const sky = t > 1.0 && t < 2.1; const hang = sky ? 1 - smooth((t - 1.6) / 0.1) : 0; const q = Math.max(0, Math.min(1, (t - 1.61) / 0.49)); const drop = sky ? 1 - q * (0.45 + 0.55 * q) : 0; const dive = swell(t, 1.6, 1.74, 2.0, 2.1);
+    const land = t < 2.1 ? 0 : 1 - smooth((t - 2.72) / 0.5); const hitS = Math.max(0, t - 2.1); const jolt = land * Math.exp(-hitS * 5.5) * Math.sin(hitS * 19); const breath = swell(t, 2.3, 2.5, 2.8, 3.1) * Math.sin((t - 2.3) * 8);
+    const open = swell(t, 1.2, 1.58, 1.6, 1.66);
+    const legs = (s) => { const m = s === 'L' ? 1 : -1; const air = sky ? 1 : 0;
+      return { p: [m * (0.8 * sit + 1.6 * land - 2.4 * air), -5.2 * sit + (s === 'R' ? -6.4 : 2.2) * land + (s === 'R' ? 3.4 : 1.6) * air + 1.5 * dive, 0.9 * win(t, 0.42, 0.66, 0.1) + 1.4 * win(t, 2.8, 3.2, 0.16) * (s === 'R' ? 1 : 0) - 1.2 * air * (s === 'R' ? 0.4 : 1)], r: [34 * air, 0, m * 6 * land] }; };
+    // aloft the root carries it; its legs hang from the same place, so they are asked for under it
+    const lift = [0, 0, ALOFT.up * drop]; const size = 1 - (1 - ALOFT.size) * drop;
+    const near = stance([0, 4.6 * sit + 0.6 * proud - 3.6 * land, -0.4 - 5.0 * sit + 0.8 * proud - 1.6 * fold - 5.2 * land - 0.9 * jolt - 0.3 * breath], [-3 * sit + 6 * land, 0, 0], { L: legs('L'), R: legs('R') });
+    const pose = {
+      ...near, root: { p: [near.root.p[0], near.root.p[1], near.root.p[2] + lift[2]], r: [near.root.r[0] + 62 * dive - 8 * hang, 0, 0], s: size },
+      body: { r: [-5 * sit - 5 * proud + 9 * fold + 10 * land - 5 * hang + 6 * dive, 0, 0] },
+      chest: { r: [9 * sit * bowed - 2 * sit - 9 * proud + 15 * fold + 13 * land + 2.2 * jolt - 1.6 * breath - 11 * hang + 4 * dive, 0, 0], s: [1 + 0.05 * proud + 0.015 * breath, 1 + 0.06 * proud + 0.03 * breath, 1] },
+    };
+    const air = sky ? 1 : land > 0 && t < 2.8 ? 1 - smooth((t - 2.6) / 0.2) : t < 0.66 ? 1 - smooth((t - 0.42) / 0.2) : 0;
+    const wing = -0.55 * sit + 1.25 * proud - 1.0 * fold + 2.1 * open - 1.1 * dive + 1.15 * land * smooth(hitS / 0.09); const beat = 5 * jolt + 3 * breath - 5 * open;
+    return {
+      ...pose,
+      ...wield(pose, 'R', t, [[0, SEAT.R], [0.42, SEAT.R], [0.62, 'flung'], [0.72, 'flung'], [0.86, 'ward'], [1.0, HANG.R], [1.6, HANG.R], [1.74, DIVE.R], [2.055, DIVE.R], [2.1, CUT.R], [2.2, PAST.R], [2.62, PAST.R], [2.88, LEVEL], [3.18, 'guard']], air),
+      ...wield(pose, 'L', t, [[0, SEAT.L], [0.42, SEAT.L], [0.62, 'flung'], [0.72, 'flung'], [0.86, 'ward'], [1.0, HANG.L], [1.6, HANG.L], [1.74, DIVE.L], [2.065, DIVE.L], [2.115, CUT.L], [2.22, PAST.L], [2.62, PAST.L], [3.15, 'guard']], air),
+      head: { r: [24 * sit * bowed - 4 * sit * (1 - bowed) - 14 * proud + 16 * fold + 16 * hang - 40 * dive - 24 * land - 1.4 * jolt + 1.5 * breath, 3 * sit * bowed, 5 * sit * (1 - bowed)] },
+      jaw: { r: [2 + 14 * proud + 5 * hang + 24 * swell(t, 2.02, 2.1, 2.35, 2.7) + 4 * dive, 0, 0] }, ...eyes(0.95 * bowed * sit + 0.8 * fold - 0.2 * open),
+      ...wings(wing, beat, beat * 0.8), ...trail(t / TT, { g: 1.2, cycles: 4, tailCycles: 3, tail: 6, bristle: 7 * proud + 9 * land, back: 34 * dive - 16 * jolt + 6 * hang, lash: 8 * land - 10 * dive, fire: 16 }), sword: { s: 1 + 0.08 * swell(t, 2.0, 2.1, 2.3, 2.8) },
+    };
+  },
+};
+const film = homeward({ ...signature, pose: (t, u) => merge(signature.pose(t, u)) }, () => merge(clips.idle.pose(0, 0)), 0.45);
+
+export default rigDef({ joints, clips: { ...Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])), signature: { seconds: TT, at: signature.at, pose: film.pose } } });

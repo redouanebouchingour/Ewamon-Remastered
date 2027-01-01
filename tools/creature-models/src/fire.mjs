@@ -22,7 +22,7 @@ export const FIRE = {
   aonred: { ramps: ['fire'], parts: /^(wing fire|orb fire|torch|pool flames|plumes)/ },
   astaroth: { ramps: ['rune'], parts: /^sword fire/ },
   badlander_majin: { ramps: ['ember'], parts: /^(fire|rope fire)/, tint: '#f8641a' },
-  bankaiser: { ramps: ['fire'], parts: /^flame/ },
+  bankaiser: { ramps: ['fire'], parts: /^flame/, tint: '#ff4212' },
   beaconch: { ramps: ['flame'], parts: /^fire/, licks: 0 },
   caldermole: { ramps: ['fire'] },
   castlemaw: { ramps: ['flame'] },

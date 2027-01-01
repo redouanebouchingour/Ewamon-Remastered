@@ -1,15 +1,15 @@
 /**
  * Every signature move drawn in 3D (stage/signature.ts), by the client's `SignatureFx` id. An fx missing here stays
- * on the client's SVG layer.
+ * on the client's SVG layer. The film of its first use in a battle is stage/films/.
  */
 import type { SigFactory } from '../signatureKit.js';
-import { BankaiEffect } from './bankai.js';
 import { ChainsEffect } from './chains.js';
 import { ConvergenceEffect } from './convergence.js';
 import { CrescentEffect } from './crescent.js';
 import { DescentEffect } from './descent.js';
 import { DevourEffect } from './devour.js';
 import { FoxfireEffect } from './foxfire.js';
+import { GetsugaEffect } from './getsuga.js';
 import { GraceEffect } from './grace.js';
 import { HaloEffect } from './halo.js';
 import { KamehamehaEffect } from './kamehameha.js';
@@ -30,7 +30,7 @@ export const SIGNATURE_EFFECTS: readonly SigFactory[] = [
   { id: 'kamehameha', create: (k) => new KamehamehaEffect(k) },
   { id: 'miracle', create: (k) => new MiracleEffect(k) },
   { id: 'devour', create: (k) => new DevourEffect(k) },
-  { id: 'bankai', create: (k) => new BankaiEffect(k) },
+  { id: 'getsuga', create: (k) => new GetsugaEffect(k) },
   { id: 'rift', create: (k) => new RiftEffect(k) },
   { id: 'soulchain', create: (k) => new SoulchainEffect(k) },
   { id: 'lotus', create: (k) => new LotusEffect(k) },

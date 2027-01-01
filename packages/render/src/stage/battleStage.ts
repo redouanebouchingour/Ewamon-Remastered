@@ -43,6 +43,7 @@ import { HallCrowd } from './hallCrowd.js';
 import { BossStage } from './boss/bossStage.js';
 import type { HallKind, HallNow } from './boss/hallSet.js';
 import { Cinema } from './cinema.js';
+import { FILM } from './films/film.js';
 import { SendOut } from './sendOut.js';
 import { Sightline } from './sightline.js';
 import { WinShot, type WinShotKind } from './winShot.js';
@@ -159,6 +160,8 @@ const COVER_GROUND = 1; const COVER_SMALL = 2; const COVER_LARGE = 4; const COVE
 /** Mask slots owned by the stage: 2 per covered arena (0..7) + the main arena's lens side (8 its grass, 9 what stands taller) + a wild battle's own two (10, 11); the rest are the creature reveal's (stage/groundCover.ts). */
 export const STAGE_COVER_SLOTS = 12;
 const LENS_SLOT = 8;
+/** The static-prop cut of a signature's film (the arenas' own are 0 to 3). */
+const FILM_CUT = 9;
 const WILD_SLOTS: WildSlots = { near: 0, foe: 10, room: 1, lens: LENS_SLOT, lensTall: LENS_SLOT + 1, under: 11 };
 
 /**
@@ -212,7 +215,7 @@ export interface StageDeps {
   /** Dust and chips kicked up at a point of the ring (the world's lit particles); `k` = how much, (dx, dz) = the way they fly. `wild`: no ring, but what lies there. */
   readonly dust?: (x: number, y: number, z: number, k: number, dx: number, dz: number, wild: boolean) => void;
   /** Post exposure / vignette: the evolution sequence dims the world around the creature (restored exactly). */
-  readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
+  readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number>; readonly staged?: { dark: number } } | null;
   /** 0 night … 1 day: how much light a leader's hall has to take away. */
   readonly daylight?: () => number;
   /** Compiles an object's programs before it shows (a leader's hall set). */
@@ -529,6 +532,9 @@ export class Stage implements BattleStage {
         for (const id of this.spectators) d.actors.setHidden(id, !on);
       },
       holdAura: (ref) => this.aura.hold(ref === null ? null : refKey(ref)),
+      clearing: (on) => this.clearFilm(on),
+      edge: (on) => { this.main.curb.visible = on && !this.main.wild; },
+      ...(d.compile !== undefined ? { compile: d.compile } : {}),
     });
     this.boss = new BossStage({
       parent: this.root, materials: d.materials, vfx: d.vfx, rig: d.rig, actors: d.actors, post: d.post ?? null, center: this.main.center,
@@ -752,7 +758,7 @@ export class Stage implements BattleStage {
       this.d.vfx.clear();
       this.aura.clear();
       this.signatures.stop();
-      this.cinema.stop();
+      this.cinema.stop(); void this.cinema.prepareFilms([]);
       this.sender.clear();
       this.sightline.release();
       this.trainers[0] = null; this.trainers[1] = null;
@@ -1003,6 +1009,24 @@ export class Stage implements BattleStage {
     return this.signatures.play(fx, this.sigAnchor(fb, this.sigFrom), this.sigAnchor(tb, this.sigTo), o);
   }
 
+  /** The films of these signature moves (stage/films/), built and compiled for a battle in which somebody knows them; the others go. */
+  prepareFilms(fxs: readonly string[]): Promise<void> { return this.disposed ? Promise.resolve() : this.cinema.prepareFilms(fxs); }
+
+  /**
+   * Whether the film of `fx` can play now: it is compiled. Not on a giant raid's field, nor for a player whose camera is to keep
+   * still: their move plays in front of the battle camera (`signature`).
+   */
+  filmReady(fx: string): boolean {
+    return !this.disposed && !this.giantLayout && this.main.dressed && this.d.effects().shake && this.cinema.filmReady(fx);
+  }
+
+  /** Plays the film of a signature's first use in a battle on its clock; false, and nothing plays, when `filmReady` says no or one of the two has gone. */
+  film(fx: string, from: BattlerRef, to: BattlerRef | null, clock: (() => number) | null = null): boolean {
+    if (to === null || !this.filmReady(fx)) return false;
+    this.signatures.stop();
+    return this.cinema.playFilm(fx, { from, to, clock });
+  }
+
   /** The one who stands for side 0 when the fight is over (doubles: whichever still does). */
   private winnerNow(): Battler | null { for (const k of ['0:0', '0:1']) { const b = this.battlers.get(k); if (b !== undefined && b.hpFrac > 0) return b; } return null; }
 
@@ -1224,6 +1248,12 @@ export class Stage implements BattleStage {
       this.clearBodies(b, home);
       return;
     }
+    const film = this.cinema.film;
+    if (film !== null) {
+      if (!film.alone) { s.release(); return; }
+      for (const id of this.trainers) if (id !== null) s.veil(id);
+      return;
+    }
     const c = this.cinema.playing === null ? this.d.rig.closeSubject : null;
     if (c === null) { s.release(); return; }
     s.begin(c.feet, c.h, Math.max(c.w, c.l));
@@ -1369,6 +1399,21 @@ export class Stage implements BattleStage {
   }
 
   /** The ropes and the beacons, which a staged sequence takes away and gives back; a wild battle never has them. */
+  private filmClear = false;
+  /** A film stands in a sky of its own (`FILM.skyM`): what the zone has inside it, lamps and fences and bushes and trees, is out of the picture meanwhile. */
+  private clearFilm(on: boolean): void {
+    if (on === this.filmClear) return;
+    this.filmClear = on;
+    const c = this.main.center; const r = FILM.skyM + 0.2;
+    if (on) {
+      this.cut?.hide(FILM_CUT, c.x, c.z, r);
+      this.cover?.set(1, c.x, c.z, r, r + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
+    } else {
+      this.cut?.restore(FILM_CUT);
+      this.maskArena(this.main, this.main.dressed && this.main.rise >= 1 ? 1 : 0);
+    }
+  }
+
   private showDressing(on: boolean): void { this.main.posts.visible = this.main.pylons.visible = on && !this.main.wild; }
 
   private removeFromList(b: Battler): void {
@@ -1584,6 +1629,8 @@ export class Stage implements BattleStage {
     if (this.cover === null) return;
     const i = this.coverIndex(a);
     if (i < 0) return;
+    // a film's cut lies over this one: it goes first, or it would write this one back for good
+    if (i === 0) this.clearFilm(false);
     if (!on) { this.cut?.restore(i); this.pad?.restore(i); this.maskArena(a, 0); return; }
     this.cut?.hide(i, a.center.x, a.center.z, i === 0 && this.giantLayout ? STAGE.giantPropM : a.wild ? WILD.propM : STAGE.propHideM);
     if (a.wild) this.pad?.restore(i);

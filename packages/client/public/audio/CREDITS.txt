@@ -496,6 +496,26 @@ Impact Sounds: impactPlank_medium_004 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
+Impact Sounds: impactPlate_heavy_000 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactPlate_heavy_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactPlate_heavy_002 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactPlate_heavy_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactPlate_heavy_004 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
 Impact Sounds: impactPlate_light_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
@@ -588,11 +608,23 @@ Impact Sounds: impactWood_heavy_001 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
+Impact Sounds: impactWood_light_000 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
 Impact Sounds: impactWood_light_001 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
 Impact Sounds: impactWood_light_002 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactWood_light_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactWood_light_004 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
@@ -744,6 +776,10 @@ RPG Audio: doorClose_1 - Kenney (kenney.nl)
   https://kenney.nl/assets/rpg-audio
   Licence: CC0-1.0
 
+RPG Audio: doorClose_4 - Kenney (kenney.nl)
+  https://kenney.nl/assets/rpg-audio
+  Licence: CC0-1.0
+
 RPG Audio: doorOpen_1 - Kenney (kenney.nl)
   https://kenney.nl/assets/rpg-audio
   Licence: CC0-1.0
@@ -820,6 +856,10 @@ Sci-fi Sounds: engineCircular_002 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
+Sci-fi Sounds: engineCircular_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/sci-fi-sounds
+  Licence: CC0-1.0
+
 Sci-fi Sounds: explosionCrunch_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
@@ -888,6 +928,10 @@ Sci-fi Sounds: spaceEngineLarge_001 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
+Sci-fi Sounds: spaceEngineLarge_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/sci-fi-sounds
+  Licence: CC0-1.0
+
 Sci-fi Sounds: spaceEngineLow_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
@@ -920,7 +964,15 @@ Sci-fi Sounds: thrusterFire_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
+Sci-fi Sounds: thrusterFire_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/sci-fi-sounds
+  Licence: CC0-1.0
+
 Sci-fi Sounds: thrusterFire_002 - Kenney (kenney.nl)
+  https://kenney.nl/assets/sci-fi-sounds
+  Licence: CC0-1.0
+
+Sci-fi Sounds: thrusterFire_003 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
@@ -1000,6 +1052,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/100-cc0-sfx
   Licence: CC0-1.0
 
+100 CC0 SFX: gong_02 - rubberduck
+  https://opengameart.org/content/100-cc0-sfx
+  Licence: CC0-1.0
+
 100 CC0 SFX: metal_04 - rubberduck
   https://opengameart.org/content/100-cc0-sfx
   Licence: CC0-1.0
@@ -1013,6 +1069,14 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 100 CC0 SFX: paper_02 - rubberduck
+  https://opengameart.org/content/100-cc0-sfx
+  Licence: CC0-1.0
+
+100 CC0 SFX: paper_03 - rubberduck
+  https://opengameart.org/content/100-cc0-sfx
+  Licence: CC0-1.0
+
+100 CC0 SFX: paper_04 - rubberduck
   https://opengameart.org/content/100-cc0-sfx
   Licence: CC0-1.0
 
@@ -1032,6 +1096,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/100-cc0-sfx
   Licence: CC0-1.0
 
+100 CC0 SFX: slam_02 - rubberduck
+  https://opengameart.org/content/100-cc0-sfx
+  Licence: CC0-1.0
+
 100 CC0 metal and wood SFX: hammer_01 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
@@ -1045,6 +1113,18 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 100 CC0 metal and wood SFX: hammer_04 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: metal_close_01 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: metal_falling_01 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: metal_falling_02 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
@@ -1068,11 +1148,23 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
+100 CC0 metal and wood SFX: metal_sheet_01 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: metal_sheet_03 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
 100 CC0 metal and wood SFX: metal_sheet_04 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
 100 CC0 metal and wood SFX: metal_sheet_05 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: metal_sheet_06 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
@@ -1096,6 +1188,14 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
+100 CC0 metal and wood SFX: wood_cracking_04 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: wood_falling_01 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
 100 CC0 metal and wood SFX: wood_hit_03 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
@@ -1109,6 +1209,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 100 CC0 metal and wood SFX: wood_hit_07 - rubberduck
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  Licence: CC0-1.0
+
+100 CC0 metal and wood SFX: wood_squeak_01 - rubberduck
   https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   Licence: CC0-1.0
 
@@ -1149,6 +1253,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 80 CC0 RPG SFX: item_coins_01 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
+80 CC0 RPG SFX: lock_01 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
@@ -1320,6 +1428,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/80-cc0-creature-sfx
   Licence: CC0-1.0
 
+80 CC0 creature SFX: troll_03 - rubberduck
+  https://opengameart.org/content/80-cc0-creature-sfx
+  Licence: CC0-1.0
+
 80 CC0 creature SFX: weird_01 - rubberduck
   https://opengameart.org/content/80-cc0-creature-sfx
   Licence: CC0-1.0
@@ -1361,6 +1473,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 80 CC0 creature SFX #2: grunt_08 - rubberduck
+  https://opengameart.org/content/80-cc0-creture-sfx-2
+  Licence: CC0-1.0
+
+80 CC0 creature SFX #2: grunt_09 - rubberduck
   https://opengameart.org/content/80-cc0-creture-sfx-2
   Licence: CC0-1.0
 
@@ -1468,6 +1584,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/100-cc0-sfx-2
   Licence: CC0-1.0
 
+100 CC0 SFX #2: sfx100v2_glass_06 - rubberduck
+  https://opengameart.org/content/100-cc0-sfx-2
+  Licence: CC0-1.0
+
 100 CC0 SFX #2: sfx100v2_loop_highway - rubberduck
   https://opengameart.org/content/100-cc0-sfx-2
   Licence: CC0-1.0
@@ -1512,6 +1632,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/30-cc0-sfx-loops
   Licence: CC0-1.0
 
+30 CC0 SFX loops: rain - rubberduck
+  https://opengameart.org/content/30-cc0-sfx-loops
+  Licence: CC0-1.0
+
 30 CC0 SFX loops: rolling - rubberduck
   https://opengameart.org/content/30-cc0-sfx-loops
   Licence: CC0-1.0
@@ -1552,6 +1676,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 
+40 CC0 water / splash / slime SFX: loop_water_02 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
 40 CC0 water / splash / slime SFX: loop_water_03 - rubberduck
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
@@ -1576,11 +1704,27 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 
+40 CC0 water / splash / slime SFX: splash_04 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
 40 CC0 water / splash / slime SFX: splash_05 - rubberduck
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 
 40 CC0 water / splash / slime SFX: splash_07 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: splash_09 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: splash_10 - rubberduck
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0-1.0
+
+40 CC0 water / splash / slime SFX: splash_13 - rubberduck
   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
   Licence: CC0-1.0
 

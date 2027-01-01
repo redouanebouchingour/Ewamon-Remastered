@@ -1,9 +1,10 @@
 // Lumyth Tenjin's rig: Lumyth's skeleton and clips (lumyth.mjs `makeRig`) on the dawn form's sculpt, which shares every
 // pivot. She is calmer and grander: her ring of light turns the other way and tips as she moves, and she has a blessing of her own.
-import { makeRig } from './lumyth.mjs';
+import { blessed, makeRig, signature } from './lumyth.mjs';
 
-export default makeRig({
-  clips: ({ K, arms, eyes, wings, flow, orb, osc, smooth, win }) => ({
+export default blessed(makeRig({
+  clips: ({ K, arms, eyes, wings, flow, orb, osc, smooth, win, ...x }) => ({
+    signature: signature({ ...x, K, arms, eyes, wings, flow, orb, osc, smooth, win }),   // the film's own, as Lumyth plays it
     // fidget: a blessing. She gathers light at her heart and lets it rise from her open palms while the wings spread wide
     idle_blessing: {
       seconds: 3.6,
@@ -22,4 +23,4 @@ export default makeRig({
   }),
   drop: ['idle_stargaze'],
   add: (n, t, u, { osc }) => (n === 'idle' || n === 'walk' ? { halo: { r: [2.5 * osc(u, 1), 2.5 * osc(u, 1, 0.25), 0] } } : null),
-});
+}));

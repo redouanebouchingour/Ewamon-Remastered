@@ -6,6 +6,7 @@ import { HEAD, J, ORB, RIBBON, TAILS } from '../sculpt/raikitsune.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const ears = (r, r2 = r) => ({ earL: { r }, earR: { r: [r2[0], -r2[1], -r2[2]] } });
@@ -41,6 +42,12 @@ const ARMS = {
   wide: [[0.95, 0.05, 0.05], [0.7, -0.4, 0.6]],
   low: [[0.45, 0.05, -1], [0.25, -0.35, -0.9]],
   flung: [[0.9, 0.2, 0.0], [0.8, -0.3, 0.5]],
+  // the signature: the orb held before the chest, drawn back for the leap, thrown forward into it, a paw on the ground
+  hold: [[0.34, -0.86, -0.42], [-0.34, -0.8, 0.5]],
+  spring: [[0.72, 0.62, -0.42], [0.5, 0.1, -0.86]],
+  dive: [[0.3, -0.95, 0.1], [0.1, -1, -0.05]],
+  prop: [[0.42, -0.62, -0.7], [0.06, -0.42, -0.95]],
+  swept: [[0.85, 0.5, 0.12], [0.8, 0.45, 0.35]],
 };
 const { arm } = armPoser(J, ARMS);
 
@@ -250,4 +257,50 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- the signature: Foxfire Voltage ---------------------------------------------------------------------------------------
+
+/** The order the tails rise in, the outer ones first and the middle one last; the film lights a fire on each (films/foxfire.ts holds the same beats). */
+const RISING = [0, 8, 1, 7, 2, 6, 3, 5, 4];
+const riseAt = (i) => 0.36 + 0.092 * RISING.indexOf(i);
+/** One tail: `up` 0 folded low behind it … 1 standing, above 1 thrown wide. */
+function tailOf(i, up, wag, back = 0) {
+  const t = TAILS[i]; const a = Math.sin((t.deg * Math.PI) / 180) || 0.02; const c = Math.cos((t.deg * Math.PI) / 180); const k = Math.max(-1, Math.min(1, t.deg / 100)); const low = 1 - up;
+  const out = (v) => [v * c, 0, -v * a];
+  return { [`tail${i + 1}a`]: { r: out(-26 * low - back).map((x, j) => x + (j === 1 ? -20 * k * low + wag : 0)) }, [`tail${i + 1}b`]: { r: out(-34 * low - back * 1.3).map((x, j) => x + (j === 1 ? -10 * k * low + wag * 1.5 : 0)) } };
+}
+// 0 it lowers its head and the fan folds; from 0.36 the tails rise one after another; 1.2 it coils, stands dead still, and is gone at 1.6;
+// at 2.1 it is back on its spot, low, one paw on the ground, and gets up as the rain returns
+clips.signature = {
+  seconds: TT, at: KEYS,
+  pose: (t) => {
+    const low = swell(t, 0.02, 0.24, 0.4, 0.9); const tall = swell(t, 0.5, 1.0, 1.12, 1.4); const coil = swell(t, 1.12, 1.4, 1.585, 1.62); const dash = swell(t, 1.585, 1.63, 1.8, 2.05); const land = swell(t, 1.8, 2.05, 2.75, 3.3);
+    const slide = Math.max(0, t - 2.05); const skid = land * Math.exp(-slide * 5); const strain = swell(t, 0.8, 1.2, 1.38, 1.43); const sh = (k, s) => k * strain * strainOf(t, s);
+    const wideL = coil + 0.9 * land; const run = t < 1.42 ? t : t < 1.6 ? 1.42 : t - 0.18; const u = run / TT; const glow = swell(t, 0.4, 1.1, 1.2, 1.5);
+    const p = {
+      ...stance([0.5 * low - 0.3 * land, 0.8 * low - 0.3 * tall + 1.4 * coil - 3.4 * dash - 1.0 * land + 0.8 * skid, -0.4 - 1.1 * low + 0.5 * tall - 3.0 * coil - 1.6 * dash - 5.0 * land], [6 * coil + 14 * dash + 13 * land, 0, -4 * coil + 7 * land],
+        { L: { p: [1.0 * wideL, -1.6 * coil - 2.4 * land, 0], r: [0, 0, 8 * wideL] }, R: { p: [-1.0 * wideL, 1.4 * coil + 2.0 * land, 0], r: [0, 0, -8 * wideL] } }),
+      body: { r: [4 * low - 2 * tall + 6 * coil + 9 * dash + 8 * land, sh(0.4, 1), -6 * coil + 7 * land + sh(0.4, 2)] },
+      chest: { r: [5 * low - 6 * tall + 7 * coil + 10 * dash + 10 * land + sh(0.6, 3), 0, -9 * coil + 9 * land + sh(0.4, 4)], s: [1 + 0.03 * tall, 1 + 0.04 * tall, 1] },
+      head: { r: [8 * low - 4 * tall - 13 * coil - 22 * dash - 22 * land + sh(0.7, 5), 0, 14 * coil - 15 * land + sh(0.5, 6)] }, jaw: { r: [0.8 + 5 * tall + 14 * coil + sh(1.4, 7) + 24 * dash + 9 * swell(t, 2.1, 2.3, 2.5, 2.9), 0, 0] },
+      ...eyes(0.55 * win(t, 0.04, 0.2, 0.06) + 0.2 * tall), ...ears([-12 * low + 4 * tall - 26 * coil - 26 * dash - 16 * land, 0, 0]),
+      ...arm('R', t, [[0, 'guard'], [0.1, 'guard'], [0.5, 'hold'], [1.1, 'hold'], [1.4, 'spring'], [1.584, 'spring'], [1.63, 'dive'], [1.8, 'dive'], [2.05, 'swept'], [2.6, 'swept'], [3.15, 'guard']], [0, 0, sh(0.03, 8)]),
+      ...arm('L', t, [[0, 'guard'], [0.1, 'guard'], [0.5, 'hold'], [1.1, 'hold'], [1.4, 'claw'], [1.584, 'claw'], [1.63, 'spring'], [1.8, 'spring'], [2.05, 'prop'], [2.7, 'prop'], [3.2, 'guard']], [0, 0, sh(0.03, 9)]),
+      ...ribbons(u, { g: 0.6 + 0.6 * glow, cycles: 5, back: -10 * tall + 30 * dash + 16 * skid }), ...orb(run / (TT - 0.18), { turns: 5, beats: 24, s: 1 + 0.3 * swell(t, 0.3, 0.6, 0.9, 1.4) - 0.35 * coil - 0.3 * dash }),
+    };
+    return merge(p, ...TAILS.map((_, i) => {
+      const at = riseAt(i); const x = Math.max(0, t - at); const up = smooth(x / 0.16) * (1 + 0.34 * Math.exp(-x * 9) * Math.sin(x * 26 + 0.5)); const fold = smooth(t / 0.24);
+      const k = 1 - fold * (1 - up);
+      return tailOf(i, k + 0.16 * coil, 0, 22 * dash + 9 * land);
+    }));
+  },
+  // the storm lifts its fur, lets go for the held breath, and the leap tears everything back
+  wind: (t, n) => { const p = n.charCodeAt(4) * 1.7 + n.length; const up = 420 * swell(t, 0.5, 1.1, 1.41, 1.45); const back = 1200 * swell(t, 1.6, 1.64, 1.75, 2.0) + 620 * swell(t, 2.02, 2.08, 2.15, 2.6); const k = n.startsWith('rib') ? 1.1 : 0.4; return [k * (0.4 * up * Math.sin(t * 29 + p) + 0.25 * back * Math.sin(t * 37 + p)), k * (back + 0.2 * up * Math.sin(t * 23 + p)), k * (up * (0.6 + 0.4 * Math.sin(t * 33 + p)) + 0.2 * back)]; },
+  stiff: (t) => 1 + 30 * swell(t, 1.42, 1.45, 1.575, 1.59), drag: (t) => 1 + 9 * swell(t, 1.42, 1.45, 1.575, 1.59),
+};
+
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { seconds: c.seconds, ...(c.at ? { at: c.at } : {}), pose: (t, u) => merge(c.pose(t, u)) }])) });
+const { wind, stiff, drag } = clips.signature;
+export default atHome(trailing(def, [
+  ...TAILS.map((_, i) => [[`tail${i + 1}a`, `tail${i + 1}b`], { k: 330, c: 19, most: 20 }]),
+  [['rib1a', 'rib1b'], { k: 120, c: 9, most: 42 }], [['rib2a', 'rib2b'], { k: 120, c: 9, most: 42 }],
+], { wind, stiff, drag }));

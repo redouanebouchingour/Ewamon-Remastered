@@ -29,7 +29,8 @@ import {
 import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
 import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_SWAP_MS, BOND_TOTAL_MS } from './bond';
 import { FACEOFF_CLASH_MS, FACEOFF_LAND_MS, FACEOFF_OWN_MS, FACEOFF_THROW_MS, SEND_OUT_MS, SEND_OUT_RELEASE_MS } from './faceoff';
-import { leadMs as sigLead, signatureOf } from './signatures';
+import { FILM_MS, leadMs as sigLead, signatureOf } from './signatures';
+import type { SignatureMode } from './signatures';
 import { bossMs } from './boss';
 import type { BossBeat } from './boss';
 import { HALL_LEADS, HALL_MS, HALL_SFX, hallLine, hallSfx } from './hallRule';
@@ -85,7 +86,7 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'inputLock'; readonly locked: boolean }
   // a signature move's cinematic overlay (signatures.ts): 'start' with the cut-in, 'aim' as the charge begins (the
   // camera has settled: the overlay re-reads the battlers' screen positions)
-  | { readonly at: number; readonly k: 'cinematic'; readonly phase: 'start' | 'aim'; readonly move: string; readonly who: Ref; readonly target: Ref | null; readonly mode: 'full' | 'short' }
+  | { readonly at: number; readonly k: 'cinematic'; readonly phase: 'start' | 'aim'; readonly move: string; readonly who: Ref; readonly target: Ref | null; readonly mode: SignatureMode }
   // a trainer's Majin / Tenjin transformation: the bond cinematic (bond.ts) before the form's burst
   | { readonly at: number; readonly k: 'bond'; readonly who: Ref; readonly kind: BandKind; readonly form: string }
   // two trainers face off before their first creatures come out (faceoff.ts)
@@ -134,6 +135,8 @@ export interface TimelineCtx {
   readonly standing?: (r: Ref) => boolean;
   /** Whether this battler already used signature move `move` earlier in the battle (its cinematic plays short). Default: never. */
   readonly signatureSeen?: (r: Ref, move: string) => boolean;
+  /** Whether the film of signature move `move` can play (its first use in the battle). Default: no. */
+  readonly filmOf?: (move: string) => boolean;
   /**
    * The band behind this battler's form change when its trainer chose it (Majin / Tenjin, bond.ts): the bond cinematic
    * plays before the burst. null (a wild form, a raid boss) or absent: the plain burst.
@@ -601,7 +604,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           if (x.t === 'moveUsed' || x.t === 'turnEnd' || x.t === 'damage') break;
           if (x.t === 'hall' && x.cue === 'hit' && HALL_LEADS.has(x.rule)) { hall(x); break; }
         }
-        const def = mv !== null ? ctx.registry.get(e.move, mv) : null;
+        let def = mv !== null ? ctx.registry.get(e.move, mv) : null;
         const type: TypeName = mv?.type ?? 'Normal';
         log(`${cap(name(e.who))} used ${e.move}!`, 'neutral');
         if (def === null) break;
@@ -609,11 +612,13 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         // a signature move: its cinematic's cut-in, then lead / windup / travel uncompressed so its impact beat lands on
         // the damage frame (signatures.ts)
         const sig = selfish ? undefined : signatureOf(e.move);
+        let mode: SignatureMode = 'full';
         if (sig !== undefined) {
           const sk = `${key(e.who)}:${e.move}`;
-          const mode = (ctx.signatureSeen?.(e.who, e.move) ?? false) || sigSeen.has(sk) ? 'short' : 'full';
-          sigSeen.add(sk);
           const target = e.targets !== undefined && e.targets.length > 0 ? e.targets[0]! : e.target;
+          mode = (ctx.signatureSeen?.(e.who, e.move) ?? false) || sigSeen.has(sk) ? 'short' : ctx.filmOf?.(e.move) === true ? 'film' : 'full';
+          sigSeen.add(sk);
+          if (mode === 'film') def = { ...def, windupMs: FILM_MS.windup, travelMs: FILM_MS.travel, recoverMs: FILM_MS.recover };
           push({ at: t, k: 'cinematic', phase: 'start', move: e.move, who: e.who, target, mode });
           push({ at: t, k: 'camera', shot: 'wide', ms: Math.round(sigLead(sig, mode) + def.windupMs + def.travelMs + def.recoverMs) });
           for (const id of sig.sfx) push({ at: t, k: 'sfx', id, at3d: e.who });
@@ -624,10 +629,12 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         const hitMs = (def.windupMs + def.travelMs) * mf;
         const strike = selfish ? { lands: false, eff: 1, frac: 0, ko: false } : outcomeOf(n);
         // a lunge arrives with the hit; a move that only gathers itself stays a wind-up
-        if (def.attackerPose === 'lunge' && hitMs > 0) push({ at: t, k: 'pose', who: e.who, pose: 'lunge', ms: Math.round(hitMs + LUNGE_BACK_MS) });
+        if (mode === 'film') push({ at: t, k: 'pose', who: e.who, pose: 'windup' });     // the film holds the body (render `rigPlayer.drive`)
+        else if (def.attackerPose === 'lunge' && hitMs > 0) push({ at: t, k: 'pose', who: e.who, pose: 'lunge', ms: Math.round(hitMs + LUNGE_BACK_MS) });
         else if (def.attackerPose !== 'idle') push({ at: t, k: 'pose', who: e.who, pose: def.attackerPose });
         // a signature move plays its own sound design from the charge (its impact lands on the damage frame)
-        push({ at: t, k: 'sfx', id: sig !== undefined ? sig.aimSfx : def.sfx, at3d: e.who });
+        if (sig !== undefined && mode === 'film' && sig.filmSfx === undefined) push({ at: t + Math.max(0, hitMs - sig.windupMs - sig.travelMs), k: 'sfx', id: sig.aimSfx, at3d: e.who });
+        else push({ at: t, k: 'sfx', id: sig === undefined ? def.sfx : mode === 'film' ? sig.filmSfx! : sig.aimSfx, at3d: e.who });
         // the camera: a big move cuts to the one who winds up, then to the one it hits just before it lands; any other
         // leans in on the attacker and punches in on the hit
         const big = sig === undefined && strike.lands && (mv!.power >= CLOSE_UP.power || strike.frac >= CLOSE_UP.frac || strike.ko);

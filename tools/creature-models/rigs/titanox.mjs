@@ -54,6 +54,12 @@ const ARMS = {
   bound: [[0.12, -0.72, -0.72], [-0.62, -0.78, 0.08]],    // wrists together, as if still shackled
   rip: [[0.8, -0.55, -0.4], [0.75, -0.7, 0.25]],
   thump: [[0.55, -0.6, -0.6], [-0.95, -0.42, 0.28]],
+  held: [[0.92, 0.32, 0.12], [0.94, 0.12, 0.3]],          // the film: hung out wide between the chains
+  haul: [[0.92, -0.32, -0.1], [0.5, -0.72, 0.42]],        // pulling them in
+  strain: [[0.8, -0.62, -0.16], [-0.1, -0.86, 0.46]],     // almost before the chest
+  free: [[0.94, 0.3, 0.16], [0.66, -0.12, 0.8]],          // and thrown open
+  far: [[0.66, 0.72, 0.05], [0.42, -0.5, 0.34]],          // the fist drawn all the way back
+  punch: [[0.3, -0.98, 0.02], [-0.22, -1, 0.02]],         // straight through
 };
 const { arm } = armPoser(J, ARMS);
 /** One arm, its pauldron lifting with it by `share` of the upper arm's turn. */
@@ -295,5 +301,51 @@ const clips = {
   },
 };
 
+// ---- the film's clip ------------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+/** Its first and last moment are the idle's own, joint by joint, so the film goes in and out without a jump. */
+function atRest(clip, idle) {
+  const T = clip.seconds; let home = null; const v3 = (s) => (Array.isArray(s) ? s : [s, s, s]);
+  const mix = (a, b, k, d) => v3(a ?? d).map((v, i) => v + (v3(b ?? d)[i] - v) * k);
+  return { ...clip, pose: (t, u) => {
+    home ??= idle.pose(0, 0); const k = Math.max(1 - smooth(t / 0.14), smooth((t - T + 0.3) / 0.28)); const p = clip.pose(t, u);
+    if (k <= 0) return p;
+    return Object.fromEntries(Object.keys({ ...home, ...p }).map((j) => { const a = p[j] ?? {}; const b = home[j] ?? {}; return [j, { r: mix(a.r, b.r, k, 0), ...(a.p || b.p ? { p: mix(a.p, b.p, k, 0) } : {}), ...(a.s !== undefined || b.s !== undefined ? { s: mix(a.s, b.s, k, 1) } : {}) }]; }));
+  } };
+}
+
+const signature = {
+  seconds: 3.6, at: [1.61, 1.625, 1.64, 1.655, 2.045, 2.06, 2.075, 2.09, 2.11, 2.125],
+  pose: (t) => {
+    const T = 3.6; const u = t / T; const k = (list) => list.map(([a, n]) => [a / T, n]);
+    // it hangs; it hauls once and is torn back; it hauls again and does not let go; nothing moves; it is free; the fist
+    const hung = swell(t, 0.02, 0.14, 0.34, 0.5); const one = swell(t, 0.38, 0.6, 0.7, 0.8); const back = win(t, 0.72, 0.98, 0.07); const two = swell(t, 0.9, 1.3, 1.585, 1.62);
+    const free = swell(t, 1.59, 1.65, 1.76, 1.92); const wind = swell(t, 1.78, 1.94, 1.98, 2.08); const leap = swell(t, 1.8, 1.92, 2.02, 2.1); const hit = swell(t, 2.03, 2.098, 2.5, 2.8); const rise = swell(t, 2.56, 2.84, 3.1, 3.42);
+    const still = swell(t, 1.42, 1.45, 1.58, 1.59); const grow = one * 0.6 + smooth((t - 0.95) / 0.4) * (t < 1.6 ? 1 : 0) * (1 - 0.94 * still);
+    const q = grow * (0.6 * Math.sin(t * TAU * 15) + 0.4 * Math.sin(t * TAU * 23.3 + 1.3)); const settle = hit * Math.exp(-Math.max(0, t - 2.1) * 8) * Math.sin(Math.max(0, t - 2.1) * 30); const roar = free * (0.7 * Math.sin(t * TAU * 19));
+    const step = swell(t, 1.98, 2.08, 2.56, 2.95); const air = win(t, 1.86, 2.08, 0.06) + 0.7 * win(t, 2.56, 2.9, 0.14); const wide = swell(t, 0.05, 0.4, 2.6, 3.0);
+    const beatAt = [0.06, 0.32, 0.56, 0.78, 0.98, 1.14, 1.28, 1.4]; const thump = beatAt.reduce((a, b) => a + Math.max(0, 1 - Math.abs(t - b - 0.04) / 0.07), 0);
+    const L = k([[0, 'guard'], [0.12, 'held'], [0.38, 'held'], [0.62, 'haul'], [0.7, 'haul'], [0.79, 'held'], [0.92, 'held'], [1.3, 'strain'], [1.59, 'strain'], [1.65, 'free'], [1.76, 'free'], [1.94, 'front'], [2.03, 'front'], [2.1, 'roar'], [2.5, 'roar'], [2.86, 'free'], [3.1, 'free'], [3.45, 'guard']]);
+    const R = k([[0, 'guard'], [0.12, 'held'], [0.38, 'held'], [0.62, 'haul'], [0.7, 'haul'], [0.79, 'held'], [0.92, 'held'], [1.3, 'strain'], [1.59, 'strain'], [1.65, 'free'], [1.76, 'free'], [1.94, 'far'], [2.035, 'far'], [2.1, 'punch'], [2.5, 'punch'], [2.86, 'free'], [3.1, 'free'], [3.45, 'guard']]);
+    return {
+      ...stance(
+        [0.12 * q, 1.0 * hung - 1.6 * one + 1.6 * back - 2.4 * two + 1.0 * free + 1.4 * wind - 4.4 * hit, -0.45 - 3.4 * hung - 1.6 * one - 0.6 * back - 3.4 * two - 0.3 * free - 2.2 * wind - 3.2 * hit - 0.4 * settle - 0.4 * rise],
+        [5 * hung + 5 * one - 4 * back + 9 * two - 6 * free + 4 * wind + 8 * hit, 0, -5 * wind + 5 * hit],
+        { L: { p: [1.4 * wide, -0.8 * wide, 0], r: [0, 0, 7 * wide] }, R: { p: [-1.4 * wide, 1.4 * wide * (1 - step) - 5.4 * step, 1.9 * air], r: [-10 * air, 0, -8 * wide * (1 - step)] } },
+      ),
+      body: { r: [9 * hung + 4 * one - 5 * back + 7 * two - 8 * free + 2 * wind + 8 * hit - 7 * rise, 0, 0.4 * q - 11 * wind + 13 * hit] },
+      chest: { r: [12 * hung + 5 * one - 8 * back + 9 * two - 14 * free + 3 * wind + 9 * hit - settle - 13 * rise, 0, 0.7 * q - 20 * wind + 25 * hit], s: [1 + 0.05 * (free + rise), 1 + 0.07 * (free + rise) + 0.015 * thump, 1] },
+      head: { r: [20 * hung + 2 * one - 12 * back - 4 * two - 15 * free + roar - 13 * hit - 17 * rise, 6 * back, 0.9 * q + 27 * wind - 32 * hit] },
+      jaw: { r: [2 + 4 * hung + 12 * one + 20 * back + 9 * two * (1 - 0.5 * still) + q + 32 * free + 2 * roar + 24 * hit + rise * (28 + 2 * Math.sin(t * TAU * 18)), 0, 0] },
+      ...eyes(0.75 * hung + 0.35 * one + 0.6 * back + 0.3 * two - 0.1 * free), ...pads(0.9 * hung + 0.3 * two, 0.6 * hung + 0.5 * two), ...beat(1 + 0.24 * thump + 0.12 * two + 0.4 * free + 0.3 * hit),
+      ...limb('L', u, L, [0.02 * q, 0.02 * q, 0.03 * q]), ...limb('R', u, R, [-0.02 * q, 0.02 * q, 0.03 * q]),
+      handL: { s: 1 + 0.06 * free }, handR: { s: 1 + 0.06 * free + 0.2 * hit },
+    };
+  },
+};
+
 const LOOPS = new Set(['idle', 'walk']);
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, hang({ ...c, pose: (t, u) => merge(c.pose(t, u)) }, LOOPS.has(n))])) });
+const hung = Object.fromEntries(Object.entries({ ...clips, signature }).map(([n, c]) => [n, hang({ ...c, pose: (t, u) => merge(c.pose(t, u)) }, LOOPS.has(n))]));
+export default rigDef({ joints, clips: { ...hung, signature: atRest(hung.signature, hung.idle) } });

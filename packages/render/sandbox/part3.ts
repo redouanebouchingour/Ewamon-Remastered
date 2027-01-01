@@ -548,7 +548,16 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       return stageImpl.signature(fx, side === 0 ? me : them, side === 0 ? them : me, { skipMs: 0, clock: atMs === undefined ? null : () => sigHeld });
     };
     const sigSeek = (ms: number): void => { sigHeld = ms; };
-    Object.assign(out, { at, turn, loop, swap, signature, sigSeek, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
+    // a signature's film (stage/films): `film(fx, side = 0, at?)` builds and compiles it, then plays it, or holds it at `at` for `sigSeek`
+    const film = async (fx: string, side: 0 | 1 = 0, atMs?: number): Promise<boolean> => {
+      paused = true;
+      await p.stage.prepareFilms([fx]);
+      p.stage.battler(side === 0 ? me : them)?.setModelScope('cinema');
+      for (let i = 0; i < 100 && p.stage.battler(side === 0 ? me : them)?.hasBody !== true; i++) await new Promise((res) => setTimeout(res, 100));
+      sigHeld = atMs ?? -1; const t0 = performance.now();
+      return p.stage.film(fx, side === 0 ? me : them, side === 0 ? them : me, () => (sigHeld >= 0 ? sigHeld : performance.now() - t0));
+    };
+    Object.assign(out, { at, turn, loop, swap, signature, film, sigSeek, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
     // the staged sequences (stage/cinema.ts): two trainers at their slots (`&own=`, `&rival=` looks); `transform(side, kind,
     // form, at?)` plays the Majin / Tenjin transformation into sprite `form` (default `<species>_<kind>`), `faceoff(at?)` the
     // opening of a trainer battle, `send(side)` a creature sent out. With `at` (ms) the sequence holds there and

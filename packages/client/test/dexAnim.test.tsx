@@ -38,7 +38,6 @@ describe('animated dex thumbnails', () => {
       'acier_majin',
       'astaroth',
       'badlander_majin',
-      'bankaiser',
       'clementar_majin',
       'gemknight_tenjin',
       'glimmereen_tenjin',

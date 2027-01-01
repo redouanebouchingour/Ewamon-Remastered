@@ -9,8 +9,11 @@
  * `leadMs + windupMs + travelMs`, exactly when the timeline's damage frame does (the timeline spends a signature move's
  * lead, windup and travel uncompressed). The overlay fades out by `totalMs`.
  *
- * A battler's first use of its signature move in a battle plays the full cut-in; later uses play `short`: the band is
- * skipped and the clock starts `leadMs − SHORT_LEAD_MS` in, so the dim still has `SHORT_LEAD_MS` to come in.
+ * A battler's first use of its signature move in a battle is its `film`: the cut-in, then a sequence with camera shots of its
+ * own on the clock every film shares (`FILM_MS`; render stage/films/). Every later use is the move itself, `short`: the band is
+ * skipped and the clock starts `leadMs − SHORT_LEAD_MS` in, so the dim still has `SHORT_LEAD_MS` to come in. Where a film cannot
+ * play (a giant raid's field, a camera that keeps still, reduced motion, not compiled yet) the first use is `full`: the cut-in and the
+ * move itself.
  *
  * Every entry needs a portrait at `public/signature/<portrait>.webp`
  * (`pnpm --filter @ewa/sprite-pipeline portraits <sprite ids…>`).
@@ -19,7 +22,7 @@ import type { MoveAnimDef } from './moveAnims';
 
 /** The bespoke effect layer each cinematic draws (sigfx/index.ts). */
 export type SignatureFx =
-  | 'crescent' | 'volley' | 'chains' | 'halo' | 'grace' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'bankai' | 'rift' | 'soulchain'
+  | 'crescent' | 'volley' | 'chains' | 'halo' | 'grace' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'getsuga' | 'rift' | 'soulchain'
   | 'lotus' | 'convergence' | 'descent' | 'thermal';
 
 export interface SignatureCinematic {
@@ -51,12 +54,20 @@ export interface SignatureCinematic {
    * move sfx: its impact transient sits at windupMs + travelMs, on the damage frame (tools/audio-pipeline/cc0-tools/mix.py)
    */
   readonly aimSfx: string;
+  /** the film's own sound, played from its charge (its impact at FILM_MS.windup + travel); without one `aimSfx` is laid on the impact */
+  readonly filmSfx?: string;
   /** the 3D side of the move under the overlay (MOVE_ANIMS takes windup / travel from above, camera `wide`) */
   readonly anim: Pick<MoveAnimDef, 'recoverMs' | 'attackerPose'> & { readonly vfx?: string };
 }
 
 /** A short cinematic's dim-in before its charge. */
 export const SHORT_LEAD_MS = 250;
+
+/** The clock of every film (render `FILM`): its lead, charge, release, length, and what the timeline waits after the impact. */
+export const FILM_MS = Object.freeze({ lead: 1100, windup: 1600, travel: 500, total: 5000, recover: 1500 });
+
+/** How a use of a signature move plays: its film, the cut-in and the move, or the move alone. */
+export type SignatureMode = 'film' | 'full' | 'short';
 
 const RAGE = 'Signature move · Rage Form';
 const LEGENDARY = 'Signature move · Legendary';
@@ -67,7 +78,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Hollow Crescent': {
     fx: 'crescent', species: 'hollowmane', portrait: 'hollowmane_rage', glint: [36, 32], lines: ['Hollow', 'Crescent'], kicker: RAGE,
     palette: { accent: '#e0193a', deep: '#3a0612', hot: '#ff4a62' },
-    leadMs: 1100, windupMs: 420, travelMs: 260, totalMs: 2800, sfx: ['wind_gust', 'cry_ghost'], aimSfx: 'sig_hollow_crescent',
+    leadMs: 1100, windupMs: 420, travelMs: 260, totalMs: 2800, sfx: ['wind_gust', 'cry_ghost'], aimSfx: 'sig_hollow_crescent', filmSfx: 'film_crescent',
     anim: { recoverMs: 380, vfx: 'form_rage', attackerPose: 'lunge' },
   },
   // castlemaw's Rage Form: both arm cannons charge while a crosshair locks on, an alternating tracer volley, a
@@ -75,7 +86,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Vendetta Volley': {
     fx: 'volley', species: 'castlemaw', portrait: 'castlemaw_rage', glint: [38, 27], lines: ['Vendetta', 'Volley'], kicker: RAGE,
     palette: { accent: '#ff6a1a', deep: '#4a1a08', hot: '#ff9a4a' },
-    leadMs: 1100, windupMs: 420, travelMs: 420, totalMs: 3000, sfx: ['wind_gust', 'cry_steel'], aimSfx: 'sig_vendetta_volley',
+    leadMs: 1100, windupMs: 420, travelMs: 420, totalMs: 3000, sfx: ['wind_gust', 'cry_steel'], aimSfx: 'sig_vendetta_volley', filmSfx: 'film_volley',
     anim: { recoverMs: 360, vfx: 'form_rage', attackerPose: 'windup' },
   },
   // titanox (Body): red force rises off it, its chest core burns, the broken shackles on its wrists strain and burst
@@ -84,7 +95,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   Chainbreaker: {
     fx: 'chains', species: 'titanox', portrait: 'titanox', glint: [42, 25], lines: ['Chain', 'breaker'], kicker: LEGENDARY,
     palette: { accent: '#d8262e', deep: '#1a0608', hot: '#ffcf4a' },
-    leadMs: 1100, windupMs: 520, travelMs: 220, totalMs: 3000, sfx: ['wind_gust', 'cry_fighting'], aimSfx: 'sig_chainbreaker',
+    leadMs: 1100, windupMs: 520, travelMs: 220, totalMs: 3000, sfx: ['wind_gust', 'cry_fighting'], aimSfx: 'sig_chainbreaker', filmSfx: 'film_chains',
     anim: { recoverMs: 380, attackerPose: 'lunge' },
   },
   // vespera (Mind): the gold sigil on its brow opens, four halos ring open round the foe, and a violet hand comes
@@ -92,7 +103,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Fourfold Halo': {
     fx: 'halo', species: 'vespera', portrait: 'vespera', glint: [52, 28], lines: ['Fourfold', 'Halo'], kicker: LEGENDARY,
     palette: { accent: '#8a4dff', deep: '#120a26', hot: '#ffd45a' },
-    leadMs: 1100, windupMs: 460, travelMs: 200, totalMs: 3200, sfx: ['wind_gust', 'cry_psychic'], aimSfx: 'sig_fourfold_halo',
+    leadMs: 1100, windupMs: 460, travelMs: 200, totalMs: 3200, sfx: ['wind_gust', 'cry_psychic'], aimSfx: 'sig_fourfold_halo', filmSfx: 'film_halo',
     anim: { recoverMs: 360, attackerPose: 'windup' },
   },
   // voltaura: a ribbon of pink-gold lightning pirouettes round it and dances to the foe in a graceful zig-zag, blooming
@@ -100,21 +111,21 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Sparking Grace': {
     fx: 'grace', species: 'voltaura', portrait: 'voltaura', glint: [38, 27], lines: ['Sparking', 'Grace'], kicker: LEGENDARY,
     palette: { accent: '#ffd23a', deep: '#3a1840', hot: '#ff8ad8' },
-    leadMs: 1100, windupMs: 420, travelMs: 240, totalMs: 2800, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_sparking_grace',
+    leadMs: 1100, windupMs: 420, travelMs: 240, totalMs: 2800, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_sparking_grace', filmSfx: 'film_grace',
     anim: { recoverMs: 340, attackerPose: 'windup' },
   },
   // sunjaw: a sun rises behind it, then a barrage of six blazing fists and a final sun-burst that cracks the air
   'Sunbreaker Barrage': {
     fx: 'sunbreaker', species: 'sunjaw', portrait: 'sunjaw', glint: [41, 23], lines: ['Sunbreaker', 'Barrage'], kicker: LEGENDARY,
     palette: { accent: '#ffb020', deep: '#4a1606', hot: '#ffe08a' },
-    leadMs: 1100, windupMs: 420, travelMs: 480, totalMs: 3000, sfx: ['wind_gust', 'cry_fighting'], aimSfx: 'sig_sunbreaker_barrage',
+    leadMs: 1100, windupMs: 420, travelMs: 480, totalMs: 3000, sfx: ['wind_gust', 'cry_fighting'], aimSfx: 'sig_sunbreaker_barrage', filmSfx: 'film_sunbreaker',
     anim: { recoverMs: 380, attackerPose: 'lunge' },
   },
   // raikitsune: nine foxfire wisps fan out like tails, crackling, and home in on the foe, which a cage of lightning seals
   'Foxfire Voltage': {
     fx: 'foxfire', species: 'raikitsune', portrait: 'raikitsune', glint: [55, 31], lines: ['Foxfire', 'Voltage'], kicker: LEGENDARY,
     palette: { accent: '#4ad8ff', deep: '#10204a', hot: '#ffcf4a' },
-    leadMs: 1100, windupMs: 460, travelMs: 380, totalMs: 3000, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_foxfire_voltage',
+    leadMs: 1100, windupMs: 460, travelMs: 380, totalMs: 3000, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_foxfire_voltage', filmSfx: 'film_foxfire',
     anim: { recoverMs: 360, attackerPose: 'windup' },
   },
   // zenryu: a long cupped-hands charge of blue-white ki drawing light inward, then a beam across the arena and a
@@ -122,7 +133,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   Kamehameha: {
     fx: 'kamehameha', species: 'zenryu', portrait: 'zenryu', glint: [41, 19], lines: ['Kame', 'hameha'], kicker: LEGENDARY,
     palette: { accent: '#4ab8ff', deep: '#0a1a40', hot: '#d8f4ff' },
-    leadMs: 1100, windupMs: 700, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_dragon'], aimSfx: 'sig_kamehameha',
+    leadMs: 1100, windupMs: 700, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_dragon'], aimSfx: 'sig_kamehameha', filmSfx: 'film_kamehameha',
     anim: { recoverMs: 400, attackerPose: 'windup' },
   },
   // lumyth: a halo and a constellation, a shower of falling stars on the foe, a nova, then motes of light flow back and
@@ -130,22 +141,22 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Cosmic Miracle': {
     fx: 'miracle', species: 'lumyth', portrait: 'lumyth', glint: [51, 27], lines: ['Cosmic', 'Miracle'], kicker: MYTHICAL,
     palette: { accent: '#f4d27a', deep: '#1a1048', hot: '#fff6d8' },
-    leadMs: 1100, windupMs: 480, travelMs: 420, totalMs: 3100, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_cosmic_miracle',
+    leadMs: 1100, windupMs: 480, travelMs: 420, totalMs: 3100, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_cosmic_miracle', filmSfx: 'film_miracle',
     anim: { recoverMs: 420, attackerPose: 'windup' },
   },
   // noxmyth: a black hole with a turning accretion disc swallows the starlight, drifts onto the foe and devours it
   'Stellar Devour': {
     fx: 'devour', species: 'noxmyth', portrait: 'noxmyth', glint: [38, 28], lines: ['Stellar', 'Devour'], kicker: MYTHICAL,
     palette: { accent: '#9a4aff', deep: '#120620', hot: '#d0a8ff' },
-    leadMs: 1100, windupMs: 480, travelMs: 360, totalMs: 3100, sfx: ['wind_gust', 'cry_dark'], aimSfx: 'sig_stellar_devour',
+    leadMs: 1100, windupMs: 480, travelMs: 360, totalMs: 3100, sfx: ['wind_gust', 'cry_dark'], aimSfx: 'sig_stellar_devour', filmSfx: 'film_devour',
     anim: { recoverMs: 400, attackerPose: 'windup' },
   },
-  // bankaiser: spiritual pressure rises like a black pillar, the red line on its armour ignites, one flash-step and a
-  // cross of blade light splits the foe a beat later
-  'Bankai Sever': {
-    fx: 'bankai', species: 'bankaiser', portrait: 'bankaiser', glint: [49, 19], lines: ['Bankai', 'Sever'], kicker: LEGENDARY,
-    palette: { accent: '#c8d4e0', deep: '#0c0f16', hot: '#ff2a3a' },
-    leadMs: 1100, windupMs: 520, travelMs: 120, totalMs: 2900, sfx: ['wind_gust', 'cry_steel'], aimSfx: 'sig_bankai_sever',
+  // bankaiser: it lifts the cleaver over its head in a roar of black fire, and one cut throws a black crescent with a
+  // burning rim that goes through the foe
+  Getsuga: {
+    fx: 'getsuga', species: 'bankaiser', portrait: 'bankaiser', glint: [42, 27], lines: ['Getsuga', ''], kicker: LEGENDARY,
+    palette: { accent: '#ff2a1a', deep: '#0b0306', hot: '#fff1e0' },
+    leadMs: 1100, windupMs: 620, travelMs: 260, totalMs: 3000, sfx: ['wind_gust', 'cry_steel'], aimSfx: 'sig_getsuga', filmSfx: 'film_getsuga',
     anim: { recoverMs: 380, attackerPose: 'lunge' },
   },
   // voidraxis: space cracks round it, a rift tears open over the foe pouring violet light, then collapses inward and
@@ -153,7 +164,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Rift Collapse': {
     fx: 'rift', species: 'voidraxis', portrait: 'voidraxis', glint: [26, 26], lines: ['Rift', 'Collapse'], kicker: LEGENDARY,
     palette: { accent: '#b04aff', deep: '#0a0418', hot: '#5af0ff' },
-    leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_rift_collapse',
+    leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_rift_collapse', filmSfx: 'film_rift',
     anim: { recoverMs: 380, attackerPose: 'windup' },
   },
   // necrion (Soul): ghost fire climbs round it while its four rings circle it, then four gold chains whip across the
@@ -161,7 +172,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   Soulchain: {
     fx: 'soulchain', species: 'necrion', portrait: 'necrion', glint: [49, 26], lines: ['Soul', 'chain'], kicker: LEGENDARY,
     palette: { accent: '#3fe0e0', deep: '#04161a', hot: '#ffd45a' },
-    leadMs: 1100, windupMs: 560, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_ghost'], aimSfx: 'sig_soulchain',
+    leadMs: 1100, windupMs: 560, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_ghost'], aimSfx: 'sig_soulchain', filmSfx: 'film_soulchain',
     anim: { recoverMs: 400, attackerPose: 'windup' },
   },
   // hyoryu: a flower of ice opens in the sky one petal at a time, an ice dragon coils onto the foe and a lotus of ice
@@ -169,7 +180,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Crimson Lotus Prison': {
     fx: 'lotus', species: 'hyoryu', portrait: 'hyoryu', glint: [35, 29], lines: ['Crimson Lotus', 'Prison'], kicker: LEGENDARY,
     palette: { accent: '#9aeaff', deep: '#061a2e', hot: '#ff4a62' },
-    leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_dragon'], aimSfx: 'sig_crimson_lotus_prison',
+    leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_dragon'], aimSfx: 'sig_crimson_lotus_prison', filmSfx: 'film_lotus',
     anim: { recoverMs: 380, attackerPose: 'windup' },
   },
   // astaroth: it dissolves into black smoke and vanishes, the screen darkens, a five-leaf clover sigil of black
@@ -178,7 +189,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   "Demon Lord's Descent": {
     fx: 'descent', species: 'astaroth', portrait: 'astaroth', glint: [47, 46], lines: ["Demon Lord's", 'Descent'], kicker: LEGENDARY,
     palette: { accent: '#e0142c', deep: '#1a0306', hot: '#ff3b4f' },
-    leadMs: 1100, windupMs: 640, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_dark'], aimSfx: 'sig_demon_lords_descent',
+    leadMs: 1100, windupMs: 640, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_dark'], aimSfx: 'sig_demon_lords_descent', filmSfx: 'film_descent',
     anim: { recoverMs: 380, attackerPose: 'lunge' },
   },
   // ravatar (the Elemutt line's final stage): water, earth, fire and air wheel in and fuse into one sphere that bursts
@@ -186,7 +197,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Cosmic Convergence': {
     fx: 'convergence', species: 'ravatar', portrait: 'ravatar', glint: [39, 28], lines: ['Cosmic', 'Convergence'], kicker: MYTHICAL,
     palette: { accent: '#bfe8ff', deep: '#0a1430', hot: '#ffffff' },
-    leadMs: 1100, windupMs: 500, travelMs: 300, totalMs: 3000, sfx: ['wind_gust'], aimSfx: 'sig_cosmic_convergence',
+    leadMs: 1100, windupMs: 500, travelMs: 300, totalMs: 3000, sfx: ['wind_gust'], aimSfx: 'sig_cosmic_convergence', filmSfx: 'film_convergence',
     anim: { recoverMs: 380, attackerPose: 'windup' },
   },
   // kelvyre: the seam down its body splits open while a fire core and an ice core circle each other, then a helix of
@@ -194,7 +205,7 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
   'Thermal Shock': {
     fx: 'thermal', species: 'kelvyre', portrait: 'kelvyre', glint: [38, 24], lines: ['Thermal', 'Shock'], kicker: MYTHICAL,
     palette: { accent: '#ff7a2a', deep: '#0a1a30', hot: '#9ad8ff' },
-    leadMs: 1100, windupMs: 700, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_ice'], aimSfx: 'sig_thermal_shock',
+    leadMs: 1100, windupMs: 700, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_ice'], aimSfx: 'sig_thermal_shock', filmSfx: 'film_thermal',
     anim: { recoverMs: 400, attackerPose: 'windup' },
   },
 };
@@ -203,19 +214,24 @@ export function signatureOf(moveId: string): SignatureCinematic | undefined {
   return Object.prototype.hasOwnProperty.call(SIGNATURE_CINEMATICS, moveId) ? SIGNATURE_CINEMATICS[moveId] : undefined;
 }
 
-/** The impact's offset from the cinematic frame (full) — the overlay's impact beat. */
-export function impactAt(c: SignatureCinematic): number {
-  return c.leadMs + c.windupMs + c.travelMs;
+/** The impact's offset from the cinematic frame of a full clock: the overlay's impact beat. */
+export function impactAt(c: SignatureCinematic, mode: SignatureMode = 'full'): number {
+  return mode === 'film' ? FILM_MS.lead + FILM_MS.windup + FILM_MS.travel : c.leadMs + c.windupMs + c.travelMs;
 }
 
-/** How far into its full clock a cinematic starts: 0 for the full cut-in, the skipped band for a short one. */
-export function skipMs(c: SignatureCinematic, mode: 'full' | 'short'): number {
-  return mode === 'full' ? 0 : Math.max(0, c.leadMs - SHORT_LEAD_MS);
+/** The overlay's length on that clock. */
+export function totalOf(c: SignatureCinematic, mode: SignatureMode): number {
+  return mode === 'film' ? FILM_MS.total : c.totalMs;
+}
+
+/** How far into its full clock a cinematic starts: 0 with the cut-in, the skipped band for a short one. */
+export function skipMs(c: SignatureCinematic, mode: SignatureMode): number {
+  return mode === 'short' ? Math.max(0, c.leadMs - SHORT_LEAD_MS) : 0;
 }
 
 /** The lead the timeline spends before the move's windup. */
-export function leadMs(c: SignatureCinematic, mode: 'full' | 'short'): number {
-  return mode === 'full' ? c.leadMs : Math.min(c.leadMs, SHORT_LEAD_MS);
+export function leadMs(c: SignatureCinematic, mode: SignatureMode): number {
+  return mode === 'film' ? FILM_MS.lead : mode === 'full' ? c.leadMs : Math.min(c.leadMs, SHORT_LEAD_MS);
 }
 
 /** MOVE_ANIMS entries of every signature move: windup / travel are the cinematic's charge and release, camera `wide`. */

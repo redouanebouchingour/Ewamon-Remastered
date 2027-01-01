@@ -52,6 +52,7 @@ import { setHatchPlayer } from '../app/hatch';
 import { navigateTo } from '../app/navigation';
 import { getWorldBoot, setWorldBoot } from '../app/bootProgress';
 import { battlePanelTop, onBattlePanelTop } from '../battle/panelInset';
+import { filmsFor } from '../battle/films';
 import { createBattleController } from '../battle/BattleController';
 import { createCommentator } from '../battle/commentator';
 import { createBattleLogger, teeCommentary } from '../state/professor';
@@ -3667,8 +3668,10 @@ class World implements World3D {
     // on cards, the benches' materials too: a card waits for its compile, and a switch-in would enter unseen
     if (hold !== null && sprites?.modelsEnabled('battle') === false) void hold.ready.then(() => (hold.released ? undefined : sprites.warmCards(hold.ids)));
     void sprites?.preloadModels(battleModelOrder(st), 'battle');
-    // a transformation is staged in 3D whatever "Ewamons in battle" says: the bodies of those a band may change
-    void sprites?.preloadModels(bandModels(st), 'cinema');
+    // a transformation and a signature move's film are staged in 3D whatever "Ewamons in battle" says: the bodies of those they show
+    const films = filmsFor(st);
+    void sprites?.preloadModels([...bandModels(st), ...films.bodies], 'cinema');
+    if (st.format !== 'raid') void part3Of(this.renderer)?.stage.prepareFilms(films.fx);
   }
 
   private battleView(): BattleView | null {
@@ -3788,6 +3791,8 @@ class World implements World3D {
       },
       // a signature move's effect in 3D in the arena (render stage/signature.ts)
       signature: (fx, from, to, skipMs, clock) => p3?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
+      filmReady: (fx) => p3?.stage.filmReady(fx) ?? false,
+      film: (fx, from, to, clock) => p3?.stage.film(fx, from, to, clock) ?? false,
       stopSignature: () => p3?.stage.stopSignature(),
       // the staged sequences (render stage/cinema.ts): the bond transformation, the trainers' face-off, the send-outs
       transform: (ref, kind, speciesId, spriteId, clock) => p3?.stage.transform(ref, kind, { aura: auraOfSprite(speciesId, spriteId) ?? kind, clock }) ?? false,

@@ -570,6 +570,244 @@
     },
     {
       "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_chains",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2712988722,
+        "text": "A prison under the earth: heartbeats, colossal iron groaning under strain, slow giant chains and a growl, one link cracking in the silence, all of them bursting, then a massive blow, links falling and a long stone echo."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_convergence",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3608125517,
+        "text": "Water, stone, fire and wind heard one after the other, then braided round one rising tone, the bare tone in the silence, a rush, then a bright bloom of glass, a bell and a shining chord, each element answering once."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_crescent",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2313834099,
+        "text": "A white void of ink and paper: dry brush strokes, wet ink spatter and a beast's slow breath, one drop in the silence, one enormous brush whoosh, then the paper of the world tearing with a deep cut and a dull bell, ink raining and a last breath."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_descent",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2337828898,
+        "text": "A cathedral at night: a low organ drone growing darker, slow wings and feathers high up, a faint glass ring in the silence, a rushing fall, then two blades crossing with a boom, stained glass bursting and raining, a crushed organ chord in a long echo."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_devour",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3116966211,
+        "text": "A sinking sub drone, reversed bells and glass, stars bending down in pitch and all air pulled inwards, silence, a last great suck, then a total swallow that shuts at once, a small pop, almost nothing and a few faint stars."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_foxfire",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1239906309,
+        "text": "Rain on a wooden shrine, nine foxfires lighting like small rising bells while electricity gathers, the rain stopping dead for one last drop, nine launches, then nine claps of thunder in one, sparks and the rain coming back."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_getsuga",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 302195888,
+        "text": "A sub-bass drone swelling with crackling black fire and rattling chains, the chains snapping taut with a metal crack, a rising roar and rumble cut off into dead silence with one faint high ring, an enormous blade whoosh with a tearing low end, a wave rushing past and falling in pitch, then a huge impact of heavy metal, explosion and a sub drop, a cracking thunder tail and embers."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_grace",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2913845308,
+        "text": "A ballet: a music box in three, pirouette whirls turning faster and faster and a rising electric shimmer, one soft note in the silence, a glissando thrown like a ribbon, then a rose of lightning opening petal by petal in a warm chord, the music box running down."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_halo",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 661374058,
+        "text": "Four wet glass tones rising over clockwork ticks and a low choir, a vault lock clicking in the silence, a glass whirr, then four blows 0.22 s apart, each with a psychic ping and a bell, the last the biggest with a gong, a slamming vault and a choir chord."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_kamehameha",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1117918876,
+        "text": "Wind over clouds, energy drawn in with a rising pitch and quickening pulses, a faint tone in the silence, then a huge beam roaring on one chord that strikes with a deep blast and goes on and on, the wind after it."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_lotus",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2976931019,
+        "text": "Thin wind, creaking ice and gathering frost crackle, six glass petals opening one by one, dead silence, a deep crack that runs through the ice faster and faster, then red ice shattering, a long rain of shards over a low glow, the wind."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_miracle",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 1285112071,
+        "text": "Tender: a deep warm hum and tiny chimes drawing a constellation, a soft choir, a fading glint, falling stars whistling down, then a star born with a bright bell and glass, and a warm major swell like a sunrise."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_rift",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 4194641003,
+        "text": "The lens cracking: glass cracks coming faster, detuned singing shards sliding apart and torn static, one tick in the silence, a tear and a rising suck, then a slam shut without any echo, shards tinkling down out of tune and two flicks of static."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_soulchain",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 813624276,
+        "text": "Still dark water, a great bell tolling twice, a whispering wind and chains stirring below, one drop in the silence, four chains whipping out of the water, then all snapping taut with a heavy metal hit and a deep toll, gold ringing, drips and a last whisper."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_sunbreaker",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3917078290,
+        "text": "Inside a furnace: roaring fire and a deep rolling laugh, one ember in the silence, a wind-up and six heavy punches, then a sun-burst that cracks the sky like glass, shards raining over the flames."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_thermal",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2284827299,
+        "text": "Fire and ice taking turns, a dull flare and a glassy chime, faster and faster until it hisses, a thread of steam in the silence, a trilling beam, then a steam explosion with shattering glass, a long falling hiss, boiling and dripping."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "film_volley",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2766296257,
+        "text": "A war at night in the rain: far guns, heavy cannon bolts and a breech locking, a single shell case ringing on the floor in the silence, eight rounds, then the big one with metal and a crunch, the valley giving it back three times, the rain."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
       "gainDb": -6,
       "id": "flee",
       "maxConcurrent": 1,
@@ -2150,20 +2388,6 @@
     {
       "bus": "sfx",
       "gainDb": 6,
-      "id": "sig_bankai_sever",
-      "maxConcurrent": 1,
-      "prompt": {
-        "durationSec": 2,
-        "instrumental": true,
-        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
-        "seed": 722551793,
-        "text": "A low pressure drone, a blade drawn, a glint, a whoosh, a beat of silence, two razor cuts and an eerie ring."
-      },
-      "variants": 1
-    },
-    {
-      "bus": "sfx",
-      "gainDb": 6,
       "id": "sig_chainbreaker",
       "maxConcurrent": 1,
       "prompt": {
@@ -2256,6 +2480,20 @@
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
         "seed": 2406198869,
         "text": "Crackling foxfire, quick laser launches, electric zaps landing, a cage of lightning snapping shut, a static buzz."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "sig_getsuga",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 1.9,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2463846385,
+        "text": "Black fire flaring over a short sub drone, chains snapping taut, a blink of silence, an enormous blade whoosh with a tearing low end, then a huge impact of heavy metal, explosion and a sub drop, a cracking tail and embers."
       },
       "variants": 1
     },

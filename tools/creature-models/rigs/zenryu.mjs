@@ -8,7 +8,10 @@
 import Z from '../sculpt/zenryu.mjs';
 import { K, TAU, hash, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
+import { add, aimArm, cross, dot, lerp, mul, mv, sub, tr, unit } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
+import { skeleton } from './lib/spring.mjs';
 
 /** The rig over a sculpt made by make() in sculpt/zenryu.mjs; `majin` trades the wind rings for sparks and a crown of flames. */
 export function zenryuRig({ HEAD, J, RINGS, SASH, SPARKS, TAIL_JOINTS }, { majin = false } = {}) {
@@ -337,7 +340,78 @@ export function zenryuRig({ HEAD, J, RINGS, SASH, SPARKS, TAIL_JOINTS }, { majin
     },
   };
 
-  return rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+  // ---- the signature: Kamehameha ----------------------------------------------------------------------------------------
+
+  const SK = skeleton(joints);
+  const BONE = Object.fromEntries(SIDES.map((s) => { const sh = J.shoulder[s]; const el = J.elbow[s]; const wr = J.wrist[s]; const to = unit(sub(wr, sh)); const b = sub(el, sh); return [s, { sh, el, wr, a: Math.hypot(...b), b: Math.hypot(...sub(wr, el)), pole: unit(sub(b, mul(to, dot(b, to)))) }]; }));
+  /** Bends arm `s` so its wrist comes to `wrist` (the creature's frame), the elbow leaning to `pole` (the chest's frame). */
+  function handTo(pose, s, wrist, pole) {
+    const A = BONE[s]; const C = SK.world(pose, 'chest'); const to = sub(add(mv(tr(C.R), sub(wrist, C.p)), J.chest), A.sh);
+    const d = Math.min((A.a + A.b) * 0.995, Math.max(Math.abs(A.a - A.b) + 0.05, Math.hypot(...to))); const dir = unit(to);
+    const q = unit(sub(pole, mul(dir, dot(pole, dir)))); const x = (A.a * A.a - A.b * A.b + d * d) / (2 * d);
+    const el = add(mul(dir, x), mul(q, Math.sqrt(Math.max(0, A.a * A.a - x * x)))); const r = aimArm(A, unit(el), unit(sub(mul(dir, d), el)));
+    return { [`arm${s}`]: { r: r.arm }, [`fore${s}`]: { r: r.fore } };
+  }
+  /** Both hands through places: [t, middle of the two wrists, half the way from the right one to the left one, elbow L, elbow R]; no place = its guard. */
+  function cup(pose, t, keys) {
+    const C = SK.world(pose, 'chest'); const home = (s) => add(C.p, mv(C.R, sub(J.wrist[s], J.chest)));
+    let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+    const A = keys[i]; const B = keys[i + 1]; const k = (B[5] ?? smooth)((t - A[0]) / (B[0] - A[0])); const kk = Math.min(1, Math.max(0, k));
+    const place = (key, s) => (key[1] ? add(key[1], mul(key[2], s === 'L' ? 1 : -1)) : home(s)); const lean = (key, s) => (key[1] ? key[s === 'L' ? 3 : 4] : BONE[s].pole);
+    return Object.assign({}, ...SIDES.map((s) => handTo(pose, s, lerp(place(A, s), place(B, s), kk), lerp(lean(A, s), lean(B, s), kk))));
+  }
+  const quick = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+
+  // 0 it lowers its head; 0.3 the heels of the hands meet in front and sweep to the right hip; it sinks and twists under the weight of
+  // the light until 1.45, stands dead still, throws it out at 1.6, braces against it until 2.6 and comes back to its guard
+  clips.signature = {
+    seconds: TT, at: KEYS,
+    pose: (t) => {
+      const sink = swell(t, 0.3, 0.7, 1.58, 1.62); const deep = swell(t, 0.7, 1.4, 1.58, 1.62); const out = swell(t, 1.583, 1.63, 2.6, 3.2); const press = swell(t, 1.62, 1.7, 2.3, 2.7);
+      const strain = swell(t, 0.75, 1.1, 1.4, 1.45) + 0.9 * press; const sh = (k, s) => k * strain * strainOf(t, s); const slide = swell(t, 1.62, 2.5, 2.65, 3.1); const brow = swell(t, 0.02, 0.22, 0.3, 0.55);
+      const wide = swell(t, 0.28, 0.6, 2.7, 3.15); const lift = win(t, 0.28, 0.6, 0.14) + win(t, 2.72, 3.15, 0.18); const stamp = swell(t, 1.58, 1.62, 2.7, 3.1); const air = win(t, 1.572, 1.65, 0.03);
+      const twist = -34 * sink - 12 * deep + 20 * out; const kick = out * Math.exp(-Math.max(0, t - 1.63) * 6) * Math.sin(Math.max(0, t - 1.63) * 22);
+      const pose = {
+        ...stance(
+          [-1.0 * sink - 0.4 * deep + 0.3 * out, 1.0 * sink + 1.0 * deep - 3.6 * out + 1.5 * slide, -0.5 - 2.4 * sink - 1.9 * deep - 3.4 * out - 0.5 * kick + 0.4 * brow],
+          [3 * sink + 7 * out - 2 * slide, 0, twist * 0.26],
+          { L: { p: [1.2 * wide, -2.2 * wide - 1.6 * stamp + 1.1 * slide, 1.1 * lift + 0.9 * air], r: [-7 * lift, 0, 7 * wide] }, R: { p: [-1.6 * wide, 1.8 * wide + 1.1 * slide, 0.9 * lift], r: [0, 0, -10 * wide] } },
+        ),
+        body: { r: [4 * sink + 3 * deep + 5 * out + sh(0.4, 2), 0, twist * 0.32 + sh(0.3, 3)] },
+        chest: { r: [4 * brow + 5 * sink + 6 * deep + 7 * out - 3 * kick + sh(0.6, 4), 0, twist * 0.42 + sh(0.4, 5)], s: [1 + 0.03 * deep, 1 + 0.05 * deep, 1] },
+      };
+      const j = [sh(0.14, 6), sh(0.12, 7), sh(0.16, 8)]; const hip = add([-11.4, -7.0, 18.6], j); const far = add([-12.6, -5.0, 18.0], j); const fire = add([0.2, -19.0, 19.2 - 0.8 * slide], [j[0], j[1] + 1.4 * kick, j[2]]);
+      const stack = [1.7, -1.6, 1.3]; const L = [1, -0.4, -0.5]; const R = [-0.8, 0.8, -0.3];
+      const arm2 = cup(pose, t, [
+        [0], [0.16], [0.36, [0.5, -13.6, 22.0], [1.9, 0, 0.5], [1, 0, -0.6], [-1, 0, -0.6]], [0.42, [0.5, -14.0, 22.4], [1.8, 0, 0.6], [1, 0, -0.6], [-1, 0, -0.6]], [0.74, hip, stack, L, R], [1.4, far, stack, L, R], [1.575, add(far, [-0.3, 0.4, -0.2]), stack, L, R],
+        [1.612, fire, [1.5, 0, 0.9], [1, 0, -0.5], [-1, 0, -0.5], (x) => Math.min(1, Math.max(0, x))], [2.62, fire, [1.5, 0, 0.9], [1, 0, -0.5], [-1, 0, -0.5]], [3.2], [TT],
+      ]);
+      // time runs on for the wind and the lightning but not through the held breath
+      const run = t < 1.42 ? t : t < 1.6 ? 1.42 : t - 0.18; const u = run / TT; const gale = swell(t, 0.5, 1.2, 1.4, 1.44); const blast = swell(t, 1.6, 1.64, 2.3, 2.9);
+      return {
+        ...pose, ...arm2, handL: { r: [0, 0, 0] }, handR: { r: [0, 0, 0] },
+        head: { r: [9 * brow - 6 * sink - 5 * deep - 13 * out + sh(0.7, 9), 0, -twist * 0.86 + sh(0.6, 10)] }, jaw: { r: [1 + 9 * deep + sh(1.5, 11) + 33 * swell(t, 1.585, 1.62, 2.2, 2.6), 0, 0] },
+        ...eyes(0.12 + 0.35 * win(t, 0.06, 0.2, 0.06) + 0.3 * deep - 0.12 * out),
+        crest: { r: [-9 * gale + 10 * blast, 0, 0] }, maneL: { r: [0, -9 * gale, 6 * blast] }, maneR: { r: [0, 9 * gale, -6 * blast] }, mane1: { r: [9 * gale + 10 * blast, 0, 0] }, mane2: { r: [10 * gale + 10 * blast, 0, 0] },
+        tail1: { r: [4 * sink + 9 * out, 0, 7 * sink - 5 * out] }, tail2: { r: [6 * deep + 8 * out, 0, 0] }, tail3: { r: [0, 0, 6 * sink] },
+        ...(majin ? crackle(u, 36, 1 + 0.14 * gale - 0.3 * swell(t, 1.42, 1.46, 1.58, 1.6) + 0.3 * swell(t, 1.6, 1.68, 1.9, 2.6)) : Object.fromEntries([1, 2, 3, 4].map((i) => [`ring${i}`, {
+          r: [0, 0, 16 * osc(u, 5, i * 0.21)], s: 1 + 0.1 * gale - 0.12 * swell(t, 1.42, 1.46, 1.58, 1.6) + (0.2 + 0.06 * i) * swell(t, 1.6, 1.68, 1.9, 2.6),
+        }]))),
+      };
+    },
+    // the light drags the air up and in, lets go for the held breath, and the beam blows everything back
+    wind: (t, n) => {
+      const p = n.length * 1.9 + n.charCodeAt(n.length - 1); const up = 700 * swell(t, 0.5, 1.15, 1.41, 1.45); const back = 1000 * swell(t, 1.6, 1.65, 2.2, 2.8) + 60 * swell(t, 2.4, 2.7, 3.0, 3.3); const k = n.startsWith('tail') ? 0.3 : n.startsWith('sash') ? 1.1 : 0.7;
+      return [k * (up * 0.35 * Math.sin(t * 31 + p) + back * 0.3 * Math.sin(t * 43 + p)), k * (back + up * 0.25 * Math.sin(t * 27 + p)), k * (up * (0.75 + 0.35 * Math.sin(t * 38 + p * 1.7)) + back * (0.25 + 0.3 * Math.sin(t * 51 + p)))];
+    },
+    stiff: (t) => 1 + 30 * swell(t, 1.42, 1.45, 1.575, 1.59), drag: (t) => 1 + 9 * swell(t, 1.42, 1.45, 1.575, 1.59),
+  };
+  const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { seconds: c.seconds, ...(c.at ? { at: c.at } : {}), pose: (t, u) => merge(c.pose(t, u)) }])) });
+  const { wind, stiff, drag } = clips.signature;
+  return atHome(trailing(def, [
+    [['crest'], { k: 240, c: 13, most: 26, end: [0, 4, 7] }], [['maneL'], { k: 240, c: 13, most: 22, end: [5, 3, -1] }], [['maneR'], { k: 240, c: 13, most: 22, end: [-5, 3, -1] }], [mane, { k: 210, c: 12, most: 24, end: [0, 3, -5] }],
+    [tails, { k: 260, c: 15, most: 14, end: [2, 0, 5] }], [['sash1a', 'sash1b'], { k: 90, c: 7, most: 80, end: [-0.8, -0.8, -5] }], [['sash2a', 'sash2b'], { k: 90, c: 7, most: 80, end: [0.8, -0.6, -5] }],
+  ], { wind, stiff, drag }));
 }
 
 export default zenryuRig(Z);

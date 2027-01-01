@@ -9,6 +9,7 @@ import { blinks } from './lib/face.mjs';
 import { beat } from './lib/fly.mjs';
 import { euler, tr } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const spine = ['spine1', 'spine2', 'spine3', 'neck'];
@@ -48,6 +49,8 @@ export const ARMS = {
   limp: [[0.62, -0.62, -0.5], [0.2, -0.95, 0.1]],
   offer: [[0.5, -0.75, -0.3], [0.05, -0.8, 0.55]],
   fly: [[0.5, 0.35, -0.8], [0.1, -0.1, -0.95]],
+  hold: [[0.85, -0.55, 0.3], [-0.1, -0.85, 0.75]],        // the signature: the flower held open between two claws ...
+  shut: [[0.42, -0.95, 0.1], [-0.75, -0.8, 0.3]],         // ... and closed
 };
 const { arm, arms } = armPoser(J, ARMS);
 
@@ -255,9 +258,36 @@ export const FLY = {
   },
 };
 
+/**
+ * Crimson Lotus Prison, the film (3.6 s): the head comes down and it lets one long breath go; it rears to its full height, wings wide, and
+ * roars the cold out over the lake; it holds the flower open between its claws, without a tremor. At 1.60 the claws come together and the
+ * petals with them; at 2.10 the right one is a fist, and the heart of the flower turns red; at 2.45 it throws it open again and the ice bursts.
+ */
+export const SIGNATURE = {
+  seconds: TT, at: [...KEYS, 2.07, 2.1, 2.13, 2.42, 2.46],
+  pose: (t, u) => {
+    const low = swell(t, 0.02, 0.2, 0.34, 0.66); const tall = swell(t, 0.36, 0.76, 1.0, 1.34); const roar = swell(t, 0.62, 0.76, 1.02, 1.2); const hold = swell(t, 1.04, 1.36, 1.585, 1.63);
+    const shut = swell(t, 1.585, 1.66, 2.4, 2.46); const fist = swell(t, 2.05, 2.1, 2.38, 2.44); const free = swell(t, 2.41, 2.5, 2.8, 3.2); const strain = Math.max(0.9 * swell(t, 0.72, 0.84, 1.0, 1.1), 0.7 * swell(t, 2.1, 2.2, 2.36, 2.42)); const hush = swell(t, 1.36, 1.44, 1.585, 1.6);
+    const q = strain * strainOf(t); const w = strain * strainOf(t, 2); const live = 1 - hush;
+    return merge(rear(u, { lean: 24 * low - 36 * tall - 9 * hold + 17 * shut + 7 * fist - 17 * free, twist: 3 * low + 6 * shut - 5 * free + 1.4 * q, sway: 1.8 * live, roll: 1.2 * live, cycles: 3 }),
+      coil(u, { amp: 1.5 * live, cycles: 3, lift: 4 * tall + 5 * free, curl: 1.4 * shut }), frost(u, { g: 0.8 * live, up: -8 * tall, back: -8 * shut, flare: 16 * tall + 8 * hold + 14 * free, swirl: 60 * tall + 30 * hold - 40 * free, cycles: 4, ice: 1 + 0.4 * tall }),
+      wings(-0.55 * low + 1.8 * tall + 0.9 * hold - 0.25 * shut + 1.4 * free, -12 * shut + 2 * q, -20 * shut + 4 * q), {
+        head: { r: [-10 * low - 12 * tall + 10 * hold - 7 * shut - 4 * fist - 4 * free + 1.2 * q, 0, 1.4 * w] }, jaw: { r: [1.4 + 15 * swell(t, 0.08, 0.2, 0.4, 0.56) + 33 * roar + 5 * hold + 12 * fist + 26 * free + 1.6 * q, 0, 0] },
+        ...eyes(0.14 + 0.36 * low - 0.1 * tall + 0.3 * hold + 0.22 * shut + 0.7 * win(t, 2.86, 2.98, 0.05)),
+        ...arm('L', t, [[0, 'guard'], [0.24, 'offer'], [0.42, 'offer'], [0.76, 'raise'], [1.02, 'raise'], [1.36, 'hold'], [1.585, 'hold'], [1.65, 'shut'], [2.4, 'shut'], [2.48, 'open'], [2.8, 'open'], [3.3, 'guard']], [0, 0.015 * q, 0.02 * w]),
+        ...arm('R', t, [[0, 'guard'], [0.24, 'open'], [0.42, 'open'], [0.76, 'raise'], [1.02, 'raise'], [1.36, 'hold'], [1.585, 'hold'], [1.65, 'shut'], [2.04, 'shut'], [2.1, 'strike'], [2.38, 'strike'], [2.48, 'raise'], [2.8, 'raise'], [3.3, 'guard']], [0, 0.015 * w, 0.02 * q]),
+        handL: { r: [-22 * tall - 30 * hold + 20 * shut, 0, 0] }, handR: { r: [-22 * tall - 30 * hold + 20 * shut + 26 * fist - 30 * free, 0, 0], s: 1 + 0.12 * fist },
+      });
+  },
+};
+/** The mane follows by itself in it, and comes and goes from the idle. */
+export const chilled = (def) => atHome(trailing(def, [
+  [mane, { k: 120, c: 9, most: 24, end: [0, 2, -7] }], [['crest'], { k: 260, c: 12, most: 16, end: [0, 3, 4] }],
+], { wind: (t) => [14 * Math.sin(t * 8), 120 * swell(t, 0.62, 0.76, 1.0, 1.2) + 160 * swell(t, 2.42, 2.48, 2.6, 2.9), 90 * swell(t, 0.62, 0.8, 1.0, 1.2) - 100 * swell(t, 1.6, 1.65, 1.72, 1.9)] }));
+
 /** `only`: just these clips; otherwise they come on top of the base ones. */
 export const make = ({ clips = {}, only = false } = {}) => rigDef({ joints, clips: only ? clips : { ...CLIPS, ...clips } });
 export { arm, arms, coil, eyes, frost, rear, wings };
 
 // Hyoryu Majin is a battle form and never flies, so only the base has `fly`.
-export default make({ clips: { fly: FLY } });
+export default chilled(make({ clips: { fly: FLY, signature: SIGNATURE } }));

@@ -4,12 +4,14 @@
 // It hovers. Everything that burns has joints and lags: two for each flame horn (hair, hair2), the plume, two for each
 // ribbon (ribU / ribM / ribD), four down the wisp (tail). The rings (ringU / ringM) bob on their own beat; the chain links
 // are weighted between the two things they hang from, so they follow both. Arms go through named poses (armPoser), the
-// fingers curl about the hand's own x (claw, rx > 0 closes them).
+// fingers curl about the hand's own x (claw, rx > 0 closes them). `signature` is Soulchain's film clip (render stage/films/soulchain.ts):
+// 3.6 s at its own speed; a toll every quarter second from 0.4 s, the chains are thrown at 1.61 s and snap taut at 2.1 s.
 import { HAND, J, TAIL_JOINTS } from '../sculpt/necrion.mjs';
 import { K, TAU, both, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { cross, euler } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes } from './lib/pose.mjs';
+import { homeward } from './hollowmane_rage.mjs';
 
 const SIDES = ['L', 'R'];
 const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
@@ -54,6 +56,12 @@ const ARMS = {
   limp: [[0.42, -0.2, -0.95], [0.16, -0.4, -0.95]],
   gather: [[0.6, -0.65, -0.5], [-0.62, -0.75, 0.2]],      // hands cupped before the diamond
   show: [[0.8, -0.5, -0.45], [0.68, -0.68, 0.3]],
+  // the film's (signature): hands before the heart, arms spread like a conductor's, a hand held out to raise a soul, the chains thrown up, and hauled in
+  heart: [[0.62, -0.42, -0.8], [-0.66, -0.72, -0.16]],
+  wheel: [[0.98, -0.1, -0.12], [0.86, -0.42, 0.3]],
+  call: [[0.34, -0.92, -0.16], [0.06, -0.97, 0.24]],
+  cast: [[0.72, -0.42, 0.62], [0.42, -0.55, 0.8]],
+  haul: [[0.82, 0.5, -0.4], [0.2, -0.95, 0.26]],
 };
 const { arm, arms } = armPoser(J, ARMS);
 const claws = (l, r = l) => ({ clawL: { r: [l, 0, 0] }, clawR: { r: [r, 0, 0] } });
@@ -238,4 +246,36 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- signature: Soulchain ---------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+const TT = 3.6;
+const TOLLS = [0.4, 0.65, 0.9, 1.15];
+/** What a bell does to the one who rings it: a knock, and its tremble after. */
+const rung = (t) => TOLLS.reduce((a, q) => (t < q ? a : a + Math.exp(-(t - q) * 9) * Math.cos((t - q) * 34)), 0);
+
+const signature = {
+  seconds: TT, at: [...Array.from({ length: 9 }, (_, i) => 1.59 + i / 120), ...Array.from({ length: 7 }, (_, i) => 2.08 + i / 120)],
+  pose: (t) => {
+    const bow = 1 - smooth((t - 0.1) / 0.24); const spread = swell(t, 0.36, 0.95, 1.12, 1.3); const call = swell(t, 1.14, 1.4, 1.59, 1.62); const cast = swell(t, 1.6, 1.64, 1.8, 1.96); const reach = swell(t, 1.84, 2.0, 2.075, 2.1); const haul = swell(t, 2.085, 2.125, 2.7, 3.15);
+    const bell = rung(t) * (t < 1.45 ? 1 : 0); const still = swell(t, 1.42, 1.46, 1.59, 1.61); const since = Math.max(0, t - 2.12); const give = haul * Math.exp(-since * 5) * Math.sin(since * 24); const strain = haul * (0.6 * Math.sin(t * TAU * 13) + 0.4 * Math.sin(t * TAU * 21.3 + 1)); const got = swell(t, 2.55, 2.72, 2.85, 3.2);
+    const hover = 0.6 * Math.sin(t * 3.1) * (1 - still);
+    const keys = (own) => [[0, 'heart'], [0.34, 'heart'], [0.7, 'show'], [1.0, 'wheel'], [1.14, 'wheel'], [1.38, own], [1.595, own], [1.645, 'cast'], [1.8, 'cast'], [2.0, 'reach'], [2.08, 'reach'], [2.125, 'haul'], [2.7, 'haul'], [3.2, 'guard']];
+    const sway = [0, -0.05 * bell, 0.05 * bell + 0.012 * strain];
+    return {
+      ...lift(0, 0.8 * spread + 0.6 * call - 2.4 * cast - 1.4 * reach + 4.4 * haul + 0.7 * give, hover + 1.6 * spread + 0.8 * call + 3.4 * cast + 1.0 * reach - 0.6 * haul, [-2 * spread + 7 * reach - 3 * cast - 13 * haul - 2.5 * give, 0, 0]),
+      body: { r: [3 * bow - 2 * spread + 3 * reach - 3 * haul + 0.4 * strain, 0, -5 * call + 0.5 * strain] },
+      chest: { r: [8 * bow - 7 * spread - 1.6 * bell - 10 * cast + 9 * reach - 11 * haul - 2.6 * give + 0.5 * strain, 0, -9 * call + 0.6 * strain], s: [1 + 0.03 * spread + 0.03 * haul, 1 + 0.04 * spread + 0.04 * haul, 1] },
+      head: { r: [18 * bow - 5 * spread + 1.6 * bell + 4 * call - 6 * cast - 14 * reach + 17 * haul + 2 * give, -5 * call + 4 * bow, 11 * call + 0.8 * strain] },
+      ...glow(0.1 * spread + 0.1 * Math.max(0, bell) + 0.3 * cast + 0.2 * haul, 0.15 * spread + 0.12 * Math.max(0, bell) + 0.5 * cast + 0.9 * got), ...eyes(Math.max(0, 0.97 * bow - 0.1 * spread + 0.35 * call + 0.45 * haul * (1 - got))),
+      ...arm('L', t, keys('wheel'), sway), ...arm('R', t, keys('call'), [sway[0], sway[1], sway[2] + 0.22 * smooth((t - 1.3) / 0.14) * (t < 1.6 ? 1 : 0)]),
+      handR: { r: [-22 * call, 0, 0] }, ...claws(4 + 12 * bow - 14 * spread - 18 * cast + 40 * reach + 48 * haul - 16 * got, 4 + 12 * bow - 14 * spread + 26 * still - 18 * cast + 40 * reach + 48 * haul - 16 * got),
+      ...merge(fire(t / TT, { g: 1.1 - 0.9 * still, c: 8, back: 9 * cast + 16 * reach - 20 * haul, up: 9 * spread + 12 * cast - 6 * haul + 9 * got }), stream(6 * reach + 7 * cast - 12 * haul)),
+      ...merge(rings(t / TT, { g: 1 - still, c: 4, z: 0.9 * spread + 1.6 * cast - 1.2 * haul, x: 0.5 * spread }), rings(0, { g: 0, z: 0.35 * bell + 0.12 * strain, r: 9 * bell + 4 * strain })),
+    };
+  },
+};
+const film = homeward({ ...signature, pose: (t, u) => merge(signature.pose(t, u)) }, () => merge(clips.idle.pose(0, 0)));
+
+export default rigDef({ joints, clips: { ...Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])), signature: { seconds: TT, at: signature.at, pose: film.pose } } });

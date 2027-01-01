@@ -1,7 +1,8 @@
 /**
  * Staged battle sequences: the camera leaves the battle pose and cuts between shots inside the arena while the 3D
- * trainers and creatures act. Two of them: a trainer's Majin / Tenjin transformation (stage/transformation.ts) and the
- * face-off that opens a battle between two trainers (stage/faceoff.ts). One plays at a time.
+ * trainers and creatures act. Three of them: a trainer's Majin / Tenjin transformation (stage/transformation.ts), the
+ * face-off that opens a battle between two trainers (stage/faceoff.ts) and the films of the signature moves
+ * (stage/films/). One plays at a time.
  *
  * What a sequence borrows it gives back exactly, however it ends (its total, `stop()`, a battle torn down): the rig's
  * staged shot (`rig.cine`), the post exposure and vignette, the beacons' colour, the battlers' body, glow, size and
@@ -18,6 +19,8 @@ import { Backdrop, Flares, Pillar } from './cinemaKit.js';
 import type { CinemaPalette } from './cinemaKit.js';
 import { Faceoff } from './faceoff.js';
 import type { FaceoffOptions } from './faceoff.js';
+import { FILMS } from './films/index.js';
+import type { Film, FilmOptions } from './films/film.js';
 import type { SigKit } from './signatureKit.js';
 import { Transformation } from './transformation.js';
 import type { TransformOptions } from './transformation.js';
@@ -30,7 +33,7 @@ export interface CinemaDeps {
   readonly vfx: VfxSystem;
   readonly rig: DioramaRig;
   readonly actors: CharacterPool;
-  readonly post: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
+  readonly post: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number>; readonly staged?: { dark: number } } | null;
   /** the creature standing at `ref` now (a transformation swaps it for the form's in the middle) */
   battler(ref: BattlerRef): CreatureBillboard | null;
   /** its size factor (layout and Gigantify) */
@@ -49,6 +52,12 @@ export interface CinemaDeps {
   sendOut(side: 0 | 1, ms: number): void;
   /** shows or hides the ring's posts, ropes, lamps and onlookers: a close shot has its subject alone */
   dressing(on: boolean): void;
+  /** takes the zone's own lamps, fences, bushes and trees out of a film's sky, and brings them back (calling it twice is harmless) */
+  clearing(on: boolean): void;
+  /** the stone edge of the ring: a film's own floor runs on over it */
+  edge(on: boolean): void;
+  /** compiles an object's programs before it shows (absent: its first frame does) */
+  readonly compile?: (o: Object3D) => Promise<void>;
   /** keeps the battle-form aura of `ref` dark (it lights with the burst); null = none held */
   holdAura(ref: BattlerRef | null): void;
 }
@@ -137,10 +146,14 @@ export class Cinema {
   private readonly set: CinemaSet = { backdrop: new Backdrop(), pillar: new Pillar(), flares: new Flares() };
   readonly transformation: Transformation;
   readonly faceoff: Faceoff;
+  /** the films built for this battle; one is ready once it is compiled */
+  private readonly films = new Map<string, { readonly film: Film; ready: boolean }>();
+  private reel = 0;
   private current: CinemaSequence | null = null;
   private clock: (() => number) | null = null;
   private own = 0;
   private prev = -1;
+  private readonly gradeFn: Grade;
   private exposure = 1;
   private vignette = 0;
 
@@ -149,13 +162,17 @@ export class Cinema {
     const grade: Grade = (e, v) => this.grade(e, v);
     this.transformation = new Transformation(d, grade, this.set);
     this.faceoff = new Faceoff(d, grade, this.set);
+    this.gradeFn = grade;
     this.root.add(this.set.backdrop.mesh, this.set.pillar.mesh, this.transformation.root, this.faceoff.root);
     d.parent.add(this.root);
   }
 
-  get playing(): 'transformation' | 'faceoff' | null {
-    return this.current === null ? null : this.current === this.transformation ? 'transformation' : 'faceoff';
+  get playing(): 'transformation' | 'faceoff' | 'film' | null {
+    return this.current === null ? null : this.current === this.transformation ? 'transformation' : this.current === this.faceoff ? 'faceoff' : 'film';
   }
+
+  /** The film playing now, if one is. */
+  get film(): Film | null { return this.playing === 'film' ? (this.current as Film) : null; }
 
   /** Plays a trainer's transformation; false (nothing plays) without a creature at `o.ref`. */
   transform(o: TransformOptions): boolean {
@@ -170,6 +187,39 @@ export class Cinema {
     this.stop();
     this.faceoff.begin(o);
     return this.start(this.faceoff, o.clock ?? null);
+  }
+
+  /**
+   * Builds and compiles the films of these signatures one after the other, off the frame loop, and lets go of the others: a battle
+   * has two or three at most, and seventeen would double the arena's programs. A later call takes over from an earlier one.
+   */
+  async prepareFilms(fxs: readonly string[]): Promise<void> {
+    const run = ++this.reel;
+    for (const [id, f] of this.films) if (!fxs.includes(id) && this.current !== f.film) this.drop(id, f.film);
+    for (const id of fxs) {
+      const make = FILMS[id];
+      if (make === undefined || this.films.has(id)) continue;
+      const entry = { film: make(this.d, this.gradeFn, this.set), ready: false };
+      this.films.set(id, entry);
+      this.root.add(entry.film.root);
+      await this.d.compile?.(entry.film.root).catch(() => undefined);
+      entry.ready = true;
+      if (run !== this.reel) return;
+    }
+  }
+
+  /** Whether the film of `fx` could play now. */
+  filmReady(fx: string): boolean { return this.films.get(fx)?.ready === true; }
+
+  private drop(id: string, f: Film): void { this.films.delete(id); f.root.removeFromParent(); f.dispose(); }
+
+  /** Plays the film of signature `fx`; false (nothing plays) when it is not ready or a battler is missing. */
+  playFilm(fx: string, o: FilmOptions): boolean {
+    const f = this.films.get(fx);
+    if (f === undefined || !f.ready || this.d.battler(o.from) === null || this.d.battler(o.to) === null) return false;
+    this.stop();
+    f.film.begin(o);
+    return this.start(f.film, o.clock ?? null);
   }
 
   private start(s: CinemaSequence, clock: (() => number) | null): boolean {
@@ -226,6 +276,8 @@ export class Cinema {
     this.root.removeFromParent();
     this.transformation.dispose();
     this.faceoff.dispose();
+    this.reel++;
+    for (const [id, f] of this.films) this.drop(id, f.film);
     for (const p of [this.set.backdrop, this.set.pillar]) { p.mesh.geometry.dispose(); (p.mesh.material as Material).dispose(); }
     this.set.flares.dispose();
   }

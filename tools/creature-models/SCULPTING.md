@@ -251,7 +251,8 @@ each other: editing one of those files changes its importers, so rebuild and com
   joint names and layer with `merge`.
 - All the contract's clips (`idle walk windup lunge hurt recoil faint celebrate enter exit`), `idle_look`, and one or two fidgets that
   show who this creature is. Battle clip lengths are fixed (ANIMATING.md).
-- Move what hangs: hair, cloth, tail, wings, chains each get joints and follow through.
+- Move what hangs: hair, cloth, tail, wings, chains each get joints and follow through. `springs()` in `rigs/lib/spring.mjs` works that out by itself (spring bones with
+  wind, a floor and limits, loops closed). A weapon in two hands: say where the blade is and solve both arms from it (`hold` in `rigs/bankaiser.mjs`).
 - Anything orbiting the body must not cross the face. Let it swirl to and fro rather than run round.
 - **The game looks down from 30 degrees.** A bowed head shows only its crown: bow with the chest and keep the head nearly level.
   Hats, crests and brows hide the face: tip them back (`look.mjs --views 0:30`). Emblems sit low, under a raised head.

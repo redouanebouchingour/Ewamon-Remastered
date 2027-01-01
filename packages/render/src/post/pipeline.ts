@@ -161,6 +161,8 @@ export interface PostUniforms {
   readonly dofSharp: UniformNode<'float', number>;
   /** Photo mode's look over the grade (`look.ts`; amount 0 = none, and nothing of it runs). Addition. */
   readonly look: LookUniforms;
+  /** `dark` 0..1: a staged night (stage/films/) takes the zone's lift out of the shadows; read by `setDaylight`, not by a shader. Addition. */
+  readonly staged: { dark: number };
 }
 
 export function createPostUniforms(): PostUniforms {
@@ -178,6 +180,7 @@ export function createPostUniforms(): PostUniforms {
     vignetteAspect: uniform(0.5625),
     haze: uniform(0),
     hazeTime: uniform(0),
+    staged: { dark: 0 },
     dofRange: uniform(POST_PARAMS.dof.focalLength),
     dofSharp: uniform(1),
     look: createLookUniforms(),
@@ -633,10 +636,11 @@ export class PostStack {
   setDaylight(d: number): void {
     const k = Math.min(1, Math.max(0, d));
     const { lift, nightLift } = this.grade;
+    const own = 1 - this.uniforms.staged.dark;
     this.uniforms.lift.value.set(
-      nightLift[0] + (lift[0] - nightLift[0]) * k,
-      nightLift[1] + (lift[1] - nightLift[1]) * k,
-      nightLift[2] + (lift[2] - nightLift[2]) * k,
+      (nightLift[0] + (lift[0] - nightLift[0]) * k) * own,
+      (nightLift[1] + (lift[1] - nightLift[1]) * k) * own,
+      (nightLift[2] + (lift[2] - nightLift[2]) * k) * own,
     );
   }
 

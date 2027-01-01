@@ -2,12 +2,14 @@
 // pivots come from it. Planted feet by IK, the arms by direction (`armPoser`): each scythe is part of its forearm, so a pose is the upper
 // arm and the way the blade falls. The jaw hangs GAPE degrees open in the model and the rig closes it from there. The mane has a crest, two
 // sides and three links down the back; the blades behind the shoulders rake and flare; the fire licks on four joints of its own.
-// It keeps what the old rigs did: the blades drawn past each other, and the fury that boils over.
+// It keeps what the old rigs did: the blades drawn past each other, and the fury that boils over. `signature` is Hollow Crescent's film clip
+// (render stage/films/crescent.ts): 3.6 s at its own speed; the scythe tears across at 1.61 s.
 import { EDGE, GAPE, J } from '../sculpt/hollowmane_rage.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
-import { add, euler, matR, mm, mul, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
+import { add, aimArm, euler, matR, mm, mul, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { springs } from './lib/spring.mjs';
 
 const SIDES = ['L', 'R'];
 const FIRES = { footL: 'footL', footR: 'footR', bladeL: 'foreL', bladeR: 'foreR' };
@@ -166,4 +168,79 @@ const clips = {
   exit: { seconds: 0.35, pose: (t, u) => { const k = smooth(u / 0.6); return { ...stance([0, 0.4 * k, -0.6 - 0.8 * k]), body: { r: [4 * k, 0, 0] }, chest: { r: [6 * k, 0, 0] }, head: { r: [8 * k, 0, 0] }, ...jaw(0.6 * (1 - k) + 0.04), ...eyes(0.8 * k), ...arms(k, [[0, 'guard'], [1, 'cross']]), ...wild(u, { g: 0.6, cycles: 1, rake: -6 * k, burn: 1 - 0.8 * k }) }; } },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => clear(merge(c.pose(t, u))) }])) });
+// ---- signature: Hollow Crescent ---------------------------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+const TT = 3.6;
+/** An arm by the ways its two bones point in the world, whatever the chest does: right-handed, `x` counts outwards on either side. */
+const armTo = (pose, s, up, fore) => {
+  const m = s === 'L' ? 1 : -1; const Rt = tr(world(pose, 'chest').R); const d = [up, fore].map((v) => mv(Rt, unit([v[0] * m, v[1], v[2]])));
+  const q = aimArm({ sh: J.shoulder[s], el: J.elbow[s], wr: J.wrist[s] }, d[0], d[1]); return { [`arm${s}`]: { r: q.arm }, [`fore${s}`]: { r: q.fore } };
+};
+/** What follows by itself: the mane streams, whips and settles (lib/spring.mjs). */
+const LOOSE = { crest: { tip: [0, 1.5, 37.5], k: 420, c: 15, most: 38 }, ...Object.fromEntries(SIDES.map((s) => [`mane${s}`, { tip: add(J.maneSide[s], [s === 'L' ? 3.5 : -3.5, 2.5, -4]), k: 380, c: 14, most: 30 }])), mane1: { tip: J.mane[1], k: 420, c: 16, most: 26 }, mane2: { tip: J.mane[2], k: 260, c: 12, most: 34 }, mane3: { tip: add(J.mane[2], [0, 1.5, -7]), k: 170, c: 9, most: 46 } };
+const RUN = [0.96, 1.42]; const BEAT = 0.23;
+
+const signature = {
+  // the breath that paints lifts it, the run streams it back, the held breath hangs still, the cut takes it all along
+  seconds: TT, at: Array.from({ length: 17 }, (_, i) => 1.57 + i / 120),
+  wind: (t, n) => { const w = n.length * 1.3; const run = 520 * swell(t, 0.96, 1.08, 1.4, 1.45); const cut = 1500 * swell(t, 1.6, 1.64, 1.72, 1.95); const up = 170 * swell(t, 0.4, 0.52, 0.58, 0.66) + 330 * swell(t, 0.66, 0.8, 0.88, 0.96); const f = 0.75 + 0.3 * Math.sin(t * 43 + w); return [cut * 0.8 + run * 0.12 * Math.sin(t * 37 + w), run * 3 * f + cut * 0.35, up * f - run * 1.3 * f + cut * 0.2]; },
+  drag: (t) => 1 + 7 * swell(t, 1.43, 1.46, 1.585, 1.6), stiff: (t) => 1 - 0.4 * swell(t, 1.0, 1.1, 1.38, 1.44),
+  pose: (t) => {
+    const run = swell(t, 0.9, 1.0, 1.4, 1.46); const ph = TAU * (t - RUN[0]) / BEAT; const low = swell(t, 1.4, 1.47, 1.595, 1.625); const cut = swell(t, 1.595, 1.64, 2.45, 3.1); const over = cut * Math.exp(-Math.max(0, t - 1.68) * 4.5) * Math.sin(Math.max(0, t - 1.68) * 15);
+    const bow = swell(t, 0.02, 0.14, 0.16, 0.34); const in1 = swell(t, 0.36, 0.5, 0.54, 0.66); const out1 = swell(t, 0.54, 0.65, 0.66, 0.78); const in2 = swell(t, 0.66, 0.82, 0.86, 0.95); const heave = swell(t, 1.9, 2.1, 2.5, 3.1) * Math.sin((t - 1.9) * 9.5);
+    const shiver = (k, q) => (in2 + 0.35 * bow) * k * Math.sin(t * TAU * 17 + q);
+    // four beats to a bound: the hands reach as the legs push away, the back closes and opens
+    const reach = Math.cos(ph); const lift = Math.sin(ph);
+    const foot = (s) => { const q = ph + (s === 'L' ? 0.35 : -0.35) + Math.PI; const m = s === 'L' ? 1 : -1; const wide = swell(t, 0.36, 0.5, 2.6, 3.1);
+      return { p: [m * (1.2 * wide * (1 - run) - 3.6 * run) + (s === 'R' ? -1.5 : 1.0) * low + (s === 'R' ? 3.0 : -0.5) * cut, run * (2.2 - 6.4 * Math.cos(q)) + (s === 'R' ? 5.6 : -4.8) * low + (s === 'R' ? -8.4 : 2.6) * cut, run * (0.4 + 2.6 * Math.max(0, Math.sin(q))) + 2.4 * win(t, 1.595, 1.65, 0.026) * (s === 'R' ? 1 : 0) + 1.3 * win(t, 2.6, 3.05, 0.16)], r: [run * (20 * Math.sin(q - 0.6)) - 8 * win(t, 1.595, 1.65, 0.026), 0, m * 5 * wide] }; };
+    const pose = {
+      ...stance([-1.4 * low + 1.6 * cut, 0.6 * bow + 1.0 * in2 - 1.0 * run + 1.8 * low - 6.2 * cut, -0.6 - 1.8 * bow + 0.5 * in1 - 1.2 * out1 + 0.7 * in2 - run * (3.0 - 1.5 * lift) - 5.0 * low - 3.4 * cut - 0.5 * over - 0.35 * heave], [3 * bow - 2 * in2 + run * (6 * lift), 0, -10 * low + 8 * cut], { L: foot('L'), R: foot('R') }),
+      body: { r: [4 * bow - 4 * in1 + 5 * out1 - 7 * in2 + run * (42 - 7 * reach) + 22 * low + 13 * cut + shiver(0.4, 1), 0, -16 * low + 15 * cut] },
+      chest: { r: [9 * bow - 9 * in1 + 9 * out1 - 14 * in2 + run * (17 - 9 * reach) + 16 * low + 10 * cut + 1.4 * over - 1.5 * heave + shiver(0.8, 2), 0, -26 * low + 34 * cut + 3 * over], s: [1 + 0.05 * in1 + 0.07 * in2 + 0.012 * heave, 1 + 0.06 * in1 + 0.09 * in2 + 0.02 * heave, 1] },
+    };
+    // where the arms go, in the world: x out, y back, z up
+    const D = (keys) => K(t, keys); const G = (s, i) => { const v = i ? sub(J.wrist[s], J.elbow[s]) : sub(J.elbow[s], J.shoulder[s]); const q = unit(v); return [q[0] * (s === 'L' ? 1 : -1), q[1], q[2]]; };
+    const gait = (s, i) => { const q = ph + (s === 'L' ? 0.3 : -0.3); const f = Math.cos(q); const l = Math.max(0, Math.sin(q)); return i ? [0.05, -0.55 * f - 0.1 + 0.35 * l, -0.8 + 0.5 * l] : [0.34, -0.78 * f, -0.72 + 0.3 * l]; };
+    const armOf = (s) => [0, 1].map((i) => {
+      const own = s === 'R'
+        ? D([[0, G(s, i)], [0.36, G(s, i)], [0.5, i ? [0.45, -0.5, -0.7] : [0.85, 0.05, -0.45]], [0.65, i ? [0.0, -0.75, -0.6] : [0.45, -0.5, -0.7]], [0.82, i ? [0.6, -0.45, 0.62] : [0.95, 0.12, -0.2]], [0.97, gait(s, i)], [1.4, gait(s, i)],
+          [1.47, i ? [0.45, 0.62, 0.62] : [0.62, 0.78, 0.12]], [1.598, i ? [0.47, 0.66, 0.6] : [0.62, 0.8, 0.14]], [1.615, i ? [0.6, -0.62, 0.3] : [0.7, -0.45, 0.05]], [1.64, i ? [-0.8, -0.55, -0.35] : [0.05, -0.92, -0.45]], [1.72, i ? [-0.95, -0.1, 0.02] : [-0.2, -0.85, -0.45]], [2.45, i ? [-0.94, -0.12, -0.04] : [-0.16, -0.86, -0.48]], [2.75, i ? [-0.1, -0.7, -0.6] : [0.3, -0.75, -0.6]], [3.15, G(s, i)]])
+        : D([[0, G(s, i)], [0.36, G(s, i)], [0.5, i ? [0.4, -0.55, -0.7] : [0.85, 0.05, -0.45]], [0.65, i ? [0.05, -0.75, -0.6] : [0.45, -0.5, -0.7]], [0.82, i ? [0.66, -0.4, 0.55] : [0.95, 0.12, -0.2]], [0.97, gait(s, i)], [1.4, gait(s, i)],
+          [1.47, i ? [0.12, -0.55, -0.8] : [0.35, -0.72, -0.6]], [1.598, i ? [0.12, -0.55, -0.8] : [0.35, -0.72, -0.6]], [1.64, i ? [0.7, 0.5, 0.35] : [0.85, 0.5, -0.1]], [2.45, i ? [0.6, 0.35, 0.3] : [0.85, 0.45, -0.2]], [2.8, i ? [0.4, -0.5, -0.6] : [0.7, -0.1, -0.7]], [3.15, G(s, i)]]);
+      return own;
+    });
+    const arms2 = Object.assign({}, ...SIDES.map((s) => { const [a, b] = armOf(s); return armTo(pose, s, a, b); }));
+    const rake = 6 * in1 + 15 * in2 - 7 * run + 10 * low + 9 * cut; const burn = 1 + 0.15 * in1 + 0.5 * in2 + 0.35 * low + 0.6 * swell(t, 1.6, 1.63, 1.9, 2.5);
+    return {
+      ...pose, ...arms2,
+      head: { r: [13 * bow - 9 * in1 + 4 * out1 - 16 * in2 - run * (68 - 12 * reach) - 30 * low - 20 * cut - 1.2 * over + shiver(1.6, 3), 5 * low, 34 * low - 40 * cut] }, ...jaw(0.5 - 0.34 * bow + 0.55 * swell(t, 0.18, 0.28, 0.36, 0.44) - 0.2 * in1 + 0.35 * out1 + 0.8 * in2 + 0.2 * run - 0.4 * low + 0.75 * swell(t, 1.6, 1.63, 2.3, 2.7) + 0.08 * heave), ...eyes(0.75 * bow - 0.2 * run + 0.35 * low),
+      ...wild(t / TT, { g: 0, rake, burn, fire: 14 }), crest: { r: [-10 * in2 - 4 * in1, 0, 0] }, maneL: { r: [0, -6 * in2, 0] }, maneR: { r: [0, 6 * in2, 0] }, mane1: { r: [-3 * in2, 0, 0] }, mane2: {}, mane3: {},
+    };
+  },
+};
+const v3 = (s) => { const a = s ?? 1; return Array.isArray(a) ? a : [a, a, a]; };
+/** `k` of the turn that the rotation matrix M is. */
+function turnBy(M, k) {
+  const a = Math.acos(Math.max(-1, Math.min(1, (M[0][0] + M[1][1] + M[2][2] - 1) / 2))); if (a < 1e-5) return M;
+  const n = 1 / (2 * Math.sin(a)); const [x, y, z] = [(M[2][1] - M[1][2]) * n, (M[0][2] - M[2][0]) * n, (M[1][0] - M[0][1]) * n]; const C = Math.cos(a * k); const S = Math.sin(a * k); const T = 1 - C;
+  return [[C + x * x * T, x * y * T - z * S, x * z * T + y * S], [y * x * T + z * S, C + y * y * T, y * z * T - x * S], [z * x * T - y * S, z * y * T + x * S, C + z * z * T]];
+}
+/** A film clip whose last `over` seconds go home: joint by joint into `rest()`, the idle's first moment. Astaroth's and Necrion's use it too. */
+export function homeward(clip, rest, over = 0.5) {
+  let home = null; const I0 = [0, 0, 0];
+  return { ...clip, pose: (t, u) => {
+    home ??= rest(); const k = smooth((t - clip.seconds + over) / over); const p = clip.pose(t, u); if (k <= 0) return p;
+    const mix = (x, y) => x.map((v, i) => v + (y[i] - v) * k);
+    return Object.fromEntries(Object.keys({ ...home, ...p }).map((j) => {
+      const a = p[j] ?? {}; const b = home[j] ?? {}; const A = matR(a.r ?? I0);
+      return [j, { r: euler(mm(A, turnBy(mm(tr(A), matR(b.r ?? I0)), k))), ...(a.p || b.p ? { p: mix(a.p ?? I0, b.p ?? I0) } : {}), ...(a.s !== undefined || b.s !== undefined ? { s: mix(v3(a.s), v3(b.s)) } : {}) }];
+    }));
+  } };
+}
+
+const follow = springs(joints, LOOSE);
+const loosed = homeward(follow({ ...signature, pose: (t, u) => clear(merge(signature.pose(t, u))) }), () => clear(merge(clips.idle.pose(0, 0))));
+
+export default rigDef({ joints, clips: { ...Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => clear(merge(c.pose(t, u))) }])), signature: { seconds: TT, at: signature.at, pose: loosed.pose } } });

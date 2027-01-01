@@ -47,8 +47,8 @@ const EWAMON_SPECIES_PATCHES = {
   clementar: {
     battleForm: { id: "majin", name: "Majin Form", kind: "majin", hpBelowPct: 50, baseAtk: 160, baseDef: 94, baseSpd: 110, onEnter: { clearNegativeStages: true, lowerFoes: { stat: "spd", stages: 1 } }, frontSprite: "clementar_majin(front).png", backSprite: "clementar_majin(back).png" },
   },
-  // Every legendary's / mythical's signature move is its own (client battle/signatures.ts): Bankai Sever is
-  // bankaiser's, so ironcarab's L39 finisher becomes Six-Blade Storm.
+  // Every legendary's / mythical's signature move is its own (client battle/signatures.ts): the legacy
+  // Bankai Sever was bankaiser's (Getsuga since 2027-01-01), so ironcarab's L39 finisher becomes Six-Blade Storm.
   ironcarab: {
     learnableMoves: ["X-Scissor", "Steel Slash", "Iron Defense", "Megahorn", "Signal Beam", "Flash Cannon", "Smart Strike", "Gyro Ball", "Bug Bite", "Six-Blade Storm"],
   },
@@ -89,7 +89,8 @@ const EWAMON_SPECIES_PATCHES = {
   },
   bankaiser: {
     moves: ["Steel Slash", "Shadow Strike", "Shadow Sneak"],
-    learnLevels: { "Bankai Sever": 39 },
+    learnableMoves: ["Getsuga", "Steel Slash", "Shadow Strike", "Shadow Sneak", "Six-Blade Storm", "Night Slash", "Metal Burst"],
+    learnLevels: { "Getsuga": 39 },
   },
   voidraxis: {
     moves: ["Eclipse Void", "Dragon Rush", "Draco Impact"],

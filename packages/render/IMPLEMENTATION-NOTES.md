@@ -3323,7 +3323,7 @@ effects (Vespera's Fourfold Halo first, then the other fifteen).
   fists, a solar disc that cracks and breaks, 2000 / 2240), Foxfire Voltage (nine wisps, arcs, a cage of lightning,
   1940), Kamehameha (a ki sphere, a beam, 2100), Cosmic Miracle (a constellation thrown up and falling as shooting
   stars, a nova, motes back to a healing glow, 2000), Stellar Devour (a black hole with an accretion disc that flies
-  over and swallows, 1940, pops at 2440), Bankai Sever (a pillar of black flame tongues, a flash-step, a cross cut that
+  over and swallows, 1940, pops at 2440), Bankai Sever (gone since 2027-01-01, see Getsuga; a pillar of black flame tongues, a flash-step, a cross cut that
   splits open, 1740 / 1765), Rift Collapse (cracks, a jagged black lens that tears open and slams shut, 1900), Soulchain
   (four rings drop round the target, four chains snap taut on them, 1960), Crimson Lotus Prison (a sky flower, an ice
   dragon, a lotus that closes and shatters, 1900 / 2320), Cosmic Convergence (four element orbs fuse into a sphere,
@@ -4410,3 +4410,12 @@ The flames on 38 bodies were solid sculpted shapes. They move now (`sprites/crea
 - The hue comes from the vertex colour, over-exposed by the heat (`1 - exp(-hue x tone)`): orange runs to yellow, blue to cyan, and a shiny's flames shift with it. Give a flame a saturated middle tone (`tint` in fire.mjs), never a pale one: that burns white.
 - Measured in a page of its own at 1280x720, the burning material against the plain one on the same bodies, in turn: 0.0 to 0.25 ms more a frame, the most with Infernomorel filling the screen.
 - Not marked on purpose: lava, glowing cracks, lightning, smoke, Solpyre's gold curls, Pyremoth's wings.
+
+## The films of the signature moves (2027-01-01, SPEC §10.7.20)
+
+- How to make one: `stage/films/README.md`. The first was Getsuga; `Film` is what it had in common with the rest.
+- The first pictures came out olive: the zone's grade lifts its blacks (the grove's lift is green), and `setDaylight` writes the lift every frame after the stage. `PostUniforms.staged.dark` is the way to take it out.
+- Getsuga's moon is placed per shot by a ray from the lens to the sphere (`moonBehind`), so it stands where the shot wants it and keeps its size. Its cut runs like the line of the ink card: change both together. Its held breath stops the shader clocks too (`flow` in `world`).
+- `CreatureRigPlayer.drive(name, s)` holds a clip at a time, faded in, and shuts out poses until `drive(null, 0)`. Without it the timeline's `windup` pulls the body out of the clip.
+- Look at one: sandbox `?demo=battle&auto=0&mine=<sprite>&foe=…&panel=0`, `await __ewaSandbox.part3.film(fx, side, ms)` builds it and holds it, `sigSeek(ms)` moves it on (walk there in small steps, or beats and particles are missed). `&wild=1` for the open ground.
+- Bankai Sever and its effect (`signatures/bankai.ts`) are gone.

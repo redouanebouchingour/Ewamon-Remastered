@@ -73,7 +73,7 @@ const LEGENDARIES: readonly Reveal[] = [
   },
   {
     species: 'bankaiser', epithet: 'Guardian of an old promise', time: 0.8, at: [0, 0, -7],
-    recap: 'A suit of armour came walking out of the dark: Bankaiser. Long ago, people locked it up under Forgewall. You can try to catch it now.',
+    recap: 'A swordsman in a white mask came walking out of the dark: Bankaiser. Long ago, people locked it up under Forgewall. You can try to catch it now.',
     shots: (h) => [
       { ms: 3600, open: 'fade', cam: before(h, -1), do: [dark(0.7), { a: 'hush', to: 0.3, ms: 700 }, { a: 'sfx', id: 'bell_toll', t: 700 }, { a: 'fx', fx: 'embers', at: [0, 1.4, -6], color: '#ff2b2b', scale: 0.8, t: 1500 }] },
       { ms: 4200, cam: { from: { pos: [-1.5, 0.4, 1.8], look: [0, 1.5, -7], fov: 38 }, to: { pos: [-1.9, 0.45, 4.6], look: [0, h * 0.5, 0], fov: 44 }, ease: 'inOut' }, do: [hidden, appear(0, 900), { a: 'walk', who: 'it', to: [0, 0, 0], ms: 3900 }, ...[600, 1500, 2400, 3300].flatMap((t): SceneAction[] => [{ a: 'sfx', id: 'step_metal', t }, { a: 'shake', amount: 0.03, ms: 220, t }])] },

@@ -2,7 +2,7 @@
 // everything it carries shakes harder. It keeps the wing-spreading fidget, trades the gentle play with the frost for a
 // fit of rage, and has no `fly`: a battle form is never ridden.
 import { TAU, K, merge, osc, win } from './lib/anim.mjs';
-import { CLIPS, arms, coil, eyes, frost, make, rear, wings } from './hyoryu.mjs';
+import { CLIPS, SIGNATURE, arms, chilled, coil, eyes, frost, make, rear, wings } from './hyoryu.mjs';
 
 const GAPE = 21;
 /** The base clip with an open jaw and a shiver in the head, the claws and the wing tips; `still` clips hold their last pose. */
@@ -29,4 +29,6 @@ clips.idle_rage = {
     });
   },
 };
-export default make({ clips, only: true });
+// the film's own, with the shiver in it; the roars already have the jaw open
+clips.signature = mad(SIGNATURE, { gape: 9 });
+export default chilled(make({ clips, only: true }));

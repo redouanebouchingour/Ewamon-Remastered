@@ -8,6 +8,7 @@ import { HIDE, K, TAU, both, hash, merge, osc, rigDef, shake, smooth, win } from
 import { blinks } from './lib/face.mjs';
 import { euler, matR, mm, mv, tr } from './lib/limbs.mjs';
 import { armPoser, planted } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
@@ -47,6 +48,13 @@ const ARMS = {
   wide: [[0.95, 0.05, -0.15], [0.8, -0.5, 0.25]],
   low: [[0.42, 0.1, -1], [0.3, -0.4, -0.9]],
   flung: [[0.9, 0.25, 0.0], [0.85, -0.2, 0.4]],
+  // the signature: a dancer's arms
+  first: [[0.62, -0.62, -0.5], [-0.62, -0.72, 0.08]],     // rounded before the chest
+  crown: [[0.5, -0.12, 0.95], [-0.42, -0.2, 0.92]],       // rounded overhead
+  open: [[0.96, -0.12, 0.12], [0.94, -0.26, 0.24]],       // out to the side, long
+  trail: [[0.72, 0.62, 0.1], [0.62, 0.76, -0.02]],        // swept back behind it
+  throw: [[0.16, -1, 0.1], [0.02, -1, 0.14]],             // out to the foe
+  bow: [[0.42, -0.6, -0.72], [-0.78, -0.55, -0.12]],
 };
 const { arm } = armPoser(J, ARMS);
 const CHAIN = ['root', 'body', 'chest', 'armR', 'foreR'];
@@ -265,4 +273,47 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- the signature: Sparking Grace ---------------------------------------------------------------------------------------
+
+/** The whole pose turned `yaw` degrees about the upright line through `at` ([x, y]) and raised by `up`: what stance() planted turns with it. */
+function turned(pose, yaw, at, up) {
+  const S = matR([0, 0, yaw]); const { p, r } = pose.root; const q = mv(S, [p[0] - at[0], p[1] - at[1], p[2]]); const e = euler(mm(S, matR(r)));
+  return { ...pose, root: { p: [q[0] + at[0], q[1] + at[1], q[2] + up], r: [e[0], e[1], yaw + r[2]] } };
+}
+// 0 wings folded, head bowed; two steps onto the points of its feet (0.34, 0.54); 0.66 a pirouette, two turns on the left foot; 1.12 down
+// into a plie, 1.24 the leap; it hangs in the air from 1.45, throws the light at 1.6, comes down like a feather at 2.05 and bows to the foe
+clips.signature = {
+  seconds: TT, at: KEYS,
+  pose: (t) => {
+    const folded = swell(t, 0, 0.2, 0.3, 0.55); const s1 = swell(t, 0.22, 0.34, 0.52, 0.62); const s2 = swell(t, 0.44, 0.54, 0.6, 0.7); const point = swell(t, 0.28, 0.44, 1.08, 1.17); const spin = swell(t, 0.6, 0.7, 1.05, 1.16);
+    const plie = swell(t, 1.08, 1.18, 1.22, 1.3); const air = swell(t, 1.22, 1.38, 1.62, 2.02); const split = swell(t, 1.24, 1.42, 1.62, 1.96); const cast = swell(t, 1.585, 1.625, 2.0, 2.3); const bow = swell(t, 2.05, 2.4, 2.8, 3.25); const soft = win(t, 1.96, 2.2, 0.1);
+    // up fast, slower and slower at the top, down like a feather
+    const jump = K(t, [[1.2, 0], [1.4, 12.6], [1.6, 13.6]]) * (t < 1.6 ? 1 : 1 - smooth((t - 1.6) / 0.46));
+    const yaw = 720 * K(t, [[0.62, 0], [0.74, 0.16], [1.0, 0.88], [1.14, 1]]); const still = t < 1.42 ? t : t < 1.6 ? 1.42 : t - 0.18; const u = still / TT;
+    const L = toes([-1.0 * s1 - 4.1 * spin + 1.0 * bow, -1.6 * s1 * (1 - spin) - 1.4 * spin - 1.4 * bow, 1.6 * win(t, 0.22, 0.36, 0.06)], [46 * Math.max(point, 0) , 0, 0]);
+    const R = toes([1.2 * s2 * (1 - spin) + 6.6 * spin - 0.6 * bow, -1.8 * s2 * (1 - spin) - 4.4 * spin + 4.6 * bow, 1.6 * win(t, 0.42, 0.56, 0.06) + 6.6 * spin + 0.6 * bow], [46 * point * (1 - spin) + 62 * spin + 34 * bow, 0, 0]);
+    const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const legs = { L: { p: mix(L.p, [-1.4, 8.6, 7.4], split), r: mix(L.r, [96, 0, 0], split) }, R: { p: mix(R.p, [2.2, -10.6, 6.6], split), r: mix(R.r, [-34, 0, 0], split) } };
+    let p = stance([0.5 * s1 - 0.4 * s2 - 0.6 * spin, -1.2 * s1 * (1 - spin) - 0.8 * spin + 0.6 * bow, Z0 - 0.25 - 0.3 * folded + 2.6 * point - 2.9 * plie - 1.6 * soft - 3.6 * bow], [4 * plie - 7 * split * (1 - cast) + 6 * cast * air + 5 * bow, 0, 0], legs);
+    p = turned(p, yaw, [0.6, -1.2], jump);
+    return carry({
+      ...p,
+      body: { r: [3 * folded - 3 * spin + 6 * plie - 5 * split * (1 - cast) + 7 * cast + 10 * bow, 0, 4 * s1 - 4 * s2 + 10 * split * (1 - cast) - 6 * cast] },
+      chest: { r: [6 * folded - 6 * point + 6 * plie - 12 * split * (1 - cast) + 9 * cast + 15 * bow, 0, 5 * s1 - 5 * s2 + 13 * split * (1 - cast) - 12 * cast * air], s: 1 },
+      neck: { r: [9 * folded - 5 * point - 7 * split + 8 * bow, 0, 3 * s2] }, head: { r: [12 * folded - 5 * point - 6 * split * (1 - cast) + 4 * cast + 9 * bow, 6 * s1 - 6 * s2, -6 * split * (1 - cast) + 8 * cast * air] }, ...jaw(0.8 + 8 * swell(t, 1.585, 1.63, 1.9, 2.2)),
+      ...eyes(folded > 0.5 && t < 0.13 ? 1 : Math.max(0.55 * spin, 0.95 * bow)),
+      ...ants(u, { back: 10 * folded + 14 * plie + 12 * cast - 6 * point, out: 4 * split, g: 1.2, c: 3 }),
+      ...wings(u, { g: 2.2, c: 4, up: -4 * folded + 12 * point + 6 * split - 8 * plie + 4 * bow, back: 30 * folded - 6 * point + 14 * spin + 16 * plie - 16 * split + 16 * cast * air + 24 * bow, lean: 10 * bow }), ...tail(u, { g: 1.3, c: 3, lift: 6 * split + 8 * bow + 15 * swell(t, 1.0, 1.16, 1.24, 1.42), swing: -5 * spin }),
+      ...claws(6 - 6 * point, -6 * split), ...orb(still / (TT - 0.18), { turns: 6, beats: 20, spin: 4, rock: 0, s: 1 + 0.25 * split * (1 - cast) - 0.5 * cast }),
+      ...arm('R', t, [[0, 'guard'], [0.2, 'first'], [0.32, 'first'], [0.6, 'open'], [0.76, 'crown'], [1.04, 'crown'], [1.2, 'first'], [1.42, 'crown'], [1.584, 'crown'], [1.625, 'throw'], [2.0, 'throw'], [2.4, 'open'], [2.85, 'open'], [3.25, 'guard']], [0, 0, 0.02 * strainOf(t, 1) * split]),
+      ...arm('L', t, [[0, 'guard'], [0.2, 'first'], [0.32, 'first'], [0.6, 'open'], [0.76, 'crown'], [1.04, 'crown'], [1.2, 'low'], [1.42, 'open'], [1.584, 'open'], [1.65, 'trail'], [2.0, 'trail'], [2.4, 'bow'], [2.85, 'bow'], [3.25, 'guard']]),
+    });
+  },
+  // the air of its own turning, then of the leap
+  wind: (t, n) => { const p = n.length * 2.3 + n.charCodeAt(n.length - 1); const up = 260 * swell(t, 0.6, 0.8, 1.0, 1.2) - 60 * swell(t, 1.24, 1.3, 1.36, 1.44) + 260 * swell(t, 1.62, 1.75, 1.95, 2.1); const back = 380 * swell(t, 1.6, 1.64, 1.8, 2.1); return [30 * Math.sin(t * 9 + p), back + 0.3 * up * Math.sin(t * 21 + p), up]; },
+};
+
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { seconds: c.seconds, ...(c.at ? { at: c.at } : {}), pose: (t, u) => merge(c.pose(t, u)) }])) });
+export default atHome(trailing(def, [
+  [tails, { k: 330, c: 19, most: 17, end: [-1.5, -0.4, 6] }], [['antL', 'antbL'], { k: 420, c: 20, most: 26, end: [1.2, 3.4, 1.4] }], [['antR', 'antbR'], { k: 420, c: 20, most: 26, end: [-1.2, 3.4, 1.4] }],
+], { wind: clips.signature.wind }));

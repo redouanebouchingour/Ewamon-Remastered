@@ -8,6 +8,7 @@ import { CURL_N, HALO_TILT, J, TAIL_N } from '../sculpt/lumyth.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { armPoser } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const HIDE = 1e-3;
@@ -22,6 +23,9 @@ const ARMS = {
   limp: [[0.5, 0.05, -1], [0.1, -0.4, -1]],
   cup: [[0.45, -0.75, -0.55], [-0.45, -0.85, 0.3]],
   heart: [[0.4, -0.6, -0.75], [-0.75, -0.6, 0.45]],
+  sky: [[0.72, -0.35, 0.72], [0.28, -0.3, 1]],             // both palms up to it, wide
+  seed: [[0.42, -0.7, 0.5], [-0.42, -0.45, 0.85]],         // and closed round a point over the brow
+  bring: [[0.55, -0.85, -0.05], [0.3, -1, 0.05]],          // brought down, open, towards the foe
 };
 
 export function makeRig(o = {}) {
@@ -265,4 +269,39 @@ export function makeRig(o = {}) {
   return rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u), add(n, t, u, x)) }])) });
 }
 
-export default makeRig();
+/**
+ * Cosmic Miracle, the film (3.6 s): she sleeps folded over her own hands; she wakes and lifts her head, the palms go up to the sky and the
+ * dust comes; the hands close round one point of light and she holds her breath. At 1.60 it is born and she is flung open like a flower;
+ * then she brings the light down on the foe, and at last holds out her hands for what comes back. `x`: the pieces makeRig gives a clip.
+ */
+export const signature = (x) => ({
+  seconds: TT, at: KEYS,
+  pose: (t) => {
+    const u = t / TT; const { osc, win } = x;
+    const sleep = swell(t, 0.02, 0.18, 0.28, 0.62); const wake = swell(t, 0.36, 0.86, 1.2, 1.5); const seed = swell(t, 0.98, 1.38, 1.585, 1.62); const born = swell(t, 1.585, 1.66, 1.86, 2.12);
+    const down = swell(t, 1.9, 2.1, 2.3, 2.7); const take = swell(t, 2.5, 2.86, 3.08, 3.45); const hush = swell(t, 1.36, 1.44, 1.585, 1.6); const q = swell(t, 1.12, 1.3, 1.36, 1.44) * strainOf(t);
+    return {
+      body: { p: [0, 0.6 * wake + 1.1 * seed - 1.4 * born - 2.4 * down, 0.4 - 0.7 * sleep + 2.2 * wake + 1.2 * seed + 3.6 * born + 1.6 * down + 2.3 * take + 0.25 * osc(u, 3)], r: [9 * sleep - 6 * wake + 5 * seed - 13 * born + 11 * down - 3 * take, 1.4 * osc(u, 2), 3 * osc(u, 2) * (1 - hush)] },
+      chest: { r: [10 * sleep - 6 * wake + 5 * seed - 12 * born + 8 * down - 2 * take + 0.3 * q, 0, 0] }, head: { r: [20 * sleep - 13 * wake - 2 * seed - 10 * born - 8 * down + 5 * take + 0.4 * q, 7 * sleep + 5 * osc(u, 1) * take, 5 * wake * osc(t, 0.5)] },
+      ...x.eyes(0, (t > 0.07 && t < 0.33) || (t > 1.05 && t < 1.59) || (t > 2.6 && t < 3.22)),   // the lids are shut in a smile, not narrowed
+      ...x.arms(t, [[0, 'guard'], [0.18, 'heart'], [0.34, 'heart'], [0.86, 'sky'], [1.0, 'sky'], [1.38, 'seed'], [1.585, 'seed'], [1.66, 'wide'], [1.84, 'high'], [2.1, 'bring'], [2.36, 'bring'], [2.8, 'cup'], [3.1, 'heart'], [3.45, 'guard']], [0.05 * osc(t, 1.2) * wake, 0, 0.012 * q]),
+      ...x.orb(Math.max(0.5 * seed, 0), [0, -5.2, 9.5], 500 * t),
+      ...x.wings(u, 7 * (1 - hush) + 5 * take, 5, { up: -10 * sleep + 12 * wake - 6 * seed + 24 * born + 7 * down + 8 * take, back: -34 * sleep + 4 * wake - 16 * seed + 14 * born + 12 * down + 2 * take }),
+      ...x.flow(u, { g: 1.1 * (1 - 0.8 * hush), cycles: 3, spin: 3, back: 7 * down - 3 * born, flare: -6 * sleep + 5 * wake - 5 * seed + 24 * born + 8 * take, cape: 9 * born }),
+      ...x.halo(360 * smooth((t - 0.4) / 2.6), 0.5 * wake + 2.2 * born + 0.6 * take, -6 * wake),
+    };
+  },
+});
+/** What hangs follows by itself in it: drawn up while the dust gathers, blown wide open at the birth. */
+export const blessed = (def, tailN = TAIL_N) => {
+  const chain = (n, c) => Array.from({ length: c }, (_, i) => `${n}${i + 1}`);
+  return atHome(trailing(def, [
+    [chain('tail', tailN), { k: 220, c: 32, most: 5 }], [['cape', 'cape2'], { k: 120, c: 10, most: 40, end: [0, 3, -9] }],
+    ...SIDES.map((s) => [[`cape${s}`], { k: 100, c: 9, most: 42, end: [s === 'L' ? 5 : -5, 1, -7] }]), ...SIDES.flatMap((s) => [1, 2].map((i) => [[`rib${s}${i}a`, `rib${s}${i}b`], { k: 80, c: 7, most: 46 }])),
+  ], { wind: (t, n) => {
+    const g = /^tail/.test(n) ? 0.12 : 1; const side = /L/.test(n) ? 1 : /R/.test(n) ? -1 : 0.15; const up = 46 * swell(t, 0.5, 1.0, 1.3, 1.42); const open = 380 * swell(t, 1.6, 1.64, 1.72, 2.0);
+    return [g * (side * open + 5 * Math.sin(t * 5 + n.length)), 0.5 * g * open, g * (up + 0.35 * open) * (0.85 + 0.15 * Math.sin(t * 27 + n.charCodeAt(n.length - 1)))];
+  } }));
+};
+
+export default blessed(makeRig({ clips: (x) => ({ signature: signature(x) }) }));

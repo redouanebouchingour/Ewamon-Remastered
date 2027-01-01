@@ -1741,7 +1741,7 @@
     ],
     "codec": "webp-lossy",
     "quality": 88,
-    "bytes": 507658
+    "bytes": 455908
    },
    "normal": {
     "url": "atlases/a-040.normal.webp",
@@ -1752,7 +1752,7 @@
     ],
     "codec": "webp-lossy",
     "quality": 92,
-    "bytes": 210598
+    "bytes": 184274
    },
    "emissive": {
     "url": "atlases/a-040.emissive.webp",
@@ -1763,7 +1763,7 @@
     ],
     "codec": "webp-lossless",
     "quality": null,
-    "bytes": 3428
+    "bytes": 6104
    },
    "normalScale": 0.5
   },
@@ -5803,7 +5803,7 @@
     "footV": 0.08,
     "aspect": 1,
     "bodyV": 0.8604,
-    "pixelScale": 1.49322,
+    "pixelScale": 0.941239,
     "source": "front/bankaiser(front).webp"
    },
    "back": {
@@ -5822,8 +5822,8 @@
     ],
     "footV": 0.08,
     "aspect": 1,
-    "bodyV": 0.8604,
-    "pixelScale": 1.490694,
+    "bodyV": 0.834,
+    "pixelScale": 0.949353,
     "source": "back/bankaiser(back).webp"
    },
    "sizeScale": 1.4,
@@ -15191,5 +15191,5 @@
    "thumb": "thumbs/zenryu_majin_front.webp"
   }
  },
- "totalBytes": 58922929
+ "totalBytes": 58847441
 }

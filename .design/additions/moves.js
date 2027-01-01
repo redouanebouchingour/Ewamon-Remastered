@@ -44,6 +44,10 @@ const EWAMON_MOVE_ADDITIONS = {
   // necrion: four gold rings drop around the foe and chain it to the battle. It cannot switch out or flee and loses 1/8
   // of its HP each turn for 4 to 5 turns.
   "Soulchain": { power: 120, type: "Ghost", pp: 5, effect: "trap", accuracy: 100, effectChance: 100, contact: false },
+  // bankaiser's signature move since its redesign (2027-01-01), in place of the legacy Bankai Sever (retired.js) and with
+  // its numbers: the power of the blade itself, thrown in one cut as a black crescent. It leaves the sword, so it makes
+  // no contact. Learned by bankaiser only.
+  "Getsuga": { power: 125, type: "Steel", pp: 5, effect: "crit", accuracy: 95, contact: false },
 };
 
 module.exports = { EWAMON_MOVE_ADDITIONS };

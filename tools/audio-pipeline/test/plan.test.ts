@@ -57,7 +57,7 @@ describe('plan — one job per manifest entry', () => {
     expect(report.byKind.sfx.jobs + report.byKind.ui.jobs).toBe(variants);
     // ≈ 250 variants per §40.4.2; the bible's count is stated in its §6.1
     expect(variants).toBeGreaterThanOrEqual(200);
-    expect(variants).toBeLessThanOrEqual(380);
+    expect(variants).toBeLessThanOrEqual(420);
     // key-less: nothing cached in a fresh cache, a price from the rate card, the file written
     expect(report.cached).toBe(0);
     expect(report.toGenerate).toBe(report.total);

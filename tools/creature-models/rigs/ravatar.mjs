@@ -9,6 +9,7 @@ import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim
 import { blinks } from './lib/face.mjs';
 import { euler, matR, mm, tr } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 export const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
@@ -57,6 +58,9 @@ export const ARMS = {
   flung: [[0.85, 0.1, -0.1], [0.75, -0.55, 0.35]],
   salute: [[0.5, -0.72, -0.5], [-0.8, -0.55, 0.22]],    // fist to palm
   open: [[0.72, -0.35, -0.6], [0.35, -0.9, 0.12]],      // palms forward
+  span: [[1, -0.2, 0.05], [0.9, -0.35, 0.5]],           // the signature: all four quarters called in, ...
+  bear: [[0.62, -0.35, 0.8], [0.02, -0.2, 1]],          // ... borne over its head on both hands, ...
+  cast: [[0.3, -1, 0.12], [0.05, -1, 0.1]],             // ... and cast with the whole body
 };
 export const { arm, arms } = armPoser(J, ARMS);
 /** The fingers: 1 a fist, 0 as modelled, negative spreads the claws. */
@@ -306,6 +310,28 @@ export function fighter({ J, stance: stand, arm, arms, grip, loose, h = 1, tailU
 export const clips = fighter({ J, stance, arm, arms, grip, loose });
 
 /**
+ * Cosmic Convergence, the film (3.6 s): fist to palm, then a slow circle of the open hands from one side to the other; the arms go wide and call
+ * the four in, lift them over its head and bear them there without a breath; at 1.60 it casts them with a stamping step.
+ */
+clips.signature = {
+  seconds: TT, at: KEYS,
+  pose: (t, u) => {
+    const bow = swell(t, 0.02, 0.26, 0.3, 0.5); const form = swell(t, 0.3, 0.46, 0.62, 0.86); const call = swell(t, 0.62, 0.84, 0.92, 1.24); const bear = swell(t, 0.94, 1.28, 1.585, 1.62); const strain = swell(t, 0.8, 1.1, 1.38, 1.44); const hit = swell(t, 1.585, 1.655, 2.5, 3.05);
+    const x = form * Math.sin(((t - 0.3) / 0.56) * TAU); const z = form * Math.cos(((t - 0.3) / 0.56) * TAU); const q = strain * strainOf(t); const w = strain * strainOf(t, 2); const rock = hit * Math.exp(-Math.max(0, t - 1.69) * 5) * Math.sin(Math.max(0, t - 1.69) * 16);
+    const step = swell(t, 1.57, 1.65, 2.6, 3.0); const air = win(t, 1.55, 1.66, 0.035) + 0.8 * win(t, 2.6, 3.0, 0.16);
+    return {
+      ...stance([1.6 * x + 0.06 * q, 1.1 * bear - 3.8 * hit, -0.55 - 0.5 * bow - 1.5 * form - 1.2 * call - 0.5 * bear - 2.6 * hit - 0.4 * rock], [-2 * bear + 5 * hit, 0, 4 * x], { R: { p: [0, -4.4 * step, 1.7 * air], r: [-10 * air, 0, 0] } }),
+      body: { r: [6 * bow + 2 * form - 3 * call - 5 * bear + 8 * hit, 0, 5 * x + 0.4 * w] }, chest: { r: [7 * bow + 2 * form - 7 * call - 7 * bear + 10 * hit + 1.4 * rock + 0.4 * q, 1.5 * x, 11 * x + 0.6 * w], s: [1 + 0.03 * call + 0.03 * bear, 1 + 0.04 * call + 0.03 * bear, 1] },
+      head: { r: [9 * bow + 2 * form - 4 * call - 9 * bear - 13 * hit + 0.7 * w, 0, -5 * x + 0.8 * q] }, jaw: { r: [2 + 7 * strain + 26 * swell(t, 1.585, 1.63, 2.0, 2.5), 0, 0] },
+      ...eyes(0.08 + 0.92 * win(t, 0.02, 0.34, 0.1) + 0.45 * form - 0.08 * bear + 0.9 * win(t, 2.66, 2.78, 0.05)),
+      ...arms(t, [[0, 'guard'], [0.24, 'salute'], [0.32, 'salute'], [0.48, 'open'], [0.62, 'open'], [0.84, 'span'], [0.94, 'span'], [1.28, 'bear'], [1.585, 'bear'], [1.645, 'cast'], [2.4, 'cast'], [2.8, 'open'], [3.25, 'guard']], [0.4 * x + 0.012 * q, 0, 0.45 * z + 0.015 * w]),
+      ...grip(0.3 * bow - 0.15 * form - 0.3 * call - 0.25 * bear - 0.3 * hit, 0.9 * bow - 0.15 * form - 0.3 * call - 0.25 * bear - 0.3 * hit),
+      ...loose(u, { g: 1.1 + 0.6 * strain, cycles: 6, back: -5 * bear, tail: 4, tailCycles: 2 }),
+    };
+  },
+};
+
+/**
  * A rig on this body: `joints` go behind the base's, `layer(name, t, u, seconds)` is laid over every clip, `more` are extra or
  * replacing clips, `tail: false` leaves the fur tail's links out for a form that brings its own, `skip` are
  * clips it goes without (a form trades the swat at its tail for its own fidget).
@@ -322,10 +348,11 @@ export function makeRig({ joints = [], layer = null, more = {}, tail = true, dro
     }
     return pose;
   };
-  return rigDef({
+  return atHome(trailing(rigDef({
     joints: [...baseJoints.filter((j) => !drop.includes(j.name)), ...(tail ? tailJoints : []), ...joints],
     clips: Object.fromEntries(Object.entries(all).map(([n, c]) => [n, { ...c, pose: (t, u) => stand(merge(c.pose(t, u), layer?.(n, t, u, c.seconds))) }])),
-  });
+  }), [[tails, { k: 260, c: 19, most: 9, floor: 5.5 }], [['hair1', 'hair2'], { k: 200, c: 11, most: 24 }], [['skirtF'], { k: 150, c: 10, most: 26, end: [0, -1, -7] }], [['skirtB'], { k: 150, c: 10, most: 26, end: [0, 1, -7] }]],
+  { wind: (t, n) => { if (n.startsWith('tail')) return [0, 40 * swell(t, 1.6, 1.68, 1.85, 2.1), 10 * swell(t, 0.95, 1.25, 1.4, 1.45)]; const k = 160 * swell(t, 0.95, 1.25, 1.4, 1.45); return [12 * Math.sin(t * 23 + n.length), 200 * swell(t, 1.6, 1.68, 1.85, 2.1), k * (0.7 + 0.3 * Math.sin(t * 37 + n.length))]; } }));
 }
 
 export default makeRig();

@@ -10,6 +10,7 @@ import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { euler } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const names = SPINE.map((s) => s[0]);
@@ -45,6 +46,8 @@ const ARMS = {
   limp: [[0.55, -0.35, -0.8], [0.1, -0.5, -0.9]],
   tuck: [[0.55, -0.5, -0.65], [-0.25, -1, 0.45]],
   flung: [[1, 0.1, 0.1], [0.75, -0.3, 0.7]],
+  hook: [[0.35, -0.8, 0.45], [-0.25, -1, 0.35]],           // the signature: both claws in the crack ...
+  tear: [[1, -0.35, 0.3], [0.95, -0.5, 0.4]],              // ... and the crack torn open
 };
 const { arm, arms } = armPoser(J, ARMS);
 /** The neck, bottom to top, each [rx, ry, rz], and the head. */
@@ -203,6 +206,26 @@ const clips = {
 };
 
 /**
+ * Rift Collapse, the film (3.6 s): it sinks into its own coil, rears to its full height and roars, hooks both claws into the air before it and drags
+ * them apart; nothing moves; at 1.60 the neck goes through the hole like a whip, and at 2.1 jaws and claws shut on what was there.
+ */
+clips.signature = {
+  seconds: TT, at: KEYS,
+  pose: (t, u) => {
+    const low = swell(t, 0.02, 0.32, 0.36, 0.66); const rear = swell(t, 0.36, 0.7, 0.98, 1.24); const roar = swell(t, 0.44, 0.6, 0.86, 1.02); const tear = swell(t, 0.98, 1.36, 1.585, 1.62); const strain = swell(t, 0.96, 1.1, 1.38, 1.44); const hit = swell(t, 1.585, 1.655, 2.12, 2.7); const shut = swell(t, 2.04, 2.1, 2.4, 2.8);
+    const q = strain * strainOf(t); const w = strain * strainOf(t, 2); const r = roar * Math.sin(t * TAU * 11); const rock = hit * Math.exp(-Math.max(0, t - 1.68) * 4.5) * Math.sin(Math.max(0, t - 1.68) * 15);
+    return {
+      root: { p: [0.1 * q, 1.0 * low + 1.2 * tear - 3.0 * hit, 0], r: [0, 0, -7 * low] },
+      ...neck([12 * low - 5 * rear - 6 * tear + 13 * hit + rock, 0.8 * w, 0], [14 * low - 6 * rear - 8 * tear + 16 * hit + rock, 0.6 * q, 0.5 * r], [9 * low - 4 * rear + 1 * tear - 3 * hit + rock, 0, 0.7 * r], [2 * low - 3 * rear + 7 * tear - 11 * hit, 0, 0.8 * r + 0.5 * q], [-9 * low - 7 * rear + 8 * tear - 11 * hit + 0.6 * w, 0, 1.2 * r + 0.8 * w]),
+      ...jaw(J0 - 11 * low + 23 * roar + 1.5 * r + 6 * strain + 24 * swell(t, 1.585, 1.63, 2.04, 2.09) - 11 * shut), ...eyes(0.95 * win(t, 0.02, 0.27, 0.08) + 0.1 * tear + 0.9 * win(t, 2.7, 2.82, 0.05)),
+      ...coil(u, 1.4 + strain - 0.8 * hit, 3), ...windy(u, { g: 0.7, c: 6, up: 9 * rear + 5 * tear, back: 6 * hit }),
+      ...arms(t, [[0, 'guard'], [0.3, 'tuck'], [0.4, 'tuck'], [0.62, 'wide'], [0.84, 'wide'], [1.0, 'hook'], [1.06, 'hook'], [1.36, 'tear'], [1.585, 'tear'], [1.65, 'strike'], [2.04, 'strike'], [2.1, 'tuck'], [2.44, 'tuck'], [2.8, 'wide'], [3.25, 'guard']], [0.02 * q, 0, 0.02 * w]),
+      ...claws(4 + 24 * low - 14 * rear + 34 * swell(t, 0.94, 1.02, 1.5, 1.6) + 30 * shut + 2 * q - 14 * swell(t, 1.585, 1.64, 1.98, 2.06)),
+    };
+  },
+};
+
+/**
  * The mane hangs: when the neck goes down, the hair would go up with the back of the head like a fan. Each part of it is
  * turned back by how far everything above it has nodded, so that it falls along the neck instead,
  * the locks at the sides parting to either side of it.
@@ -214,4 +237,8 @@ function lay(pose) {
   return merge(pose, out);
 }
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => lay(merge(c.pose(t, u))) }])) });
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => lay(merge(c.pose(t, u))) }])) });
+export default atHome(trailing(def, [
+  [['maneT'], { k: 230, c: 13, most: 26, end: [0, 6, 2] }], [['maneL'], { k: 210, c: 12, most: 26, end: [3, 6, -1] }], [['maneR'], { k: 210, c: 12, most: 26, end: [-3, 6, -1] }], [['mane1'], { k: 180, c: 11, most: 26, end: [0, 6, -3] }], [['mane2'], { k: 160, c: 10, most: 26, end: [0, 5, -5] }],
+  [['whisL1', 'whisL2'], { k: 90, c: 10, most: 30 }], [['whisR1', 'whisR2'], { k: 90, c: 10, most: 30 }],
+], { wind: (t, n) => { const k = 190 * swell(t, 0.4, 0.62, 0.9, 1.1) + 120 * swell(t, 1.0, 1.25, 1.4, 1.45); const b = 380 * swell(t, 1.6, 1.68, 1.85, 2.1); const g = n.startsWith('whis') ? 1.2 : 0.8; return [g * 30 * Math.sin(t * 27 + n.length * 3), g * b, g * k * (0.75 + 0.25 * Math.sin(t * 41 + n.charCodeAt(4)))]; } }));

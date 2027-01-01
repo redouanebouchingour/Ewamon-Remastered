@@ -5,6 +5,15 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## Bankaiser anew, Getsuga, and a film for every signature move (2027-01-01, not released)
+
+- The user's own art: a masked swordsman with a cleaver and burning chains. New sprites, 3D body, portrait and shiny; the signature move Bankai Sever is gone and Getsuga has its place and its numbers (Steel, 125, 95 %, 5 PP, more critical
+  hits), but it makes no contact. Migration 0049 renames the move in the saves: release the server and the client together.
+- Every signature move is a film with camera shots of its own the first time a battler uses it in a battle, and its ordinary self after that: SPEC §10.7.20, `packages/render/src/stage/films/README.md`.
+- The art sources and the script that cut them out are in `assets-src/imagegen/bankaiser-swordsman/` (gitignored), with the old ones.
+- Seen in the real client: Getsuga (wild and against the rival) and Fourfold Halo, first use the film, second the move; about 60 pictures a second on the Mac. The other fifteen were seen in the sandbox only, with a 3D foe.
+- Not done: nobody has listened to the new sounds yet (`sig_getsuga`, `film_*`); a phone and the Intel laptop (Halo's building, Devour's black hole and Foxfire's floor are the heavy ones); a film in doubles; the story walk; old replays with Bankai Sever no longer play.
+
 ## The launch basics (2026-12-27, released as v0.8.33)
 
 - A privacy page (`/privacy`), Delete account and Write to us (Settings, Account), and crash reports from players' browsers. SPEC §20.9.17, §30.6.8. Admins read the last two at `/admin?tab=feedback`; nobody gets

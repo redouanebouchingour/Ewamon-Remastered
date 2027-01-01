@@ -4,6 +4,7 @@
  * its own cue once its clock has run out.
  */
 import { create } from 'zustand';
+import type { SignatureMode } from './signatures';
 
 /** A battler on screen in CSS px: its sprite's centre and height. */
 export interface CinematicPoint {
@@ -16,7 +17,7 @@ export interface CinematicCue {
   readonly id: number;
   /** the signature move id (a key of SIGNATURE_CINEMATICS) */
   readonly move: string;
-  readonly mode: 'full' | 'short';
+  readonly mode: SignatureMode;
   /** the attacker stands on the near (viewer's) side: the overlay's fallback layout when a point is unknown */
   readonly fromNear: boolean;
   readonly from: CinematicPoint | null;
@@ -55,3 +56,6 @@ export const useCinematicStore = create<CinematicState>()((set, get) => ({
     set({ cue: null });
   },
 }));
+
+/** Whether a signature move's film has the screen now: the deck and the commentary keep out of its picture. */
+export const filmPlays = (st: Pick<CinematicState, 'cue'>): boolean => st.cue !== null && st.cue.mode === 'film' && st.cue.fx3d === true;

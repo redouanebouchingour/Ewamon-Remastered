@@ -19,10 +19,10 @@ import { Stage } from '../src/stage/battleStage.js';
 import { SIGNATURE, SIGNATURE_3D_IDS, isSignature3d } from '../src/stage/signature.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 
-/** The client's seventeen `SignatureFx` ids and their cinematic totals (client battle/signatures.ts); all drawn in 3D. */
+/** The `SignatureFx` ids and their cinematic totals (client battle/signatures.ts); all drawn in 3D. Their films: films.test.ts. */
 const TOTALS: Readonly<Record<string, number>> = {
   crescent: 2800, volley: 3000, chains: 3000, sunbreaker: 3000, foxfire: 3000, kamehameha: 3200, miracle: 3100, devour: 3100,
-  bankai: 2900, rift: 3000, soulchain: 3200, lotus: 3000, convergence: 3000, descent: 3200, thermal: 3200, halo: 3200,
+  getsuga: 3000, rift: 3000, soulchain: 3200, lotus: 3000, convergence: 3000, descent: 3200, thermal: 3200, halo: 3200,
   grace: 2800,
 };
 const ALL_SEVENTEEN = Object.keys(TOTALS);

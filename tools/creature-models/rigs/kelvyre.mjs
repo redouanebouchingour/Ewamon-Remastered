@@ -9,6 +9,7 @@ import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim
 import { blinks } from './lib/face.mjs';
 import { euler, tr } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
@@ -47,6 +48,9 @@ const ARMS = {
   limp: [[0.4, -0.25, -0.95], [0.1, -0.35, -1]],
   study: [[0.35, -0.75, -0.55], [-0.3, -0.75, 0.72]],
   claw: [[0.55, -0.5, -0.65], [0.1, -1, 0.15]],
+  apart: [[1, -0.12, 0.12], [1, -0.3, 0.42]],              // the two halves of the world held off at arm's length ...
+  press: [[0.75, -0.75, -0.25], [-0.55, -0.9, 0.2]],       // ... and forced together before the chest
+  drive: [[0.28, -1, 0.02], [-0.3, -1, 0.06]],
 };
 export const { arm, arms } = armPoser(J, ARMS);
 
@@ -237,10 +241,30 @@ export const CLIPS = {
   },
 };
 
+/**
+ * Thermal Shock, the film (3.6 s): the halves shudder and it opens its arms, a world in each hand; it presses them together against a force that
+ * pushes back, stands dead still with its palms a hair apart, and at 1.60 drives both through the seam with one long step.
+ */
+CLIPS.signature = {
+  seconds: TT, at: KEYS,
+  pose: (t, u) => {
+    const sink = swell(t, 0.03, 0.3, 0.36, 0.7); const open = swell(t, 0.36, 0.74, 0.86, 1.3); const press = swell(t, 0.86, 1.36, 1.585, 1.62); const strain = swell(t, 0.7, 1.0, 1.38, 1.44); const hit = swell(t, 1.585, 1.65, 2.5, 3.05);
+    const q = strain * strainOf(t); const w = strain * strainOf(t, 2); const rock = hit * Math.exp(-Math.max(0, t - 1.68) * 5) * Math.sin(Math.max(0, t - 1.68) * 17);
+    const step = swell(t, 1.57, 1.64, 2.6, 3.0); const air = win(t, 1.56, 1.65, 0.035) + 0.8 * win(t, 2.6, 3.0, 0.16); const wide = swell(t, 0.05, 0.36, 2.6, 3.1);
+    return merge(stance([0.08 * q, 1.0 * press - 3.8 * hit, -0.5 - 1.9 * sink - 0.2 * open - 1.7 * press - 2.6 * hit - 0.3 * rock], [-2 * open + 5 * hit, 0, 0], { L: { p: [0.8 * wide, 0.6 * wide, 0] }, R: { p: [-0.8 * wide, 0.4 * wide * (1 - step) - 4.6 * step, 1.3 * air], r: [-9 * air, 0, 0] } }),
+      lash(u, { amp: 1.2 + 0.5 * strain, cycles: 3, lift: 0.8 * sink + 1.5 * hit }), flicker(u, 30, { big: 1 - 0.3 * sink + 0.5 * open - 0.25 * press + 0.7 * swell(t, 1.6, 1.7, 2.3, 2.8), all: 1 - 0.2 * sink + 0.35 * open + 0.2 * press + 0.25 * hit, k: 1 + 0.5 * strain, drag: 20 * swell(t, 1.6, 1.68, 2.0, 2.5) }), {
+        body: { r: [6 * sink - 4 * open + 4 * press + 8 * hit, 0, 0.5 * w] }, chest: { r: [9 * sink - 9 * open + 7 * press + 7 * hit + 1.4 * rock + 0.5 * q, 0, 0.9 * w + 2.2 * Math.sin(TAU * 9 * t) * sink] },
+        head: { r: [12 * sink - 7 * open + 4 * press - 13 * hit + 0.8 * w, 0.7 * q, 1.2 * q + 3 * Math.sin(TAU * 9 * t + 1) * sink] }, ...eyes(0.95 * win(t, 0.03, 0.24, 0.08) + 0.35 * press + 0.2 * hit + 0.9 * win(t, 2.6, 2.72, 0.05)),
+        ...arms(t, [[0, 'guard'], [0.28, 'claw'], [0.4, 'claw'], [0.74, 'apart'], [0.88, 'apart'], [1.38, 'press'], [1.585, 'press'], [1.64, 'drive'], [2.4, 'drive'], [2.8, 'claw'], [3.25, 'guard']], [0, 0.02 * q, 0.025 * w]),
+        handR: { r: [-20 * open - 34 * press - 60 * hit, 0, 0] }, handL: { r: [-20 * open - 34 * press - 60 * hit, 0, 0] }, flameH: { p: [0.3 * hit, -1.6 * hit, -0.8 * hit - 0.6 * press] },
+      });
+  },
+};
+
 /** `extra`: a form's own joints; `clips` replace or add; `layer(name, t, u)`: a pose laid over every clip. */
-export const make = ({ extra = [], clips = {}, layer = null } = {}) => rigDef({
+export const make = ({ extra = [], clips = {}, layer = null } = {}) => atHome(trailing(rigDef({
   joints: [...joints, ...extra],
   clips: Object.fromEntries(Object.entries({ ...CLIPS, ...clips }).map(([n, c]) => [n, layer ? { ...c, pose: (t, u) => merge(c.pose(t, u), layer(n, t, u)) } : c])),
-});
+}), [[tails, { k: 240, c: 15, most: 12, floor: 4.6 }]]));
 export { eyes };
 export default make();

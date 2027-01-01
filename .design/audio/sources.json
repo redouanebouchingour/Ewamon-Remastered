@@ -2597,73 +2597,6 @@
       }
     ]
   },
-  "sfx/sig_bankai_sever_1": {
-    "file": "mix/sig_bankai_sever_1.wav",
-    "licence": "CC0-1.0",
-    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
-    "url": "https://kenney.nl/assets/impact-sounds",
-    "title": "Premix: sig_bankai_sever_1",
-    "parts": [
-      {
-        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
-        "author": "Kenney (kenney.nl)",
-        "url": "https://kenney.nl/assets/impact-sounds",
-        "title": "Impact Sounds: impactBell_heavy_000",
-        "licenceFile": "KENNEY-impact-sounds-License.txt"
-      },
-      {
-        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_002.ogg",
-        "author": "Kenney (kenney.nl)",
-        "url": "https://kenney.nl/assets/impact-sounds",
-        "title": "Impact Sounds: impactMetal_heavy_002",
-        "licenceFile": "KENNEY-impact-sounds-License.txt"
-      },
-      {
-        "file": "kenney/kenney_interface-sounds/Audio/glass_003.ogg",
-        "author": "Kenney (kenney.nl)",
-        "url": "https://kenney.nl/assets/interface-sounds",
-        "title": "Interface Sounds: glass_003",
-        "licenceFile": "KENNEY-interface-sounds-License.txt"
-      },
-      {
-        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLow_000.ogg",
-        "author": "Kenney (kenney.nl)",
-        "url": "https://kenney.nl/assets/sci-fi-sounds",
-        "title": "Sci-fi Sounds: spaceEngineLow_000",
-        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
-      },
-      {
-        "file": "rubberduck/80-CC0-RPG-SFX/blade_01.ogg",
-        "author": "rubberduck",
-        "url": "https://opengameart.org/node/86018",
-        "title": "80 CC0 RPG SFX: blade_01"
-      },
-      {
-        "file": "rubberduck/80-CC0-RPG-SFX/blade_03.ogg",
-        "author": "rubberduck",
-        "url": "https://opengameart.org/node/86018",
-        "title": "80 CC0 RPG SFX: blade_03"
-      },
-      {
-        "file": "rubberduck/sfx_100_v2/sfx100v2_air_01.ogg",
-        "author": "rubberduck",
-        "url": "https://opengameart.org/content/100-cc0-sfx-2",
-        "title": "100 CC0 SFX #2: sfx100v2_air_01"
-      },
-      {
-        "file": "subs/rpg-sound-pack/pack/battle/swing2.wav",
-        "author": "artisticdude",
-        "url": "https://opengameart.org/content/rpg-sound-pack",
-        "title": "RPG Sound Pack: swing2"
-      },
-      {
-        "file": "subs/rpg-sound-pack/pack/battle/sword-unsheathe3.wav",
-        "author": "artisticdude",
-        "url": "https://opengameart.org/content/rpg-sound-pack",
-        "title": "RPG Sound Pack: sword-unsheathe3"
-      }
-    ]
-  },
   "sfx/sig_chainbreaker_1": {
     "file": "mix/sig_chainbreaker_1.wav",
     "licence": "CC0-1.0",
@@ -3492,6 +3425,249 @@
       }
     ]
   },
+  "sfx/sig_getsuga_1": {
+    "file": "mix/sig_getsuga_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: sig_getsuga_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLarge_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineLarge_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_04"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_sheet_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_sheet_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_thunder_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_thunder_01"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing2.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing2"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing3"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/sword-unsheathe.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: sword-unsheathe"
+      }
+    ]
+  },
   "sfx/sig_hollow_crescent_1": {
     "file": "mix/sig_hollow_crescent_1.wav",
     "licence": "CC0-1.0",
@@ -4138,6 +4314,2665 @@
         "author": "rubberduck",
         "url": "https://opengameart.org/content/100-cc0-sfx",
         "title": "100 CC0 SFX: shot_02"
+      }
+    ]
+  },
+  "sfx/film_chains_1": {
+    "file": "mix/film_chains_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_chains_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/doorClose_4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: doorClose_4",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_falling_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_falling_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_falling_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_falling_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_04"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_sheet_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_sheet_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_sheet_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_sheet_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/roar_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: roar_06"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_stones_01"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_stones_03"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing2.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing2"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing3"
+      }
+    ]
+  },
+  "sfx/film_convergence_1": {
+    "file": "mix/film_convergence_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; JaggedStone",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_convergence_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactSoft_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactSoft_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_07.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_07"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_loop_water_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_loop_water_03"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/loop_water_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: loop_water_02"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_13.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_13"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_3.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_3"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_5.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_5"
+      }
+    ]
+  },
+  "sfx/film_crescent_1": {
+    "file": "mix/film_crescent_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; qubodup; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_crescent_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/cloth1.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: cloth1",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/paper_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: paper_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/paper_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: paper_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/paper_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: paper_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/paper_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: paper_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/breath_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: breath_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/monster_20.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: monster_20"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_02"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_09.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_09"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_10.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_10"
+      },
+      {
+        "file": "subs/ghost-breath/ghostbreath.flac",
+        "author": "qubodup",
+        "url": "https://opengameart.org/content/ghost-breath",
+        "title": "Ghost breath: ghostbreath"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing3"
+      }
+    ]
+  },
+  "sfx/film_descent_1": {
+    "file": "mix/film_descent_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_descent_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/cloth1.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: cloth1",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/cloth2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: cloth2",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/cloth3.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: cloth3",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/cloth4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: cloth4",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_004",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/roar_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: roar_06"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_05.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_05"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_06"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing2.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing2"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/sword-unsheathe3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: sword-unsheathe3"
+      }
+    ]
+  },
+  "sfx/film_devour_1": {
+    "file": "mix/film_devour_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_devour_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserDown2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserDown2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactSoft_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactSoft_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_004",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLow_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineLow_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/creature_roar_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: creature_roar_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_01"
+      }
+    ]
+  },
+  "sfx/film_foxfire_1": {
+    "file": "mix/film_foxfire_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_foxfire_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/laser2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: laser2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/laser3.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: laser3",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/laser5.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: laser5",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/zapThreeToneDown.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: zapThreeToneDown",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactWood_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactWood_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactWood_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactWood_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactWood_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactWood_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactWood_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactWood_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactWood_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactWood_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/impactMetal_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: impactMetal_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_07.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_07"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_thunder_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_thunder_01"
+      },
+      {
+        "file": "rubberduck/sfx_loops/rain.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/30-cc0-sfx-loops",
+        "title": "30 CC0 SFX loops: rain"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/loop_rain.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: loop_rain"
+      }
+    ]
+  },
+  "sfx/film_getsuga_1": {
+    "file": "mix/film_getsuga_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_getsuga_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLarge_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineLarge_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_falling_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_falling_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_04"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_sheet_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_sheet_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/blade_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: blade_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/creature_roar_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: creature_roar_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_04"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_thunder_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_thunder_01"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing2.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing2"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing3"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/sword-unsheathe.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: sword-unsheathe"
+      }
+    ]
+  },
+  "sfx/film_grace_1": {
+    "file": "mix/film_grace_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); JaggedStone",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_grace_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/laser4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: laser4",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserUp2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserUp2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/zapTwoTone.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: zapTwoTone",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactSoft_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactSoft_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/forceField_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: forceField_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_3.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_3"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_5.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_5"
+      }
+    ]
+  },
+  "sfx/film_halo_1": {
+    "file": "mix/film_halo_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_halo_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserUp2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserUp2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/metalLatch.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: metalLatch",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/forceField_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: forceField_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/gong_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: gong_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_slam_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_slam_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/lock_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: lock_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/lock_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: lock_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing"
+      }
+    ]
+  },
+  "sfx/film_kamehameha_1": {
+    "file": "mix/film_kamehameha_1.wav",
+    "licence": "CC0-1.0",
+    "author": "SketchMan3; Kenney (kenney.nl); rubberduck",
+    "url": "https://opengameart.org/content/wind-whoosh-loop",
+    "title": "Premix: film_kamehameha_1",
+    "parts": [
+      {
+        "file": "ambience/wind-woosh-loop.ogg",
+        "author": "SketchMan3",
+        "url": "https://opengameart.org/content/wind-whoosh-loop",
+        "title": "wind whoosh loop"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/laserLarge_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: laserLarge_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/laserLarge_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: laserLarge_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLarge_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineLarge_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineSmall_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineSmall_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_03"
+      }
+    ]
+  },
+  "sfx/film_lotus_1": {
+    "file": "mix/film_lotus_1.wav",
+    "licence": "CC0-1.0",
+    "author": "SketchMan3; Kenney (kenney.nl); rubberduck; artisticdude",
+    "url": "https://opengameart.org/content/wind-whoosh-loop",
+    "title": "Premix: film_lotus_1",
+    "parts": [
+      {
+        "file": "ambience/wind-woosh-loop.ogg",
+        "author": "SketchMan3",
+        "url": "https://opengameart.org/content/wind-whoosh-loop",
+        "title": "wind whoosh loop"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_001",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_002",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_003",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_004",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_005.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_005",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_interface-sounds/Audio/glass_006.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "title": "Interface Sounds: glass_006",
+        "licenceFile": "KENNEY-interface-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_04"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_falling_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_falling_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_squeak_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_squeak_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_squeak_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_squeak_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/roar_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: roar_06"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_01"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_05.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_05"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_06"
+      },
+      {
+        "file": "subs/freeze-spell/freeze.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/freeze-spell-0",
+        "title": "Freeze Spell: freeze"
+      }
+    ]
+  },
+  "sfx/film_miracle_1": {
+    "file": "mix/film_miracle_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; Someoneman; JaggedStone",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_miracle_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/highDown.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: highDown",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactSoft_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactSoft_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "subs/cure-magic/Cure3.wav",
+        "author": "Someoneman",
+        "url": "https://opengameart.org/content/cure-magic",
+        "title": "Cure Magic: Cure3"
+      },
+      {
+        "file": "subs/cure-magic/Cure6.wav",
+        "author": "Someoneman",
+        "url": "https://opengameart.org/content/cure-magic",
+        "title": "Cure Magic: Cure6"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_1_0.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_1_0"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_4.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_4"
+      }
+    ]
+  },
+  "sfx/film_rift_1": {
+    "file": "mix/film_rift_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_rift_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserDown3.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserDown3",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserUp4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserUp4",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/doorClose_4.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: doorClose_4",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/computerNoise_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: computerNoise_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/forceField_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: forceField_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/forceField_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: forceField_004",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/slam_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: slam_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_sheet_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_sheet_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_slam_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_slam_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_04"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_air_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_air_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_04"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_05.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_05"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_06"
+      }
+    ]
+  },
+  "sfx/film_soulchain_1": {
+    "file": "mix/film_soulchain_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; qubodup; JaggedStone; artisticdude",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_soulchain_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/phaserDown2.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: phaserDown2",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactBell_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/chain_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: chain_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/lock_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: lock_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_loop_water_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_loop_water_01"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/loop_water_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: loop_water_02"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_01"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_04"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_07.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_07"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/splash_13.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: splash_13"
+      },
+      {
+        "file": "subs/ghost-breath/ghostbreath.flac",
+        "author": "qubodup",
+        "url": "https://opengameart.org/content/ghost-breath",
+        "title": "Ghost breath: ghostbreath"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_6_0.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_6_0"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing"
+      }
+    ]
+  },
+  "sfx/film_sunbreaker_1": {
+    "file": "mix/film_sunbreaker_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck; JaggedStone; artisticdude",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_sunbreaker_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPunch_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPunch_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_03"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/wood_cracking_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: wood_cracking_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_04"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_07.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_07"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-SFX/troll_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creature-sfx",
+        "title": "80 CC0 creature SFX: troll_03"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/grunt_09.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: grunt_09"
+      },
+      {
+        "file": "rubberduck/80-CC0-creature-sfx-2/roar_04.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+        "title": "80 CC0 creature SFX #2: roar_04"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_02"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_05.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_05"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_06"
+      },
+      {
+        "file": "subs/magic-spell-sfx/magical_7_0.ogg",
+        "author": "JaggedStone",
+        "url": "https://opengameart.org/content/magic-spell-sfx",
+        "title": "Magic Spell SFX: magical_7_0"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing"
+      },
+      {
+        "file": "subs/rpg-sound-pack/pack/battle/swing3.wav",
+        "author": "artisticdude",
+        "url": "https://opengameart.org/content/rpg-sound-pack",
+        "title": "RPG Sound Pack: swing3"
+      }
+    ]
+  },
+  "sfx/film_thermal_1": {
+    "file": "mix/film_thermal_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "title": "Premix: film_thermal_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactGlass_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactGlass_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMining_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMining_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/laserLarge_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: laserLarge_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: lowFrequency_explosion_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/thrusterFire_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: thrusterFire_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_06.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_06"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/spell_fire_07.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: spell_fire_07"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_glass_05.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_glass_05"
+      }
+    ]
+  },
+  "sfx/film_volley_1": {
+    "file": "mix/film_volley_1.wav",
+    "licence": "CC0-1.0",
+    "author": "Kenney (kenney.nl); rubberduck",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "title": "Premix: film_volley_1",
+    "parts": [
+      {
+        "file": "kenney/kenney_digital-audio/Audio/twoTone1.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "title": "Digital Audio: twoTone1",
+        "licenceFile": "KENNEY-digital-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactMetal_light_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactMetal_light_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_000",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_001",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_002",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_003",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_impact-sounds/Audio/impactPlate_heavy_004.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "title": "Impact Sounds: impactPlate_heavy_004",
+        "licenceFile": "KENNEY-impact-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_rpg-audio/Audio/metalLatch.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "title": "RPG Audio: metalLatch",
+        "licenceFile": "KENNEY-rpg-audio-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/engineCircular_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: engineCircular_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_000.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_000",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_001",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: explosionCrunch_003",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "kenney/kenney_sci-fi-sounds/Audio/spaceEngineLow_002.ogg",
+        "author": "Kenney (kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "title": "Sci-fi Sounds: spaceEngineLow_002",
+        "licenceFile": "KENNEY-sci-fi-sounds-License.txt"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/metal_08.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: metal_08"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/shot_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: shot_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-SFX/shot_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx",
+        "title": "100 CC0 SFX: shot_02"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_close_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_close_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_falling_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_falling_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_hit_01"
+      },
+      {
+        "file": "rubberduck/100-CC0-wood-metal-SFX/metal_open_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+        "title": "100 CC0 metal and wood SFX: metal_open_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_01"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_02.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_02"
+      },
+      {
+        "file": "rubberduck/80-CC0-RPG-SFX/stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/node/86018",
+        "title": "80 CC0 RPG SFX: stones_03"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_stones_01.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_stones_01"
+      },
+      {
+        "file": "rubberduck/sfx_100_v2/sfx100v2_stones_03.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/100-cc0-sfx-2",
+        "title": "100 CC0 SFX #2: sfx100v2_stones_03"
+      },
+      {
+        "file": "rubberduck/sfx_loops/rain.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/30-cc0-sfx-loops",
+        "title": "30 CC0 SFX loops: rain"
+      },
+      {
+        "file": "rubberduck/water-splash-slime-sfx/loop_rain.ogg",
+        "author": "rubberduck",
+        "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+        "title": "40 CC0 water / splash / slime SFX: loop_rain"
       }
     ]
   },

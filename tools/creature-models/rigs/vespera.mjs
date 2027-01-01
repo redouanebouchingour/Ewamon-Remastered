@@ -3,12 +3,13 @@
 //
 // Each floating arm is three joints: halo<U|L><L|R> (off the root, in the creature's axes, so an offset moves it), its
 // hand turning about the forearm inside the ring (rz), and the fingers (claw, rx > 0 curls them). Ears, the fins under
-// them, the sigil on the brow (sigil) and the diamond (core) have joints of their own.
+// them, the sigil on the brow (sigil) and the diamond (core) have joints of their own. `signature` is the body of its film.
 import { J, TAIL_JOINTS, armFrame } from '../sculpt/vespera.mjs';
 import { K, TAU, both, merge, mirror, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { euler } from './lib/limbs.mjs';
 import { eyeSlits } from './lib/pose.mjs';
+import { KEYS, TT, atHome, strainOf, swell, trailing } from './lib/signature.mjs';
 
 const SIDES = ['L', 'R'];
 const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
@@ -238,4 +239,51 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+// ---- the signature: Fourfold Halo -------------------------------------------------------------------------------------
+
+/** The four hands as a clock face round its middle: where each stands at rest (angle, radius) and where it locks. */
+const DIAL = { mid: [0, -1.2, 22.7], r: 18, slot: { UL: 45, LL: -45, UR: 135, LR: 225 } };
+const D2R = Math.PI / 180;
+/** When each hand strikes (seconds): the four hits of the move, 220 ms apart. The last one is all four closing at once. */
+const BLOWS = { UL: 2.1, LR: 2.32, UR: 2.54, LL: 2.76 };
+/**
+ * Fourfold Halo, the film (3.6 s): it bows its head and shuts its eyes; the eye on its brow opens; it draws its legs up and rises while the
+ * four hands turn once round it like the hands of a clock, and lock in a perfect cross. Nothing moves. At 1.60 all four are flung open at
+ * the foe, then each hand strikes in its turn, and the last blow is all of them closing.
+ */
+clips.signature = {
+  seconds: TT, at: [...KEYS, 2.07, 2.1, 2.29, 2.32, 2.51, 2.54, 2.73, 2.76],
+  pose: (t) => {
+    const u = t / TT; const bow = swell(t, 0.02, 0.2, 0.26, 0.52); const rise = swell(t, 0.4, 1.05, 2.86, 3.4); const third = swell(t, 0.26, 0.4, 2.9, 3.3);
+    const lock = swell(t, 0.42, 1.38, 1.585, 1.66); const strain = swell(t, 1.0, 1.2, 1.36, 1.42); const fling = swell(t, 1.585, 1.64, 1.84, 2.02); const close = swell(t, 2.68, 2.76, 2.96, 3.24);
+    const sit = swell(t, 0.42, 0.95, 1.585, 1.8); const q = strain * strainOf(t); const w = strain * strainOf(t, 2); const turnBy = 360 * smooth((t - 0.44) / 0.92);
+    const spring = Math.exp(-Math.max(0, t - 1.36) * 16) * Math.sin(Math.max(0, t - 1.36) * 60) * (t > 1.36 ? 1 : 0);   // the last tick of the clock
+    const hands = {}; let jolt = 0; let side = 0;
+    for (const k of Object.keys(DIAL.slot)) {
+      const s = k[1]; const m = s === 'L' ? 1 : -1; const c = J[`halo${k[0]}`][s]; const up = k[0] === 'U' ? 1 : -1;
+      const a0 = Math.atan2(c[2] - DIAL.mid[2], c[0] - DIAL.mid[0]) / D2R; const r0 = Math.hypot(c[0] - DIAL.mid[0], c[2] - DIAL.mid[2]);
+      let own = DIAL.slot[k] - a0; own = ((own + 540) % 360) - 180;
+      const a = (a0 + own * lock + turnBy + 3 * spring) * D2R; const r = r0 + (DIAL.r - r0) * lock;
+      const p = [DIAL.mid[0] + r * Math.cos(a) - c[0], -1.4 * lock, DIAL.mid[2] + r * Math.sin(a) - c[2]];
+      const hitAt = BLOWS[k]; const cock = swell(t, hitAt - 0.26, hitAt - 0.09, hitAt - 0.07, hitAt - 0.01); const blow = swell(t, hitAt - 0.07, hitAt, hitAt + 0.06, hitAt + 0.3);
+      jolt += blow; side += blow * m;
+      const push = 9 * fling - 3.4 * cock + 13 * blow + 9 * close;
+      hands[`halo${k}`] = { p: [p[0] - m * (3 * fling + 5 * blow + 7.5 * close) + 0.12 * q, p[1] - push, p[2] - up * (1.4 * blow + 3.6 * close) + 0.12 * w], r: [0, -(own * lock + turnBy), m * (-46 * fling + 16 * cock - 62 * blow - 72 * close)], s: 1 + 0.12 * lock + 0.16 * blow };
+      hands[`hand${k}`] = { r: [0, 0, m * (24 * lock + 30 * cock - 34 * blow)] };
+      hands[`claw${k}`] = { r: [6 + 30 * bow - 14 * lock - 12 * fling + 52 * cock + 44 * blow + 34 * close + 2 * q, 0, 0] };
+    }
+    return {
+      ...lift(-0.5 * side, 1.4 * rise - 2.2 * fling - 0.8 * jolt, 6.4 * rise - 0.8 * bow + 0.2 * osc(u, 3) * rise, [-3 * rise + 6 * fling + 2.4 * jolt, 0, 2.6 * side]),
+      body: { r: [3 * bow - 2 * rise + 1.6 * jolt, 0, 1.6 * side] }, chest: { r: [7 * bow - 6 * rise + 6 * fling + 3 * jolt + 0.4 * q, 0, 3.4 * side + 0.4 * w] },
+      head: { r: [19 * bow - 5 * rise * (1 - fling) + 0.6 * w - 3 * jolt, 0, -3 * side + 0.5 * q] },
+      ...eyes(0.06 + Math.max(1.05 * swell(t, 0.02, 0.16, 1.585, 1.62), 0.3 * swell(t, 1.62, 1.7, 2.8, 3.1))), ...ears(12 * bow - 8 * rise + 14 * fling, 4 * rise),
+      ...merge(legs(u, { g: 0.8, c: 2, tuck: 0.4 * bow, back: 9 * fling }), both('leg', { r: [-58 * sit, 0, 30 * sit] }), both('shin', { r: [84 * sit, 0, 0] }), both('foot', { r: [16 * sit, 0, 0] })), ...swish(u, { g: 1.3, c: 3, lift: 6 * rise }), ...hands,
+      ...glow(0.5 * third + 0.35 * swell(t, 0.28, 0.38, 0.44, 0.7) + 0.06 * q, 0.3 * rise + 0.35 * fling + 0.2 * jolt),
+    };
+  },
+};
+
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+export default atHome(trailing(def, [
+  [tails, { k: 80, c: 13, most: 13 }],
+], { wind: (t) => [0, 40 * swell(t, 1.6, 1.68, 1.9, 2.3), 60 * swell(t, 0.5, 1.0, 1.3, 1.4)] }));

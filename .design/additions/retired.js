@@ -13,7 +13,9 @@
 
 const EWAMON_RETIRED = {
   species: ["galaxion", "glacinid"],
-  moves: ["Cosmic Pyre"],
+  // Bankai Sever went on 2027-01-01, when Bankaiser was drawn anew: Getsuga (moves.js) has its place and its numbers. The
+  // persist migration `0049_getsuga.sql` renames it in every save.
+  moves: ["Cosmic Pyre", "Bankai Sever"],
   // The legacy `world.js` league teams the sprite planner reads still name a retired species: it reads the species
   // that took the slot in content `data/league.ts` instead. Stellaria keeps Warden Aurelia's slot now that Voltaura is back.
   teamReplacements: { galaxion: "hollowolf", voltaura: "stellaria", glacinid: "blizzraak" },

@@ -1,13 +1,13 @@
 /** The effect layer of each signature cinematic (signatures.ts `fx`). */
 import type { ReactElement } from 'react';
 import type { SignatureFx } from '../signatures';
-import { BankaiFx } from './Bankai';
 import { ChainsFx } from './Chains';
 import { ConvergenceFx } from './Convergence';
 import { CrescentFx } from './Crescent';
 import { DescentFx } from './Descent';
 import { DevourFx } from './Devour';
 import { FoxfireFx } from './Foxfire';
+import { GetsugaFx } from './Getsuga';
 import { GraceFx } from './Grace';
 import { HaloFx } from './Halo';
 import { KamehamehaFx } from './Kamehameha';
@@ -31,7 +31,7 @@ export const SIG_FX: Readonly<Record<SignatureFx, (p: FxProps) => ReactElement>>
   kamehameha: KamehamehaFx,
   miracle: MiracleFx,
   devour: DevourFx,
-  bankai: BankaiFx,
+  getsuga: GetsugaFx,
   rift: RiftFx,
   soulchain: SoulchainFx,
   lotus: LotusFx,

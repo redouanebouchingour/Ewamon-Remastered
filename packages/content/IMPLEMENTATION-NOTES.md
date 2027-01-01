@@ -544,7 +544,7 @@ no such field) — a CHANGELOG entry is owed when the spec is next amended.
 
 - **Every legendary / mythical owns one signature move** (the client plays its cinematic, `battle/signatures.ts`):
   galaxion Cosmic Pyre, voltaura Sparking Grace, sunjaw Sunbreaker Barrage, raikitsune Foxfire Voltage, zenryu
-  Kamehameha, lumyth Cosmic Miracle, noxmyth Stellar Devour, bankaiser Bankai Sever, voidraxis Rift Collapse, and the
+  Kamehameha, lumyth Cosmic Miracle, noxmyth Stellar Devour, bankaiser Bankai Sever (Getsuga since 2027-01-01, `retired.js`), voidraxis Rift Collapse, and the
   new **Aurora Requiem** for glacinid (Ice 130, 90 %, 5 PP, freeze 10 % — `.design/additions/moves.js`; 196 moves).
   No other species learns one: hollowolf drops Rift Collapse (its learnset ends with Eclipse Void, now L39; Brain Pulse
   18, Future Sight 27), ironcarab's L39 Bankai Sever becomes Six-Blade Storm. The client's `signatures.test.tsx`

@@ -15,7 +15,7 @@ import type { CinematicCue, CinematicPoint } from './cinematic';
 import s from './SignatureCinematic.module.css';
 import { SIG_FX } from './sigfx';
 import type { FxKit } from './sigfx/kit';
-import { impactAt, signatureOf, skipMs } from './signatures';
+import { impactAt, signatureOf, skipMs, totalOf } from './signatures';
 import type { SignatureCinematic as Sig } from './signatures';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -42,8 +42,8 @@ export function cinematicVars(cue: CinematicCue, sig: Sig, vw: number, vh: numbe
     '--skip': `${skipMs(sig, cue.mode)}ms`,
     '--gx': `${sig.glint[0]}%`,
     '--gy': `${sig.glint[1]}%`,
-    '--impact': `${impactAt(sig)}ms`,
-    '--total': `${sig.totalMs}ms`,
+    '--impact': `${impactAt(sig, cue.mode)}ms`,
+    '--total': `${totalOf(sig, cue.mode)}ms`,
     '--accent': sig.palette.accent,
     '--deep': sig.palette.deep,
     '--hot': sig.palette.hot,
@@ -58,7 +58,7 @@ export function SignatureCinematic() {
   const sig = cue === null ? undefined : signatureOf(cue.move);
   // a cue's clock starts when it is shown: `aim` updates (same id) keep it running
   const cueId = cue?.id ?? null;
-  const lifeMs = cue === null || sig === undefined ? 0 : sig.totalMs - skipMs(sig, cue.mode);
+  const lifeMs = cue === null || sig === undefined ? 0 : totalOf(sig, cue.mode) - skipMs(sig, cue.mode);
   const clock = cue?.clock;
   const rootRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -96,13 +96,15 @@ export function SignatureCinematic() {
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
   const classes = cue.reduced ? `${s.root} ${s.reduced}` : s.root;
   const Fx = SIG_FX[sig.fx];
+  // a film brings its own light
+  const staged = cue.mode === 'film' && cue.fx3d === true;
   return (
     <div key={cue.id} ref={rootRef} className={classes} style={cssVars(cinematicVars(cue, sig, vw, vh))} data-testid="signaturecinematic" data-move={cue.move} data-mode={cue.mode} aria-hidden="true">
       {/* a 3D effect: the world dims itself round the arena (render stage/signature.ts), the overlay keeps its band */}
       {cue.fx3d !== true && <div className={s.dim} />}
-      <div className={s.tint} />
+      {!staged && <div className={s.tint} />}
       {!cue.reduced && cue.fx3d !== true && <Fx k={KIT} />}
-      {cue.mode === 'full' && (
+      {cue.mode !== 'short' && (
         <div className={s.cutin}>
           <div className={s.band}>
             <div className={s.speed} />
@@ -127,7 +129,7 @@ export function SignatureCinematic() {
       )}
       <div className={`${s.bar} ${s.top}`} />
       <div className={`${s.bar} ${s.bot}`} />
-      {!cue.reduced && <div className={s.flash} data-flash />}
+      {!cue.reduced && !staged && <div className={s.flash} data-flash />}
     </div>
   );
 }

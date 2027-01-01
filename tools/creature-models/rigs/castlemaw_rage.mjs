@@ -41,6 +41,9 @@ const { arm, arms } = armPoser(J, {
   guardUp: [[0.42, -0.95, 0.05], [-0.42, -0.5, 0.85]],
   limp: [[0.62, -0.62, -0.5], [0.2, -1, -0.12]],   // the guns laid down before it, claws on the ground
   hunch: [[0.72, -0.35, -0.62], [-0.1, -0.85, -0.55]],
+  hoist: [[0.72, -0.62, 0.28], [0.12, -0.42, 0.95]],      // the film: both guns up beside its head
+  level: [[0.58, -0.8, -0.14], [-0.02, -1, 0.0]],        // and down on the line, elbows locked
+  thrown: [[0.72, -0.3, 0.34], [0.2, -0.86, 0.72]],       // kicked up by the last round
 });
 const along = Object.fromEntries(SIDES.map((s) => [s, unit(sub(J.wrist[s], J.elbow[s]))]));
 /** The shot: the barrel jumps back `k` in its seat, the flame bursts to `flash` times its size. At rest it only licks. */
@@ -221,4 +224,54 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips });
+// ---- the film's clip ------------------------------------------------------------------------------------------------
+
+/** Rises to 1 over [a, b] and falls over [c, d] (seconds). */
+const swell = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+/** Its first and last moment are the idle's own, joint by joint, so the film goes in and out without a jump. */
+function atRest(clip, idle) {
+  const T = clip.seconds; let home = null; const v3 = (s) => (Array.isArray(s) ? s : [s, s, s]);
+  const mix = (a, b, k, d) => v3(a ?? d).map((v, i) => v + (v3(b ?? d)[i] - v) * k);
+  return { ...clip, pose: (t, u) => {
+    home ??= idle.pose(0, 0); const k = Math.max(1 - smooth(t / 0.14), smooth((t - T + 0.3) / 0.28)); const p = clip.pose(t, u);
+    if (k <= 0) return p;
+    return Object.fromEntries(Object.keys({ ...home, ...p }).map((j) => { const a = p[j] ?? {}; const b = home[j] ?? {}; return [j, { r: mix(a.r, b.r, k, 0), ...(a.p || b.p ? { p: mix(a.p, b.p, k, 0) } : {}), ...(a.s !== undefined || b.s !== undefined ? { s: mix(a.s, b.s, k, 1) } : {}) }]; }));
+  } };
+}
+
+/** When the barrels fire (s): ten rounds each in turn, then both at once: the heavy one. */
+const SALVO = { L: [1.6, 1.665, 1.73, 1.795, 1.86, 1.925], R: [1.632, 1.697, 1.762, 1.827, 1.892] }; const HEAVY = 1.99;
+const kick = (t, at, fall) => at.reduce((a, b) => a + (t < b ? 0 : t < b + 0.012 ? (t - b) / 0.012 : Math.max(0, 1 - (t - b - 0.012) / fall)), 0);
+const signature = {
+  seconds: 3.6, at: [...SALVO.L, ...SALVO.R, HEAVY].map((b) => b + 0.012),
+  pose: (t) => {
+    const T = 3.6; const u = t / T; const k = (list) => list.map(([a, n]) => [a / T, n]);
+    const snarl = swell(t, 0.02, 0.16, 0.3, 0.42); const lift = swell(t, 0.34, 0.54, 0.58, 0.7); const lock = swell(t, 0.62, 0.7, 2.0, 2.06); const slam = win(t, 0.69, 0.86, 0.03); const clickL = win(t, 0.8, 0.92, 0.02); const clickR = win(t, 0.9, 1.02, 0.02);
+    const charge = smooth((t - 0.95) / 0.42) * (1 - smooth((t - 1.4) / 0.06)); const still = swell(t, 1.42, 1.46, 1.58, 1.6); const fire = swell(t, 1.595, 1.63, 1.94, 1.97); const heavy = kick(t, [HEAVY], 0.9); const thrown = swell(t, 1.985, 2.04, 2.2, 2.6);
+    const roar = swell(t, 2.3, 2.46, 2.86, 3.1); const q = (0.35 + charge + 0.5 * roar) * (1 - still) * swell(t, 0.05, 0.2, 3.0, 3.3) * (0.6 * Math.sin(t * TAU * 16) + 0.4 * Math.sin(t * TAU * 25 + 0.7)); const rattle = fire * Math.sin(t * TAU * 15.4);
+    const kL = kick(t, SALVO.L, 0.05); const kR = kick(t, SALVO.R, 0.05); const big = kick(t, [HEAVY], 0.35); const out = lock * 0.75;
+    const step = swell(t, 1.99, 2.08, 2.6, 3.0); const wide = swell(t, 0.36, 0.68, 2.6, 3.05);
+    const keys = [[0, 'guard'], [0.16, 'hunch'], [0.32, 'hunch'], [0.54, 'hoist'], [0.59, 'hoist'], [0.7, 'level'], [1.98, 'level'], [2.05, 'thrown'], [2.2, 'thrown'], [2.5, 'flung'], [2.84, 'flung'], [3.25, 'guard']];
+    return merge(
+      stance(
+        [0.12 * q + 0.2 * rattle, -0.4 * lock + 1.0 * fire + 3.4 * thrown, -0.5 - 1.0 * snarl + 0.5 * lift - 2.0 * lock - 0.9 * slam - 0.5 * still - 1.2 * thrown],
+        [3 * lock - 3 * fire - 6 * thrown, 0, 0.5 * rattle],
+        { L: { p: [1.5 * wide, -1.8 * wide + 1.2 * step, 0], r: [0, 0, 7 * wide] }, R: { p: [-1.5 * wide, 1.4 * wide + 2.6 * step, 1.2 * win(t, 1.99, 2.12, 0.05)], r: [0, 0, -8 * wide] } },
+      ),
+      heavy2(t, { fire, thrown, lock, roar, charge }),
+      gun('L', u, 33, { k: kL + big - out - 0.4 * clickL, flash: (1 + 0.7 * charge) * (1 - 0.75 * still) + 1.5 * kL + 2.6 * big }), gun('R', u, 33, { k: kR + big - out - 0.4 * clickR, flash: (1 + 0.7 * charge) * (1 - 0.75 * still) + 1.5 * kR + 2.6 * big }),
+      {
+        body: { r: [6 * snarl - 4 * lift + 5 * lock + 3 * slam - 3 * fire - 8 * heavy + 4 * roar * 0, 0, 1.4 * rattle + 0.5 * q] },
+        chest: { r: [8 * snarl - 9 * lift + 6 * lock + 4 * slam - 3 * fire - 11 * heavy - 9 * roar, 0, 3 * (clickL - clickR) + 2.4 * rattle + 0.8 * q], s: [1 + 0.03 * roar, 1 + 0.05 * roar, 1] },
+        head: { r: [4 * snarl - 8 * lift - 6 * lock + 6 * still - 7 * fire - 5 * heavy - 13 * roar, 5 * snarl * Math.sin(t * 9), 5 * (clickL - clickR) + 1.6 * rattle + 1.6 * q] },
+        jaw: { r: [GAPE - 13 * snarl + 8 * lift - 12 * lock * (1 - fire) - 6 * still + 8 * fire + 14 * heavy + 14 * roar + 2 * q, 0, 0] }, ...eyes(0.05 + 0.4 * snarl + 0.35 * lock * (1 - fire) + 0.25 * still),
+        ...arms(u, k(keys), [0.02 * q, 0, 0.03 * q + 0.1 * slam * -1]),
+      },
+      { armL: { r: [-4 * kL, 0, 0] }, armR: { r: [-4 * kR, 0, 0] } },
+    );
+  },
+};
+/** The cloak and the red smoke in the film: laid flat by the salvo, thrown up by the last round. */
+function heavy2(t, { fire, thrown, lock, roar, charge }) { return heavy(t / 3.6, { g: 1.2 + 1.5 * fire + thrown, cycles: 6, back: 3 * lock + 9 * fire - 6 * thrown, up: 3 * charge + 6 * fire + 9 * thrown + 5 * roar, ear: 0.4 + 0.6 * lock, fury: 1 + 0.5 * charge + 0.6 * roar + 0.4 * fire }); }
+
+export default rigDef({ joints, clips: { ...clips, signature: atRest(signature, clips.idle) } });
