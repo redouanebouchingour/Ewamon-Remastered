@@ -5,7 +5,7 @@ import { ARRIVAL_KEEP_DAYS, runTokenPurge } from '../src/jobs/tokenPurge';
 import { dailyLogin } from '../src/liveops/login';
 import { silentLogger } from '../src/log';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
-import { api, content, enter, ofType, rawQuery, register, startServer, uniqueName, waitFor } from './helpers';
+import { api, content, enter, ofType, rawQuery, register, sleep, startServer, uniqueName, waitFor } from './helpers';
 import type { TestServer } from './helpers';
 
 let s: TestServer;
@@ -72,6 +72,7 @@ describe('arrivals', () => {
       for (let turn = 1; turn <= 20 && ofType(j.msgs, 'battleEnd').length < fight; turn++) {
         j.room.send('battleAction', { battleId: bs.battleId, turn, action: { kind: 'move', move: strongest } });
         await waitFor(() => ofType(j.msgs, 'battleEvents').length >= told + turn || ofType(j.msgs, 'battleEnd').length >= fight, 5000);
+        await sleep(270); // battleAction: four a second, over both fights
       }
       await waitFor(() => ofType(j.msgs, 'battleEnd').length === fight, 5000);
       expect(await battled()).toBe(before + 1);

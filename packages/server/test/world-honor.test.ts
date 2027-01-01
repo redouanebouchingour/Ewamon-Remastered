@@ -12,7 +12,7 @@ import { SHADOW_CHECK_MS } from '../src/rooms/ZoneRoom';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { rollWild, slotEligible } from '../src/rooms/spawnDirector';
 import type { SpawnRecord } from '../src/rooms/spawnDirector';
-import { api, content, enter, ofType, rawQuery, register, startServer, waitFor } from './helpers';
+import { api, content, enter, ofType, rawQuery, register, sleep, startServer, waitFor } from './helpers';
 import type { Joined, TestServer } from './helpers';
 
 describe('Dark slots in a shadowed zone (pure)', () => {
@@ -81,6 +81,7 @@ describe('honor shapes the world (server)', () => {
     for (let turn = 1; turn <= 20 && ofType(j.msgs, 'battleEnd').length === 0; turn++) {
       j.room.send('battleAction', { battleId: bs.battleId, turn, action: { kind: 'move', move: strongest } });
       await waitFor(() => ofType(j.msgs, 'battleEvents').length >= turn || ofType(j.msgs, 'battleEnd').length > 0, 5000);
+      await sleep(270); // battleAction: four a second
     }
     expect(ofType(j.msgs, 'battleEnd')[0]!.outcome).toEqual({ winner: 0 });
     const after = await tally('mirevale');
