@@ -15,7 +15,7 @@ This file is the single entry point for whoever continues the build. Read it, th
 - Seen in the real client: Getsuga (wild and against the rival) and Fourfold Halo, first use the film, second the move; about 60 pictures a second on the Mac. The other fifteen were seen in the sandbox only, with a 3D foe.
 - Not done: nobody has listened to the new sounds yet (`sig_getsuga`, `film_*`); a phone and the Intel laptop (Halo's building, Devour's black hole and Foxfire's floor are the heavy ones); a film in doubles; the story walk; old replays with Bankai Sever no longer play.
 
-## Who comes from where (2027-01-01)
+## Who comes from where (2027-01-01, released as v0.8.37)
 
 - `/admin?tab=arrivals` (Visitors): visits, sign-ups, first battles, back the next day and a week later, per platform. SPEC §20.9.18, §30.6.9, migration 0050. Links for the posts and profiles: `ewamon.com/?from=tt` (ig, yt, fb, rd, dc, x, bs, cr).
 - Totals only. Where one player came from is kept for two weeks, to count the steps, and the privacy page says so.
