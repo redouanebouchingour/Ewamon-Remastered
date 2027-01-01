@@ -2924,6 +2924,93 @@ def film_thermal_1(rng):  # Thermal Shock: fire and ice in turn, faster and fast
     return _film(rng, a, h, b, _room(rng, c, 1.1, -16), la=-9, lb=-5, lh=-34, low=-12)
 
 
+# Big Bang (voidraxis' Tenjin Form): one net of notes is the whole idea. Nine of them, spread over four octaves, tighten into a single one; that
+# one is all there is in the silence; and after the bang the same nine run apart again into the chord of a new sky.
+BANG_NET, BANG_GRAIN = (146.8, 220.0, 293.7, 440.0, 554.4, 740.0, 987.8, 1318.5, 1661.2), 2093.0
+
+
+def _bang_gather(rng, sec):
+    """gold threads: every note of the net bends into the grain, plucked faster and faster"""
+    y = np.zeros(_n(sec))
+    for i, f in enumerate(BANG_NET):
+        y += (0.85 ** abs(i - 4)) * _tone(sec, [(0, f), (0.3 * sec, f * 1.02), (sec, BANG_GRAIN * 2 ** (rng.uniform(-4, 4) / 1200))], ((1, 1), (2, 0.3), (3, 0.12)), 0.003, rng.uniform(5, 8))
+    y = _unit(y)
+    u, i = 0.0, 0
+    while u < sec - 0.03:
+        k = u / sec
+        _add(y, _chime(BANG_NET[(i * 4) % 9] ** (1 - k) * BANG_GRAIN ** k, 0.05 + 0.12 * (1 - k), 0.6), u, 2 - 5 * k)
+        u += 0.085 * (1 - k) + 0.022
+        i += 1
+    return y
+
+
+def _bang_open(rng, c, hit, sec, big=1.0):
+    """not a crack but an opening: a soft-edged blow on one sample, the spectrum running both ways from its middle, voices"""
+    _strike(rng, c, 3, 1500, 0.006, hit)
+    _strike(rng, c, -3, 5200, 0.003, hit)
+    _lay(c, (KX + 'impactSoft_heavy_001.ogg', hit - 0.001, 2, 0.55), (KX + 'impactPunch_heavy_000.ogg', hit, -2, 0.4), (KS + 'lowFrequency_explosion_000.ogg', hit, 0, 0.75), (KS + 'lowFrequency_explosion_001.ogg', hit, -3, 0.55))
+    _add(c, _sub(1.5 * big, 105, 29, 0.10, 0.42 * big, 2.6), hit, 1)
+    w = 0.9 * big
+    _wash(c, _bells(w, _path((0, 500), (0.10 * big, 2600), (0.35 * big, 7000), (w, 11000)), 1.0, rng), hit, 3, [(0, 1), (0.08, 0.9), (0.35 * big, 0.4), (w, 0)])
+    _wash(c, _bells(w, _path((0, 420), (0.2 * big, 150), (w, 60)), 0.9, rng), hit, 3, [(0, 1), (0.15, 0.8), (w, 0)])
+    _wash(c, _choir(sec, (220.0, 293.7, 440.0, 554.4, 740.0), 0.05, 0.7 * sec).mean(axis=0), hit + 0.01, 0, [(0, 0.5), (0.16, 1), (0.5 * sec, 0.6), (sec, 0)])
+
+
+@recipe
+def film_bigbang_1(rng):  # Big Bang: the night comes down, everything is one grain, and then there is a world
+    a, h, b, c = _tracks()
+    # an enormous body, warm: it breathes, and its eye opens
+    _wash(a, _tone(1.45, [(0, 55), (1.45, 55)], ((1, 1), (2, 0.8), (3, 0.45), (4, 0.3), (5, 0.15)), 0.004, 3.1) * (1 + 0.25 * np.sin(2 * np.pi * 2.2 * np.arange(_n(1.45)) / SR)), 0, -2, [(0, 0.55), (0.3, 1), (0.9, 0.7), (1.25, 0.05), (1.45, 0)])
+    _wash(a, _pad(rng, 1.45, (110.0, 146.8, 220.0), ((1, 1), (2, 0.3)), 5), 0, -6, [(0, 0.3), (0.35, 1), (0.95, 0.5), (1.2, 0), (1.45, 0)])
+    _add(a, _chime(BANG_GRAIN / 2, 0.3, 0.3), 0.05, -12)
+    # the plates of the night: each comes loose with a knock, grinds, and goes, higher the later it is
+    for i, u in enumerate((0.36, 0.47, 0.56, 0.64, 0.71, 0.77, 0.83)):
+        r = 0.42 + 0.06 * i
+        _lay(a, (KX + f'impactMining_00{i % 5}.ogg', u, -6, r), (KX + f'impactPlate_heavy_00{i % 5}.ogg', u, -12, 0.9 * r), (R3 + f'stones_0{1 + i % 4}.ogg', u + 0.01, -13, 0.6))
+        s = min(0.34, 1.0 - u)
+        grind = _bells(s, _path((0, 260 + 60 * i), (s, 1300 + 260 * i)), 0.7, rng) * np.clip(1 + 0.8 * _flutter(rng, _n(s), 24, 80), 0, 3)
+        _wash(a, grind, u, -7, [(0, 0.15), (0.8 * s, 1), (s, 0)])
+    for end, name, r, g in ((0.80, 'impactPlate_heavy_002.ogg', 0.5, -7), (0.90, 'impactSoft_heavy_002.ogg', 0.5, -3), (0.97, 'impactMining_001.ogg', 0.5, -2)):
+        _until(a, _filt(rec(KX + name, r), 60)[:_n(0.45)], end, g)
+    _wash(a, _bells(0.97, _path((0, 90), (0.97, 1400)), 1.1, rng), 0, -5, [(0, 0), (0.45, 0.1), (0.92, 1), (0.97, 0.2)])
+    # the net of gold threads tightens; all the rest has gone
+    _wash(a, _bang_gather(rng, 0.52), 0.93, -4, [(0, 0), (0.14, 1), (0.40, 0.7), (0.52, 0.12)])
+    # one grain
+    _wash(h, _tone(0.15, [(0, BANG_GRAIN), (0.15, BANG_GRAIN)]), 1.45)
+    _add(b, _chime(BANG_GRAIN, 0.22, 0.35), FILM_GO, -2)
+    _wash(b, _tone(0.5, [(0, 31), (0.5, 62)], ((1, 1), (2, 0.9), (3, 0.5), (4, 0.25))), FILM_GO, 0, [(0, 0), (0.25, 0.25), (0.5, 1)])
+    _wash(b, _bells(0.5, _path((0, 5200), (0.5, 3000)), 0.35, rng), FILM_GO, -15, [(0, 0), (0.5, 1)])
+    # the bang, and what it lets out goes past the ear
+    _bang_open(rng, c, FILM_HIT, 1.3)
+    past = _tv(rng.standard_normal(_n(0.75)), lambda f, t: np.maximum(_bell(f, 700 * 6 ** np.minimum(1, t / 0.28) * 0.12 ** np.clip((t - 0.28) / 0.4, 0, 1), 0.8), _bell(f, 180, 0.8) - 4))
+    _wash(c, past, FILM_HIT + 0.08, -1, [(0, 0.1), (0.26, 1), (0.5, 0.4), (0.75, 0)])
+    for i, f in enumerate(BANG_NET):  # the threads run apart again
+        _wash(c, _tone(1.35, [(0, BANG_GRAIN), (0.42, f), (1.35, f)], ((1, 1), (2, 0.25), (3, 0.1)), 0.003, 5 + 0.3 * i), FILM_HIT + 0.05, -14 - 0.8 * abs(i - 3), [(0, 0), (0.12, 1), (0.7, 0.55), (1.35, 0)])
+    # a new sky, warm; small galaxies turn up in it, each a quick wheel of notes
+    _wash(c, _pad(rng, 1.15, (73.4, 110.0, 146.8, 220.0, 277.2, 329.6, 440.0), tuple((j, j ** -1.4) for j in range(1, 6)), 7, 0.002), 2.55, -5, [(0, 0), (0.4, 1), (0.85, 0.9), (1.15, 0.2)])
+    for u, root, n, g in ((2.62, 1174.7, 6, -12), (2.84, 880.0, 7, -12), (3.03, 1480.0, 6, -14), (3.40, 1760.0, 5, -18)):
+        for i in range(n):
+            _add(c, _chime(root * (1, 1.25, 1.5, 1.875, 2, 2.5, 3)[i], 0.16, 0.3), u + 0.034 * i + 0.003 * i * i, g - 0.8 * i)
+    _lay(c, (KI + 'glass_002.ogg', 3.30, -9, 0.8), (KX + 'impactSoft_medium_001.ogg', 3.30, -12, 0.7))  # the last plate finds its place
+    return _film(rng, a, h, b, _room(rng, c, 1.4, -16, 180, 6000), la=-10, lb=-9, lh=-44, cut=0.03, dip=0.3, rise=2.0, fall=(3.42, 3.56, 0.6), air=(3, 0, 3), low=-5)
+
+
+@recipe
+def sig_big_bang_1(rng):  # the move itself: light runs in until 0.46, one thin tone, the grain crosses from 0.58, the bang 0.94
+    a, h, b, c = _tracks(2.1)
+    _wash(a, _bang_gather(rng, 0.46), 0, -2, [(0, 0.35), (0.12, 1), (0.36, 0.8), (0.46, 0.1)])
+    _wash(a, _bells(0.46, _path((0, 500), (0.46, 7000)), 0.9, rng), 0, -4, [(0, 0.3), (0.3, 1), (0.46, 0.05)])
+    _wash(a, _tone(0.46, [(0, 55), (0.46, 110)], ((1, 1), (2, 0.7), (3, 0.4))), 0, -7, [(0, 0.8), (0.25, 1), (0.42, 0)])
+    _until(a, _filt(rec(KX + 'impactSoft_heavy_002.ogg', 0.6), 60)[:_n(0.35)], 0.40, -7)
+    _wash(h, _tone(0.12, [(0, BANG_GRAIN), (0.12, BANG_GRAIN)]), 0.46)
+    _add(b, _chime(BANG_GRAIN, 0.12, 0.35), 0.58, -4)
+    _wash(b, _tone(0.36, [(0, BANG_GRAIN), (0.36, 2 * BANG_GRAIN)]), 0.58, -10, [(0, 0.6), (0.36, 1)])
+    _wash(b, _tone(0.36, [(0, 34), (0.36, 64)], ((1, 1), (2, 0.9), (3, 0.5))), 0.58, -2, [(0, 0), (0.36, 1)])
+    _bang_open(rng, c, 0.94, 0.9, 0.75)
+    _shards(rng, c, 1.10, 0.75, 15, 1400, 4600, -10, -9)  # young stars, one after another, out
+    return _film(rng, a, h, b, _room(rng, c, 1.0, -17, 180, 6000), la=-9, lb=-9, lh=-36, cut=0.02, rise=2.0, fall=(1.5, 1.85, 0.45), air=(2, 0, 3), low=-5, clock=(0.46, 0.58, 0.94))
+
+
 def main():
     global _cur
     names = sys.argv[1:] or sorted(RECIPES)

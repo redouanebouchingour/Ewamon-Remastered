@@ -88,7 +88,7 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
 
   it('every legendary, mythical and battle form (the 28 once animated sprites included) is a still card, front and back', () => {
     const forms = Object.keys(m.sprites).filter((id) => /_(majin|tenjin)$/.test(id));
-    expect(forms.length).toBe(22);
+    expect(forms.length).toBe(23);
     const ids = [...LEGENDARY_IDS, ...MYTHICAL_IDS, ...forms];
     expect(ids).toContain('zenryu');
     expect(ids).toContain('zenryu_majin');

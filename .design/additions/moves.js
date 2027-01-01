@@ -48,6 +48,10 @@ const EWAMON_MOVE_ADDITIONS = {
   // its numbers: the power of the blade itself, thrown in one cut as a black crescent. It leaves the sword, so it makes
   // no contact. Learned by bankaiser only.
   "Getsuga": { power: 125, type: "Steel", pp: 5, effect: "crit", accuracy: 95, contact: false },
+  // voidraxis' Tenjin Form signature move: in Tenjin Form, Rift Collapse becomes this. All light goes into one point between
+  // its claws, and then the point goes off. No chance effect; it ignores the target's raised Defense (`pierceDef`).
+  // Learned by no species; the replaced slot pays the PP.
+  "Big Bang": { power: 150, type: "Cosmic", pp: 5, effect: null, accuracy: 90, contact: false, pierceDef: true },
 };
 
 module.exports = { EWAMON_MOVE_ADDITIONS };

@@ -1,6 +1,7 @@
 /** Every signature move's film (films/film.ts), by the client's `SignatureFx` id. One that is missing here never plays: the move is its ordinary self. */
 import type { CinemaDeps, CinemaSet, Grade } from '../cinema.js';
 import type { Film } from './film.js';
+import { BigBangFilm } from './bigbang.js';
 import { ChainbreakerFilm } from './chains.js';
 import { ConvergenceFilm } from './convergence.js';
 import { HollowCrescentFilm } from './crescent.js';
@@ -22,6 +23,7 @@ import { VendettaVolleyFilm } from './volley.js';
 export type FilmMaker = (d: CinemaDeps, grade: Grade, set: CinemaSet) => Film;
 
 export const FILMS: Readonly<Record<string, FilmMaker>> = {
+  bigbang: (d, g, s) => new BigBangFilm(d, g, s),
   chains: (d, g, s) => new ChainbreakerFilm(d, g, s),
   convergence: (d, g, s) => new ConvergenceFilm(d, g, s),
   crescent: (d, g, s) => new HollowCrescentFilm(d, g, s),

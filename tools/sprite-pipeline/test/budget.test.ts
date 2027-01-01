@@ -25,11 +25,11 @@ const REPORT_PATH = path.join(REAL_QA_DIR, 'qa-report.json');
 // + their battle forms under `<species>_<form>` (hollowmane_rage, castlemaw_rage, badlander_majin, lawlander_tenjin, hyoryu_majin, kykaiser_tenjin, raikoni_majin, calligrave_majin,
 // kelvyre_majin, kelvyre_tenjin;
 // ravatar_water, ravatar_earth, ravatar_fire, ravatar_air, ravatar_avatar)
-// + the legacy species' battle forms from .design/additions/patches.js (14: infernomorel, toxshade, necrogeist, zenryu, acier, clementar, noxmyth _majin;
-// thornback, abysspark, gemknight, glimmereen, solpyre, raidori, lumyth _tenjin)
-const SPECIES_COUNT = 223;
-/** Atlas cap: 116 with voltaura back (2026-12-27); 115 with the kettle line (2026-12-25); 114 with gampire (2026-12-25); 113 with the lighthouse line (2026-12-25); 111 with the mythic band forms (2026-12-10); 109 with the ink-brush weasel line (2026-12-10); 107 with the thunder-drum oni line (2026-12-09); 105 with kelvyre (2026-10-30); 104 with kykaiser_tenjin (2026-10-27); 103 with clementar_majin (2026-10-27); 102 with acier_majin (2026-10-26); 101 with raidori_tenjin (2026-10-26); 100 with astaroth (2026-10-26); 99 with the 34 type-gap species (2026-10-26); 82 with the Elemutt line and ravatar's relic forms (2026-10-25); 78 with cryptorb, ultraze and vysion (2026-10-24); 76 with hyoryu and its Majin form (2026-10-13); 75 with the Majin / Tenjin forms (2026-10-11); 70 before. */
-const MAX_ATLASES = 116;
+// + the legacy species' battle forms from .design/additions/patches.js (15: infernomorel, toxshade, necrogeist, zenryu, acier, clementar, noxmyth _majin;
+// thornback, abysspark, gemknight, glimmereen, solpyre, raidori, lumyth, voidraxis _tenjin)
+const SPECIES_COUNT = 224;
+/** Atlas cap: 117 with voidraxis_tenjin (2027-01-01); 116 with voltaura back (2026-12-27); 115 with the kettle line (2026-12-25); 114 with gampire (2026-12-25); 113 with the lighthouse line (2026-12-25); 111 with the mythic band forms (2026-12-10); 109 with the ink-brush weasel line (2026-12-10); 107 with the thunder-drum oni line (2026-12-09); 105 with kelvyre (2026-10-30); 104 with kykaiser_tenjin (2026-10-27); 103 with clementar_majin (2026-10-27); 102 with acier_majin (2026-10-26); 101 with raidori_tenjin (2026-10-26); 100 with astaroth (2026-10-26); 99 with the 34 type-gap species (2026-10-26); 82 with the Elemutt line and ravatar's relic forms (2026-10-25); 78 with cryptorb, ultraze and vysion (2026-10-24); 76 with hyoryu and its Majin form (2026-10-13); 75 with the Majin / Tenjin forms (2026-10-11); 70 before. */
+const MAX_ATLASES = 117;
 
 function listFiles(dir: string, rel = ''): string[] {
   const out: string[] = [];

@@ -61,6 +61,8 @@ export abstract class Film implements CinemaSequence {
   /** The clip the body plays from `leadMs`; a rig without it plays its `windup`, then its `lunge` or `celebrate` at the release. */
   protected readonly clip: string = FILM.clip;
   protected readonly strikes: 'lunge' | 'windup' = 'lunge';
+  /** Whether the user's battle-form aura (stage/aura.ts) burns on in the film. False: it is out until the lens is on its way home. */
+  protected readonly aura: boolean = true;
 
   /** the user's height, the foe's, and how far apart they stand (m) */
   protected h = 2; protected dh = 1.6; protected dist = 5.5;
@@ -115,6 +117,7 @@ export abstract class Film implements CinemaSequence {
     d.showOthers(o.from, false);
     b.setModelScope('cinema');        // the lens goes round the foe as well: a flat card would show
     d.dressing(false); d.clearing(true);
+    if (!this.aura) d.holdAura(o.from);
     this.root.visible = true;
     this.open();
   }
@@ -154,7 +157,7 @@ export abstract class Film implements CinemaSequence {
     } else if (this.driven) { bb.rigPlayer?.drive(null, 0); this.driven = false; }
     if (hit(SKY_IN_MS)) d.edge(false);
     if (hit(this.foeMs)) this.foe?.setShown(true);
-    if (hit(FILM.homeMs + FILM.backMs)) { this.handBack = true; d.showOthers(null, true); d.dressing(true); d.clearing(false); }
+    if (hit(FILM.homeMs + FILM.backMs)) { this.handBack = true; d.showOthers(null, true); d.dressing(true); d.clearing(false); if (!this.aura) d.holdAura(null); }
     if (hit(FILM.homeMs + 160)) d.edge(true);
     if (this.handBack && !this.driven && bb.modelScope === 'cinema') bb.setModelScope('battle');
     if (this.handBack && this.foe !== null && this.foe.modelScope === 'cinema') this.foe.setModelScope('battle');
@@ -213,6 +216,7 @@ export abstract class Film implements CinemaSequence {
     if (foe !== null && !foe.isDisposed) { foe.setGlow(0); foe.setModelScope('battle'); }
     if (this.d.post?.staged !== undefined) this.d.post.staged.dark = 0;
     this.d.clearing(false); this.d.edge(true);
+    if (!this.aura) this.d.holdAura(null);
     this.worn = null; this.o = null; this.driven = false;
     this.root.visible = false;
     this.hideAll();

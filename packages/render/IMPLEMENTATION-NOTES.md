@@ -4420,3 +4420,7 @@ The flames on 38 bodies were solid sculpted shapes. They move now (`sprites/crea
 - `CreatureRigPlayer.drive(name, s)` holds a clip at a time, faded in, and shuts out poses until `drive(null, 0)`. Without it the timeline's `windup` pulls the body out of the clip.
 - Look at one: sandbox `?demo=battle&auto=0&mine=<sprite>&foe=…&panel=0`, `await __ewaSandbox.part3.film(fx, side, ms)` builds it and holds it, `sigSeek(ms)` moves it on (walk there in small steps, or beats and particles are missed). `&wild=1` for the open ground.
 - Bankai Sever and its effect (`signatures/bankai.ts`) are gone.
+- Big Bang (`films/bigbang.ts`, `bigbangKit.ts`): one drawing (`shellOf`, the plates and seams of a shaken ball) makes the dome that falls in and the net that is left of it, so the seams stay where the plates were. The net is a unit ball: scaled to the sky, to a ball between two claws and to a grain, and out again; its threads turn to the lens in the net's own space (`eye`).
+- Its new sky begins at `front` 0 and must be multiplied by it: the ragged edge alone is already past the line next to `at`, and a grey cloud hung in the black before the blast.
+- The sandbox shows a form without its aura: only the real battle showed the gold light standing in Big Bang's black and burning the ivory body white. Look at a form's film in the game.
+- A winged body's width is its wings: an effect that starts "in front of it" goes by the height (`signatures/bigbang.ts` `begin`).

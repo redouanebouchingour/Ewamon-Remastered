@@ -19,6 +19,7 @@ const MOVES = {
   'Aqua Blade': 'Water pressed thin enough to cut.',
   'Arctic Veil': 'A curtain of frost, drawn close.',
   'Autotomize': 'Drops every plate it can spare.',
+  'Big Bang': 'All the light shrinks into one small point. Then the point goes off.',
   'Bite': 'A good, hard bite.',
   'Blaze Tackle': 'A shoulder charge that is on fire.',
   'Blizzard': 'Winter, all of it, in one place.',

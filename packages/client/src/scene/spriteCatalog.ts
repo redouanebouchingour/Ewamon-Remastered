@@ -105,6 +105,9 @@ const LEGACY_BODY_M = 1.6 * 0.86;
  */
 export const BACK_FULL_HEIGHT: ReadonlySet<string> = new Set(['astaroth']);
 
+/** Forms whose body is so light that the full rim of their aura burns it white (render `SpriteDescriptor.auraRim`). */
+export const SOFT_AURA_RIM: Readonly<Record<string, number>> = { voidraxis_tenjin: 0.28 };
+
 export function createSpriteCatalog(m: CreatureManifest, species: (id: string) => SpeciesDef | undefined, base: string = CREATURE_BASE): SpriteCatalog {
   const sets = new Map<string, AtlasSet>();
   const bytes = new Map<string, number>();
@@ -135,7 +138,7 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       const aura = auraOfSprite(speciesId, spriteId);
       return {
         id: key, front: frame(sp.front), back: frame(sp.back), heightM: form?.heightM ?? def?.heightM ?? sp.sizeScale * LEGACY_BODY_M, types, isAlpha,
-        ...(isShiny ? { isShiny: true, shinyPalette: shinyPaletteOf(speciesId) } : {}), ...(aura !== undefined ? { aura } : {}),
+        ...(isShiny ? { isShiny: true, shinyPalette: shinyPaletteOf(speciesId) } : {}), ...(aura !== undefined ? { aura } : {}), ...(SOFT_AURA_RIM[spriteId ?? ''] !== undefined ? { auraRim: SOFT_AURA_RIM[spriteId ?? '']! } : {}),
         ...(BACK_FULL_HEIGHT.has(speciesId) ? { backFullHeight: true } : {}),
         model: spriteId ?? speciesId,
       };

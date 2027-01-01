@@ -14,6 +14,7 @@ export const MOVE_STYLE: Readonly<Record<string, MoveStyle>> = {
   'Aerial Ace': 'slash',
   'Ancient Power': 'erupt',
   'Aqua Blade': 'slash',
+  'Big Bang': 'erupt',
   Bite: 'bite',
   'Blaze Tackle': 'tackle',
   Blizzard: 'rain',

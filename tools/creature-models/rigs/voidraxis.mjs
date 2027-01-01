@@ -5,7 +5,7 @@
 // the loops run the other way to the tail (loop1..3, tail1..4): a wave down either chain bends the body where it
 // lies. A turn low in a chain carries everything after it, so the loops' turns stay at a degree or two. The mane, the
 // whiskers and the claws (rx > 0 closes them) have their own joints; the arms go through named poses.
-import { HANDS, HEAD, J, SPINE } from '../sculpt/voidraxis.mjs';
+import { HANDS, HEAD, J as VOID_J, SPINE } from '../sculpt/voidraxis.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
 import { euler } from './lib/limbs.mjs';
@@ -19,6 +19,12 @@ const necks = ['neck1', 'neck2', 'neck3', 'neck4'];
 const loops = names.slice(ROOT + 1);
 const handRot = (s) => euler([0, 1, 2].map((i) => HANDS[s].map((a) => a[i])));
 
+/**
+ * The rig as a form may change it (rigs/voidraxis_tenjin.mjs): `J` its pivots, `joints` more of them, `arms` more arm poses, `jaw` how far the mouth
+ * opens for each angle asked, `clips(tools, clips)` clips of its own, `add(name, t, u, pose)` a layer over every clip, `wind` the signature's own wind.
+ */
+export function makeRig(o = {}) {
+const J = o.J ?? VOID_J;
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...necks.map((n, i) => ({ name: n, parent: i ? necks[i - 1] : 'root', at: J[n] })),
@@ -35,6 +41,7 @@ const joints = [
     { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s], rot: handRot(s) },
     { name: `claw${s}`, parent: `hand${s}`, at: J.claw[s], rot: handRot(s) },
   ]),
+  ...(o.joints ?? []),
 ];
 
 // ---- pieces ---------------------------------------------------------------------------------------------------------
@@ -48,12 +55,13 @@ const ARMS = {
   flung: [[1, 0.1, 0.1], [0.75, -0.3, 0.7]],
   hook: [[0.35, -0.8, 0.45], [-0.25, -1, 0.35]],           // the signature: both claws in the crack ...
   tear: [[1, -0.35, 0.3], [0.95, -0.5, 0.4]],              // ... and the crack torn open
+  ...o.arms,
 };
 const { arm, arms } = armPoser(J, ARMS);
 /** The neck, bottom to top, each [rx, ry, rz], and the head. */
 const neck = (a, b, c, d, h) => ({ neck1: { r: a }, neck2: { r: b }, neck3: { r: c }, neck4: { r: d }, head: { r: h } });
 const nod = (a, b, c, d, h) => neck([a, 0, 0], [b, 0, 0], [c, 0, 0], [d, 0, 0], [h, 0, 0]);
-const jaw = (a) => ({ jaw: { r: [a, 0, 0] } });
+const jaw = (a) => ({ jaw: { r: [o.jaw ? o.jaw(a) : a, 0, 0] } });
 const claws = (l, r = l) => ({ clawL: { r: [l, 0, 0] }, clawR: { r: [r, 0, 0] } });
 /** A slow wave through the coil, tail last. */
 const coil = (u, g = 1, c = 1) => Object.fromEntries(loops.map((n, i) => { const k = [0.35, 0.5, 0.7, 1.0, 1.6, 3, 6][i]; return [n, { r: [0.5 * k * g * osc(u, c, -0.09 * i), k * g * osc(u, c, 0.1 - 0.09 * i), 0.8 * k * g * osc(u, c, 0.3 - 0.09 * i)] }]; }));
@@ -237,8 +245,11 @@ function lay(pose) {
   return merge(pose, out);
 }
 
-const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => lay(merge(c.pose(t, u))) }])) });
-export default atHome(trailing(def, [
+if (o.clips) Object.assign(clips, o.clips({ J0, arm, arms, neck, nod, jaw, claws, coil, windy, eyes }));
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => { const q = lay(merge(c.pose(t, u))); return o.add ? merge(q, o.add(n, t, u, q)) : q; } }])) });
+return atHome(trailing(def, [
   [['maneT'], { k: 230, c: 13, most: 26, end: [0, 6, 2] }], [['maneL'], { k: 210, c: 12, most: 26, end: [3, 6, -1] }], [['maneR'], { k: 210, c: 12, most: 26, end: [-3, 6, -1] }], [['mane1'], { k: 180, c: 11, most: 26, end: [0, 6, -3] }], [['mane2'], { k: 160, c: 10, most: 26, end: [0, 5, -5] }],
   [['whisL1', 'whisL2'], { k: 90, c: 10, most: 30 }], [['whisR1', 'whisR2'], { k: 90, c: 10, most: 30 }],
-], { wind: (t, n) => { const k = 190 * swell(t, 0.4, 0.62, 0.9, 1.1) + 120 * swell(t, 1.0, 1.25, 1.4, 1.45); const b = 380 * swell(t, 1.6, 1.68, 1.85, 2.1); const g = n.startsWith('whis') ? 1.2 : 0.8; return [g * 30 * Math.sin(t * 27 + n.length * 3), g * b, g * k * (0.75 + 0.25 * Math.sin(t * 41 + n.charCodeAt(4)))]; } }));
+], { wind: o.wind ?? ((t, n) => { const k = 190 * swell(t, 0.4, 0.62, 0.9, 1.1) + 120 * swell(t, 1.0, 1.25, 1.4, 1.45); const b = 380 * swell(t, 1.6, 1.68, 1.85, 2.1); const g = n.startsWith('whis') ? 1.2 : 0.8; return [g * 30 * Math.sin(t * 27 + n.length * 3), g * b, g * k * (0.75 + 0.25 * Math.sin(t * 41 + n.charCodeAt(4)))]; }) }));
+}
+export default makeRig();

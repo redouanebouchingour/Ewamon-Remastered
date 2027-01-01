@@ -4982,6 +4982,48 @@
     "bytes": 398
    },
    "normalScale": 0.5
+  },
+  {
+   "id": "a-116",
+   "species": [
+    "voidraxis_tenjin"
+   ],
+   "size": 2048,
+   "slots": 2,
+   "albedo": {
+    "url": "atlases/a-116.albedo.webp",
+    "mips": [
+     "atlases/a-116.albedo.m1.webp",
+     "atlases/a-116.albedo.m2.webp",
+     "atlases/a-116.albedo.m3.webp"
+    ],
+    "codec": "webp-lossy",
+    "quality": 88,
+    "bytes": 336574
+   },
+   "normal": {
+    "url": "atlases/a-116.normal.webp",
+    "mips": [
+     "atlases/a-116.normal.m1.webp",
+     "atlases/a-116.normal.m2.webp",
+     "atlases/a-116.normal.m3.webp"
+    ],
+    "codec": "webp-lossy",
+    "quality": 92,
+    "bytes": 110598
+   },
+   "emissive": {
+    "url": "atlases/a-116.emissive.webp",
+    "mips": [
+     "atlases/a-116.emissive.m1.webp",
+     "atlases/a-116.emissive.m2.webp",
+     "atlases/a-116.emissive.m3.webp"
+    ],
+    "codec": "webp-lossless",
+    "quality": null,
+    "bytes": 11384
+   },
+   "normalScale": 0.5
   }
  ],
  "zones": {
@@ -14650,6 +14692,51 @@
    "home": "a-064",
    "thumb": "thumbs/voidraxis_front.webp"
   },
+  "voidraxis_tenjin": {
+   "front": {
+    "atlas": "a-116",
+    "px": [
+     1024,
+     0,
+     1024,
+     1024
+    ],
+    "uv": [
+     0.5,
+     0.5,
+     1,
+     1
+    ],
+    "footV": 0.08,
+    "aspect": 1,
+    "bodyV": 0.8604,
+    "pixelScale": 2.907591,
+    "source": "front/voidraxis_tenjin(front).png"
+   },
+   "back": {
+    "atlas": "a-116",
+    "px": [
+     0,
+     0,
+     1024,
+     1024
+    ],
+    "uv": [
+     0,
+     0.5,
+     0.5,
+     1
+    ],
+    "footV": 0.08,
+    "aspect": 1,
+    "bodyV": 0.8604,
+    "pixelScale": 2.996599,
+    "source": "back/voidraxis_tenjin(back).png"
+   },
+   "sizeScale": 1.5,
+   "home": "a-116",
+   "thumb": "thumbs/voidraxis_tenjin_front.webp"
+  },
   "voltaura": {
    "front": {
     "atlas": "a-003",
@@ -15191,5 +15278,5 @@
    "thumb": "thumbs/zenryu_majin_front.webp"
   }
  },
- "totalBytes": 58847441
+ "totalBytes": 59313594
 }

@@ -571,6 +571,20 @@
     {
       "bus": "sfx",
       "gainDb": 6,
+      "id": "film_bigbang",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 3.7,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 3765792623,
+        "text": "The warm hum of an enormous body, heavy plates of stone and glass coming loose and drawn inward, a net of gold threads tightening into one high note, silence, one tiny bell over a growing sub, then a huge deep blast opening into a bright choir, a rush past the ear, the threads running apart, a warm new sky with small wheels of chimes and a last soft glass click."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
       "id": "film_chains",
       "maxConcurrent": 1,
       "prompt": {
@@ -2384,6 +2398,20 @@
         "text": "A raven calls from a distance: one or two hoarse low croaks."
       },
       "variants": 2
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "sig_big_bang",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.1,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 162920346,
+        "text": "Light running inward, gold threads tightening and rising into one thin tone, near silence, one tiny bell and a hair-thin glide over a growing sub, then a deep wide blast that opens instead of cracking, and small glassy stars winking out."
+      },
+      "variants": 1
     },
     {
       "bus": "sfx",

@@ -23,7 +23,7 @@ import type { MoveAnimDef } from './moveAnims';
 /** The bespoke effect layer each cinematic draws (sigfx/index.ts). */
 export type SignatureFx =
   | 'crescent' | 'volley' | 'chains' | 'halo' | 'grace' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'getsuga' | 'rift' | 'soulchain'
-  | 'lotus' | 'convergence' | 'descent' | 'thermal';
+  | 'lotus' | 'convergence' | 'descent' | 'thermal' | 'bigbang';
 
 export interface SignatureCinematic {
   readonly fx: SignatureFx;
@@ -70,6 +70,7 @@ export const FILM_MS = Object.freeze({ lead: 1100, windup: 1600, travel: 500, to
 export type SignatureMode = 'film' | 'full' | 'short';
 
 const RAGE = 'Signature move · Rage Form';
+const TENJIN = 'Signature move · Tenjin Form';
 const LEGENDARY = 'Signature move · Legendary';
 const MYTHICAL = 'Signature move · Mythical';
 
@@ -166,6 +167,14 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
     palette: { accent: '#b04aff', deep: '#0a0418', hot: '#5af0ff' },
     leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_rift_collapse', filmSfx: 'film_rift',
     anim: { recoverMs: 380, attackerPose: 'windup' },
+  },
+  // voidraxis' Tenjin Form, Rift Collapse turned round: all the light runs into one point between its claws, a held breath, and the
+  // point goes off over the foe: a white core, a shell of gold that turns into night, young stars left hanging
+  'Big Bang': {
+    fx: 'bigbang', species: 'voidraxis', portrait: 'voidraxis_tenjin', glint: [33, 48], lines: ['Big', 'Bang'], kicker: TENJIN,
+    palette: { accent: '#ffcf5a', deep: '#0d0a2e', hot: '#fff2c0' },
+    leadMs: 1100, windupMs: 580, travelMs: 360, totalMs: 3200, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_big_bang', filmSfx: 'film_bigbang',
+    anim: { recoverMs: 420, vfx: 'form_tenjin', attackerPose: 'windup' },
   },
   // necrion (Soul): ghost fire climbs round it while its four rings circle it, then four gold chains whip across the
   // arena, the rings drop round the foe and the chains snap taut on them, ghost fire running along every chain

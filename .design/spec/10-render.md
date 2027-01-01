@@ -1372,7 +1372,7 @@ camera's focus stands in one (600 ms). Creatures, contact decals, ripples, fish 
 
 ### 10.7.20 The films of the signature moves <!-- added 2027-01-01: Bankaiser anew, films -->
 
-The first time a battler uses its signature move in a battle the move is a film: a staged sequence (`stage/films/`, run by `Cinema` like the transformation, §10.7.5) with camera shots of its own. Every later use in that battle is the move's effect in front of the battle camera (`stage/signature.ts`), as before. All seventeen moves have both. One clock for every film (`FILM`; the client's `FILM_MS` and the sounds `film_<fx>` hold the same):
+The first time a battler uses its signature move in a battle the move is a film: a staged sequence (`stage/films/`, run by `Cinema` like the transformation, §10.7.5) with camera shots of its own. Every later use in that battle is the move's effect in front of the battle camera (`stage/signature.ts`), as before. All eighteen moves have both (the eighteenth, Big Bang, is a form's: its film plays on the first use of the form). <!-- amended 2027-01-01: voidraxis_tenjin --> One clock for every film (`FILM`; the client's `FILM_MS` and the sounds `film_<fx>` hold the same):
 
 | ms | |
 |---|---|
@@ -1384,9 +1384,10 @@ The first time a battler uses its signature move in a battle the move is a film:
 
 - **`Film`** (`films/film.ts`) does what they share: who stands where, the 3D body whatever "Ewamons in battle" says (`cinema` scope), the clip held on the clock (`CreatureRigPlayer.drive`: battle poses are passed over meanwhile, a faint ends it; without the clip `windup` and `lunge`), the foe out of the picture until 2 550, both trainers until the way home, every camera position within 7.7 m of the arena's middle and above the ground, and everything given back however it ends. A film writes its shots and pieces (`films/README.md` is the brief).
 - **A world of its own.** Inside its sky (8.6 m round the arena's middle) the zone's static props, bushes and trees are out of the picture (`CinemaDeps.clearing`, over the ring's own cut and given back before it), and so is the ring's stone edge once the film's floor stands (`edge`, from 400 ms). Nor is anybody of the world in it: people, creatures that do not fight and the ring of a battle next door are veiled while they are within its reach (`Stage.clearSightline`), whoever walks in included, apart from what their owners hide. The slope beside the ring is levelled to its floor meanwhile. A transformation keeps the world out the same way. The ring's people, posts and lamps come back 420 ms after the lens set out for home. The foe wears its 3D body too.
-- **Built for a battle.** `Stage.prepareFilms(fxs)` builds and compiles the films of the moves somebody in the battle knows, off the frame loop, and lets go of the others; `undress` lets go of all. Seventeen at once would double the arena's programs. Until one is compiled `filmReady` is false and the first use is the cut-in and the ordinary move.
+- **Built for a battle.** `Stage.prepareFilms(fxs)` builds and compiles the films of the moves somebody in the battle knows, off the frame loop, and lets go of the others; `undress` lets go of all. All at once would double the arena's programs. Until one is compiled `filmReady` is false and the first use is the cut-in and the ordinary move.
 - **Where none plays:** a giant raid's field, a camera that is to keep still (`effects().shake` off), reduced motion.
 - `PostUniforms.staged.dark` takes the zone's shadow lift out while a film's own sky stands (`setDaylight` reads it).
+- A film may put the user's battle-form aura out (`Film.aura` false: Big Bang, whose dark has nothing in it); it burns again from the moment the lens goes home. `SpriteDescriptor.auraRim` is the share of an aura's rim light a body takes (1; 0.28 for the nearly white `voidraxis_tenjin`). <!-- added 2027-01-01: voidraxis_tenjin -->
 - At most two white flashes a film, half a second apart. No light, material or program is added while one plays.
 
 ### 10.7.15 The night line <!-- added 2026-12-25: the night line -->

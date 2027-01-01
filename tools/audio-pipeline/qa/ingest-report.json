@@ -1,8 +1,6 @@
 {
   "blocked": [],
-  "cached": [
-    "sfx/sig_sparking_grace_1"
-  ],
+  "cached": [],
   "coverage": {
     "byKind": {
       "ambience": {
@@ -13,8 +11,8 @@
       },
       "sfx": {
         "derived": 17,
-        "direct": 313,
-        "total": 330,
+        "direct": 332,
+        "total": 349,
         "unmapped": 0
       },
       "stem": {
@@ -30,13 +28,16 @@
         "unmapped": 0
       }
     },
-    "covered": 458,
+    "covered": 477,
     "fraction": 1,
-    "total": 458
+    "total": 477
   },
-  "entries": 390,
+  "entries": 409,
   "failed": [],
-  "ingested": [],
+  "ingested": [
+    "sfx/film_bigbang_1",
+    "sfx/sig_big_bang_1"
+  ],
   "missing": [],
   "ok": true,
   "overrides": {
@@ -107,6 +108,6 @@
   },
   "problems": [],
   "sourcesExist": true,
-  "sourcesFile": "C:\\Users\\Flowmatic - Redouane\\Ewamon-Remastered\\.design\\audio\\sources.json",
+  "sourcesFile": "/Users/redouane/projects/Ewamon-Remastered/.design/audio/sources.json",
   "stretched": {}
 }

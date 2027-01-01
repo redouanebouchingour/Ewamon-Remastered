@@ -3972,3 +3972,8 @@ look (`colourOnItsWay`). The circles go to the renderer from `frame`, only when 
 - `battle/films.ts` `filmsFor` names the films and the 3D bodies a battle needs; `World3D.loadTeams` asks for both, also for who fights on 2D cards.
 - Getsuga took Bankai Sever's place. `sigfx/getsuga.module.css` was drawn on the film's clock and carried over to 3000 ms.
 - Bankaiser has no animated Dex picture any more: its new art is a still.
+
+## Big Bang (2027-01-01)
+
+- `bigbang` is the third signature that belongs to a battle form, after Hollow Crescent and Vendetta Volley, and the first of a Tenjin one: its portrait is `voidraxis_tenjin`, its kicker "Tenjin Form".
+- `filmsFor` takes the signature move of every form along, so a battle with a Voidraxis compiles both its films, Rift Collapse's and this one, transformed or not.

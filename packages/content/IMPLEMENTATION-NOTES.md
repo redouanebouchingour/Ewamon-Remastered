@@ -1426,3 +1426,9 @@ The first build in a fresh process, before the engine has compiled the code, tak
 ## Wonder Guard retired (2027-01-01)
 
 - `.design/additions/retired.js` takes `abilities` too: the generator drops the row and takes it off every species, and throws when a species would have none left. Lumyth, Voidraith, Mismagmen and Yasprime have one ability now. A saved creature needs a migration beside it (persist 0051).
+
+## Voidraxis Tenjin and Big Bang (2027-01-01)
+
+- The form and its `signatureMove` are a patch on a legacy row (`patches.js`), the move is in `moves.js`; 203 moves. Big Bang has no chance effect: it goes through a raised Defense (`pierceDef`, as Chainbreaker).
+- The multiplier is in the move and not in the form: base speed is 192 already, so the form keeps the plain Tenjin numbers.
+- Only whoever knows Rift Collapse can play it (L39, and every wild Voidraxis at L65 knows it).

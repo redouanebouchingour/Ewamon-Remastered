@@ -1,6 +1,7 @@
 /** The effect layer of each signature cinematic (signatures.ts `fx`). */
 import type { ReactElement } from 'react';
 import type { SignatureFx } from '../signatures';
+import { BigbangFx } from './Bigbang';
 import { ChainsFx } from './Chains';
 import { ConvergenceFx } from './Convergence';
 import { CrescentFx } from './Crescent';
@@ -38,4 +39,5 @@ export const SIG_FX: Readonly<Record<SignatureFx, (p: FxProps) => ReactElement>>
   convergence: ConvergenceFx,
   descent: DescentFx,
   thermal: ThermalFx,
+  bigbang: BigbangFx,
 };

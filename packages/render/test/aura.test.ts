@@ -84,6 +84,17 @@ describe('battle-form auras', () => {
     stage.dispose();
   });
 
+  it('a light body takes as much of the rim as its descriptor says', async () => {
+    const red = async (auraRim?: number): Promise<number> => {
+      const { stage } = await makeStage(); const A = { side: 0, slot: 0 } as const;
+      stage.dress({ x: 0, z: 0 }, 'grove', []);
+      stage.setBattler(A, { ...desc('pale', 0.5, 'tenjin'), ...(auraRim !== undefined ? { auraRim } : {}) });
+      for (let i = 0; i < 80; i++) stage.update(16, 16);
+      return stage.battler(A)!.userDataRecord.typeColor.r;
+    };
+    expect(await red(0.25) / await red()).toBeCloseTo(0.25, 3);
+  });
+
   it('a Majin descriptor lights its aura: fades in, follows the battler, glows the rim crimson; a plain sprite ends it', async () => {
     const { scene, stage } = await makeStage();
     stage.dress({ x: 4, z: -2 }, 'grove', []);

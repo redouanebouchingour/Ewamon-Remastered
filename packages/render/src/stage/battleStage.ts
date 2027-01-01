@@ -785,7 +785,7 @@ export class Stage implements BattleStage {
     if (have !== undefined && have.id === desc.id && sameSprite(have.bb.descriptor, desc)) {
       // the same creature (the client rebuilds descriptor objects): keep the billboard, refresh the palette
       have.bb.setLook(desc.isAlpha, desc.isShiny === true, desc.shinyPalette ?? null);
-      this.aura.set(key, have.bb, desc.aura ?? null);
+      this.aura.set(key, have.bb, desc.aura ?? null, desc.auraRim);
       return;
     }
     if (have !== undefined) { have.bb.dispose(); this.removeFromList(have); }
@@ -799,7 +799,7 @@ export class Stage implements BattleStage {
     this.battlers.set(key, b);
     this.battlerList.push(b);
     this.layout();
-    this.aura.set(key, bb, desc.aura ?? null);
+    this.aura.set(key, bb, desc.aura ?? null, desc.auraRim);
   }
 
   /**

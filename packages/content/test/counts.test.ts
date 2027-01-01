@@ -31,8 +31,8 @@ describe('counts', () => {
     expect(dex).toEqual(Array.from({ length: 194 }, (_, i) => i + 1));
     expect(SPECIES.filter((s) => s.legendary).length).toBe(17);
   });
-  it('202 moves (193 legacy - Cosmic Pyre + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {
-    expect(MOVES.length).toBe(202);
+  it('203 moves (193 legacy - Cosmic Pyre + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain, Big Bang), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {
+    expect(MOVES.length).toBe(203);
     expect(ABILITIES.length).toBe(33);
     expect(ITEMS.length).toBe(17);
     expect(ORBS.length).toBe(10);

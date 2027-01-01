@@ -415,3 +415,13 @@ batch fixed: hums at 230 and 540 Hz and a 5.5 kHz whistle inside the water recor
 
 **Trust least** (synthesis with nothing real in it, or a likeness that numbers cannot judge): `gull`, `raven`, `purr`,
 `hall_hold`, `bird_call`, `frog`, `chew`, then `loop_bike`. Listen to these first.
+
+## Big Bang: the sounds of Tenjin Voidraxis (2027-01-01)
+
+- 2 new sfx ids, `sig_big_bang` (2.1 s, blast at 0.94 s) and `film_bigbang` (3.7 s, blast at 2.10 s): 477 jobs, 77.39 MiB of 80. Recipes at the
+  end of `cc0-tools/mix.py`. One net of nine notes (`BANG_NET`) tightens into `BANG_GRAIN`, is alone in the silence and runs apart again
+  after the blast (`_bang_gather`, `_bang_open`). No metal or glass at the impact, so it is not `film_miracle`, `film_devour` or `film_rift`.
+- Measured, **not heard by a human**. Nothing downloaded.
+- On a Mac without numpy in its own Python: `uv run --offline --no-project -p 3.12 --with numpy --with scipy python _tools/mix.py <name>` (from
+  `assets-src/audio/cc0/`) uses what uv has in its cache; `film_rift_1` and `film_miracle_1` came out byte for byte as on the PC.
+- `ingest` and `process` ran with `--only sfx/film_bigbang,sfx/sig_big_bang`: no other file moves and the hand-added emote stays.

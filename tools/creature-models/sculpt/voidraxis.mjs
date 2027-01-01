@@ -28,20 +28,20 @@ const PATH = [
   [[14.8, 1.8, 20.2], 3.2, [0.7, 0.2, 0.75]], [[9.4, 3.0, 22.0], 3.05, [0, 0.2, 1]], [[4.0, 4.6, 18.8], 2.9, [-0.3, 0.6, 0.8]], [[-2.6, 5.4, 15.6], 2.75, [0, 0.7, 0.8]], [[-9.4, 4.0, 14.0], 2.6, [-0.4, 0.3, 0.9]],
   [[-13.0, 1.8, 9.4], 2.4, [-1, 0.2, 0.1]], [[-10.8, 0.2, 4.2], 2.15, [-0.5, 0.6, -0.1]], [[-4.6, 0.2, 2.1], 1.9, [0, 0.9, 0.5]], [[2.4, 1.0, 1.7], 1.6, [0, 0.8, 0.6]], [[8.0, 2.0, 3.2], 1.15, [0.6, 0.6, -0.2]], [[10.4, 2.8, 7.0], 0.55, [1, 0.3, 0]],
 ];
-const N = PATH.length - 1;
+export const N = PATH.length - 1;
 const P3 = PATH.map((q) => q[0]); const PR = PATH.map((q) => q[1]); const PU = PATH.map((q) => q[2]);
-const at = (x) => spline(P3, x / N); const rad = (x) => spline1(PR, x / N);
-const tanAt = (x) => unit(sub(at(Math.min(N, x + 0.04)), at(Math.max(0, x - 0.04))));
-const backAt = (x) => { const i = Math.min(N - 1, Math.floor(x)); return across(lerp3(PU[i], PU[i + 1], x - i), tanAt(x)); };
+export const at = (x) => spline(P3, x / N); export const rad = (x) => spline1(PR, x / N);
+export const tanAt = (x) => unit(sub(at(Math.min(N, x + 0.04)), at(Math.max(0, x - 0.04))));
+export const backAt = (x) => { const i = Math.min(N - 1, Math.floor(x)); return across(lerp3(PU[i], PU[i + 1], x - i), tanAt(x)); };
 /** A point on the skin: `x` along the body, `a` round it (0 its back, half a turn its belly). */
-const skinAt = (x, a, lift = 0) => { const T = tanAt(x); const U = backAt(x); const B = cross(T, U); const n = add(mul(U, Math.cos(a)), mul(B, Math.sin(a))); return { p: add(at(x), mul(n, rad(x) + lift)), n }; };
+export const skinAt = (x, a, lift = 0) => { const T = tanAt(x); const U = backAt(x); const B = cross(T, U); const n = add(mul(U, Math.cos(a)), mul(B, Math.sin(a))); return { p: add(at(x), mul(n, rad(x) + lift)), n }; };
 
 /** The spine's joints and where along the body each one turns; the neck counts down to the head, the loops up to the tail. */
 export const SPINE = [['head', 0.7], ['neck4', 2.0], ['neck3', 3.2], ['neck2', 4.4], ['neck1', 5.7], ['root', null], ['loop1', 7.8], ['loop2', 9.8], ['loop3', 12], ['tail1', 13.8], ['tail2', 15.4], ['tail3', 16.9], ['tail4', 18.4]];
 export const J = {};
 for (const [n, x] of SPINE) if (x !== null) J[n] = at(x);
 /** Weights along the body. */
-function bodyW(x) {
+export function bodyW(x) {
   const cut = [0.7, 2.0, 3.2, 4.4, 5.7, 7.8, 9.8, 12, 13.8, 15.4, 16.9, 18.4];   // the borders between SPINE's entries
   let i = 0; while (i < cut.length && x > cut[i]) i++;
   const names = SPINE.map((s) => s[0]); const soft = 0.55;
@@ -53,7 +53,7 @@ function bodyW(x) {
 J.head = [0, -4.4, 31.6];
 export const HEAD = { at: [0, -7.4, 31.8], pitch: 6, k: 1.16 };
 const HB = [[1, 0, 0], [0, Math.cos(HEAD.pitch * DEG), Math.sin(HEAD.pitch * DEG)], [0, -Math.sin(HEAD.pitch * DEG), Math.cos(HEAD.pitch * DEG)]];
-const headPlace = placeAt(HEAD.at, HB, HEAD.k);
+export const headPlace = placeAt(HEAD.at, HB, HEAD.k);
 const mir = (p) => [-p[0], p[1], p[2]];
 J.jaw = headPlace.p([0, 0.0, -1.2]);
 J.eye = { L: headPlace.p([1.95, -2.35, 0.75]), R: headPlace.p([-1.95, -2.35, 0.75]) };
@@ -68,12 +68,15 @@ J.maneT = headPlace.p([0, 1.6, 2.2]); J.maneL = headPlace.p([2.4, 1.6, 0.2]); J.
 export const WHISKER = [[2.0, -7.2, 30.4], [4.6, -6.6, 28.0], [8.4, -4.4, 27.0], [12.4, -1.6, 28.4], [16.0, 1.0, 27.6], [19.0, 3.0, 28.8]];
 J.whis = { L1: WHISKER[0], R1: mir(WHISKER[0]), L2: spline(WHISKER, 0.45), R2: mir(spline(WHISKER, 0.45)) };
 
-export function build() {
-  const S = sculpture(RAMPS);
+/** What a form may change: its ramps, which ramp the horns, whiskers, cheeks and the mass under the mane take, and whole parts of its own. */
+export const VOID = { ramps: RAMPS, m: { horn: 'violet', whisk: 'violet', cheek: 'teal', mass: 'teal' } };
+export function make(o = VOID) {
+  const S = sculpture(o.ramps); S.names = Object.keys(o.ramps);
   const R = rng(77); const jit = (a) => (R() * 2 - 1) * a;
-  body(S); web(S, R, jit); stars(S, R); fins(S); arms(S); head(S); mane(S, R, jit); whiskers(S); frond(S);
+  (o.body ?? body)(S); (o.web ?? web)(S, R, jit); (o.stars ?? stars)(S, R); (o.fins ?? fins)(S); arms(S); head(S, o); mane(S, R, jit, o); whiskers(S, o); (o.frond ?? frond)(S); o.extra?.(S, R, jit);
   return S.finish({ aoGain: 0.6, lift: 0.14, cull: 0.004 });
 }
+export const build = () => make();
 
 const hash = (x, y, z) => { const s = Math.sin(x * 1.7 + y * 2.3 + z * 1.1) + Math.sin(x * 0.9 - z * 2.1 + 1.3) + Math.sin(y * 1.9 + z * 0.7 + 4.1); return s / 3; };
 
@@ -149,10 +152,10 @@ function arms(S) {
 }
 
 /** The eye's own axes: turned to the side of the head, its outer corner raised. */
-function eyeB() { const x = unit([0.62, 0.72, 0.36]); const y = across([0.74, -0.66, 0.06], x); return [x, y, cross(x, y)]; }
-const EYE = [2.0, -2.5, 0.78];
+export function eyeB() { const x = unit([0.62, 0.72, 0.36]); const y = across([0.74, -0.66, 0.06], x); return [x, y, cross(x, y)]; }
+export const EYE = [2.0, -2.5, 0.78];
 
-function head(S) {
+function head(S, o) {
   const M = both; const at2 = { place: headPlace, whole: true, skin: () => [['head', 1]] };
   const f = field([-5, -9, -3.4], [5, 5, 5.4], 0.14);
   f.add(ell([2.6, 3.0, 2.3], [0, 0.7, 0.6]));
@@ -172,8 +175,9 @@ function head(S) {
     ...at2, tris: 2700, crease: 0.7, error: 0.025, colour: 1.1, ao: 0.35,
     paint: (p, n, { cav, ridge }) => {
       const q = sub([Math.abs(p[0]), p[1], p[2]], [2.2, -2.65, 0.76]); const B = eyeB(); const e = Math.hypot(dot(B[0], q) / 1.4, dot(B[1], q) / 1.6, dot(B[2], q) / 0.62);
-      if (e < 1) return { m: 'ink', s: 0.5 };
+      if (e < (o.socket ?? 1)) return { m: 'ink', s: 0.5 };
       if (p[2] < -1.2 && n[2] < -0.6) return { m: 'mouth', s: 0.4 };
+      if (o.haze && e < 1.75) return o.haze(e, cav);
       if (e < 1.75) return { m: 'violet', s: 0.92 - 0.55 * (e - 1) - 0.5 * cav, glow: 0.18 * (1.75 - e) };          // the haze round the eye
       return { m: 'hide', s: 0.5 - 0.9 * cav + 0.4 * (ridge - 0.2) + 0.2 * n[2] + 0.08 * ss(-4, -7, p[1]) };
     },
@@ -189,16 +193,16 @@ function head(S) {
   for (const [s, m] of [['L', 1], ['R', -1]]) {
     const e = field([0.4, -4.4, -0.6], [3.8, -0.8, 2.1], 0.08); e.add(ell([1.05, 0.5, 0.42], EYE, eyeB()));
     const P = m > 0 ? headPlace : placeAt(HEAD.at, [mul(HB[0], -1), HB[1], HB[2]], HEAD.k);
-    S.surface(`eye ${s}`, e, { place: P, whole: true, skin: () => [[`eye${s}`, 1]], tris: 110, ao: 0, paint: (p) => { const q = sub(p, EYE); const a = dot(eyeB()[0], q); const b = dot(eyeB()[2], q); return { m: 'eye', s: 1.02 - 0.85 * Math.hypot((a + 0.15) / 1.05, b / 0.5), glow: 1 }; } });
+    S.surface(`eye ${s}`, e, { place: P, whole: true, skin: () => [[`eye${s}`, 1]], tris: 110, ao: 0, paint: (p) => { const q = sub(p, EYE); const a = dot(eyeB()[0], q); const b = dot(eyeB()[2], q); return { m: 'eye', s: 1.02 - 0.85 * Math.hypot((a + 0.15) / 1.05, b / 0.5), glow: o.eyeGlow ?? 1 }; } });
     const X = (p) => headPlace.p([p[0] * m, p[1], p[2]]); const H = () => [['head', 1]];
     // the spines over the crown, and short blades off the cheeks and the jaw
-    const spine = (n, pts, r) => S.sweep(`spine ${s}.${n}`, { pts: pts.map(X), seg: 8, sides: 5, up: [0, -1, 0.2], width: (t) => r * (1 - t ** 1.4) + 0.02, caps: false, ao: 0.3, paint: ({ t, a }) => ({ m: 'violet', s: 0.2 + 0.5 * t + 0.08 * Math.sin(a * 2) }), skin: H });
+    const spine = (n, pts, r) => S.sweep(`spine ${s}.${n}`, { pts: pts.map(X), seg: 8, sides: 5, up: [0, -1, 0.2], width: (t) => r * (1 - t ** 1.4) + 0.02, caps: false, ao: 0.3, paint: ({ t, a }) => ({ m: o.m.horn, s: 0.2 + 0.5 * t + 0.08 * Math.sin(a * 2) }), skin: H });
     spine(0, [[1.0, -3.3, 1.3], [1.5, -3.0, 2.8], [1.6, -2.2, 4.4]], 0.36); spine(1, [[1.6, -1.8, 2.0], [2.5, -1.2, 4.2], [2.6, 0.2, 6.6]], 0.46); spine(2, [[2.6, -0.8, 2.3], [4.2, 0.2, 4.0], [5.0, 1.8, 6.2]], 0.44);
-    [[2.6, -1.0, 0.2, 1, 0.5, 0.05, 3.6], [2.7, -0.4, -0.7, 1, 0.5, -0.3, 3.4], [2.2, -0.2, -1.7, 0.8, 0.6, -0.7, 3.0]].forEach(([x, y, z, dx, dy, dz, L], i) => { const d = headPlace.n(unit([dx * m, dy, dz])); lock(S, `cheek ${s}.${i}`, { root: X([x, y, z]), dir: d, end: headPlace.n(unit([dx * m * 0.6, 1, dz * 0.6 + 0.1])), out: across([m * 0.3, -1, 0.3], d), L: L * 1.1, W: 0.72, seg: 6, m: 'teal', base: 0.14, tone: -0.4, skin: () => [[i === 2 ? 'jaw' : 'head', 1]] }); });
+    [[2.6, -1.0, 0.2, 1, 0.5, 0.05, 3.6], [2.7, -0.4, -0.7, 1, 0.5, -0.3, 3.4], [2.2, -0.2, -1.7, 0.8, 0.6, -0.7, 3.0]].forEach(([x, y, z, dx, dy, dz, L], i) => { const d = headPlace.n(unit([dx * m, dy, dz])); lock(S, `cheek ${s}.${i}`, { root: X([x, y, z]), dir: d, end: headPlace.n(unit([dx * m * 0.6, 1, dz * 0.6 + 0.1])), out: across([m * 0.3, -1, 0.3], d), L: L * 1.1, W: 0.72, seg: 6, m: o.m.cheek, base: 0.14, tone: -0.4, skin: () => [[i === 2 ? 'jaw' : 'head', 1]] }); });
   }
-  spineMid(S);
+  spineMid(S, o);
 }
-const spineMid = (S) => S.sweep('spine mid', { pts: [[0, -2.6, 1.8], [0, -2.0, 4.0], [0, -0.6, 6.4]].map((p) => headPlace.p(p)), seg: 8, sides: 5, up: [0, -1, 0.2], width: (t) => 0.46 * (1 - t ** 1.4) + 0.02, caps: false, ao: 0.3, paint: ({ t }) => ({ m: 'violet', s: 0.22 + 0.5 * t }), skin: () => [['head', 1]] });
+const spineMid = (S, o) => S.sweep('spine mid', { pts: [[0, -2.6, 1.8], [0, -2.0, 4.0], [0, -0.6, 6.4]].map((p) => headPlace.p(p)), seg: 8, sides: 5, up: [0, -1, 0.2], width: (t) => 0.46 * (1 - t ** 1.4) + 0.02, caps: false, ao: 0.3, paint: ({ t }) => ({ m: o.m.horn, s: 0.22 + 0.5 * t }), skin: () => [['head', 1]] });
 
 /** Where the game's camera looks from: all round, about 25 degrees up. */
 const VIEWS = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 2 * Math.PI; return unit([Math.sin(a), -Math.cos(a), 0.46]); });
@@ -206,10 +210,10 @@ const VIEWS = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 2 * Ma
  * The mane: bunches of long thin strands. Each bunch leaves the skull along the skin, streams back, sinks under its own
  * weight and curls loose at the end; its strands run side by side, close in towards the tip and wave out of step.
  */
-function mane(S, R, jit) {
+function mane(S, R, jit, o2) {
   const f = field([-5.4, -7.4, 21], [5.4, 7, 38], 0.32);
   f.add(ell([2.8, 2.6, 2.8], [0, -4.2, 32.3])); f.add(cone([0, -3.6, 32.4], [0.2, 1.4, 31.6], 2.8, 2.8), 1.5); f.add(cone([0.2, 1.6, 31.4], [0.0, 2.6, 27.4], 2.7, 1.8), 1.2);
-  S.surface('mane mass', f, { tris: 560, error: 0.2, ao: 0.4, paint: (p) => ({ m: 'teal', s: 0.13 + 0.05 * Math.sin(p[0] * 3 + p[2] * 0.6) }), skin: (p) => { const k = ss(-3, 1.5, p[1]); const n = ss(29.5, 26.5, p[2]); return [['head', 1 - k], ['neck4', k * (1 - n)], ['neck3', k * n]]; } });
+  S.surface('mane mass', f, { tris: 560, error: 0.2, ao: 0.4, paint: (p) => ({ m: o2.m.mass, s: 0.13 + 0.05 * Math.sin(p[0] * 3 + p[2] * 0.6) }), skin: (p) => { const k = ss(-3, 1.5, p[1]); const n = ss(29.5, 26.5, p[2]); return [['head', 1 - k], ['neck4', k * (1 - n)], ['neck3', k * n]]; } });
   /** The run of a bunch from `r`: `n` the way out of the skin, `lift` how long it stays up, `out` how far it spreads, `sink` how heavily it falls. */
   const run = (r, n, L, { lift, out, curl, ph, swing, sink }) => {
     const N2 = 16; const pts = [r]; let p = r; const sd = Math.sign(n[0] || 1);
@@ -229,9 +233,9 @@ function mane(S, R, jit) {
   const strand = (name, pts, w, m, tone, up, skin) => {
     const from = S.M.pos.length / 3;
     S.sweep(name, {
-    pts, seg: SEG, sides: 3, up: (t, tan) => across(up, tan), round: 1, ao: 0.4, caps: false,
-    width: (t) => w * (t < 0.2 ? mix(0.7, 1, t / 0.2) : 1 - 0.55 * ((t - 0.2) / 0.8) - 0.45 * ((t - 0.2) / 0.8) ** 3) + 0.012, thick: (t) => 0.72 * w * (1 - 0.9 * t ** 1.6) + 0.012,
-    paint: ({ t, top }) => ({ m, s: 0.16 + tone + 0.24 * ss(0.05, 0.55, t) + 0.08 * ss(0.6, 1, t) + (top > 0.5 ? 0.14 * ss(0.05, 0.4, t) : -0.08) }), skin,
+    pts, seg: SEG, sides: o2.lock ? 4 : 3, up: (t, tan) => across(up, tan), round: o2.lock?.round ?? 1, ao: 0.4, caps: false,
+    width: o2.lock?.width ? (t) => o2.lock.width(w, t) : (t) => w * (t < 0.2 ? mix(0.7, 1, t / 0.2) : 1 - 0.55 * ((t - 0.2) / 0.8) - 0.45 * ((t - 0.2) / 0.8) ** 3) + 0.012, thick: (t) => (o2.lock?.thick ?? 0.72) * w * (1 - 0.9 * t ** 1.6) + 0.012,
+    paint: o2.strand ? (q) => o2.strand(m, tone, q) : ({ t, top }) => ({ m, s: 0.16 + tone + 0.24 * ss(0.05, 0.55, t) + 0.08 * ss(0.6, 1, t) + (top > 0.5 ? 0.14 * ss(0.05, 0.4, t) : -0.08) }), skin,
     });
     // Shaded broadly, not strand by strand: the game's rim light goes by how far a normal turns from the camera, and round
     // strands would each catch it along their edge and turn the mane pale. So every point is turned towards the cameras
@@ -257,21 +261,21 @@ function mane(S, R, jit) {
     const a = (deg + jit(4)) * DEG * m; const n = [Math.sin(a), 0, Math.cos(a)]; const c = [0.1, y + jit(0.3), y > 1 ? 31.0 : 32.2]; const r = add(c, [n[0] * rad, 0, n[2] * rad * 0.94]);
     const j = jn === 's' ? (m > 0 ? 'maneL' : 'maneR') : jn; const skin = (p, { t }) => { const k = ss(0.04, 0.7, t); return [[p0, 1 - k], [j, k]]; };
     const o = { lift: lift + jit(0.04), out: out * (1 + jit(0.2)), curl: curl * (1 + jit(0.25)), swing: 1, sink: y > 0 ? 1.7 : 1 };
-    const ph = R() * 6.28; const lat = [n[2] * m, 0, -n[0] * m]; const col2 = m > 0 || i % 3 ? col : col === 'teal' ? 'hide' : 'teal'; const count = L > 11 ? 6 : 5;
+    const ph = R() * 6.28; const lat = [n[2] * m, 0, -n[0] * m]; const col2 = m > 0 || i % 3 ? col : col === 'teal' ? 'hide' : 'teal'; const count = (L > 11 ? 6 : 5) + (o2.lock?.less ? -o2.lock.less : 0);
     for (let k = 0; k < count; k++) {
-      const q = k - (count - 1) / 2; const run1 = run(add(r, add(add(mul(lat, q * 0.72), mul(n, k % 2 ? 0.16 : -0.12)), [0, (R() - 0.3) * 1.6, 0])), n, L * (1 - 0.05 * Math.abs(q) - 0.1 * R()), { ...o, curl: o.curl * (0.85 + 0.3 * R()), ph: ph + 0.12 * q + jit(0.12) });
+      const q = k - (count - 1) / 2; const run1 = run(add(r, add(add(mul(lat, q * 0.72 * (o2.lock?.apart ?? 1)), mul(n, k % 2 ? 0.16 : -0.12)), [0, (R() - 0.3) * 1.6, 0])), n, L * (1 - 0.05 * Math.abs(q) - 0.1 * R()), { ...o, curl: o.curl * (0.85 + 0.3 * R()), ph: ph + 0.12 * q + jit(0.12) });
       // the strands of a bunch draw together towards its end
       const pts = run1.map((p, z) => add(p, mul(lat, -q * 0.6 * ss(0.3, 1, z / (run1.length - 1)))));
-      strand(`mane ${m}.${i}.${k}`, pts, 0.56 - 0.03 * Math.abs(q) + jit(0.04), col2, (k % 2 ? -0.05 : 0.03) + jit(0.03), n, skin);
+      strand(`mane ${m}.${i}.${k}`, pts, (o2.lock?.of?.(q, i + k) ?? 1) * (0.56 - 0.03 * Math.abs(q) + jit(0.04)), col2, (k % 2 ? -0.05 : 0.03) + jit(0.03), n, skin);
     }
   });
 }
 
-function whiskers(S) {
+function whiskers(S, o) {
   for (const [s, m] of [['L', 1], ['R', -1]]) {
     const X = (p) => (m > 0 ? p : mir(p));
-    S.sweep(`whisker ${s}`, { pts: WHISKER.map(X), seg: 22, sides: 5, up: [0, 0, 1], width: (t) => 0.36 * (1 - 0.85 * t) + 0.02, caps: false, ao: 0.2, paint: ({ t, top }) => ({ m: 'violet', s: 0.3 + 0.35 * t + 0.14 * top }), skin: (p, { t }) => { const a = ss(0, 0.12, t); const b = ss(0.32, 0.6, t); return [['jaw', 1 - a], [`whis${s}1`, a * (1 - b)], [`whis${s}2`, a * b]]; } });
-    S.sweep(`barbel ${s}`, { pts: [[1.1, -6.9, -0.4], [2.3, -8.4, -0.2], [3.4, -8.6, 1.4], [3.1, -7.6, 3.2], [3.7, -7.0, 4.6]].map((p) => headPlace.p([p[0] * m, p[1], p[2]])), seg: 14, sides: 5, up: [0, -1, 0], width: (t) => 0.3 * (1 - 0.8 * t) + 0.02, caps: false, ao: 0.2, paint: ({ t }) => ({ m: 'violet', s: 0.34 + 0.3 * t }), skin: () => [['head', 1]] });
+    S.sweep(`whisker ${s}`, { pts: WHISKER.map(X), seg: 22, sides: 5, up: [0, 0, 1], width: (t) => 0.36 * (1 - 0.85 * t) + 0.02, caps: false, ao: 0.2, paint: ({ t, top }) => ({ m: o.m.whisk, s: 0.3 + 0.35 * t + 0.14 * top }), skin: (p, { t }) => { const a = ss(0, 0.12, t); const b = ss(0.32, 0.6, t); return [['jaw', 1 - a], [`whis${s}1`, a * (1 - b)], [`whis${s}2`, a * b]]; } });
+    S.sweep(`barbel ${s}`, { pts: (o.barbel ?? [[1.1, -6.9, -0.4], [2.3, -8.4, -0.2], [3.4, -8.6, 1.4], [3.1, -7.6, 3.2], [3.7, -7.0, 4.6]]).map((p) => headPlace.p([p[0] * m, p[1], p[2]])), seg: 14, sides: 5, up: [0, -1, 0], width: (t) => 0.3 * (1 - 0.8 * t) + 0.02, caps: false, ao: 0.2, paint: ({ t }) => ({ m: o.m.whisk, s: 0.34 + 0.3 * t }), skin: () => [['head', 1]] });
   }
 }
 

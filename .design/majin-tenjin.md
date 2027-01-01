@@ -132,6 +132,18 @@ Majin is the fire core winning the fight with the ice (the ring breaks again); T
 ring comes back as a halo, kintsugi along the seam). It is a mythical and never breeds, so it never muddles the
 bandborn rule, and Zenryu, the first idea, is Majin only.
 
+**Voidraxis Tenjin: the night breaks open (2027-01-01).** The first form of a legendary static with a signature move of its own,
+asked for by the user ("like Ultra Necrozma"). Voidraxis is older than the world and everybody who saw it forgot its face; the
+trainer who caught it is the first who remembers it, and that is the light inside it. The night skin it wore breaks along the
+cracks it always had: a dragon of light, the old night left as armour over its back and as four floating wings of shards, and the
+whole gold ring. Cosmic/Dragon stays. 135/88/192 becomes **145/118/202**, the Tenjin template on entering. It is caught at L65,
+after the title, so both bands are long in the bag; the wild one at the Rift never changes (being held needs a holder).
+
+Its move turns round with it: **Rift Collapse** pulls everything in, **Big Bang** lets everything out (Cosmic, 150, 90 %, 5 PP,
+ignores raised Defense, no chance effect; `signatureMove` in place of Rift Collapse, so the base form keeps its own). The attack
+is in the move and not in the numbers: a dragon this fast with the Majin spike on top would have no answer.
+Art: the user's Gemini account, `.design/imagegen/voidraxis-tenjin-prompts.md`.
+
 How it plays: Kelvyre has `battleForms: [majin, tenjin]` (species.js). It is still **one transformation per battle**:
 the hp line picks the door (Majin below half with the Majin Band, Tenjin at or above with the Tenjin Band; core
 `transformForm`). The move-menu toggle names whichever band is open; the party, box and Dex show both sigils; a wild

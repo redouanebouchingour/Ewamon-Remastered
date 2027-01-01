@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2027-01-01 · `00-spine.md` §3.10 rule 3 (`MOVES.length === 203`); `10-render.md` §10.7.20; `40-pipelines.md` accounting · Voidraxis Tenjin and Big Bang
+Why: the user: "lets give voidraxis a tenjin form like ultra necrozma", with a signature move of its own. The night it wears breaks open and a dragon of light stands in it; Rift Collapse, which pulls everything in, becomes Big Bang, which lets everything out (Cosmic, 150, 90 %, through raised Defense).
+Evidence: content `big-bang.test` (opens from half hp with the band, its numbers, the heal, Big Bang in the slot of Rift Collapse, learned by nobody), `counts`, core untouched (`fuzz-digests.json` byte-identical); render `films.test` and `signature.test` (both halves of the move from both sides, the aura out and back), `aura.test` (`auraRim`), client `signatures`, `bond`, `spriteCatalog`; sprite-pipeline `budget`, `zones`.
+Affects: `.design/additions/{patches,moves,texts,heights}.js`, `packages/content/src/{validate.ts,data/{species,moves}.ts}`, `packages/render/src/stage/{films/{bigbang,bigbangKit,index}.ts,signatures/{bigbang,index}.ts}`, `packages/client/src/battle/{signatures,moveStyles}.ts`, `packages/client/src/battle/sigfx/{Bigbang.tsx,bigbang.module.css,index.ts}`, `tools/creature-models/{sculpt,rigs}/{voidraxis,voidraxis_tenjin}.mjs`, sprites `voidraxis_tenjin` (atlas `a-116`), sounds `sig_big_bang` and `film_bigbang`; `packages/render/src/{contracts.ts,stage/{aura,battleStage}.ts,stage/films/film.ts}`, `packages/client/src/scene/spriteCatalog.ts`. Played in the real client against the rival: transformed, the film, the ordinary move.
+
 ## 2027-01-01 · `00-spine.md` §2.5 · Wonder Guard leaves the game
 Why: the user: "remove wonderguard from the game way too op". Most attacks did nothing at all to Lumyth, Voidraith, Mismagmen and Yasprime. Each keeps its other ability (Regenerator, Levitate, Regenerator, Competitive).
 Evidence: content `index.test` (no ability and no species has the hook), persist `wonder-guard.test` (a saved Wonder Guard becomes what the species keeps, in the box, a camp and a ghost). Core keeps the hook: `fuzz-digests.json` is byte-identical.

@@ -111,7 +111,7 @@
       "urlFallback": "/audio/ambience/vesper.m4a?v=38fd9649"
     }
   },
-  "builtAt": "2027-01-01T00:03:45.372Z",
+  "builtAt": "2027-01-01T15:04:09.797Z",
   "sfx": {
     "anvil_strike": {
       "bus": "sfx",
@@ -770,6 +770,20 @@
       ],
       "gainDb": -2,
       "maxConcurrent": 2
+    },
+    "film_bigbang": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 31901,
+          "durationSec": 3.7,
+          "hash": "55525798cf3c47374a02dec0d948b3de9964230d4abd3b4b0284f8f9022dff60",
+          "url": "/audio/sfx/film_bigbang_1.webm?v=55525798",
+          "urlFallback": "/audio/sfx/film_bigbang_1.m4a?v=55525798"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
     },
     "film_chains": {
       "bus": "sfx",
@@ -3055,6 +3069,20 @@
         }
       ],
       "gainDb": -13,
+      "maxConcurrent": 1
+    },
+    "sig_big_bang": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 18410,
+          "durationSec": 2.1,
+          "hash": "e7cf7650e66877c65379942e16537bca5fee2c9b1baf593f0a1ef9a22fd011a1",
+          "url": "/audio/sfx/sig_big_bang_1.webm?v=e7cf7650",
+          "urlFallback": "/audio/sfx/sig_big_bang_1.m4a?v=e7cf7650"
+        }
+      ],
+      "gainDb": 6,
       "maxConcurrent": 1
     },
     "sig_chainbreaker": {

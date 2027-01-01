@@ -23,9 +23,9 @@ import type { SpriteDescriptor } from '../src/contracts.js';
 const TOTALS: Readonly<Record<string, number>> = {
   crescent: 2800, volley: 3000, chains: 3000, sunbreaker: 3000, foxfire: 3000, kamehameha: 3200, miracle: 3100, devour: 3100,
   getsuga: 3000, rift: 3000, soulchain: 3200, lotus: 3000, convergence: 3000, descent: 3200, thermal: 3200, halo: 3200,
-  grace: 2800,
+  grace: 2800, bigbang: 3200,
 };
-const ALL_SEVENTEEN = Object.keys(TOTALS);
+const ALL_SIGNATURES = Object.keys(TOTALS);
 
 function fakeDecoder(): AtlasDecoder {
   return { decode: async (_url, crop) => ({ width: crop ? crop[2] : 2048, height: crop ? crop[3] : 2048, close: () => {} }) };
@@ -81,7 +81,7 @@ function counts(root: Object3D): { lights: number; materials: Set<Material> } {
 describe('signature moves in 3D (stage/signature.ts)', () => {
   it('only the effects built in 3D play; a missing battler plays nothing', async () => {
     const { stage, A, B } = await makeStage();
-    expect([...SIGNATURE_3D_IDS].sort()).toEqual([...ALL_SEVENTEEN].sort());
+    expect([...SIGNATURE_3D_IDS].sort()).toEqual([...ALL_SIGNATURES].sort());
     expect(isSignature3d('halo')).toBe(true);
     expect(isSignature3d('nope')).toBe(false);
     expect(stage.signature('nope', A, B, { skipMs: 0 })).toBe(false);
@@ -209,7 +209,7 @@ describe('signature moves in 3D (stage/signature.ts)', () => {
     const before = counts(scene);
     const target = stage.battler(B)!.feet(new Vector3());
     const p = new Vector3();
-    for (const id of ALL_SEVENTEEN) {
+    for (const id of ALL_SIGNATURES) {
       let t = 0;
       const spawned = vfx.spawned;
       expect(stage.signature(id, A, B, { skipMs: 0, clock: () => t }), id).toBe(true);

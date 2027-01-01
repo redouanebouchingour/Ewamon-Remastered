@@ -123,6 +123,7 @@ const EWAMON_HEIGHTS = {
   solpyre_tenjin: 1.9,
   thornback_tenjin: 2.3,
   toxshade_majin: 1.5,
+  voidraxis_tenjin: 5.0,
   zenryu_majin: 2.8,
 };
 

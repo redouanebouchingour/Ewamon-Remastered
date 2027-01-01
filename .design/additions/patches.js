@@ -92,7 +92,11 @@ const EWAMON_SPECIES_PATCHES = {
     learnableMoves: ["Getsuga", "Steel Slash", "Shadow Strike", "Shadow Sneak", "Six-Blade Storm", "Night Slash", "Metal Burst"],
     learnLevels: { "Getsuga": 39 },
   },
+  // 2027-01-01: the night breaks open (the user's pick, .design/imagegen/voidraxis-tenjin-prompts.md). Somebody remembers its face,
+  // so there is light inside it: a dragon of light, the broken night its armour and its four wings. Its signature move turns
+  // round with it: Rift Collapse pulls everything in, Big Bang lets everything out.
   voidraxis: {
+    battleForm: { id: "tenjin", name: "Tenjin Form", kind: "tenjin", hpBelowPct: 50, baseAtk: 145, baseDef: 118, baseSpd: 202, onEnter: { clearNegativeStages: true, lowerFoes: null, cureStatus: true, healFraction: 0.2 }, signatureMove: { replaces: "Rift Collapse", move: "Big Bang" }, frontSprite: "voidraxis_tenjin(front).png", backSprite: "voidraxis_tenjin(back).png" },
     moves: ["Eclipse Void", "Dragon Rush", "Draco Impact"],
     learnLevels: { "Rift Collapse": 39 },
   },

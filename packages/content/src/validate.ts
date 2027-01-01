@@ -586,7 +586,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
 
   // ── 3. counts ──
   if (species.length !== 194) err(`SPECIES.length ${species.length} !== 194`);
-  if (moves.length !== 202) err(`MOVES.length ${moves.length} !== 202`); // 193 legacy - Cosmic Pyre (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain (.design/additions/moves.js)
+  if (moves.length !== 203) err(`MOVES.length ${moves.length} !== 203`); // 193 legacy - Cosmic Pyre (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain, Big Bang (.design/additions/moves.js)
   // Phase D6: every curated spread move exists, and only damaging or foe-targeted moves spread
   for (const [id, sp] of Object.entries(SPREAD_MOVES).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const m = moves.find((x) => x.id === id);

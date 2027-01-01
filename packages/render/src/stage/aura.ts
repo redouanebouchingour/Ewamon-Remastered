@@ -74,6 +74,7 @@ interface Slot {
   bb: CreatureBillboard | null;
   kind: AuraKind | null;
   key: string | null;
+  rim: number;        // x the rim light (SpriteDescriptor.auraRim)
   level: number;      // 0..1
   target: number;     // 0 or 1
 }
@@ -128,7 +129,7 @@ export class AuraSystem {
       sigil.castShadow = false; sigil.receiveShadow = false;
       sigil.userData = { auraKind: 0, auraLevel: 0, auraSeed: i * 0.37 };
       d.parent.add(flames, sigil);
-      this.slots.push({ flames, sigil, bb: null, kind: null, key: null, level: 0, target: 0 });
+      this.slots.push({ flames, sigil, bb: null, kind: null, key: null, rim: 1, level: 0, target: 0 });
     }
   }
 
@@ -136,7 +137,7 @@ export class AuraSystem {
    * The aura of battler `key` (the stage's ref key): `kind` on `bb`, or null to fade it out. Re-setting the same
    * kind on the same billboard is a no-op; a new billboard under the same key takes the slot over at once.
    */
-  set(key: string, bb: CreatureBillboard | null, kind: AuraKind | null): void {
+  set(key: string, bb: CreatureBillboard | null, kind: AuraKind | null, rim = 1): void {
     if (this.disposed) return;
     let s = this.slots.find((x) => x.key === key) ?? null;
     if (kind === null || bb === null) {
@@ -147,7 +148,7 @@ export class AuraSystem {
     if (s === null) return;   // every slot holds a live aura (cannot happen with ≤ 4 field positions)
     if (s.bb !== null && s.bb !== bb && !s.bb.isDisposed) s.bb.refreshTypeColor();
     if (s.bb !== bb) s.level = 0;
-    s.key = key; s.bb = bb; s.kind = kind; s.target = 1;
+    s.key = key; s.bb = bb; s.kind = kind; s.rim = rim; s.target = 1;
     const k = KIND_INDEX[kind];
     (s.flames.userData.auraDims as Vector3).z = k;
     s.sigil.userData.auraKind = k;
@@ -214,7 +215,7 @@ export class AuraSystem {
       const majin = s.kind !== 'tenjin';
       const rim = s.kind === 'majin_gold' ? AURA.goldRim : majin ? AURA.majinRim : AURA.tenjinRim;
       const pulse = 1 + AURA.rimPulse * Math.sin(this.nowS * (majin ? 9.0 : 2.4)) * (majin ? 1 : 0.6);
-      const g = AURA.rimGain * pulse * Math.max(lvl, 0.0001);
+      const g = AURA.rimGain * s.rim * pulse * Math.max(lvl, 0.0001);
       if (lvl > 0.001) bb.setRimColor(rim[0] * g, rim[1] * g, rim[2] * g);
       else bb.refreshTypeColor();
     }

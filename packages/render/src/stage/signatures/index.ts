@@ -3,6 +3,7 @@
  * on the client's SVG layer. The film of its first use in a battle is stage/films/.
  */
 import type { SigFactory } from '../signatureKit.js';
+import { BigbangEffect } from './bigbang.js';
 import { ChainsEffect } from './chains.js';
 import { ConvergenceEffect } from './convergence.js';
 import { CrescentEffect } from './crescent.js';
@@ -39,4 +40,5 @@ export const SIGNATURE_EFFECTS: readonly SigFactory[] = [
   { id: 'thermal', create: (k) => new ThermalEffect(k) },
   { id: 'halo', create: (k) => new HaloEffect(k) },
   { id: 'grace', create: (k) => new GraceEffect(k) },
+  { id: 'bigbang', create: (k) => new BigbangEffect(k) },
 ];

@@ -6,9 +6,9 @@
       "seconds": 682
     },
     "sfx": {
-      "cost": 69.4,
-      "jobs": 347,
-      "seconds": 514.4
+      "cost": 69.8,
+      "jobs": 349,
+      "seconds": 520.2
     },
     "stem": {
       "cost": 13.6,
@@ -24,31 +24,31 @@
   "bytes": {
     "ambience": 14967700,
     "budget": 83886080,
-    "m4a": 47081172,
+    "m4a": 47143532,
     "seconds": {
       "ambience": 660,
-      "sfx": 594.68,
+      "sfx": 600.48,
       "stems": 2287.578
     },
-    "sfx": 11060276,
+    "sfx": 11172292,
     "stems": 61372032,
-    "total": 87400008,
-    "webm": 40318836
+    "total": 87512024,
+    "webm": 40368492
   },
   "cached": 0,
   "costBasis": "Stability AI platform pricing, Stable Audio 2.5 text-to-audio: 20 credits ($0.20) per generation, flat for 1–190 s (checked 2026-09-25)",
   "counts": {
     "ambience": 11,
-    "sfxIds": 211,
-    "sfxVariants": 396,
+    "sfxIds": 213,
+    "sfxVariants": 398,
     "stems": 68,
     "themes": 17,
     "uiIds": 45,
     "zones": 22
   },
-  "estimatedCost": 95,
-  "estimatedSeconds": 4029.924,
-  "fullCost": 95,
+  "estimatedCost": 95.4,
+  "estimatedSeconds": 4035.724,
+  "fullCost": 95.4,
   "jobs": [
     {
       "attempt": 0,
@@ -697,6 +697,15 @@
       "kind": "sfx",
       "requestHash": "6facca921239ffe9b1b25bb8d1aedaaaf9409df31b0decc7754f6faf50e4fb1b",
       "seed": 3228760850
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 3.7,
+      "id": "sfx/film_bigbang_1",
+      "kind": "sfx",
+      "requestHash": "f8db2f543f5057fe338dc0de5eddb5a4f98c660a6e8c9d8364e74573066662ce",
+      "seed": 3765792623
     },
     {
       "attempt": 0,
@@ -2461,6 +2470,15 @@
       "kind": "sfx",
       "requestHash": "6f303350958867b3ca1ff506500432df23e5b678b6915d1beb10173015d9d351",
       "seed": 153934394
+    },
+    {
+      "attempt": 0,
+      "cached": false,
+      "durationSec": 2.1,
+      "id": "sfx/sig_big_bang_1",
+      "kind": "sfx",
+      "requestHash": "c5562fdb576a71259cb9df08ceb062768f2c70839f220bdee1e456dc77f080c6",
+      "seed": 162920346
     },
     {
       "attempt": 0,
@@ -4327,6 +4345,6 @@
     }
   ],
   "provider": "stable-audio",
-  "toGenerate": 475,
-  "total": 475
+  "toGenerate": 477,
+  "total": 477
 }

@@ -214,6 +214,22 @@ describe('the films of the signature moves (stage/films)', () => {
     expect(calls).toContain('restore 0');
   });
 
+  it('Big Bang puts the form\u2019s aura out until the lens goes home, and gives it back when it is cut short; Hollow Crescent keeps its own', async () => {
+    const f = await makeStage(); await f.stage.prepareFilms(['bigbang', 'crescent']);
+    f.stage.setBattler(A, { ...desc('toxshade'), aura: 'tenjin' });
+    const lit = (): boolean => { let on = false; f.scene.traverse((o) => { if (o.name.startsWith('ewa:aura-sigil:') && o.visible) on = true; }); return on; };
+    const run = (n: number): void => { for (let i = 0; i < n; i++) f.frame(); };
+    run(80); expect(lit()).toBe(true);
+    let t = 0;
+    f.stage.film('bigbang', A, B, () => t); run(3); expect(lit()).toBe(false);
+    t = 2600; run(40); expect(lit()).toBe(false);
+    t = FILM.homeMs + FILM.backMs + 20; run(10); expect(lit()).toBe(true);
+    t = FILM.totalMs; run(2);
+    t = 1500; f.stage.film('bigbang', A, B, () => t); run(3); expect(lit()).toBe(false);
+    f.stage.stopSignature(); run(10); expect(lit()).toBe(true);
+    t = 1500; f.stage.film('crescent', A, B, () => t); run(3); expect(lit()).toBe(true);
+  });
+
   it.each(IDS)('%s: every shot inside its sky and above the ground, from both sides; finite; nothing added; home at the end', async (id) => {
     const f = await withFilm(id);
     const before = counts(f.scene); const centre = f.stage.arenaCenter as Vector3;
