@@ -5,7 +5,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { Mesh, PerspectiveCamera, PointLight, Scene, SpotLight, Texture } from 'three/webgpu';
-import type { Material, Object3D , Vector3 } from 'three/webgpu';
+import { Matrix4, Vector3 } from 'three/webgpu';
+import type { Material, Object3D } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
@@ -61,7 +62,7 @@ async function makeStage(cut: PropCutawayLike | null = null) {
   // the arena has risen before anything is staged in it
   for (let i = 0; i < 80; i++) stage.update(16, 16);
   const frame = (): void => { stage.update(16, 16); rig.update(16); };
-  return { scene, stage, vfx, post, rig, cam, frame, actors };
+  return { scene, stage, vfx, post, rig, cam, frame, actors, sprites };
 }
 type Fixture = Awaited<ReturnType<typeof makeStage>>;
 
@@ -135,6 +136,62 @@ describe('the films of the signature moves (stage/films)', () => {
     f.stage.setGiantLayout(true);
     expect(f.stage.filmReady('getsuga')).toBe(false);
     expect(f.stage.film('getsuga', A, B)).toBe(false);
+  });
+
+  it('have nobody of the world in them: who lives where the ring rose, who walks by and a wild creature are out until the lens goes home', async () => {
+    const f = await makeStage();
+    const person = (id: string, x: number): void => { f.actors.spawn(id, { look: 'casual_male', name: '', guildTag: '', isLocal: false }); f.actors.setTransform(id, x, 1, 0, false, false); };
+    person('sable', -2); person('walker', 30); person('far', 40);
+    const wild = f.sprites.acquire(desc('zephare')); wild.setPosition(4, 0, 3); f.scene.add(wild.object);
+    const away = f.sprites.acquire(desc('zephare')); away.setPosition(40, 0, 3); f.scene.add(away.object);
+    const seen = (bb: CreatureBillboard): boolean => { let on = bb.object.visible; if (on) { on = false; bb.object.children.forEach((c) => { on ||= c.visible; }); } return on; };
+    const step = (): void => { f.frame(); f.stage.clearSightline(); f.sprites.update(16); };
+    f.stage.dressSpectator(9, 2); f.stage.dressSpectator(60, 0);
+    const ring = (i: number): boolean => f.scene.getObjectByName(`ewa:arena-spectator:${i}`)!.visible;
+    // how big the shadow under somebody who stands still is drawn
+    const slots = ((f.actors as unknown as { byId: Map<string, { slot: number }> }).byId);
+    const shade = (id: string): number => { const m = new Matrix4(); f.actors.decalMesh.getMatrixAt(slots.get(id)!.slot, m); return new Vector3().setFromMatrixColumn(m, 0).length(); };
+    const crowd = f.stage.spectatorIds; expect(crowd.length).toBeGreaterThan(0);
+    step(); expect(shade('sable')).toBeGreaterThan(0.1); for (const id of crowd) expect(shade(id), id).toBeGreaterThan(0.1);
+    step(); expect(seen(wild)).toBe(true); expect([ring(0), ring(1)]).toEqual([true, true]);
+    await f.stage.prepareFilms(['getsuga']);
+    let t = 0;
+    f.stage.film('getsuga', A, B, () => t);
+    step(); step();
+    expect(f.actors.isVeiled('sable')).toBe(true); expect(seen(wild)).toBe(false); expect([ring(0), ring(1)]).toEqual([false, true]);
+    expect(shade('sable')).toBe(0); for (const id of crowd) expect(shade(id), id).toBe(0);
+    expect(f.actors.isVeiled('walker')).toBe(false); expect(f.actors.isVeiled('far')).toBe(false); expect(seen(away)).toBe(true);
+    expect(f.stage.battler(A)!.isVeiled || f.stage.battler(B)!.isVeiled).toBe(false);
+    f.actors.setTransform('walker', 3, 1, 0, true, false); t = 2000; step();
+    expect(f.actors.isVeiled('walker')).toBe(true);
+    // its owner hides it meanwhile: it stays hidden after
+    wild.setShown(false);
+    for (t = 4000; t <= FILM.totalMs + 80; t += 20) step();
+    step();
+    for (const id of ['sable', 'walker', 'far']) expect(f.actors.isVeiled(id), id).toBe(false);
+    expect([ring(0), ring(1)]).toEqual([true, true]);
+    for (const id of ['sable', ...crowd]) expect(shade(id), id).toBeGreaterThan(0.1);
+    expect(wild.isVeiled).toBe(false); expect(seen(wild)).toBe(false); wild.setShown(true); expect(seen(wild)).toBe(true);
+    // cut short: nobody is left out
+    t = 1000; f.stage.film('getsuga', A, B, () => t); step(); step(); expect(f.actors.isVeiled('sable')).toBe(true);
+    f.stage.stopSignature(); step(); expect(f.actors.isVeiled('sable')).toBe(false); expect(wild.isVeiled).toBe(false); expect(ring(0)).toBe(true);
+    // a transformation has a sky of its own too
+    t = 1000; f.stage.transform(A, 'majin', { clock: () => t }); step(); step();
+    expect(f.actors.isVeiled('sable')).toBe(true); expect(wild.isVeiled).toBe(true); expect(ring(0)).toBe(false);
+    f.stage.stopSignature(); step(); expect(f.actors.isVeiled('sable')).toBe(false); expect(wild.isVeiled).toBe(false); expect(ring(0)).toBe(true);
+  });
+
+  it('cut the slope beside the ring down to their floor, and give it back to the ring\u2019s own pad; in the grass the pad goes', async () => {
+    const f = await makeStage(); const pads: string[] = [];
+    f.stage.setGroundCover({ set: () => {}, clear: () => {} }, null, { level: (slot, _x, _z, y, inner) => pads.push(`level ${slot} ${inner > FILM.skyM ? 'film' : 'ring'} ${y}`), restore: (slot) => pads.push(`restore ${slot}`) });
+    await f.stage.prepareFilms(['getsuga']);
+    pads.length = 0;
+    const y = f.stage.arenaCenter.y; let t = 0;
+    f.stage.film('getsuga', A, B, () => t);
+    for (; t <= FILM.totalMs + 20; t += 50) f.frame();
+    expect(pads).toEqual([`level 0 film ${y}`, `level 0 ring ${y}`]);
+    f.stage.undress(1); for (let i = 0; i < 10; i++) f.stage.update(16, 16);
+    expect(pads.at(-1)).toBe('restore 0');
   });
 
   it('take what the zone has inside their sky out of the picture, and put it back over the ring\u2019s own clearing', async () => {

@@ -127,7 +127,7 @@ export class DescentFilm extends Film {
   private world(t: number, hit: Hit): void {
     const d = this.d; const h = this.hall; const g = this.marble; const s = t / 1000;
     const here = env(t, 60, 380, T.homeMs + 40, T.homeMs + 480);
-    h.level.value = g.level.value = this.stones.level.value = here;
+    h.level.value = g.level.value = this.stones.level.value = here; this.stones.part.value = seg(t, T.homeMs - 60, T.homeMs + 140);
     for (const m of [h.mesh, g.mesh, this.stones.nave]) m.visible = here > 0.002;
     // the throne is where the lens stands once it has come down
     this.stones.throne.visible = here > 0.002 && t < T.sigilMs;

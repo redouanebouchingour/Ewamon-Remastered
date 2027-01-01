@@ -606,7 +606,10 @@ export class CharacterPool implements ActorPool, PeopleActing {
   /** Hides (or shows again) one actor's body; its feet, nameplate anchor and (unless `bare`) its decal stay. */
   setHidden(id: string, hidden: boolean, bare = false): void {
     const r = this.byId.get(id);
-    if (r !== undefined) { r.hidden = hidden; r.bare = hidden && bare; }
+    if (r === undefined) return;
+    r.hidden = hidden;
+    // (the decal is laid when somebody moves: who stands still keeps theirs otherwise)
+    if (r.bare !== (hidden && bare)) { r.bare = hidden && bare; this.place(r); }
   }
 
   /**
@@ -615,9 +618,14 @@ export class CharacterPool implements ActorPool, PeopleActing {
    */
   setVeiled(id: string, on: boolean): void {
     const r = this.byId.get(id);
-    if (r !== undefined) r.veiled = on;
+    if (r !== undefined && r.veiled !== on) { r.veiled = on; this.place(r); }
   }
   isVeiled(id: string): boolean { return this.byId.get(id)?.veiled === true; }
+
+  /** Calls `take` for everybody whose feet are within `r` m of (x, z). */
+  within(x: number, z: number, r: number, take: (id: string) => void): void {
+    for (const [id, a] of this.byId) { const dx = a.feet.x - x; const dz = a.feet.z - z; if (dx * dx + dz * dz < r * r) take(id); }
+  }
 
   /**
    * Mounts (IMPLEMENTATION-NOTES "Bicycle"): `'bike'` puts the actor on the bicycle (it appears once the NPC-set model

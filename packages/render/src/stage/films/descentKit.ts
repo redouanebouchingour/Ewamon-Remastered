@@ -7,7 +7,7 @@
 import { BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from 'three/webgpu';
 import type { Mesh, Node } from 'three/webgpu';
 import {
-  Fn, abs, atan, attribute, cameraPosition, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, mx_noise_float, normalWorld, normalize, positionGeometry,
+  Discard, Fn, abs, atan, attribute, cameraPosition, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, mx_noise_float, normalWorld, normalize, positionGeometry,
   positionLocal, positionWorld, pow, sin, smoothstep, step, userData, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -99,6 +99,8 @@ export class Stones {
   readonly material = overlay('descent-stone', false);
   readonly nave: Mesh; readonly throne: Mesh;
   readonly level = f('ewaDesStoneLevel'); readonly lamp = v3('ewaDesLamp'); readonly glow = f('ewaDesLampGlow', 1); readonly floor = f('ewaDesStoneFloor');
+  /** 0 … 1: what stands near the lens gives way to it (it goes home between the columns, and one of them was always in its way). */
+  readonly part = f('ewaDesStonePart');
 
   constructor() {
     const mat = this.material; mat.depthWrite = true;
@@ -114,7 +116,10 @@ export class Stones {
       const cold = max(n.y.mul(0.3).add(n.x.mul(0.25)).add(0.5), 0).add(pow(float(1).sub(abs(dot(n, V)).clamp(0, 1)), 4).mul(1.6));
       const col = vec3(0.016, 0.021, 0.037).mul(cold).mul(grain).mul(course).add(vec3(0.34, 0.012, 0.009).mul(key.mul(grain).mul(course).mul(near).mul(this.glow))).add(vec3(1.1, 0.06, 0.035).mul(graze.mul(this.glow).mul(0.7)))
         .add(vec3(0.03, 0.003, 0.004).mul(exp(h.max(0).mul(-0.9))).mul(this.glow));
-      return vec4(col, float(1).sub(pow(float(1).sub(this.level.clamp(0, 1)), 5)));
+      const way = mix(float(1), smoothstep(2.6, 5.4, length(cameraPosition.xz.sub(P.xz))), this.part);
+      const a = float(1).sub(pow(float(1).sub(this.level.clamp(0, 1)), 5)).mul(way).toVar();
+      Discard(a.lessThan(0.01));
+      return vec4(col, a);
     })();
     this.nave = piece('descent-nave', nave(), mat, -4); this.throne = piece('descent-throne', throne(), mat, -4);
   }

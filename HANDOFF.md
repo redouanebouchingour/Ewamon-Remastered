@@ -12,7 +12,7 @@ This file is the single entry point for whoever continues the build. Read it, th
 - v0.8.36 (`ea8edf5c`) is on ewamon.com since 1 January 2027, 13:36. The clock repairs for Apple GPUs of 31 December went out with it.
 - Every signature move is a film with camera shots of its own the first time a battler uses it in a battle, and its ordinary self after that: SPEC §10.7.20, `packages/render/src/stage/films/README.md`.
 - The art sources and the script that cut them out are in `assets-src/imagegen/bankaiser-swordsman/` (gitignored), with the old ones.
-- Seen in the real client: Getsuga (wild and against the rival) and Fourfold Halo, first use the film, second the move; about 60 pictures a second on the Mac. The other fifteen were seen in the sandbox only, with a 3D foe.
+- All 17 were played in the built client against the rival on Siege Road (first use the film, second the move, 60 pictures a second on an M1 Pro). Found and repaired there, released as v0.8.38 (client only, no migration): bystanders, wild Ewamon, a neighbour's battle, a slope and a boulder in the picture, a column before the lens, a tear cut off straight (render notes). In a browser that never played a film the first one can hitch once or twice for 0.1 to 0.25 s.
 - Not done: nobody has listened to the new sounds yet (`sig_getsuga`, `film_*`); a phone and the Intel laptop (Halo's building, Devour's black hole and Foxfire's floor are the heavy ones); a film in doubles; the story walk; old replays with Bankai Sever no longer play.
 
 ## Who comes from where (2027-01-01, released as v0.8.37)

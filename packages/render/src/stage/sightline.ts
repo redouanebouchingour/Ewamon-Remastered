@@ -6,6 +6,7 @@
  */
 import { Vector3 } from 'three/webgpu';
 import type { Object3D, PerspectiveCamera } from 'three/webgpu';
+import type { CreatureBillboard } from '../sprites/billboard.js';
 import type { CharacterPool } from './actors.js';
 
 export const SIGHTLINE = Object.freeze({
@@ -24,6 +25,7 @@ export class Sightline {
   /** Whoever is veiled now. */
   private readonly out = new Set<string>();
   private readonly bodies = new Set<Object3D>();
+  private readonly strangers = new Set<CreatureBillboard>();
   private readonly at = new Vector3();
   private half = 0.5;
 
@@ -41,6 +43,13 @@ export class Sightline {
     if (this.out.has(id)) return;
     this.out.add(id);
     this.actors.setVeiled(id, true);
+  }
+
+  /** Takes a creature of the world out of the picture, wherever it stands. */
+  veilCreature(bb: CreatureBillboard): void {
+    if (this.strangers.has(bb)) return;
+    this.strangers.add(bb);
+    bb.setVeiled(true);
   }
 
   /** Takes `id` out when they stand before the subject; `back`: gives them back as soon as they do not (the lens is leaving). */
@@ -80,6 +89,7 @@ export class Sightline {
   release(): void {
     if (this.out.size > 0) { for (const id of this.out) this.actors.setVeiled(id, false); this.out.clear(); }
     if (this.bodies.size > 0) { for (const o of this.bodies) o.visible = true; this.bodies.clear(); }
+    if (this.strangers.size > 0) { for (const bb of this.strangers) if (!bb.isDisposed) bb.setVeiled(false); this.strangers.clear(); }
   }
 
   get veiled(): ReadonlySet<string> { return this.out; }

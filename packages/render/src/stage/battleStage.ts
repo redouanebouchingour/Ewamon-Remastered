@@ -162,6 +162,10 @@ export const STAGE_COVER_SLOTS = 12;
 const LENS_SLOT = 8;
 /** The static-prop cut of a signature's film (the arenas' own are 0 to 3). */
 const FILM_CUT = 9;
+/** Who stands this far outside a film's sky (m) is taken out too: a big creature would reach in. */
+const FILM_ROOM = 1.5;
+/** The widest half of a scattered rock or a crown (m). */
+const FILM_REACH = 4.5;
 const WILD_SLOTS: WildSlots = { near: 0, foe: 10, room: 1, lens: LENS_SLOT, lensTall: LENS_SLOT + 1, under: 11 };
 
 /**
@@ -529,7 +533,7 @@ export class Stage implements BattleStage {
       sendOut: (side, ms) => this.sendOut(side, null, ms),
       dressing: (on) => {
         this.showDressing(on);
-        for (const id of this.spectators) d.actors.setHidden(id, !on);
+        for (const id of this.spectators) d.actors.setHidden(id, !on, true);      // their shadows too: on a slope those would show without them
       },
       holdAura: (ref) => this.aura.hold(ref === null ? null : refKey(ref)),
       clearing: (on) => this.clearFilm(on),
@@ -760,7 +764,7 @@ export class Stage implements BattleStage {
       this.signatures.stop();
       this.cinema.stop(); void this.cinema.prepareFilms([]);
       this.sender.clear();
-      this.sightline.release();
+      this.clearOver();
       this.trainers[0] = null; this.trainers[1] = null;
       if (this.giantLayout) { this.giantLayout = false; this.d.rig.setGiantFraming(false); }
       return;
@@ -1034,10 +1038,10 @@ export class Stage implements BattleStage {
   win(kind: WinShotKind, clock: (() => number) | null = null): boolean { return !this.disposed && this.d.effects().shake && this.winShot.play(kind, clock); }
 
   /** Ends a running 3D signature or staged sequence at once (a timeline cut short). */
-  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.boss.cut(); this.winShot.stop(); this.sender.clear(); this.sightline.release(); }
+  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.boss.cut(); this.winShot.stop(); this.sender.clear(); this.clearOver(); }
 
   /** The actors standing as the two sides' trainers (null: nobody), for the staged sequences and the send-outs. */
-  setTrainers(own: string | null, foe: string | null): void { this.sightline.release(); this.trainers[0] = own; this.trainers[1] = foe; }
+  setTrainers(own: string | null, foe: string | null): void { this.clearOver(); this.trainers[0] = own; this.trainers[1] = foe; }
 
   /**
    * A trainer's Majin / Tenjin transformation of battler `ref`, staged in the arena (stage/transformation.ts) on `clock`
@@ -1235,7 +1239,7 @@ export class Stage implements BattleStage {
     const of = tf?.subject ?? null;
     if (tf !== null && of !== null) {
       const b = this.battlers.get(refKey(of));
-      if (b === undefined) { s.release(); return; }
+      if (b === undefined) { this.clearOver(); return; }
       b.bb.feet(_v);
       const own = tf.trainerShot;
       const home = this.d.rig.cine.k < 1;
@@ -1246,16 +1250,18 @@ export class Stage implements BattleStage {
         if (side !== of.side && !home) s.veil(id); else s.check(id, home);
       }
       this.clearBodies(b, home);
+      this.veilWorld();
       return;
     }
     const film = this.cinema.film;
     if (film !== null) {
-      if (!film.alone) { s.release(); return; }
+      if (!film.alone) { this.clearOver(); return; }
       for (const id of this.trainers) if (id !== null) s.veil(id);
+      this.veilWorld();
       return;
     }
     const c = this.cinema.playing === null ? this.d.rig.closeSubject : null;
-    if (c === null) { s.release(); return; }
+    if (c === null) { this.clearOver(); return; }
     s.begin(c.feet, c.h, Math.max(c.w, c.l));
     for (const id of this.trainers) if (id !== null) s.check(id, false);
     for (let i = 0; i < this.spectators.length; i++) s.check(this.spectators[i]!, false);
@@ -1266,6 +1272,40 @@ export class Stage implements BattleStage {
       if (d < near) { near = d; of1 = b; }
     }
     this.clearBodies(of1, false);
+  }
+
+  private readonly ringsOut = new Set<Arena>();
+  /** Everybody and everything `clearSightline` took out is back. */
+  private clearOver(): void {
+    this.sightline.release();
+    if (this.ringsOut.size === 0) return;
+    for (const a of this.ringsOut) if (a.dressed || a.rise > 0) a.root.visible = true;
+    this.ringsOut.clear();
+  }
+
+  /**
+   * A film and a transformation have a sky of their own: whoever else of the world is inside it (somebody who lives where the ring rose, a
+   * passer-by, a wild creature, the ring of a battle fought beside this one) is not in it, and nobody walks in. The trainers and the ring's
+   * crowd are the caller's.
+   */
+  private veilWorld(): void {
+    const m = this.main.center; const r = FILM.skyM + FILM_ROOM;
+    this.d.actors.within(m.x, m.z, r, this.veilPerson);
+    for (const bb of this.d.sprites.liveBillboards()) {
+      if (bb.isVeiled || this.fights(bb)) continue;
+      bb.feet(_v);
+      if (Math.hypot(_v.x - m.x, _v.z - m.z) < r) this.sightline.veilCreature(bb);
+    }
+    for (const a of this.spectatorArenas) {
+      if (!a.root.visible || Math.hypot(a.center.x - m.x, a.center.z - m.z) > r + STAGE.beaconRadius) continue;
+      a.root.visible = false; this.ringsOut.add(a);
+    }
+  }
+
+  private readonly veilPerson = (id: string): void => { if (id !== this.trainers[0] && id !== this.trainers[1] && !this.spectators.includes(id)) this.sightline.veil(id); };
+  private fights(bb: CreatureBillboard): boolean {
+    for (const b of this.battlers.values()) if (b.bb === bb) return true;
+    return false;
   }
 
   /** The other creatures before the lens (a partner in doubles, the opponent in a turn round the subject): out of the picture likewise. */
@@ -1407,9 +1447,17 @@ export class Stage implements BattleStage {
     const c = this.main.center; const r = FILM.skyM + 0.2;
     if (on) {
       this.cut?.hide(FILM_CUT, c.x, c.z, r);
-      this.cover?.set(1, c.x, c.z, r, r + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
+      // the ring's pad reaches past the sky meanwhile: a slope beside it would rise through the film's own floor. In the grass nobody stands
+      // lower than the ground is cut to
+      let y = c.y;
+      if (this.main.wild) for (const b of this.battlers.values()) y = Math.max(y, b.bb.feet(_v).y);
+      this.pad?.level(0, c.x, c.z, y, FILM.skyM + 0.4, FILM.skyM + 2);
+      // (a rock or a tree goes by its middle: one that stands outside would reach in, and nobody sees past the sky. The grass too: on
+      // a slope the pad cuts away it would hang in the air)
+      this.cover?.set(1, c.x, c.z, r + FILM_REACH, r + FILM_REACH + 0.05, 0, COVER_GROUND | COVER_SMALL | COVER_LARGE | COVER_TREE);
     } else {
       this.cut?.restore(FILM_CUT);
+      if (this.main.wild) this.pad?.restore(0); else this.pad?.level(0, c.x, c.z, c.y, STAGE.padInnerM, STAGE.padOuterM);
       this.maskArena(this.main, this.main.dressed && this.main.rise >= 1 ? 1 : 0);
     }
   }

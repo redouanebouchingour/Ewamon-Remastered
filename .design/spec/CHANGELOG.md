@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2027-01-01 · `10-render.md` §10.7.20 · A film has nobody in it who is not in the fight
+Why: played in the real game, townsfolk stood inside the creature, wild Ewamon walked by, and the battle of a player next door stood in the picture; a slope rose through the floor, a boulder reached in, the hidden crowd left its shadows. The sandbox is flat and empty. Two films had a fault of their own: a column stood before the lens on its way home (Demon Lord's Descent), and the tear in the paper ended in a straight line (Hollow Crescent).
+Evidence: render `films.test` (who lives there, who walks in, a wild creature and a neighbour's ring are out and come back; what its owner hid stays hidden; a film cut short leaves nobody out; the pad; no shadow under whoever is hidden; a transformation the same); all 17 signature moves played twice in the built client.
+Affects: `packages/render/src/{stage/{battleStage,sightline,actors}.ts,sprites/billboard.ts,stage/films/README.md}`.
+
 ## 2027-01-01 · `00-spine.md` §5.1; `20-client.md` §20.9.18 (new); `30-server-netcode.md` §30.6.4, §30.6.9 (new) · Who comes from where
 Why: nothing could tell which platform brings players. The user asked for it as totals, without cookies.
 Evidence: persist `arrivals.test` (each step once, on the day of the sign-up, over the end of a month; the player's row goes and the total stays), `migrations.test`; server `arrivals.test` (previews are no visitors, admins only, the days after, forgotten after the last day that counts); client `arrival.test` (link, app, referrer; nothing stored in the browser; the table).

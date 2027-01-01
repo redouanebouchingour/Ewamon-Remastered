@@ -817,6 +817,7 @@ export class CreatureBillboard {
   private saddle: { readonly at: CreatureSeat; readonly bone: Object3D } | null | undefined = undefined;
   /** Height over the ground (m, `setAloft`). */
   private aloft = 0;
+  private veiled = false;
   /** Metres the feet moved (xz) since the last update: a rigged body walks while it moves. */
   private moved = 0;
   /** `setHeading`: the body's yaw (walkers); null = the pose axis, else facing the camera. */
@@ -1182,6 +1183,13 @@ export class CreatureBillboard {
   setShown(on: boolean): void { this.object.visible = on; }
 
   /**
+   * Takes the creature out of the picture while a film plays round it (stage/battleStage.ts `clearSightline`). Apart from `setShown`, which
+   * is its owner's: a creature its owner hid meanwhile stays hidden when the veil goes.
+   */
+  setVeiled(on: boolean): void { if (on !== this.veiled) { this.veiled = on; this.applyVisibility(); } }
+  get isVeiled(): boolean { return this.veiled; }
+
+  /**
    * Whether a rigged body steps its clips (default true). `false` holds the pose it stands in and skips the mixer, so a
    * creature standing far from the player (a trainer's partner, an ambient creature) costs no per-frame animation. The
    * card ignores it.
@@ -1322,7 +1330,7 @@ export class CreatureBillboard {
   }
 
   private applyVisibility(): void {
-    const shown = this.dissolveBase < 0.999 && this.entranceHoldMs <= 0;
+    const shown = this.dissolveBase < 0.999 && this.entranceHoldMs <= 0 && !this.veiled;
     const body = this.body !== null;
     this.rig.quad.visible = !body && this.ready && shown;
     this.rig.body.visible = body && shown;

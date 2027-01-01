@@ -244,7 +244,9 @@ export class Paper {
       const tx = px.mul(0.94).add(py.mul(0.34)); const ty = py.mul(0.94).sub(px.mul(0.34));
       const jag = mx_noise_float(vec3(ty.mul(4.2), 2.2, 0)).mul(0.5).add(mx_noise_float(vec3(ty.mul(15), 6.1, step(0, tx).mul(9))).mul(0.24)).add(mx_noise_float(vec3(ty.mul(47), 1, step(0, tx).mul(9))).mul(0.1));
       const arc = float(1).sub(ty.mul(ty)).clamp(0, 1);
-      const wide = pow(arc, 0.75).mul(this.tear).mul(0.5).mul(jag.mul(0.6).add(1));
+      const wide = pow(arc, 0.75).mul(this.tear).mul(0.5).mul(jag.mul(0.6).add(1))
+        // it runs out to a point over the floor's far rim: cut off by it, the red would end in a straight line beside a small foe
+        .mul(smoothstep(0.13, 0.5, h));
       const sd = abs(tx.sub(arc.mul(0.34)).add(0.18)).sub(wide);
       const open = smoothstep(0.006, -0.006, sd).mul(front).mul(step(0.004, this.tear)).mul(step(abs(ty), 1));
       // the torn fibre stands up along it, white, with its own shadow outside; inside, red with the dark of the edge on it

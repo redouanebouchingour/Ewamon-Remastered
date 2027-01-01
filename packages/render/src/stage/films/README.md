@@ -34,7 +34,7 @@ The bar is `getsuga.ts` with `getsugaKit.ts`. The user's words for it: "pure cin
 - Keep the lens on `this.s`'s side unless a shot of one face alone needs the other: left stays left from cut to cut.
 - `hit(ms)` for beats: particles (`burst`), shakes (`d.rig.shake`). What moves by time uses `t`, so the hitstop freezes it.
 - A film that flashes white does so at most twice, half a second apart (three flashes a second are a danger to some players).
-- The base clears lamps, fences, trees and the ring's stone edge out of your sky: lay a floor of your own over the ring (its top is at the battlers' feet).
+- The base clears lamps, fences, trees, the ring's stone edge, and everybody who is not in the fight (townsfolk, wild creatures, a battle next door) out of your sky: lay a floor of your own over the ring (its top is at the battlers' feet).
 - `overlay()` blurs what stands behind it through the lens' mask and a flare shows its card over a sharp sky: `crisp()` (`skinKit.ts`) and `crispFlares()` (`miracleKit.ts`) do not.
 - Shared by films: `lensKit.ts` (sky, ground, lens card), `skinKit.ts` (a reflection, a dark double of a body), `rigs/lib/signature.mjs` (clip helpers).
 - Name every mesh `ewa:cinema:<fx>-…`; `piece('<fx>-…')` does it. Everything it shows is hidden again in `hideAll`.
