@@ -5,7 +5,7 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
-## Wonder Guard is gone (2027-01-01, not released yet)
+## Wonder Guard is gone (2027-01-01, released as v0.8.39)
 
 - Too strong, the user wanted it out. Lumyth and Mismagmen keep Regenerator, Voidraith Levitate, Yasprime Competitive; `retired.js` names the ability and the generator takes it off the species.
 - Migration 0051 does the same in the saves, so the server and the client go out together and going back is not safe: repair forward. Old replays in which it mattered no longer play.
