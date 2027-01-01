@@ -340,6 +340,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.6.6 String hygiene](#30.6.6-string-hygiene)
     - [30.6.7 Bans](#30.6.7-bans)
     - [30.6.8 An account deleted, a word to us, faults of the game](#30.6.8-an-account-deleted-a-word-to-us-faults-of-the-game)
+    - [30.6.9 Who comes from where](#30.6.9-who-comes-from-where)
   - [§30.7 SOCIAL](#§30.7-social)
     - [30.7.1 Friends](#30.7.1-friends)
     - [30.7.2 DMs (persisted)](#30.7.2-dms-persisted)
@@ -3016,6 +3017,7 @@ Drizzle `pg-core` schema in `packages/persist/src/schema/*.ts` (one file per are
 ### 5.1 Tables
 
 <!-- added 2026-12-27: launch basics --> Migration 0048 adds `feedback` (what players write to us; goes with the account) and `client_errors` (faults of the game, one row per fault and version, nobody's name). `AccountRepo.erase` deletes an account (§30.6.8).
+<!-- added 2027-01-01: visitors --> Migration 0050 adds `arrival_totals` (a row per UTC day and source: visits, sign-ups, first battles, back the next day, back a week later; totals only) and `player_arrivals` (where a new player came from; goes with the account, and after two weeks by itself) (§30.6.9).
 
 ```ts
 export const slotKind = pgEnum('slot_kind', ['party', 'box', 'listing', 'trade_escrow', 'daycare']);   // 'daycare' added 2026-10-21 (migration 0016_breeding): left at the Daycare, out of play like a listing
@@ -6744,6 +6746,8 @@ or an egg that is ready, is told once: a row on the welcome-back card, else one 
 
 **20.9.17 The launch basics** <!-- added 2026-12-27: launch basics --> (§30.6.8). `/privacy` (`screens/PrivacyPage.tsx`) is open to everybody, logged in or not, on any screen, before the first-visit notice; the front page's foot, the sign-up page and Settings lead there. Every sentence on it is a fact about the code, so whoever changes what is stored, sent, logged or how long, changes the page and its date with it. Who runs the game stands in `data/operator.ts` and has to be filled in before a release. **Settings, Account** (`screens/AccountTab.tsx`): Write to us (`world/FeedbackDialog.tsx`, also in the menu under You), the privacy page, and Delete account, which says what goes and what others keep, asks for the password and ends on the log-in page. **Faults** (`net/crashReports.ts`, in the shell): errors and promises nobody caught, a page that would not draw, a lost graphics chip; each once a visit, ten at most, never a lost line or an add-on, and never from a development build. The admin page has a Feedback tab with both.
 
+**20.9.18 Where somebody came from** <!-- added 2027-01-01: visitors --> (§30.6.9). `net/arrival.ts`, from the entry: `?from=` in the address (`tt`, `ig`, `yt`, `fb`, `rd`, `dc`, `x`, `bs`, `cr`, or the full name; anything else is `other`), else the app whose little browser it is, else the site they came from, else `direct`. Somebody without an account is counted once per opened page, not for a reload, a step back or a page of our own that led here, and not in a development build. The sign-up carries the source along, and "Send the link" keeps it for somebody who goes on in another browser. Nothing is stored in the browser. `/admin?tab=arrivals` (Visitors) adds the days up per source over 7, 30 or 90 days, with shares.
+
 **20.9.13 Empty, loading and error states — the shared vocabulary**
 
 | State | Component | Rule |
@@ -7956,6 +7960,7 @@ export const LIMITS = {
   deleteAccount: { max: 10, windowMs: 900_000 }, // POST /me/delete per player (added 2026-12-27)
   feedback:  { max: 10, windowMs: 3_600_000 },   // POST /feedback per player (added 2026-12-27)
   clientError: { max: 120, windowMs: 3_600_000 }, // POST /client-errors per IP (added 2026-12-27)
+  arrival: { max: 120, windowMs: 3_600_000 }, // POST /arrivals per IP (added 2027-01-01)
   openRun:   { max: 6,  windowMs: 60_000 },      // POST /dreamrift/open, /den/open (added 2026-12-25)
   guildOp:   { max: 10, windowMs: 60_000 },
   restRead:  { max: 240, windowMs: 60_000 },     // every GET, per player
@@ -8031,6 +8036,13 @@ Every user-supplied string that reaches SQL `LIKE`/`ILIKE` passes through `escap
 - **`POST /client-errors { kind: 'error' | 'promise' | 'render' | 'gpu', message ≤ 300, stack ≤ 4000, page, build }`** → 204, without an account (120 an hour per address). One row per version, kind, message without its numbers and first lines of the stack, with a count. Addresses, tokens, ids and query strings are taken out; who it happened to is not stored. At most 500 different ones: the one that was quiet longest makes room.
 - **Admins.** `GET /admin/feedback` → `{ notes, faults }`, `POST /admin/feedback/close { what: 'note' | 'crash', id }`; a repaired fault that happens again is back on the list.
 - **How long.** The hourly purge (`jobs/tokenPurge.ts`) drops faults that were quiet for 90 days and closed notes older than a year. The privacy page (`20-client.md` §20.9.17) names both: change them together.
+
+### 30.6.9 Who comes from where <!-- added 2027-01-01: visitors -->
+
+- **`POST /arrivals { from }`** → 204, without an account (120 an hour per address): one more visit for the UTC day and the source (protocol `ARRIVAL_SOURCES`). Programs that fetch pages or draw a preview of a link (by their user agent) get the 204 and are not counted. Nothing else is stored: no address, no browser, no id.
+- **`POST /auth/register`** takes an optional `from` (absent: `direct`), kept in `player_arrivals` to count three steps, each once, on the day of the sign-up: the first battle the player finishes (`battleSession`), there again on the next UTC day, there again on day 7 to 13 (both in `dailyLogin`, so a login and a join count alike). Accounts from before 0050 have no row and count nowhere.
+- **Admins.** `GET /admin/arrivals` → `{ rows: [{ day, source, visits, signups, battled, nextDay, weekLater }] }`, ninety days, newest first.
+- **How long.** The hourly purge drops `player_arrivals` 14 days after the sign-up (`ARRIVAL_KEEP_DAYS`): then nothing more is counted with it. The totals stay. The privacy page names it.
 
 ---
 

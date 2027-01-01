@@ -15,6 +15,7 @@ import {
   AdminAuditQuery,
   AdminAuditRes,
   AdminCleanReq,
+  AdminArrivalsRes,
   AdminFeedbackCloseReq,
   AdminFeedbackRes,
   AdminGrantCreatureReq,
@@ -36,11 +37,12 @@ import {
   HealthRes,
   UnbanReq,
 } from '@ewa/protocol';
-import type { FaultKind, FeedbackKind, ReportKind } from '@ewa/protocol';
+import type { ArrivalSource, FaultKind, FeedbackKind, ReportKind } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { GrantRefusal, checkCreatureGrant, grantCreature, grantItem, itemName } from '../../game/adminGrants';
 import { CAMP_TOPIC } from '../../game/camps';
 import { loadStoryFixture, storySummary } from '../../game/storyJump';
+import { dayKey } from '../../liveops/schedule';
 import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../adminTopics';
 import type { AdminAnnouncePush, AdminGrantPush } from '../adminTopics';
 import { HttpError, iso, out, rateLimit, requireAdmin } from '../http';
@@ -306,6 +308,12 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
     const done = await repos.db.transaction((tx) => (body.what === 'note' ? repos.feedback.close(tx, body.id) : repos.feedback.forgetFault(tx, body.id)));
     if (!done) throw new HttpError(404, 'NotFound');
     return reply.status(204).send();
+  });
+
+  /** Who came from where in the last ninety days, and how far they got (§30.6.9). */
+  app.get('/admin/arrivals', admin, async () => {
+    const rows = await repos.db.transaction((tx) => repos.arrivals.totals(tx, dayKey(clock() - 90 * 86_400_000)));
+    return out(deps, AdminArrivalsRes, { rows: rows.map((r) => ({ ...r, source: r.source as ArrivalSource })) });
   });
 
   /** No chat, no messages, no guild message for a while (0 minutes: they may speak again). They hear it the next time they try. */

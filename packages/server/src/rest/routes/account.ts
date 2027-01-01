@@ -1,12 +1,13 @@
 /**
  * The basics every player may ask of us (SPEC §30.6.8): deleting the account for good, a word to the people who run the game, and the
- * faults the game had in somebody's browser. What an admin reads of the last two is in ./admin.ts.
+ * faults the game had in somebody's browser; and the count of who comes from where (§30.6.9). What an admin reads of it is in ./admin.ts.
  */
 import { createHash } from 'node:crypto';
-import { ClientErrorReq, DeleteAccountReq, FeedbackReq } from '@ewa/protocol';
+import { ArrivalReq, ClientErrorReq, DeleteAccountReq, FeedbackReq } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { sanitizeChat } from '../../chat/filter';
 import { CAMP_TOPIC } from '../../game/camps';
+import { dayKey } from '../../liveops/schedule';
 import { KICK_TOPIC } from '../../rooms/seat';
 import type { KickPush } from '../../rooms/seat';
 import { verifyPassword } from '../auth';
@@ -24,6 +25,9 @@ export function browserOf(ua: string | undefined): string {
   const os = /iPhone|iPad/.test(s) ? 'iOS' : /Android/.test(s) ? 'Android' : /Windows/.test(s) ? 'Windows' : /Mac OS X/.test(s) ? 'macOS' : /CrOS/.test(s) ? 'ChromeOS' : /Linux/.test(s) ? 'Linux' : 'unknown system';
   return name === undefined ? os : `${names[name] ?? name} ${version}, ${os}`;
 }
+
+/** Programs that fetch pages, and the previews apps draw of a link: no visitors. */
+const NO_VISITOR = /bot|crawl|spider|slurp|preview|headless|facebookexternalhit|lighthouse/i;
 
 /** What an engine writes into an error may hold what a player typed or a link carried: addresses, ids and tokens come out. */
 export function scrub(s: string): string {
@@ -82,6 +86,13 @@ export function registerAccountRoutes(app: FastifyInstance, deps: RestDeps): voi
     const key = [body.build, body.kind, message.replace(/\d+/g, '#'), ...stack.split('\n').slice(0, 3)].join('\n');
     const e = { fingerprint: createHash('sha256').update(key).digest('hex'), kind: body.kind, message, stack, build: body.build, page: body.page, browser: browserOf(req.headers['user-agent']) };
     await repos.db.transaction((tx) => repos.feedback.fault(tx, e, new Date(clock())));
+    return reply.status(204).send();
+  });
+
+  /** Somebody without an account opened the site: one more for the day and the place they came from, and nothing about who it was. */
+  app.post('/arrivals', { preHandler: rateLimit(deps, 'arrival', 'ip'), logLevel: 'warn' }, async (req, reply) => {
+    const body = ArrivalReq.parse(req.body);
+    if (!NO_VISITOR.test(req.headers['user-agent'] ?? 'bot')) await repos.db.transaction((tx) => repos.arrivals.visit(tx, dayKey(clock()), body.from));
     return reply.status(204).send();
   });
 }

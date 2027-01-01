@@ -5,6 +5,7 @@
  *   the actions on them (give a creature or items, story jump, kick, ban / unban).
  * - Reports: who was reported, with what was said; mute, remove their texts, ban, close.
  * - Feedback: what players wrote, and the faults of the game in their browsers.
+ * - Visitors: who came from where, and how far they got.
  * - Audit log: `audit_log` newest first, filtered by action and player.
  * - Live ops: a server-wide announcement and the open rooms.
  * Every save-changing action asks first and is written to the audit log. 403 / non-admin: redirect('/play') in the
@@ -26,6 +27,7 @@ import { Tabs } from '../ui/Tabs';
 import s from './AdminScreen.module.css';
 import l from './layout.module.css';
 import { relativeTime, useIntent } from './shared';
+import { ArrivalsTab } from './admin/ArrivalsTab';
 import { AuditTab } from './admin/AuditTab';
 import { FeedbackTab } from './admin/FeedbackTab';
 import { LiveOpsTab } from './admin/LiveOpsTab';
@@ -38,6 +40,7 @@ const TABS: readonly { readonly key: AdminTab; readonly label: string }[] = [
   { key: 'players', label: 'Players' },
   { key: 'reports', label: 'Reports' },
   { key: 'feedback', label: 'Feedback' },
+  { key: 'arrivals', label: 'Visitors' },
   { key: 'audit', label: 'Audit log' },
   { key: 'live', label: 'Live ops' },
 ];
@@ -52,7 +55,7 @@ function Stat({ label, value, tone }: { readonly label: string; readonly value: 
 }
 
 export function AdminScreen() {
-  const { tab, q, stats, players, metrics, playerId, player, audit, log, reports, feedback } = useLoaderData<typeof adminLoader>();
+  const { tab, q, stats, players, metrics, playerId, player, audit, log, reports, feedback, arrivals } = useLoaderData<typeof adminLoader>();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
   const fetcher = useIntent('/admin');
@@ -121,6 +124,7 @@ export function AdminScreen() {
 
         {tab === 'reports' && <ReportsTab reports={reports} fetcher={fetcher} onBan={(username) => setTarget({ username, ban: true })} />}
         {tab === 'feedback' && <FeedbackTab feedback={feedback} fetcher={fetcher} />}
+        {tab === 'arrivals' && <ArrivalsTab arrivals={arrivals} />}
         {tab === 'audit' && <AuditTab log={log} filters={audit} />}
         {tab === 'live' && <LiveOpsTab metrics={metrics} fetcher={fetcher} />}
         {tab === 'players' && (

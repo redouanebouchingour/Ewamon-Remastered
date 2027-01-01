@@ -39,7 +39,7 @@ export interface DailyLoginGrant {
 }
 
 /** Grants today's login reward once; null when already granted today. */
-export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progress' | 'inventory' | 'audit' | 'creatures'>, playerId: string, nowMs: number): Promise<DailyLoginGrant | null> {
+export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progress' | 'inventory' | 'audit' | 'creatures' | 'arrivals'>, playerId: string, nowMs: number): Promise<DailyLoginGrant | null> {
   await repos.players.lock(tx, playerId);
   const flags = await repos.progress.flags(tx, playerId);
   const today = dayKey(nowMs);
@@ -50,6 +50,7 @@ export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progres
   await repos.progress.clearFlags(tx, playerId, stale);
   const set = [`${STREAK_PREFIX}${streak}`, `${STREAK_LAST_PREFIX}${today}`];
   const now = new Date(nowMs);
+  await repos.arrivals.back(tx, playerId, today);
   await repos.progress.setFlags(tx, playerId, set, now);
   const reward = streakReward(streak);
   const money = reward.money > 0 ? await repos.players.addMoney(tx, playerId, reward.money) : (await repos.players.byId(tx, playerId))!.money;

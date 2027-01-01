@@ -41,3 +41,4 @@ export * from './homeWalks';
 export * from './champion';
 export * from './moderation';
 export * from './feedback';
+export * from './arrivals';

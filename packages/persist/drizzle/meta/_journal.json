@@ -344,6 +344,13 @@
       "when": 1798758824666,
       "tag": "0049_getsuga",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798806809685,
+      "tag": "0050_arrivals",
+      "breakpoints": true
     }
   ]
 }

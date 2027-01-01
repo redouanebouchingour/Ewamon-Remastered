@@ -18,7 +18,7 @@ export function PrivacyPage() {
       </header>
       <main className={s.main}>
         <h1 className={s.title}>Privacy</h1>
-        <p className={s.lede}>What we keep about you, why, and how you get rid of it. Last changed on 28 December 2026.</p>
+        <p className={s.lede}>What we keep about you, why, and how you get rid of it. Last changed on 1 January 2027.</p>
 
         <h2>The short version</h2>
         <ul>
@@ -55,6 +55,8 @@ export function PrivacyPage() {
           <dd>What you send us, with your trainer name, the page you were on, your browser and the version of the game.</dd>
           <dt>Faults of the game</dt>
           <dd>When the game breaks, your browser tells us what broke and which browser it is. We do not store who it happened to.</dd>
+          <dt>Where you came from</dt>
+          <dd>We count how many people open the site and from where, for example TikTok or a search engine: totals per day, without who it was. When you make an account we keep that one word with it for two weeks, to count whether people who came that way play and come back. After that only the totals are left.</dd>
           <dt>Your internet address (IP)</dt>
           <dd>The server uses it for a moment, to stop somebody from trying thousands of passwords. We do not store it with your account.</dd>
         </dl>
@@ -74,6 +76,7 @@ export function PrivacyPage() {
           <li>Messages and reports: until one of the two accounts is deleted.</li>
           <li>Feedback: up to a year once we have dealt with it, or until you delete your account.</li>
           <li>Faults of the game: 90 days after they last happened.</li>
+          <li>Where you came from: two weeks after you signed up.</li>
           <li>Backups: we keep the last 21: one a night, and one before every new version. What you delete is gone from them after three weeks at most.</li>
         </ul>
 

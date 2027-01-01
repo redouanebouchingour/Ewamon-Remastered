@@ -2041,6 +2041,7 @@ export class BattleCoordinator {
             finalDigest: digestBattleState(next),
             happenedAt: now,
           });
+          await repos.arrivals.battled(tx, pid);
           await repos.audit.write(tx, { actorId: pid, action: 'battle.end', subject: session.id, detail: { format: session.format, result: resultFor(outcome, side), turns: next.turn } }, now);
         }
         d.inventoryAll = await repos.inventory.all(tx, pid);

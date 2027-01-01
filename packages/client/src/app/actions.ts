@@ -12,6 +12,7 @@ import type { CreatureInstance } from '@ewa/core';
 import { ARRIVING_MYTHICALS } from '@ewa/content';
 import { displayName, itemInfo, speciesName, wornForm, zoneName } from '../data/content';
 import { ApiFailure, apiFetch, storeTokens } from '../net/api';
+import { arrivalSource } from '../net/arrival';
 import { describeError, statusOf, toActionError } from '../net/errors';
 import type { ActionError } from '../net/errors';
 import { uiSound } from '../ui/sound';
@@ -95,7 +96,7 @@ export async function registerAction({ request }: ActionFunctionArgs) {
     return data<AuthActionData>({ fieldErrors }, { status: 400 });
   }
   try {
-    const res = await apiFetch('authRegister', { body: parsed.data });
+    const res = await apiFetch('authRegister', { body: { ...parsed.data, from: arrivalSource() } });
     // what came in for the last account after it left
     runForgets();
     storeTokens(res.access, res.refresh);

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2027-01-01 · `00-spine.md` §5.1; `20-client.md` §20.9.18 (new); `30-server-netcode.md` §30.6.4, §30.6.9 (new) · Who comes from where
+Why: nothing could tell which platform brings players. The user asked for it as totals, without cookies.
+Evidence: persist `arrivals.test` (each step once, on the day of the sign-up, over the end of a month; the player's row goes and the total stays), `migrations.test`; server `arrivals.test` (previews are no visitors, admins only, the days after, forgotten after the last day that counts); client `arrival.test` (link, app, referrer; nothing stored in the browser; the table).
+Affects: `packages/persist/{drizzle/0050_arrivals.sql,src/schema/arrivals.ts,src/repos/arrivals.ts}`, `packages/protocol/src/rest.ts`, `packages/server/src/{rest/{rateLimit,routes/{account,admin,auth}}.ts,liveops/login.ts,jobs/tokenPurge.ts,rooms/battleSession.ts}`, `packages/client/src/{net/arrival.ts,main.tsx,app/{actions,loaders}.ts,ui/SendLink.tsx,screens/{AdminScreen,PrivacyPage,admin/ArrivalsTab}.tsx}`.
+
 ## 2027-01-01 · `10-render.md` §10.7.20 (new); `20-client.md` §20.5 timeline; `40-pipelines.md` §40.1 `multiframe` · Bankaiser anew, Getsuga, and a film for every signature move
 Why: the user drew Bankaiser anew (a masked swordsman with a cleaver and burning chains) and asked for a new signature move in place of the old one: "pure cinema", called Getsuga. Then: a cinematic like it for every signature move, once a battle; after the first use the move is its ordinary self.
 Evidence: render `films.test` (every film: shots inside the sky and above the ground from both sides, nothing added while it plays, each beat once, everything given back from any beat), `cinema.test`, `signature.test`; client `signatures.test` (first use `film`, second `short`, the damage frame on the film's impact); persist `getsuga.test` (a saved Bankai Sever becomes Getsuga); played in the real client.

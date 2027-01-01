@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { arrivalLink } from '../net/arrival';
 import { Button } from './Button';
 
 /** Sends the front page's address to somewhere else: the phone's own share sheet, or the clipboard. */
 export function SendLink({ className, children = 'Send the link' }: { readonly className?: string | undefined; readonly children?: string }) {
   const [copied, setCopied] = useState(false);
   const send = async (): Promise<void> => {
-    const url = window.location.origin;
+    const url = arrivalLink();
     try {
       if (typeof navigator.share === 'function') await navigator.share({ title: 'Ewamon Remastered', url });
       else {

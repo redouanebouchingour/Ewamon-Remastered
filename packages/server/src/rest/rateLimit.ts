@@ -34,6 +34,7 @@ export const LIMITS = {
   deleteAccount: { max: 10, windowMs: 900_000 }, // POST /me/delete per player: each one is a try at the password
   feedback: { max: 10, windowMs: 3_600_000 }, // POST /feedback per player
   clientError: { max: 120, windowMs: 3_600_000 }, // POST /client-errors per IP: a class of thirty behind one address with a few faults each
+  arrival: { max: 120, windowMs: 3_600_000 }, // POST /arrivals per IP: a school or a phone network behind one address
   guildOp: { max: 10, windowMs: 60_000 },
   restRead: { max: 240, windowMs: 60_000 }, // every GET, per player
   restWrite: { max: 60, windowMs: 60_000 }, // every other POST, per player

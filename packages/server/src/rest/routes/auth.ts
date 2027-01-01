@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import { nameRefusal } from '../../chat/names';
 import { grantStarter } from '../../game/starter';
 import { dailyLogin } from '../../liveops/login';
+import { dayKey } from '../../liveops/schedule';
 import { RESET_TTL_MS, VERIFY_TTL_MS, deliver, resetEmail, verifyEmail } from '../../mail/mailer';
 import { KICK_TOPIC } from '../../rooms/seat';
 import type { KickPush } from '../../rooms/seat';
@@ -37,6 +38,8 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
         // without a starter the account waits for the opening's POST /start (routes/scenes.ts)
         if (body.starter !== undefined) await grantStarter(tx, repos, content, id, body.starter, now);
         await repos.audit.write(tx, { actorId: id, action: 'auth.register', subject: id, detail: { ...(body.starter !== undefined ? { starter: body.starter } : {}), ...(body.challenge !== undefined ? { challenge: body.challenge } : {}) } }, now);
+        // where they came from, for the count per platform (§30.6.9); an older client does not say
+        await repos.arrivals.signup(tx, id, dayKey(now.getTime()), body.from ?? 'direct');
         // registration is the account's first login: day 1 of the streak (§30.9.1, IMPLEMENTATION-NOTES Q13)
         await dailyLogin(tx, repos, id, now.getTime());
         const row = (await repos.players.byId(tx, id))!;

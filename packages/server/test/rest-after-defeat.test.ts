@@ -155,6 +155,8 @@ describe('rest after a defeat', () => {
     const b = await inZone('mirevale', 1, 6);
     await knockOut(a.acc);
     await knockOut(b.acc);
+    // the first one has to see the second before there is anything to compare
+    await waitFor(() => a.j.room.state.players.has(b.acc.id));
     const n = b.j.msgs.length;
     const other = a.j.room.state.players.get(b.acc.id)!;
     const stood = [other.x, other.z];

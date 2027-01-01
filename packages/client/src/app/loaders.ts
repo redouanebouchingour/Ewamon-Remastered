@@ -356,7 +356,7 @@ export async function playerLoader({ request, params }: LoaderFunctionArgs) {
 
 // ---- /admin -------------------------------------------------------------------------------------------------
 
-export const ADMIN_TABS = ['players', 'reports', 'feedback', 'audit', 'live'] as const;
+export const ADMIN_TABS = ['players', 'reports', 'feedback', 'arrivals', 'audit', 'live'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** A player id the inspector cannot find (a stale link): the page shows the list without it. */
@@ -389,7 +389,7 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
     ...(audit.before !== null ? { before: audit.before } : {}),
   };
   try {
-    const [stats, players, metrics, player, log, reports, feedback] = await Promise.all([
+    const [stats, players, metrics, player, log, reports, feedback, arrivals] = await Promise.all([
       loadOptional(request, 'adminStats'),
       tab === 'players' ? loadOptional(request, 'adminPlayers', { query: { q, page } }) : Promise.resolve({ available: false as const }),
       loadOptional(request, 'adminMetrics'),
@@ -397,8 +397,9 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
       tab === 'audit' ? loadOptional(request, 'adminAudit', { query: auditQuery }) : Promise.resolve({ available: false as const }),
       tab === 'reports' ? loadOptional(request, 'adminReports') : Promise.resolve({ available: false as const }),
       tab === 'feedback' ? loadOptional(request, 'adminFeedback') : Promise.resolve({ available: false as const }),
+      tab === 'arrivals' ? loadOptional(request, 'adminArrivals') : Promise.resolve({ available: false as const }),
     ]);
-    return { tab, q, page, stats, players, metrics, playerId, player, audit, log, reports, feedback };
+    return { tab, q, page, stats, players, metrics, playerId, player, audit, log, reports, feedback, arrivals };
   } catch (e) {
     if (e instanceof ApiFailure && e.error.status === 403) throw redirect('/play');
     throw e;

@@ -2569,6 +2569,7 @@ Drizzle `pg-core` schema in `packages/persist/src/schema/*.ts` (one file per are
 ### 5.1 Tables
 
 <!-- added 2026-12-27: launch basics --> Migration 0048 adds `feedback` (what players write to us; goes with the account) and `client_errors` (faults of the game, one row per fault and version, nobody's name). `AccountRepo.erase` deletes an account (§30.6.8).
+<!-- added 2027-01-01: visitors --> Migration 0050 adds `arrival_totals` (a row per UTC day and source: visits, sign-ups, first battles, back the next day, back a week later; totals only) and `player_arrivals` (where a new player came from; goes with the account, and after two weeks by itself) (§30.6.9).
 
 ```ts
 export const slotKind = pgEnum('slot_kind', ['party', 'box', 'listing', 'trade_escrow', 'daycare']);   // 'daycare' added 2026-10-21 (migration 0016_breeding): left at the Daycare, out of play like a listing

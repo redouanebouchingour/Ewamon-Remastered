@@ -32,7 +32,7 @@ export default tseslint.config(
     name: 'ewa/ignores',
     ignores: [
       '**/dist/**', '**/dist-types/**', '**/*.d.ts', '**/*.tsbuildinfo', 'coverage/**',
-      '.screenshots/**', '.design/**', '.claude/**', 'assets-src/**', '**/public/**', '**/drizzle/**',
+      '.screenshots/**', '.design/**', '.claude/**', 'assets-src/**', 'marketing/**', '**/public/**', '**/drizzle/**',
     ],
   },
   {

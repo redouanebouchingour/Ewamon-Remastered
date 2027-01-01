@@ -353,8 +353,17 @@ export type RestError = z.infer<typeof RestErrorSchema>;
 
 /** Challenge modes (content challenge.ts): a run chosen at registration (absent = a normal game). */
 export const CHALLENGE_MODE_IDS = ['nuzlocke', 'hardcore'] as const;
+/**
+ * Where somebody came from, for the count of visits per platform (SPEC §30.6.9). A link says it itself (`ewamon.com/?from=tt`, client
+ * `net/arrival.ts`); `direct` is everybody who typed the address, `other` a site or a name nobody listed.
+ */
+export const ARRIVAL_SOURCES = ['tiktok', 'instagram', 'youtube', 'facebook', 'reddit', 'discord', 'x', 'bluesky', 'creator', 'search', 'other', 'direct'] as const;
+export type ArrivalSource = (typeof ARRIVAL_SOURCES)[number];
+/** `POST /arrivals`: somebody without an account opened the site. Nothing else goes with it. */
+export const ArrivalReq = z.object({ from: z.enum(ARRIVAL_SOURCES) });
+
 /** Without `starter` the account has no creature yet: the player picks one in the opening (`POST /start`). */
-export const RegisterReq = z.object({ username: Username, email: Email, password: Password, starter: z.enum(STARTERS).optional(), challenge: z.enum(CHALLENGE_MODE_IDS).optional() });
+export const RegisterReq = z.object({ username: Username, email: Email, password: Password, starter: z.enum(STARTERS).optional(), challenge: z.enum(CHALLENGE_MODE_IDS).optional(), from: z.enum(ARRIVAL_SOURCES).optional() });
 export const LoginReq = z.object({ username: z.string().min(1).max(20), password: z.string().min(1).max(128) });
 export const RefreshReq = z.object({ refresh: z.string().min(1) });
 export const LogoutReq = RefreshReq;
@@ -1671,6 +1680,21 @@ export const AdminFeedbackRes = z.object({
 /** A note that was dealt with, or a fault that was repaired (it comes back when it happens again). */
 export const AdminFeedbackCloseReq = z.object({ what: z.enum(['note', 'crash']), id: z.number().int().min(1) });
 
+/** `GET /admin/arrivals`: a row per day and source, newest day first. The steps after the visit belong to those who signed up that day. */
+export const AdminArrivalsRes = z.object({
+  rows: z.array(
+    z.object({
+      day: z.string(),
+      source: z.enum(ARRIVAL_SOURCES),
+      visits: z.number().int().min(0),
+      signups: z.number().int().min(0),
+      battled: z.number().int().min(0),
+      nextDay: z.number().int().min(0),
+      weekLater: z.number().int().min(0),
+    }),
+  ),
+});
+
 /** TODO(spec): `/admin/stats` has no listed body; these are the legacy counters carried over. */
 export const AdminStatsRes = z.looseObject({
   total: z.number().int().min(0),
@@ -1783,7 +1807,7 @@ export interface RouteDef {
   /** `null` = 204 No Content */
   readonly response: z.ZodType | null;
   /** 30-server-netcode.md §30.6.4 key, when the route has a dedicated limit (else restRead/restWrite). */
-  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'report' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start' | 'deleteAccount' | 'feedback' | 'clientError';
+  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'block' | 'report' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start' | 'deleteAccount' | 'feedback' | 'clientError' | 'arrival';
 }
 
 const route = <const R extends RouteDef>(r: R): R => r;
@@ -1801,6 +1825,7 @@ export const ROUTES = {
   meDelete: route({ method: 'POST', path: '/me/delete', auth: 'bearer', request: DeleteAccountReq, response: null, limit: 'deleteAccount' }),
   feedback: route({ method: 'POST', path: '/feedback', auth: 'bearer', request: FeedbackReq, response: null, limit: 'feedback' }),
   clientErrors: route({ method: 'POST', path: '/client-errors', auth: 'none', request: ClientErrorReq, response: null, limit: 'clientError' }),
+  arrivals: route({ method: 'POST', path: '/arrivals', auth: 'none', request: ArrivalReq, response: null, limit: 'arrival' }),
   // the opening: the first Ewamon, the look and the first story beat, once (409 alreadyStarted)
   start: route({ method: 'POST', path: '/start', auth: 'bearer', request: StartReq, response: MeRes, limit: 'start' }),
   // cutscenes: idempotent; 404 for a scene content does not know
@@ -1985,6 +2010,7 @@ export const ROUTES = {
   adminReportClose: route({ method: 'POST', path: '/admin/reports/close', auth: 'admin', request: AdminReportCloseReq, response: null }),
   adminFeedback: route({ method: 'GET', path: '/admin/feedback', auth: 'admin', response: AdminFeedbackRes }),
   adminFeedbackClose: route({ method: 'POST', path: '/admin/feedback/close', auth: 'admin', request: AdminFeedbackCloseReq, response: null }),
+  adminArrivals: route({ method: 'GET', path: '/admin/arrivals', auth: 'admin', response: AdminArrivalsRes }),
   adminMute: route({ method: 'POST', path: '/admin/mute', auth: 'admin', request: AdminMuteReq, response: null }),
   adminClean: route({ method: 'POST', path: '/admin/clean', auth: 'admin', request: AdminCleanReq, response: null }),
   adminKick: route({ method: 'POST', path: '/admin/kick', auth: 'admin', request: AdminKickReq, response: null }),

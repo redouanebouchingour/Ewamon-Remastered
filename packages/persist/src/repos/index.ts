@@ -29,6 +29,8 @@ import { accountRepo } from './account';
 import type { AccountRepo } from './account';
 import { feedbackRepo } from './feedback';
 import type { FeedbackRepo } from './feedback';
+import { arrivalRepo } from './arrivals';
+import type { ArrivalRepo } from './arrivals';
 import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
@@ -121,6 +123,8 @@ export interface Repos {
   readonly account: AccountRepo;
   /** what players write to us, and the faults of the game in their browsers (migration 0048) */
   readonly feedback: FeedbackRepo;
+  /** where new players come from, as totals, and how far they get (migration 0050) */
+  readonly arrivals: ArrivalRepo;
   /** the box for the Healers on every shop counter (content healersBox.ts) */
   readonly healerGifts: HealerGiftRepo;
   /** traces of other trainers: guests at a fire, flowers (migration 0035) */
@@ -196,6 +200,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     moderation: moderationRepo,
     account: accountRepo,
     feedback: feedbackRepo,
+    arrivals: arrivalRepo,
     healerGifts: healerGiftRepo,
     traces: traceRepo,
     companions: companionRepo,

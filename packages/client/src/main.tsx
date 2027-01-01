@@ -16,6 +16,7 @@ import { DisclaimerGate } from './app/Disclaimer';
 import { createAppRouter } from './app/router';
 import { ViewportGate } from './app/UnsupportedViewport';
 import { installAudioUnlock } from './audio/unlock';
+import { startArrival } from './net/arrival';
 import { reportFault, startCrashReports } from './net/crashReports';
 import { startSessionKeeper } from './net/sessionKeeper';
 import { startPads } from './pad/driver';
@@ -25,6 +26,7 @@ import { startTouchDevice } from './touch/device';
 import { TooltipHost } from './ui/TooltipHost';
 
 startCrashReports();
+startArrival();
 startTouchDevice();
 startApplySettings();
 installAudioUnlock();
