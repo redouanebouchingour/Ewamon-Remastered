@@ -48,6 +48,11 @@ describe('createContentIndex()', () => {
     expect(all.at(-1)!.rarity).toBe('mythical');
   });
 
+  it('Wonder Guard is out of the game: no ability has its hook, and its four holders keep the other one', () => {
+    expect(ABILITIES.filter((x) => x.id === 'Wonder Guard' || x.hooks.some((h) => h.kind === 'wonderGuard'))).toEqual([]);
+    expect(['lumyth', 'voidraith', 'mismagmen', 'yasprime'].map((id) => idx.species(id).abilities)).toEqual([['Regenerator'], ['Levitate'], ['Regenerator'], ['Competitive']]);
+  });
+
   it('throws RangeError on unknown ids', () => {
     expect(() => idx.species('nope')).toThrow(RangeError);
     expect(() => idx.move('nope')).toThrow(RangeError);

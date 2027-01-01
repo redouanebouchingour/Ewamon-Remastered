@@ -475,3 +475,7 @@ player's uuid inside a fight they took part in; it leads to nobody.
 ## Bankai Sever becomes Getsuga (2027-01-01)
 
 - Migration 0049 (hand-written, no schema change) renames the move in `creature_instances.moves`, `camps.guard`, `ghosts.party`, `eggs.moves` and `nemeses.move`, in its slot and with the PP it had left (`getsuga.test.ts`). Battle history and shared replays keep the old name, as after 0029: a replay of a fight in which it was used can no longer be simulated.
+
+## Wonder Guard leaves the saves (2027-01-01)
+
+- Migration 0051 (hand-written, no schema change) gives every saved Wonder Guard the ability its species keeps: `creature_instances`, `eggs` and `nemeses` by their column, `camps.guard` and `ghosts.party` creature by creature, because the new ability depends on the species (`wonder-guard.test.ts`). Battle history and shared replays keep the old name, as after 0049: one in which it mattered is `stale`.

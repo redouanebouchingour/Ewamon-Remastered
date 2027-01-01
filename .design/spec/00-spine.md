@@ -340,7 +340,7 @@ export interface AbilityDef {
 }
 ```
 
-The 25 rows content must ship (fractions written as decimals content stores exactly):
+The 25 legacy rows, of which content ships 24 (Wonder Guard left the game on 2027-01-01) (fractions written as decimals content stores exactly):
 
 | Ability | Hooks |
 |---|---|
@@ -358,7 +358,7 @@ The 25 rows content must ship (fractions written as decimals content stores exac
 | Immunity | `statusImmunity { statuses: ['poison'] }` |
 | Speed Boost | `endOfTurn { raise: { stat: 'spd', stages: 1 } }` |
 | Intimidate | `onSwitchIn { lowerFoe: { stat: 'atk', stages: 1 } }` — **applied once**, on entry only. The legacy ×0.75 per-calc multiplier is gone |
-| Wonder Guard | `wonderGuard` (only `typeMultiplier ≥ 2` moves deal damage; status moves unaffected) |
+| Wonder Guard | `wonderGuard` (only `typeMultiplier ≥ 2` moves deal damage; status moves unaffected). **Not in the game since 2027-01-01** (`retired.js`): no species has it and content does not ship the row. Core keeps the hook, because the seeded fuzz runs on the legacy rows |
 | Regenerator | `onSwitchOut { action: 'healFraction', fraction: 0.3333 }` → `floor(maxHp / 3)` |
 | Keen Eye | `stageLowerImmunity { stats: ['acc'] }` (no v1 move lowers accuracy; the hook is live but untriggered) |
 | Solid Rock | `modifyDamage { side: 'defender', when: 'superEffective', mul: 0.75 }` |

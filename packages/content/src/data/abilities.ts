@@ -1,6 +1,6 @@
 // GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.
 // Source: .design/legacy/ewamon.js + .design/additions/texts.js. Regenerate with `pnpm --filter @ewa/content run migrate`.
-// Hooks are the 25 §2.5 rows; descriptions rewritten where the spine changed the legacy semantics.
+// Hooks are the §2.5 rows; descriptions rewritten where the spine changed the legacy semantics.
 import type { AbilityDef } from '@ewa/core';
 
 export const ABILITIES: readonly AbilityDef[] = [
@@ -241,11 +241,5 @@ export const ABILITIES: readonly AbilityDef[] = [
     name: 'Water Absorb',
     description: 'Water moves heal it by a quarter of its HP.',
     hooks: [{ kind: 'typeImmunity', moveType: 'Water', reaction: { kind: 'heal', fraction: 0.25 } }],
-  },
-  {
-    id: 'Wonder Guard',
-    name: 'Wonder Guard',
-    description: 'Only super-effective moves hurt it. Nothing else does.',
-    hooks: [{ kind: 'wonderGuard' }],
   },
 ];

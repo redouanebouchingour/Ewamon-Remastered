@@ -5,6 +5,12 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## Wonder Guard is gone (2027-01-01, not released yet)
+
+- Too strong, the user wanted it out. Lumyth and Mismagmen keep Regenerator, Voidraith Levitate, Yasprime Competitive; `retired.js` names the ability and the generator takes it off the species.
+- Migration 0051 does the same in the saves, so the server and the client go out together and going back is not safe: repair forward. Old replays in which it mattered no longer play.
+- Core still knows the `wonderGuard` hook: the seeded fuzz runs on the legacy rows and its digests must not move. Nothing in the game uses it.
+
 ## Bankaiser anew, Getsuga, and a film for every signature move (2027-01-01, released as v0.8.36)
 
 - The user's own art: a masked swordsman with a cleaver and burning chains. New sprites, 3D body, portrait and shiny; the signature move Bankai Sever is gone and Getsuga has its place and its numbers (Steel, 125, 95 %, 5 PP, more critical

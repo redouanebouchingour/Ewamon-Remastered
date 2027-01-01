@@ -33,7 +33,7 @@ describe('counts', () => {
   });
   it('202 moves (193 legacy - Cosmic Pyre + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 33 abilities, 17 items, 10 orbs, 23 consumables', () => {
     expect(MOVES.length).toBe(202);
-    expect(ABILITIES.length).toBe(34);
+    expect(ABILITIES.length).toBe(33);
     expect(ITEMS.length).toBe(17);
     expect(ORBS.length).toBe(10);
     expect(CONSUMABLES.length).toBe(23);

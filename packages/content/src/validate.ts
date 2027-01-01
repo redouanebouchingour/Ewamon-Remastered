@@ -594,8 +594,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     else if (m.spread !== sp || m.target !== 'foe') err(`SPREAD_MOVES: '${id}' must be a foe-targeted move carrying spread '${sp}'`);
   }
   if (TYPE_NAMES.length !== 19) err(`TYPE_NAMES.length ${TYPE_NAMES.length} !== 19`);
-  // 25 legacy + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide, Unchained, Halo Sight, Last Name, Long Watch, On the Boil (.design/additions/abilities.js)
-  if (ABILITIES.length !== 34) err(`ABILITIES.length ${ABILITIES.length} !== 34`);
+  // 25 legacy - Wonder Guard (retired.js) + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide, Unchained, Halo Sight, Last Name, Long Watch, On the Boil (.design/additions/abilities.js)
+  if (ABILITIES.length !== 33) err(`ABILITIES.length ${ABILITIES.length} !== 33`);
   if (items.length !== 17) err(`ITEMS.length ${items.length} !== 17`);
   if (orbs.length !== 10) err(`ORBS.length ${orbs.length} !== 10`);
   if (zones.length !== ZONE_ORDER.length) err(`ZONES.length ${zones.length} !== ${ZONE_ORDER.length}`);

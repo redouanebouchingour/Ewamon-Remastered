@@ -248,7 +248,6 @@ const ABILITIES = {
   'Void Sovereign': 'Fairy moves do nothing to it.',
   'Volt Absorb': 'Electric moves heal it by a quarter of its HP.',
   'Water Absorb': 'Water moves heal it by a quarter of its HP.',
-  'Wonder Guard': 'Only super-effective moves hurt it. Nothing else does.',
 };
 
 const ITEMS = {

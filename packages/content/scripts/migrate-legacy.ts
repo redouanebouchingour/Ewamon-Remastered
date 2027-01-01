@@ -226,7 +226,7 @@ function loadLegacy(): LegacyModule {
     ADDED_ABILITY_HOOKS.set(id, a.hooks);
   }
   // legacy rows the game no longer ships (.design/additions/retired.js): dropped after the merge, ewamon.js stays verbatim
-  const ret: { exports: { EWAMON_RETIRED?: { species?: string[]; moves?: string[] } } } = { exports: {} };
+  const ret: { exports: { EWAMON_RETIRED?: { species?: string[]; moves?: string[]; abilities?: string[] } } } = { exports: {} };
   (new Function('module', 'exports', readFileSync(RETIRED_FILE, 'utf8')) as (m: typeof ret, e: unknown) => void)(ret, ret.exports);
   const allSpecies: Record<string, LegacySpecies> = { ...species, ...additions };
   const allMoves: Record<string, LegacyMove> = { ...legacy.MOVES, ...moveAdditions };
@@ -238,6 +238,17 @@ function loadLegacy(): LegacyModule {
   for (const id of ret.exports.EWAMON_RETIRED?.moves ?? []) {
     if (!(id in legacy.MOVES)) throw new Error(`retired: move '${id}' is not a legacy row`);
     delete allMoves[id];
+  }
+  // a retired ability also leaves every species that had it; each needs another one to keep
+  for (const id of ret.exports.EWAMON_RETIRED?.abilities ?? []) {
+    if (!(id in legacy.ABILITIES)) throw new Error(`retired: ability '${id}' is not a legacy row`);
+    delete abilities[id];
+    for (const [sid, s] of Object.entries(allSpecies)) {
+      if (!s.abilities.includes(id)) continue;
+      const kept = s.abilities.filter((a) => a !== id);
+      if (kept.length === 0) throw new Error(`retired: species '${sid}' has no ability left without '${id}'`);
+      allSpecies[sid] = { ...s, abilities: kept };
+    }
   }
   return { ...legacy, EWAMON_SPECIES: allSpecies, MOVES: allMoves, ABILITIES: abilities };
 }
@@ -617,7 +628,6 @@ const ABILITY_HOOKS: Readonly<Record<string, readonly AbilityHook[]>> = {
   'Immunity': [{ kind: 'statusImmunity', statuses: ['poison'] }],
   'Speed Boost': [{ kind: 'endOfTurn', raise: { stat: 'spd', stages: 1 } }],
   'Intimidate': [{ kind: 'onSwitchIn', lowerFoe: { stat: 'atk', stages: 1 } }],
-  'Wonder Guard': [{ kind: 'wonderGuard' }],
   'Regenerator': [{ kind: 'onSwitchOut', action: 'healFraction', fraction: 0.3333 }],
   'Keen Eye': [{ kind: 'stageLowerImmunity', stats: ['acc'] }],
   'Solid Rock': [{ kind: 'modifyDamage', side: 'defender', when: 'superEffective', mul: 0.75 }],
@@ -941,7 +951,7 @@ function main(): void {
   );
   emit(
     'abilities.ts',
-    header('abilities', ['Hooks are the 25 §2.5 rows; descriptions rewritten where the spine changed the legacy semantics.']) +
+    header('abilities', ['Hooks are the §2.5 rows; descriptions rewritten where the spine changed the legacy semantics.']) +
       `import type { AbilityDef } from '@ewa/core';\n\nexport const ABILITIES: readonly AbilityDef[] = ${ser(abilities, '')};\n`,
   );
   emit(

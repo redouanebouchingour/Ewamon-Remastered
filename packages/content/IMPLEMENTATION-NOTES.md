@@ -1422,3 +1422,7 @@ The first build in a fresh process, before the engine has compiled the code, tak
 ## Bring the colour back (2026-12-27, SPEC §3.38)
 
 `recolourProblems` checks more than positions: it walks the story from all beats done to the end and asks at each step whether the person is there. The first version sent the player to Varn, who had left the Observatory in Act 3, and no test saw it.
+
+## Wonder Guard retired (2027-01-01)
+
+- `.design/additions/retired.js` takes `abilities` too: the generator drops the row and takes it off every species, and throws when a species would have none left. Lumyth, Voidraith, Mismagmen and Yasprime have one ability now. A saved creature needs a migration beside it (persist 0051).
